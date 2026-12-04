@@ -21,7 +21,7 @@ namespace Dopamin
         // 상태
         public readonly List<Miner> players = new List<Miner>();
         public Miner me;
-        public Market market = new Market();
+        public Market market;
         public FX fx;
         public bool started, paused = true;
         public int round = 1;
@@ -52,6 +52,7 @@ namespace Dopamin
         void Awake()
         {
             I = this;
+            market = new Market(); // Random 은 생성자(필드 초기화)에서 못 씀 → 여기서 만듦
             Application.targetFrameRate = 120;
             Sfx.Init(gameObject);
             fx = new FX(transform);
