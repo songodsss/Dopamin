@@ -15,6 +15,8 @@ namespace Dopamin
         public string s;
         public float tx, tz, wait, stuck;
         public Spot spot;
+        public object node;
+        public bool metChecked;
     }
 
     // 플레이어 / 봇 공용 데이터
@@ -47,6 +49,8 @@ namespace Dopamin
         public int roundEarn;
         public BotAI ai;
         public bool chargeMsg;
+        public float lastMissile = -99f;
+        public int gachas;
 
         public bool Is(string raceId) { return race.id == raceId; }
 

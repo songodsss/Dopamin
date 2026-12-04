@@ -15,7 +15,7 @@ namespace Dopamin
         }
 
         // ---------- 황무지 광석 ----------
-        class Node { public Transform t; public string k; public bool alive; public float respawn, warnT; }
+        public class Node { public Transform t; public string k; public bool alive; public float respawn, warnT; }
         readonly List<Node> nodes = new List<Node>();
 
         void SpawnNode(Node n)
@@ -262,18 +262,87 @@ namespace Dopamin
             return win;
         }
 
-        // ---------- 봇 ----------
+        // ---------- 봇 (똑똑하게) ----------
+        // 판단: 산소(돌아올 만큼 남았나) → 유성(갈 만한가) → 시세(좋을 때 팔기) → 코인(미사일/가챠/베팅) → 드릴 충전(슬롯) → 탐사/황무지 광석
+        static float Dxz(Miner p, float x, float z) { float dx = p.pos.x - x, dz = p.pos.z - z; return Mathf.Sqrt(dx * dx + dz * dz); }
+        static float BotSpd(Miner p) { return 9f * (p.Is("ghost") ? 1.3f : 1f); }
+        static float O2Rate(Miner p, bool waste) { return (waste ? Cfg.O2Waste : Cfg.O2Village) / (p.Is("cactus") ? 3f : 1f); }
+        static float O2Trip(Miner p, float x, float z)
+        {
+            float d1 = Dxz(p, x, z), d2 = Mathf.Sqrt((x - p.site.pos.x) * (x - p.site.pos.x) + (z - p.site.pos.z) * (z - p.site.pos.z));
+            return (d1 + d2) / BotSpd(p) * O2Rate(p, U.IsWaste(x, z) || U.IsWaste(p.pos.x, p.pos.z)) + 12f;
+        }
+        static float O2Home(Miner p) { return Dxz(p, p.site.pos.x, p.site.pos.z) / BotSpd(p) * O2Rate(p, U.IsWaste(p.pos.x, p.pos.z)) + 10f; }
+
+        bool GoodPrice(Miner p, string k)
+        {
+            float ratio = market.m[k].price / DB.Ore(k).basePrice;
+            if (p.Is("robot") && market.Predict(k) > 0.4f && ratio < 1.15f) return false; // 기계족: 오를 것 같으면 기다림
+            return ratio >= 0.93f;
+        }
+        float BagValue(Miner p) { float v = 0; foreach (var o in DB.Ores) v += p.Get(o.id) * market.m[o.id].price; return v; }
+        Miner Leader(Miner p)
+        {
+            Miner best = null;
+            foreach (var q in players) if (q != p && (best == null || q.Score > best.Score)) best = q;
+            return best;
+        }
+
         BotAI BotThink(Miner p)
         {
-            float r = Random.value;
-            if (p.o2 < 30f) return new BotAI { s = "home", tx = p.site.pos.x, tz = p.site.pos.z };
-            if (p.BagCount() >= p.cap * 0.7f) { var s = Sites[1]; return new BotAI { s = "sell", tx = s.x + U.R(-3, 3), tz = s.z + 6f }; }
-            if (p.coins >= 700 && r < 0.2f) { var s = Sites[3]; return new BotAI { s = "launch", tx = s.x + 7f, tz = s.z + 5f }; }
-            if (p.coins >= 450 && r < 0.4f) { var s = Sites[2]; return new BotAI { s = "gacha", tx = s.x - 9f, tz = s.z + 4f }; }
-            if (p.coins >= 300 && r < 0.5f) { var s = Sites[4]; return new BotAI { s = "bet", tx = s.x + U.R(-4, 4), tz = s.z - 8f }; }
-            if (r < 0.72f) { var sp = U.Pick(spots); return new BotAI { s = "explore", tx = sp.x, tz = sp.z, spot = sp }; }
+            int bc = p.BagCount();
+            bool full = bc >= p.cap;
+            // 1) 산소
+            if (p.o2 < O2Home(p) + 8f || (p.o2 < 45f && Dxz(p, p.site.pos.x, p.site.pos.z) < 25f)) return new BotAI { s = "home", tx = p.site.pos.x, tz = p.site.pos.z };
+            // 2) 유성 파편
+            if (chunks.Count > 0 && !full)
+            {
+                Chunk best = null; float bv = -1f;
+                foreach (var c in chunks)
+                {
+                    float x = c.t.position.x, z = c.t.position.z;
+                    if (p.o2 < O2Trip(p, x, z)) continue;
+                    float v = c.n / (Dxz(p, x, z) + 20f);
+                    if (v > bv) { bv = v; best = c; }
+                }
+                if (best != null) return new BotAI { s = "meteor", tx = best.t.position.x, tz = best.t.position.z };
+            }
+            // 3) 팔기
+            bool anyGood = false;
+            foreach (var o in DB.Ores) if (p.Get(o.id) > 0 && GoodPrice(p, o.id)) anyGood = true;
+            if (full || (bc >= p.cap * 0.7f && anyGood) || (BagValue(p) > 2500f && anyGood)) { var s = Sites[1]; return new BotAI { s = "sell", tx = s.x + U.R(-3, 3), tz = s.z + 6f }; }
+            // 4) 코인 쓰기
+            var leader = Leader(p);
+            int behind = leader != null ? leader.Score - p.Score : 0;
+            if (p.coins >= Cfg.MissileCost + 300 && (behind > 600 || p.targets > 0) && T - p.lastMissile > 40f && U.Chance(0.6f)) { var s = Sites[3]; return new BotAI { s = "launch", tx = s.x + 7f, tz = s.z + 5f }; }
+            if (round <= 3 && p.coins >= Cfg.GachaCost + 400 && p.gachas < 2 + round && U.Chance(0.5f)) { var s = Sites[2]; return new BotAI { s = "gacha", tx = s.x - 9f, tz = s.z + 4f }; }
+            if (!roundBets.ContainsKey(p.name) && roundT < 45f && p.coins > 400) { var s = Sites[4]; return new BotAI { s = "bet", tx = s.x + U.R(-4, 4), tz = s.z - 8f }; }
+            // 5) 드릴 충전돼 있으면 광산
             var m = Sites[0];
+            if (p.charges >= 2) return new BotAI { s = "mine", tx = m.x + U.R(-6, 9), tz = m.z + U.R(10, 13) };
+            // 6) 충전 기다리는 동안 탐사 / 황무지 광석
+            Spot bestSpot = null; float sd = 1e9f;
+            foreach (var sp in spots) { if (sp.cd > 0f || p.o2 < O2Trip(p, sp.x, sp.z)) continue; float d = Dxz(p, sp.x, sp.z); if (d < sd) { sd = d; bestSpot = sp; } }
+            if (bestSpot != null && U.Chance(0.55f)) return new BotAI { s = "explore", tx = bestSpot.x, tz = bestSpot.z, spot = bestSpot };
+            Node node = null; float nd = 1e9f;
+            foreach (var n in nodes)
+            {
+                if (!n.alive) continue;
+                float d = Dxz(p, n.t.position.x, n.t.position.z);
+                if (d < 45f && d < nd && p.o2 > O2Trip(p, n.t.position.x, n.t.position.z)) { nd = d; node = n; }
+            }
+            if (node != null) return new BotAI { s = "node", tx = node.t.position.x, tz = node.t.position.z, node = node };
             return new BotAI { s = "mine", tx = m.x + U.R(-6, 9), tz = m.z + U.R(10, 13) };
+        }
+
+        void BotSlot(Miner p)
+        {
+            p.charges--;
+            var res = new string[3];
+            for (int i = 0; i < 3; i++) res[i] = U.WPick(p.slotW);
+            int mx;
+            foreach (var kv in SlotPayout(res, out mx)) p.AddOre(kv.Key, kv.Value);
+            if (p.Is("rock") && U.Chance(0.15f)) p.AddOre("rare", 1);
         }
 
         void UpdateBot(Miner p, float dt)
@@ -281,19 +350,31 @@ namespace Dopamin
             if (p.stun > 0f) return;
             if (p.ai == null) p.ai = BotThink(p);
             var ai = p.ai;
+            // 가는 중에도 산소가 위험하면 바로 귀환
+            if (ai.s != "home" && p.o2 < O2Home(p) + 4f) ai = p.ai = new BotAI { s = "home", tx = p.site.pos.x, tz = p.site.pos.z };
+            // 유성 떨어지면 판단 다시 (팔기/귀환 중 제외)
+            if (chunks.Count > 0 && ai.s != "meteor" && ai.s != "home" && ai.s != "sell" && !ai.metChecked)
+            {
+                ai.metChecked = true;
+                var n = BotThink(p);
+                if (n.s == "meteor") ai = p.ai = n;
+            }
             if (ai.s == "meteor")
             {
-                if (chunks.Count == 0 && meteorObj == null) { p.ai = null; return; }
-                if (chunks.Count > 0)
-                {
-                    Chunk best = null; float bd = 1e9f;
-                    foreach (var c in chunks) { float d = U.DistXZ(c.t.position, p.pos); if (d < bd) { bd = d; best = c; } }
-                    if (best != null) { ai.tx = best.t.position.x; ai.tz = best.t.position.z; }
-                    if (p.BagCount() >= p.cap) { p.ai = null; return; }
-                }
+                if (chunks.Count == 0 || p.BagCount() >= p.cap) { p.ai = null; return; }
+                Chunk best = null; float bd = 1e9f;
+                foreach (var c in chunks) { float d = Dxz(p, c.t.position.x, c.t.position.z); if (d < bd) { bd = d; best = c; } }
+                ai.tx = best.t.position.x; ai.tz = best.t.position.z;
+            }
+            if (ai.s == "node")
+            {
+                var nd = (Node)ai.node;
+                if (nd == null || !nd.alive) { p.ai = null; return; }
+                ai.tx = nd.t.position.x; ai.tz = nd.t.position.z;
             }
             float dx = ai.tx - p.pos.x, dz = ai.tz - p.pos.z, dist = Mathf.Sqrt(dx * dx + dz * dz);
-            if (dist > 2.2f)
+            float reach = (ai.s == "meteor" || ai.s == "node") ? 0.8f : 2.2f;
+            if (dist > reach)
             {
                 float mx = dx / dist, mz = dz / dist;
                 foreach (var c in colls)
@@ -302,7 +383,7 @@ namespace Dopamin
                     if (od < c.z + 3f && od > 0.01f && (ox * mx + oz * mz) > 0f) { mx += -oz / od * 0.9f; mz += ox / od * 0.9f; }
                 }
                 Vector3 before = p.pos;
-                MovePlayer(p, mx, mz, ai.s == "meteor", false, dt);
+                MovePlayer(p, mx, mz, ai.s == "meteor" && p.o2 > O2Home(p) + 25f, false, dt);
                 ai.stuck += (Vector3.Distance(before, p.pos) < 0.02f) ? dt : -dt * 0.5f;
                 ai.stuck = Mathf.Max(0f, ai.stuck);
                 if (ai.stuck > 1.5f) { ai.stuck = 0f; MovePlayer(p, 0, 0, false, true, dt); }
@@ -310,56 +391,65 @@ namespace Dopamin
             }
             MovePlayer(p, 0, 0, false, false, dt);
             ai.wait += dt;
-            float W = 1f;
-            switch (ai.s) { case "mine": W = 3f; break; case "sell": W = 1.5f; break; case "launch": W = 2f; break; case "gacha": W = 2f; break; case "bet": W = 2.5f; break; case "explore": W = 1.5f; break; case "home": W = 3f; break; case "meteor": W = 0.5f; break; }
-            if (ai.wait < W) return;
             switch (ai.s)
             {
+                case "home": if (p.o2 >= 95f) p.ai = null; return;
                 case "mine":
-                    {
-                        var res = new string[3];
-                        for (int i = 0; i < 3; i++) res[i] = U.WPick(p.slotW);
-                        int mx;
-                        foreach (var kv in SlotPayout(res, out mx)) p.AddOre(kv.Key, kv.Value);
-                        if (p.Is("rock") && U.Chance(0.15f)) p.AddOre("rare", 1);
-                        ai.wait = 0f;
-                        if (U.Chance(0.3f) || p.BagCount() >= p.cap * 0.7f) p.ai = null;
-                        return;
-                    }
+                    if (ai.wait < 1.3f) return;
+                    ai.wait = 0f;
+                    if (p.charges > 0 && p.BagCount() < p.cap) BotSlot(p);
+                    if (p.charges <= 0 || p.BagCount() >= p.cap * 0.8f) p.ai = null;
+                    return;
+                case "meteor":
+                case "node": p.ai = null; return;
+            }
+            if (ai.wait < 1.5f) return;
+            switch (ai.s)
+            {
                 case "sell":
                     {
+                        bool nearFull = p.BagCount() >= p.cap * 0.95f;
                         int tot = 0;
-                        foreach (var o in DB.Ores) tot += market.Sell(p, o.id, p.Get(o.id));
+                        foreach (var o in DB.Ores)
+                            if (p.Get(o.id) > 0 && (GoodPrice(p, o.id) || nearFull || o.id == "stone")) tot += market.Sell(p, o.id, p.Get(o.id));
                         if (tot > 0 && U.DistXZ(me.pos, p.pos) < 50f) Toast(p.name + "이(가) 광석을 팔았어요 (+" + tot + ")");
                         break;
                     }
                 case "launch":
                     if (p.coins >= Cfg.MissileCost)
                     {
-                        p.coins -= Cfg.MissileCost;
-                        var opp = players.FindAll(q => q != p);
-                        LaunchMissile(p, U.Pick(opp));
+                        Miner target;
+                        if (p.targets > 0) { p.targets--; target = Leader(p); } // 타겟 심볼 있으면 1등 저격
+                        else target = U.Pick(players.FindAll(q => q != p));
+                        p.coins -= Cfg.MissileCost; p.lastMissile = T;
+                        LaunchMissile(p, target);
                     }
                     break;
                 case "gacha":
                     if (p.coins >= Cfg.GachaCost)
                     {
-                        p.coins -= Cfg.GachaCost;
-                        int k = U.RI(0, 2);
-                        if (k == 0) p.cap += 6;
-                        else if (k == 1) { p.slotW["au"] += 8; p.slotW["cu"] = Mathf.Max(6, p.slotW["cu"] - 8); }
-                        else { p.slotW["sap"] += 3; p.slotW["eme"] += 2; p.slotW["dia"] += 2; p.slotW["cu"] = Mathf.Max(6, p.slotW["cu"] - 7); }
+                        p.coins -= Cfg.GachaCost; p.gachas++;
+                        float r = Random.value;
+                        if (r < 0.3f) { p.slotW["au"] += 8; p.slotW["cu"] = Mathf.Max(6, p.slotW["cu"] - 8); }
+                        else if (r < 0.5f) { p.slotW["sap"] += 3; p.slotW["eme"] += 2; p.slotW["dia"] += 2; p.slotW["cu"] = Mathf.Max(6, p.slotW["cu"] - 7); }
+                        else if (r < 0.65f) { p.chTime *= 0.75f; p.maxCh++; }
+                        else if (r < 0.8f) p.cap += 8;
+                        else if (r < 0.92f) p.targets++;
+                        else p.coins += U.RI(15, 40) * 10;
                     }
                     break;
                 case "bet":
                     {
-                        int amt = Mathf.Min(p.coins, U.RI(1, 3) * 100);
-                        if (U.Chance(0.46f)) { p.coins += amt; p.roundEarn += amt; } else p.coins -= amt;
-                        if (!roundBets.ContainsKey(p.name) && U.Chance(0.6f))
+                        // 라운드 우승 베팅: 지금 이번 라운드 수익 1등에게
+                        if (!roundBets.ContainsKey(p.name))
                         {
-                            int b = Mathf.Min(p.coins, 200);
-                            if (b > 0) { p.coins -= b; roundBets[p.name] = new KeyValuePair<string, int>(U.Pick(players).name, b); }
+                            Miner top = players[0];
+                            foreach (var q in players) if (q.roundEarn > top.roundEarn) top = q;
+                            int amt = Mathf.Min(p.coins - 300, 500);
+                            if (amt > 0) { p.coins -= amt; roundBets[p.name] = new KeyValuePair<string, int>(top.name, amt); }
                         }
+                        // 가끔 룰렛 한 판 (사람처럼)
+                        if (U.Chance(0.25f) && p.coins > 600) { if (U.Chance(0.48f)) { p.coins += 100; p.roundEarn += 100; } else p.coins -= 100; }
                         break;
                     }
                 case "explore": Explore(p, ai.spot); break;

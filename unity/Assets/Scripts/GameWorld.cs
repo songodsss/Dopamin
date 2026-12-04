@@ -352,6 +352,7 @@ namespace Dopamin
         // ---------- 시작 ----------
         public string[] pickIds;
         public bool rerolled;
+        public int botCount = 3; // 시작 화면에서 1~5
 
         void PickStartRaces()
         {
@@ -395,7 +396,7 @@ namespace Dopamin
             var others = new List<string>();
             foreach (var r in DB.Races) if (r.id != raceId) others.Add(r.id);
             U.Shuffle(others);
-            for (int i = 0; i < 3; i++) MakePlayer(others[i], true, i + 1);
+            for (int i = 0; i < botCount; i++) MakePlayer(others[i], true, i + 1);
             camYaw = Mathf.Atan2(me.pos.x, me.pos.z);
             started = true; paused = false;
             NewRound();

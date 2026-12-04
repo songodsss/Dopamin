@@ -693,45 +693,127 @@ function updMissiles(dt) {
   }
 }
 
-// ---------- 봇 AI ----------
+// ---------- 봇 AI (똑똑하게) ----------
+// 판단 기준: 산소(돌아올 만큼 남았나), 유성(쫓아갈 가치), 시세(좋을 때 팔기), 코인(가챠/미사일/베팅), 드릴 충전(슬롯)
+const dxz = (p, x, z) => Math.hypot(p.pos.x - x, p.pos.z - z);
+const botSpd = p => 9 * (p.race.id === 'ghost' ? 1.3 : 1);
+function o2Rate(p, waste) { return (waste ? CFG.o2Waste : CFG.o2Village) / (p.race.id === 'cactus' ? 3 : 1); }
+// 지금 위치에서 (x,z) 들렀다가 기지까지 가는 데 드는 산소
+function o2Trip(p, x, z) {
+  const d1 = dxz(p, x, z), d2 = Math.hypot(x - p.base.x, z - p.base.z);
+  return (d1 + d2) / botSpd(p) * o2Rate(p, isWaste(x, z) || isWaste(p.pos.x, p.pos.z)) + 12;
+}
+const o2Home = p => dxz(p, p.base.x, p.base.z) / botSpd(p) * o2Rate(p, isWaste(p.pos.x, p.pos.z)) + 10;
+function goodPrice(p, k) {
+  const m = MK[k], ratio = m.price / ORES[k].base;
+  if (p.race.id === 'robot' && predictDir(k) > 0.4 && ratio < 1.15) return false; // 기계족: 오를 것 같으면 기다림
+  return ratio >= 0.93;
+}
+const bagValue = p => ORE_KEYS.reduce((s, k) => s + (p.bag[k] || 0) * MK[k].price, 0);
 function botThink(p) {
-  const r = Math.random();
-  const full = bagCount(p) >= p.cap * 0.7;
-  if (p.o2 < 30) return { s: 'home', tx: p.base.x, tz: p.base.z };
-  if (full) { const s = SITES.merchant; return { s: 'sell', tx: s.x + rand(-3, 3), tz: s.z + 6 }; }
-  if (p.coins >= 700 && r < 0.2) { const s = SITES.launch; return { s: 'launch', tx: s.x + 6, tz: s.z + 5 }; }
-  if (p.coins >= 450 && r < 0.4) { const s = SITES.lab; return { s: 'gacha', tx: s.x - 8, tz: s.z + 4 }; }
-  if (p.coins >= 300 && r < 0.5) { const s = SITES.lounge; return { s: 'bet', tx: s.x + rand(-4, 4), tz: s.z - 8 }; }
-  if (r < 0.72) { const sp = pick(SPOTS); return { s: 'explore', tx: sp.x, tz: sp.z, sp }; }
-  const s = SITES.mine; return { s: 'mine', tx: s.x + rand(-6, 9), tz: s.z + rand(8, 12) };
+  const bc = bagCount(p), full = bc >= p.cap;
+  // 1) 산소: 돌아갈 만큼만 남으면 기지로
+  if (p.o2 < o2Home(p) + 8 || (p.o2 < 45 && dxz(p, p.base.x, p.base.z) < 25)) return { s: 'home', tx: p.base.x, tz: p.base.z };
+  // 2) 유성 파편: 갈 수 있고 가방에 자리 있으면 쫓아감
+  if (CHUNKS.length && !full) {
+    let best = null, bv = -1;
+    for (const c of CHUNKS) { const x = c.m.position.x, z = c.m.position.z; if (p.o2 < o2Trip(p, x, z)) continue; const v = c.n / (dxz(p, x, z) + 20); if (v > bv) { bv = v; best = c; } }
+    if (best) return { s: 'meteor', tx: best.m.position.x, tz: best.m.position.z };
+  }
+  // 3) 팔기: 가방이 꽤 찼고 시세가 괜찮을 때 (꽉 차면 무조건)
+  const sellable = ORE_KEYS.filter(k => (p.bag[k] || 0) > 0 && goodPrice(p, k));
+  if (full || (bc >= p.cap * 0.7 && sellable.length) || (bagValue(p) > 2500 && sellable.length)) { const s = SITES.merchant; return { s: 'sell', tx: s.x + rand(-3, 3), tz: s.z + 6 }; }
+  // 4) 코인 쓰기
+  const others = PLAYERS.filter(q => q !== p), leader = others.reduce((a, b) => score(b) > score(a) ? b : a, others[0]);
+  const behind = score(leader) - score(p);
+  if (p.coins >= CFG.missileCost + 300 && (behind > 600 || p.targets > 0) && T - (p.lastMissile || -99) > 40 && Math.random() < 0.6) { const s = SITES.launch; return { s: 'launch', tx: s.x + 7, tz: s.z + 5 }; }
+  if (round <= 3 && p.coins >= CFG.gachaCost + 400 && (p.gachas || 0) < 2 + round && Math.random() < 0.5) { const s = SITES.lab; return { s: 'gacha', tx: s.x - 9, tz: s.z + 4 }; }
+  if (!roundBets[p.name] && roundT < 45 && p.coins > 400) { const s = SITES.lounge; return { s: 'bet', tx: s.x + rand(-4, 4), tz: s.z - 8 }; }
+  // 5) 드릴이 충전돼 있으면 광산
+  if (p.charges >= 2) { const s = SITES.mine; return { s: 'mine', tx: s.x + rand(-6, 9), tz: s.z + rand(10, 13) }; }
+  // 6) 충전 기다리는 동안: 가까운 황무지 광석 or 탐사
+  let node = null, nd = 1e9;
+  for (const n of NODES) { if (!n.alive) continue; const d = dxz(p, n.m.position.x, n.m.position.z); if (d < 45 && d < nd && p.o2 > o2Trip(p, n.m.position.x, n.m.position.z)) { nd = d; node = n; } }
+  const spots = SPOTS.filter(sp => sp.cd <= 0 && p.o2 > o2Trip(p, sp.x, sp.z)).sort((a, b) => dxz(p, a.x, a.z) - dxz(p, b.x, b.z));
+  if (spots.length && Math.random() < 0.55) { const sp = spots[0]; return { s: 'explore', tx: sp.x, tz: sp.z, sp }; }
+  if (node) return { s: 'node', tx: node.m.position.x, tz: node.m.position.z, node };
+  const s = SITES.mine; return { s: 'mine', tx: s.x + rand(-6, 9), tz: s.z + rand(10, 13) };
+}
+function botSlot(p) {
+  p.charges--;
+  const { win } = slotPayout([0, 1, 2].map(() => wpick(p.slotW)));
+  for (const k in win) addOre(p, k, win[k]);
+  if (p.race.id === 'rock' && Math.random() < 0.15) addOre(p, 'rare', 1);
 }
 function updBot(p, dt) {
   if (p.stun > 0) return;
   if (!p.ai) p.ai = botThink(p);
-  const ai = p.ai;
-  if (ai.s === 'meteor' && !CHUNKS.length && !meteor) { p.ai = null; return; }
-  if (ai.s === 'meteor' && CHUNKS.length) { let best = null, bd = 1e9; for (const c of CHUNKS) { const d = Math.hypot(c.m.position.x - p.pos.x, c.m.position.z - p.pos.z); if (d < bd) { bd = d; best = c; } } if (best) { ai.tx = best.m.position.x; ai.tz = best.m.position.z; } if (bagCount(p) >= p.cap) { p.ai = null; return; } }
+  let ai = p.ai;
+  // 이동 중에도 산소가 위험하면 바로 귀환
+  if (ai.s !== 'home' && p.o2 < o2Home(p) + 4) ai = p.ai = { s: 'home', tx: p.base.x, tz: p.base.z };
+  // 유성 떨어지면 하던 일 멈추고 판단 다시 (팔기/귀환 중 제외)
+  if (CHUNKS.length && !['meteor', 'home', 'sell'].includes(ai.s) && !ai.metChecked) { ai.metChecked = 1; const n = botThink(p); if (n.s === 'meteor') ai = p.ai = n; }
+  if (ai.s === 'meteor') {
+    if (!CHUNKS.length || bagCount(p) >= p.cap) { p.ai = null; return; }
+    let best = null, bd = 1e9; for (const c of CHUNKS) { const d = dxz(p, c.m.position.x, c.m.position.z); if (d < bd) { bd = d; best = c; } }
+    ai.tx = best.m.position.x; ai.tz = best.m.position.z;
+  }
+  if (ai.s === 'node') { if (!ai.node.alive) { p.ai = null; return; } ai.tx = ai.node.m.position.x; ai.tz = ai.node.m.position.z; }
   const dx = ai.tx - p.pos.x, dz = ai.tz - p.pos.z, d = Math.hypot(dx, dz);
-  if (d > 2.2) {
-    // 장애물 피하기: 앞이 막히면 옆으로
+  const reach = ai.s === 'meteor' || ai.s === 'node' ? 0.8 : 2.2;
+  if (d > reach) {
     let mx = dx / d, mz = dz / d;
     for (const c of COLL) { const ox = c.x - p.pos.x, oz = c.z - p.pos.z, od = Math.hypot(ox, oz); if (od < c.r + 3 && (ox * mx + oz * mz) > 0) { mx += -oz / od * 0.9; mz += ox / od * 0.9; } }
     const before = p.pos.clone();
-    movePlayer(p, mx, mz, ai.s === 'meteor', false, dt);
+    // 유성은 달려서 (산소 넉넉할 때만)
+    movePlayer(p, mx, mz, ai.s === 'meteor' && p.o2 > o2Home(p) + 25, false, dt);
     ai.stuck = (ai.stuck || 0) + (before.distanceTo(p.pos) < 0.02 ? dt : -dt * 0.5);
     if (ai.stuck > 1.5) { ai.stuck = 0; movePlayer(p, 0, 0, false, true, dt); }
     return;
   }
   movePlayer(p, 0, 0, false, false, dt);
   ai.wait = (ai.wait || 0) + dt;
-  const W = { mine: 3, sell: 1.5, launch: 2, gacha: 2, bet: 2.5, explore: 1.5, home: 3, meteor: 0.5 }[ai.s] || 1;
-  if (ai.wait < W) return;
   switch (ai.s) {
-    case 'mine': { const { win } = slotPayout([0, 1, 2].map(() => wpick(p.slotW))); for (const k in win) addOre(p, k, win[k]); if (p.race.id === 'rock' && Math.random() < 0.15) addOre(p, 'rare', 1); ai.wait = 0; if (Math.random() < 0.3 || bagCount(p) >= p.cap * 0.7) p.ai = null; return; }
-    case 'sell': { let tot = 0; for (const k of ORE_KEYS) tot += sell(p, k, p.bag[k] || 0); if (tot && Math.hypot(me.pos.x - p.pos.x, me.pos.z - p.pos.z) < 50) toast(`${p.name}이(가) 광석을 팔았어요 (+${tot})`); break; }
-    case 'launch': if (p.coins >= CFG.missileCost) { p.coins -= CFG.missileCost; const opp = PLAYERS.filter(q => q !== p); launchMissile(p, pick(opp)); } break;
-    case 'gacha': if (p.coins >= CFG.gachaCost) { p.coins -= CFG.gachaCost; const k = pick(['au', 'gem', 'cap']); if (k === 'cap') p.cap += 6; else if (k === 'au') { p.slotW.au += 8; p.slotW.cu = Math.max(6, p.slotW.cu - 8); } else { p.slotW.sap += 3; p.slotW.eme += 2; p.slotW.dia += 2; p.slotW.cu = Math.max(6, p.slotW.cu - 7); } } break;
-    case 'bet': { const amt = Math.min(p.coins, ri(1, 3) * 100); if (Math.random() < 0.46) { p.coins += amt; p.roundEarn += amt; } else p.coins -= amt; if (!roundBets[p.name] && Math.random() < 0.6) roundBets[p.name] = { on: pick(PLAYERS).name, amt: Math.min(p.coins, 200) }; break; }
+    case 'home': if (p.o2 >= 95) p.ai = null; return;
+    case 'mine':
+      if (ai.wait < 1.3) return;
+      ai.wait = 0;
+      if (p.charges > 0 && bagCount(p) < p.cap) botSlot(p);
+      if (p.charges <= 0 || bagCount(p) >= p.cap * 0.8) p.ai = null;
+      return;
+    case 'meteor': case 'node': p.ai = null; return;
+  }
+  if (ai.wait < 1.5) return;
+  switch (ai.s) {
+    case 'sell': {
+      const full = bagCount(p) >= p.cap * 0.95; let tot = 0;
+      for (const k of ORE_KEYS) if ((p.bag[k] || 0) > 0 && (goodPrice(p, k) || full || k === 'stone')) tot += sell(p, k, p.bag[k]);
+      if (tot && dxz(p, me.pos.x, me.pos.z) < 50) toast(`${p.name}이(가) 광석을 팔았어요 (+${tot})`);
+      break;
+    }
+    case 'launch': if (p.coins >= CFG.missileCost) {
+      const others = PLAYERS.filter(q => q !== p), leader = others.reduce((a, b) => score(b) > score(a) ? b : a, others[0]);
+      let target;
+      if (p.targets > 0) { p.targets--; target = leader; } else target = pick(others); // 타겟 심볼 있으면 1등 저격
+      p.coins -= CFG.missileCost; p.lastMissile = T; launchMissile(p, target);
+    } break;
+    case 'gacha': if (p.coins >= CFG.gachaCost) {
+      p.coins -= CFG.gachaCost; p.gachas = (p.gachas || 0) + 1;
+      const r = Math.random();
+      if (r < 0.3) { p.slotW.au += 8; p.slotW.cu = Math.max(6, p.slotW.cu - 8); }
+      else if (r < 0.5) { p.slotW.sap += 3; p.slotW.eme += 2; p.slotW.dia += 2; p.slotW.cu = Math.max(6, p.slotW.cu - 7); }
+      else if (r < 0.65) { p.chTime *= 0.75; p.maxCh++; }
+      else if (r < 0.8) p.cap += 8;
+      else if (r < 0.92) p.targets++;
+      else { const c = ri(15, 40) * 10; p.coins += c; }
+    } break;
+    case 'bet': {
+      // 라운드 우승 베팅: 지금 이번 라운드 수익 1등에게
+      if (!roundBets[p.name]) { const top = [...PLAYERS].sort((a, b) => b.roundEarn - a.roundEarn)[0]; const amt = Math.min(p.coins - 300, 500); if (amt > 0) { p.coins -= amt; roundBets[p.name] = { on: top.name, amt }; } }
+      // 가끔 룰렛 한 판 (사람처럼)
+      if (Math.random() < 0.25 && p.coins > 600) { const amt = 100; if (Math.random() < 0.48) { p.coins += amt; p.roundEarn += amt; } else p.coins -= amt; }
+      break;
+    }
     case 'explore': explore(p, ai.sp); break;
   }
   p.ai = null;
@@ -945,7 +1027,7 @@ function endRound() {
   for (const [who, bet] of Object.entries(roundBets)) {
     const p = PLAYERS.find(q => q.name === who); if (!p) continue;
     const win = bet.on === top.name;
-    if (win) p.coins += bet.amt * 3; else if (p !== me) p.coins = Math.max(0, p.coins - bet.amt);
+    if (win) p.coins += bet.amt * 3;
     betLines += `<li>${who}: ${bet.on}에게 ${bet.amt} → ${win ? `<span class="up">+${bet.amt * 3}</span>` : '<span class="down">꽝</span>'}</li>`;
   }
   const last = round >= CFG.rounds;
@@ -1118,6 +1200,10 @@ function renderPicks() {
   $('#picks').innerHTML = pickIds.map(id => { const r = RACE[id]; return `<div class="pick" data-id="${id}"><h3><span class="sw" style="background:${hex(r.col)}"></span>${r.name}</h3><p><b>${r.abil}</b>: ${r.desc}</p></div>`; }).join('');
 }
 renderPicks();
+let botCount = 3;
+function renderBots() { $('#botBtns').innerHTML = [1, 2, 3, 4, 5].map(n => `<button class="b" data-n="${n}" aria-pressed="${n === botCount}">${n}</button>`).join(''); }
+renderBots();
+$('#botBtns').addEventListener('click', e => { const b = e.target.closest('[data-n]'); if (b) { botCount = +b.dataset.n; renderBots(); } });
 $('#reroll').onclick = () => { if (rerolled) return; rerolled = true; pickIds = shuffle(RACES.map(r => r.id).filter(id => !pickIds.includes(id))).slice(0, 2); renderPicks(); $('#reroll').disabled = true; };
 $('#picks').addEventListener('click', e => {
   const c = e.target.closest('.pick'); if (!c) return;
@@ -1126,7 +1212,7 @@ $('#picks').addEventListener('click', e => {
 function startGame(raceId) {
   buildMine(); buildMerchant(); buildLab(); buildLaunch(); buildLounge(); buildSpots();
   me = makePlayer(raceId, false, 0);
-  const others = shuffle(RACES.map(r => r.id).filter(id => id !== raceId)).slice(0, 3);
+  const others = shuffle(RACES.map(r => r.id).filter(id => id !== raceId)).slice(0, botCount);
   others.forEach((id, i) => makePlayer(id, true, i + 1));
   camYaw = Math.atan2(me.pos.x, me.pos.z); // 마을 중심을 보게
   $('#start').style.display = 'none'; $('#hud').style.display = '';

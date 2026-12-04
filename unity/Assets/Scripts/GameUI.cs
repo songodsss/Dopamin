@@ -337,6 +337,11 @@ namespace Dopamin
             GUILayout.BeginHorizontal(); GUILayout.FlexibleSpace();
             if (Btn(rerolled ? "다시 뽑기 다 씀" : "다시 뽑기 (1회)", !rerolled, false, GUILayout.Width(200))) Reroll();
             GUILayout.FlexibleSpace(); GUILayout.EndHorizontal();
+            GUILayout.Space(6);
+            GUILayout.BeginHorizontal(); GUILayout.FlexibleSpace();
+            GUILayout.Label("봇 수", sLabel, GUILayout.Width(50));
+            for (int n = 1; n <= 5; n++) if (Btn(n.ToString(), true, botCount == n, GUILayout.Width(48))) botCount = n;
+            GUILayout.FlexibleSpace(); GUILayout.EndHorizontal();
             GUILayout.Space(14);
             GUILayout.Label("광산 슬롯으로 광석 캐기 → 상인에게 팔기(시세 변동) → 코인으로 가챠·미사일·도박.\n산소는 계속 닳고 내 기지에서 충전. 다 떨어지면 기지로 텔레포트 + " + (int)Cfg.O2Penalty + "초 못 움직임.\n유성이 떨어지면 먼저 줍는 사람이 임자. " + Cfg.Rounds + "라운드 뒤 점수 높은 사람 승리.", new GUIStyle(sLabel) { alignment = TextAnchor.MiddleCenter });
             GUILayout.Space(8);
