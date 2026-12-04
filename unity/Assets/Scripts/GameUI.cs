@@ -295,12 +295,14 @@ namespace Dopamin
             InitStyles();
             uiScale = Mathf.Clamp(Screen.height / 900f, 0.7f, 2.2f);
             GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(uiScale, uiScale, 1f));
-            if (!started) { DrawStart(); return; }
+            if (!started) { if (atHome) DrawHome(); else DrawStart(); return; }
             DrawLabels();
             DrawHUD();
             DrawMinimap();
-            DrawEdgeMarkers();
+            if (me.room == null) DrawEdgeMarkers();
+            if (bigMap && !panelOpen) DrawBigMap();
             if (panelOpen) DrawPanel();
+            if (menuOpen && !panelOpen) DrawPauseMenu();
             if (fadeT > 0f)
             {
                 Fill(new Rect(0, 0, VW, VH), new Color(0, 0, 0, Mathf.Clamp01(fadeT / 0.5f)));
@@ -345,7 +347,11 @@ namespace Dopamin
             GUILayout.Space(14);
             GUILayout.Label("광산 슬롯으로 광석 캐기 → 상인에게 팔기(시세 변동) → 코인으로 가챠·미사일·도박.\n산소는 계속 닳고 내 기지에서 충전. 다 떨어지면 기지로 텔레포트 + " + (int)Cfg.O2Penalty + "초 못 움직임.\n유성이 떨어지면 먼저 줍는 사람이 임자. " + Cfg.Rounds + "라운드 뒤 점수 높은 사람 승리.", new GUIStyle(sLabel) { alignment = TextAnchor.MiddleCenter });
             GUILayout.Space(8);
-            GUILayout.Label("<color=" + Hx(CDim) + ">WASD 이동 · Shift 달리기 · Space 점프 · E 상호작용 · 마우스 드래그 시점 · 휠 줌 · Esc 창 닫기</color>", new GUIStyle(sSmall) { alignment = TextAnchor.MiddleCenter });
+            GUILayout.Label("<color=" + Hx(CDim) + ">" + Controls + "</color>", new GUIStyle(sSmall) { alignment = TextAnchor.MiddleCenter });
+            GUILayout.Space(10);
+            GUILayout.BeginHorizontal(); GUILayout.FlexibleSpace();
+            if (Btn("← 홈으로", true, false, GUILayout.Width(160))) atHome = true;
+            GUILayout.FlexibleSpace(); GUILayout.EndHorizontal();
             GUILayout.EndArea();
         }
 
@@ -427,7 +433,7 @@ namespace Dopamin
                 ty += 38;
             }
 
-            GUI.Label(new Rect(14, VH - 30, 700, 22), "WASD 이동 · Shift 달리기 · Space 점프 · E 상호작용 · 마우스 드래그 시점 · 휠 줌", sSmall);
+            GUI.Label(new Rect(14, VH - 30, 900, 22), Controls, sSmall);
         }
 
         void DrawLabels()
@@ -461,6 +467,8 @@ namespace Dopamin
         {
             float S = 180f;
             Rect r = new Rect(VW - S - 14, VH - S - 14, S, S);
+            if (bigMap) return;
+            GUI.Label(new Rect(r.x, r.y - 22, S, 20), "M 큰 지도", new GUIStyle(sSmall) { alignment = TextAnchor.LowerCenter });
             Fill(r, CEdge, S / 2);
             Fill(new Rect(r.x + 2, r.y + 2, S - 4, S - 4), DB.Hex(0x5a3040), S / 2 - 2);
             float c = S / 2, sc = (S / 2 - 8) / Cfg.WorldR;
@@ -475,9 +483,10 @@ namespace Dopamin
             {
                 Vector2 bp = P(p.site.pos.x, p.site.pos.z);
                 Fill(new Rect(bp.x - 4, bp.y - 4, 8, 8), p.race.col, 1f);
-                if (p != me) Dot(P(p.pos.x, p.pos.z), 3.5f, p.race.col);
+                if (p != me) { var pw = MapPos(p); Dot(P(pw.x, pw.z), 3.5f, p.race.col); }
             }
-            Vector2 mp = P(me.pos.x, me.pos.z);
+            Vector3 mw = MapPos(me);
+            Vector2 mp = P(mw.x, mw.z);
             Dot(mp, 5f, DB.Hex(0x2a1700));
             Dot(mp, 4f, CAccent);
             // 바라보는 방향

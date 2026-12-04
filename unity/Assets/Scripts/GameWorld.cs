@@ -89,6 +89,7 @@ namespace Dopamin
             BuildSpots();
             BuildRocks();
             for (int i = 0; i < 45; i++) SpawnNode(null);
+            BuildHomeShowcase();
         }
 
         void BuildSky()
@@ -173,6 +174,7 @@ namespace Dopamin
 
         void BuildBuildings()
         {
+            var doors = new Vector3[5];
             // 광산 (슬롯 드릴)
             {
                 var s = Sites[0];
@@ -184,7 +186,7 @@ namespace Dopamin
                 }, "Mine");
                 Place(g, s.x, s.z, 0);
                 colls.Add(new Vector3(s.x, s.z - 3, 9.5f));
-                AddInter(new Vector3(s.x, 0, s.z + 11f), 5f, () => "광산 슬롯 돌리기", () => OpenPanel(PanelType.Slot));
+                doors[0] = new Vector3(s.x, 0, s.z + 11f);
                 AddLabel("광산", U.OnGround(s.x, s.z, 13f));
             }
             // 상인
@@ -198,7 +200,7 @@ namespace Dopamin
                 }, "Merchant");
                 Place(g, s.x, s.z, rot);
                 colls.Add(new Vector3(s.x, s.z, 4f));
-                AddInter(Front(s, rot, 5f), 5f, () => "상인에게 광석 팔기", () => OpenPanel(PanelType.Merchant));
+                doors[1] = Front(s, rot, 5f);
                 AddLabel("상인", U.OnGround(s.x, s.z, 7f));
             }
             // 연구소 (가챠)
@@ -211,7 +213,7 @@ namespace Dopamin
                 }, "Lab");
                 Place(g, s.x, s.z, rot);
                 colls.Add(new Vector3(s.x, s.z, 6.2f));
-                AddInter(Front(s, rot, 8.5f), 5f, () => "연구소 가챠 (" + Cfg.GachaCost + "코인)", () => OpenPanel(PanelType.Gacha));
+                doors[2] = Front(s, rot, 8.5f);
                 AddLabel("연구소", U.OnGround(s.x, s.z, 12f));
             }
             // 발사대
@@ -225,7 +227,7 @@ namespace Dopamin
                 Place(g, s.x, s.z, rot);
                 padPos = U.OnGround(s.x, s.z, 2f);
                 colls.Add(new Vector3(s.x, s.z, 5.6f));
-                AddInter(Front(s, rot, 8.5f), 5f, () => "미사일 발사 (" + Cfg.MissileCost + "코인)", () => OpenPanel(PanelType.Launch));
+                doors[3] = Front(s, rot, 8.5f);
                 AddLabel("발사대", U.OnGround(s.x, s.z, 12f));
             }
             // 베팅 라운지
@@ -238,7 +240,7 @@ namespace Dopamin
                 }, "Lounge");
                 Place(g, s.x, s.z, rot);
                 colls.Add(new Vector3(s.x, s.z, 5.8f));
-                AddInter(Front(s, rot, 6.5f), 5f, () => "베팅 라운지 (룰렛/주사위/라운드 베팅)", () => OpenPanel(PanelType.Lounge));
+                doors[4] = Front(s, rot, 6.5f);
                 AddLabel("베팅 라운지", U.OnGround(s.x, s.z, 9f));
             }
             // 장식: 광장, 통신탑
@@ -246,6 +248,7 @@ namespace Dopamin
             if (plaza != null) { Place(plaza, 0, 0, 0); colls.Add(new Vector3(0, 0, 3f)); }
             var tower = ModelLib.Spawn("comm_tower");
             if (tower != null) { Place(tower, -10, -40, 30); colls.Add(new Vector3(-10, -40, 2.5f)); }
+            BuildInteriors(doors[0], doors[1], doors[2], doors[3], doors[4]);
         }
 
         BaseSite BuildBase(int i, Color color)
@@ -392,6 +395,7 @@ namespace Dopamin
 
         public void StartGame(string raceId)
         {
+            ClearHomeShowcase();
             me = MakePlayer(raceId, false, 0);
             var others = new List<string>();
             foreach (var r in DB.Races) if (r.id != raceId) others.Add(r.id);

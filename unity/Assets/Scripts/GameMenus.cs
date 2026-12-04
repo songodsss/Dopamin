@@ -1,0 +1,136 @@
+using UnityEngine;
+
+namespace Dopamin
+{
+    // 홈 화면, 큰 지도, 일시정지 메뉴
+    public partial class Game
+    {
+        const string Controls = "W/S 앞뒤 · A/D 시점 돌리기 · 마우스 드래그 시점 · 휠 줌 · Shift 달리기 · Space 점프 · E 상호작용/들어가기 · M 지도 · Esc 메뉴";
+        bool homeHelp;
+
+        // 건물 안이면 그 건물 위치를 지도에 찍음
+        static Vector3 MapPos(Miner p) { return p.room != null ? p.room.site : p.pos; }
+
+        static void QuitGame()
+        {
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#else
+            Application.Quit();
+#endif
+        }
+
+        // ---------- 홈 화면 ----------
+        void DrawHome()
+        {
+            // 아래쪽만 살짝 어둡게 (뒤에 광장의 종족들이 보이게)
+            for (int i = 0; i < 12; i++)
+                Fill(new Rect(0, VH * (0.45f + i * 0.05f), VW, VH * 0.05f + 1), new Color(0.06f, 0.05f, 0.13f, 0.06f * i));
+            Fill(new Rect(0, 0, VW, VH * 0.08f), new Color(0.06f, 0.05f, 0.13f, 0.35f));
+
+            float bob = Mathf.Sin(T * 2f) * 4f;
+            var title = new GUIStyle(sHuge) { fontSize = 92 };
+            Color old = GUI.color;
+            GUI.color = new Color(0.16f, 0.09f, 0.0f, 0.75f);
+            GUI.Label(new Rect(4, VH * 0.12f + 5 + bob, VW, 120), "도파민게임", title);
+            GUI.color = CAccent;
+            GUI.Label(new Rect(0, VH * 0.12f + bob, VW, 120), "도파민게임", title);
+            GUI.color = old;
+            GUI.Label(new Rect(0, VH * 0.12f + 112, VW, 30), "<color=" + Hx(CDim) + ">우주 광부 파티 게임 · 슬롯은 운, 승부는 말빨</color>", new GUIStyle(sLabel) { alignment = TextAnchor.MiddleCenter, fontSize = 20 });
+
+            float bw = 300f, bx = VW / 2 - bw / 2, by = VH * 0.58f;
+            var big = new GUIStyle(sBtnPri) { fontSize = 24, padding = new RectOffset(14, 14, 14, 14) };
+            var nrm = new GUIStyle(sBtn) { fontSize = 20, padding = new RectOffset(14, 14, 10, 10) };
+            if (GUI.Button(new Rect(bx, by, bw, 62), "게임 시작", big)) { Sfx.Tick(); atHome = false; homeHelp = false; }
+            if (GUI.Button(new Rect(bx, by + 76, bw, 50), homeHelp ? "게임 방법 닫기" : "게임 방법", nrm)) { Sfx.Tick(); homeHelp = !homeHelp; }
+            if (GUI.Button(new Rect(bx, by + 136, bw, 50), "나가기", nrm)) QuitGame();
+
+            if (homeHelp)
+            {
+                float w = Mathf.Min(560f, VW - 40f);
+                Rect r = new Rect(VW / 2 - w / 2, VH * 0.24f + 60, w, 260);
+                Box(r);
+                GUI.Label(new Rect(r.x + 22, r.y + 16, r.width - 44, r.height - 30),
+                    "<b>목표</b>: " + Cfg.Rounds + "라운드(라운드당 " + (int)(Cfg.RoundSec / 60) + "분) 뒤 점수가 제일 높으면 승리\n" +
+                    "점수 = 코인 + 기지 체력 × " + Cfg.ScoreHpMul + "\n\n" +
+                    "1. <b>광산</b>에 들어가 슬롯 드릴로 광석 캐기\n" +
+                    "2. <b>상인 가게</b>에서 팔기 (많이 팔리면 시세가 내려가요)\n" +
+                    "3. 코인으로 <b>연구소</b> 가챠, <b>발사 관제실</b> 미사일, <b>베팅 라운지</b> 도박\n" +
+                    "4. 산소는 계속 닳아요. <b>내 기지</b>에서 충전\n" +
+                    "5. 유성이 떨어지면 먼저 줍는 사람이 임자\n\n" +
+                    "<color=" + Hx(CDim) + ">" + Controls + "</color>", sLabel);
+            }
+            GUI.Label(new Rect(14, VH - 28, 400, 22), "프로토타입", sSmall);
+        }
+
+        // ---------- 큰 지도 ----------
+        void DrawBigMap()
+        {
+            Fill(new Rect(0, 0, VW, VH), new Color(0.04f, 0.03f, 0.1f, 0.75f));
+            float S = Mathf.Min(VH - 110f, VW - 80f);
+            Rect r = new Rect(VW / 2 - S / 2, 60, S, S);
+            GUI.Label(new Rect(0, 16, VW, 36), "지도  <size=14><color=" + Hx(CDim) + ">M 또는 Esc 로 닫기</color></size>", new GUIStyle(sBig) { alignment = TextAnchor.MiddleCenter, richText = true });
+            Fill(r, CEdge, S / 2);
+            Fill(new Rect(r.x + 3, r.y + 3, S - 6, S - 6), DB.Hex(0x5a3040), S / 2 - 3);
+            float c = S / 2, sc = (S / 2 - 14) / Cfg.WorldR;
+            float vr = Cfg.VillageR * sc;
+            Fill(new Rect(r.x + c - vr, r.y + c - vr, vr * 2, vr * 2), DB.Hex(0x8a5a5a), vr);
+            System.Func<float, float, Vector2> P = (x, z) => new Vector2(r.x + c + x * sc, r.y + c - z * sc);
+            System.Action<Vector2, float, Color> Dot = (p, rad, col) => Fill(new Rect(p.x - rad, p.y - rad, rad * 2, rad * 2), col, rad);
+            var tag = new GUIStyle(sSmall) { alignment = TextAnchor.MiddleCenter, wordWrap = false, fontStyle = FontStyle.Bold, fontSize = 13 };
+            System.Action<Vector2, string, Color> Tag = (p, text, col) =>
+            {
+                tag.normal.textColor = col;
+                Vector2 sz = tag.CalcSize(new GUIContent(text));
+                Rect tr = new Rect(p.x - sz.x / 2 - 6, p.y + 7, sz.x + 12, 20);
+                Fill(tr, new Color(0.08f, 0.07f, 0.16f, 0.85f), 10f);
+                GUI.Label(tr, text, tag);
+            };
+            GUI.Label(new Rect(r.x, r.y + c - vr + 6, S, 20), "<color=" + Hx(CDim) + ">마을</color>", new GUIStyle(sSmall) { alignment = TextAnchor.MiddleCenter });
+            GUI.Label(new Rect(r.x, r.y + 30, S, 20), "<color=" + Hx(CDim) + ">황무지 (산소 빨리 닳음)</color>", new GUIStyle(sSmall) { alignment = TextAnchor.MiddleCenter });
+
+            string[] names = { "광산", "상인 가게", "연구소", "발사 관제실", "베팅 라운지" };
+            for (int i = 0; i < Sites.Length; i++) { var p = P(Sites[i].x, Sites[i].z); Dot(p, 6f, DB.Hex(0xffe0a8)); Tag(p, names[i], DB.Hex(0xffe0a8)); }
+            foreach (var s in spots)
+            {
+                var p = P(s.x, s.z);
+                Dot(p, 6f, s.cd > 0f ? new Color(1, 1, 1, 0.35f) : Color.white);
+                Tag(p, s.name + (s.cd > 0f ? " (" + Mathf.CeilToInt(s.cd) + "초)" : ""), s.cd > 0f ? CDim : Color.white);
+            }
+            if (me.SeesMeteor) foreach (var ck in chunks) Dot(P(ck.t.position.x, ck.t.position.z), ck.big ? 6f : 4f, DB.Hex(0xff5a2a));
+            foreach (var p in players)
+            {
+                Vector2 bp = P(p.site.pos.x, p.site.pos.z);
+                Fill(new Rect(bp.x - 7, bp.y - 7, 14, 14), p.race.col, 2f);
+                Tag(bp, p == me ? "내 기지" : p.name + " 기지", p.race.col);
+            }
+            foreach (var p in players)
+            {
+                if (p == me) continue;
+                var w = MapPos(p);
+                Dot(P(w.x, w.z), 5f, p.race.col);
+            }
+            Vector3 mw = MapPos(me);
+            Vector2 mp = P(mw.x, mw.z);
+            Dot(mp, 9f, DB.Hex(0x2a1700));
+            Dot(mp, 7.5f, CAccent);
+            float yr = me.room != null ? 0f : me.yaw * Mathf.Deg2Rad;
+            Dot(mp + new Vector2(Mathf.Sin(yr), -Mathf.Cos(yr)) * 13f, 3f, Color.white);
+            GUI.Label(new Rect(mp.x - 40, mp.y - 30, 80, 20), "<b>나</b>", new GUIStyle(sLabel) { alignment = TextAnchor.MiddleCenter, fontSize = 14 });
+        }
+
+        // ---------- 일시정지 메뉴 ----------
+        void DrawPauseMenu()
+        {
+            Fill(new Rect(0, 0, VW, VH), new Color(0.04f, 0.03f, 0.1f, 0.7f));
+            float w = 320f;
+            Rect r = new Rect(VW / 2 - w / 2, VH / 2 - 150, w, 300);
+            Box(r);
+            GUI.Label(new Rect(r.x, r.y + 18, w, 40), "일시정지", new GUIStyle(sTitle) { alignment = TextAnchor.MiddleCenter });
+            var nrm = new GUIStyle(sBtn) { fontSize = 19, padding = new RectOffset(14, 14, 10, 10) };
+            if (GUI.Button(new Rect(r.x + 30, r.y + 80, w - 60, 52), "계속하기", sBtnPri)) { Sfx.Tick(); menuOpen = false; }
+            if (GUI.Button(new Rect(r.x + 30, r.y + 144, w - 60, 52), "홈 화면으로", nrm)) { Sfx.Tick(); Restart(); }
+            if (GUI.Button(new Rect(r.x + 30, r.y + 208, w - 60, 52), "게임 끄기", nrm)) QuitGame();
+        }
+    }
+}

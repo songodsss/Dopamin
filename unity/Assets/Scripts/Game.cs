@@ -35,6 +35,7 @@ namespace Dopamin
         float camYaw = Mathf.PI, camPitch = 0.38f, camDist = 15f, shake;
         Vector3 lastMouse;
         bool dragging;
+        public bool bigMap, menuOpen, atHome = true;
         float T;
         GameObject sunObj;
 
@@ -107,8 +108,14 @@ namespace Dopamin
             float dt = Mathf.Min(0.05f, Time.deltaTime);
             T += dt;
             foreach (var a in anim) a(T);
+            if (started && !panelOpen && Input.GetKeyDown(KeyCode.Escape))
+            {
+                if (bigMap) bigMap = false; else menuOpen = !menuOpen;
+            }
+            if (started && !menuOpen && Input.GetKeyDown(KeyCode.M)) bigMap = !bigMap;
+            for (int i = 0; i < homeChars.Count; i++) homeChars[i].Animate(T + i * 0.37f, Mathf.Repeat(T * 0.25f + i * 0.21f, 1f) < 0.35f ? 1f : 0f, false);
             HandleCameraInput();
-            if (started && !paused) Step(dt);
+            if (started && !paused && !menuOpen) Step(dt);
             UpdatePanels(dt);
             foreach (var p in players) PlaceChar(p);
             fx.Update(dt);
@@ -119,27 +126,38 @@ namespace Dopamin
             Vector3 tgt;
             if (me == null)
             {
-                cam.transform.position = new Vector3(Mathf.Sin(T * 0.05f) * 90f, 45f, Mathf.Cos(T * 0.05f) * 90f);
-                cam.transform.LookAt(Vector3.zero);
+                // 홈 화면: 광장의 종족들 주위를 천천히 돎
+                float hr = atHome ? 19f : 90f, hy = atHome ? 7f : 45f;
+                cam.transform.position = new Vector3(Mathf.Sin(T * 0.08f) * hr, hy, Mathf.Cos(T * 0.08f) * hr);
+                cam.transform.LookAt(new Vector3(0f, atHome ? 2.2f : 0f, 0f));
             }
             else
             {
                 tgt = me.pos + Vector3.up * 1.6f;
-                Vector3 off = new Vector3(Mathf.Sin(camYaw) * Mathf.Cos(camPitch), Mathf.Sin(camPitch), Mathf.Cos(camYaw) * Mathf.Cos(camPitch)) * camDist;
+                var room = me.room;
+                float pitch = room != null ? Mathf.Max(camPitch, 0.35f) : camPitch;
+                float dist = room != null ? Mathf.Min(camDist, 9f) : camDist;
+                Vector3 off = new Vector3(Mathf.Sin(camYaw) * Mathf.Cos(pitch), Mathf.Sin(pitch), Mathf.Cos(camYaw) * Mathf.Cos(pitch)) * dist;
                 // 카메라가 건물 속에 들어가지 않게 당겨옴
-                float cd = camDist;
-                for (int i = 1; i <= 10; i++)
+                float cd = dist;
+                for (int i = 1; i <= 10 && room == null; i++)
                 {
                     Vector3 q = tgt + off * (i / 10f);
                     float gh = U.H(q.x, q.z);
                     bool hit = false;
                     foreach (var c in colls)
                         if (c.z > 2.5f && Mathf.Sqrt((q.x - c.x) * (q.x - c.x) + (q.z - c.y) * (q.z - c.y)) < c.z + 0.5f && q.y < gh + c.z * 0.9f) { hit = true; break; }
-                    if (hit) { cd = Mathf.Max(3f, camDist * (i - 1) / 10f); break; }
+                    if (hit) { cd = Mathf.Max(3f, dist * (i - 1) / 10f); break; }
                 }
-                Vector3 cp = tgt + off * (cd / camDist);
-                cp.y = Mathf.Max(cp.y, U.H(cp.x, cp.z) + 1.2f);
-                cam.transform.position = Vector3.Lerp(cam.transform.position, cp, Mathf.Min(1f, Time.deltaTime * 10f));
+                Vector3 cp = tgt + off * (cd / dist);
+                if (room != null)
+                {
+                    ClampRoom(room, ref cp, 0.6f);
+                    cp.y = Mathf.Clamp(cp.y, room.c.y + 1.2f, room.c.y + room.h - 0.8f);
+                }
+                else cp.y = Mathf.Max(cp.y, U.H(cp.x, cp.z) + 1.2f);
+                if (snapCam) { cam.transform.position = cp; snapCam = false; }
+                else cam.transform.position = Vector3.Lerp(cam.transform.position, cp, Mathf.Min(1f, Time.deltaTime * 10f));
                 if (shake > 0f)
                 {
                     cam.transform.position += Random.insideUnitSphere * shake * 0.5f;
@@ -148,7 +166,7 @@ namespace Dopamin
                 cam.transform.LookAt(tgt);
 
                 // 안개: 황무지는 시야 좁음, 부엉이는 넓음
-                float w = U.Sstep(Cfg.VillageR, Cfg.VillageR + 40f, new Vector2(me.pos.x, me.pos.z).magnitude);
+                float w = room != null ? 0f : U.Sstep(Cfg.VillageR, Cfg.VillageR + 40f, new Vector2(me.pos.x, me.pos.z).magnitude);
                 float far = me.Is("owl") ? 260f : 230f - w * 110f, near = me.Is("owl") ? 80f : 70f - w * 45f;
                 RenderSettings.fogEndDistance += (far - RenderSettings.fogEndDistance) * Time.deltaTime * 2f;
                 RenderSettings.fogStartDistance += (near - RenderSettings.fogStartDistance) * Time.deltaTime * 2f;
@@ -158,7 +176,7 @@ namespace Dopamin
 
         void HandleCameraInput()
         {
-            if (!started || panelOpen) { dragging = false; return; }
+            if (!started || panelOpen || menuOpen) { dragging = false; return; }
             if (Input.GetMouseButtonDown(0) || Input.GetMouseButtonDown(1)) { dragging = true; lastMouse = Input.mousePosition; }
             if (!Input.GetMouseButton(0) && !Input.GetMouseButton(1)) dragging = false;
             if (dragging)
@@ -186,10 +204,11 @@ namespace Dopamin
             {
                 float f = (Input.GetKey(KeyCode.W) || Input.GetKey(KeyCode.UpArrow) ? 1f : 0f) - (Input.GetKey(KeyCode.S) || Input.GetKey(KeyCode.DownArrow) ? 1f : 0f);
                 float r = (Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow) ? 1f : 0f) - (Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow) ? 1f : 0f);
+                // A/D = 시점(과 캐릭터) 돌리기. 마우스 없이 키보드만으로 편하게
+                camYaw -= r * 2.3f * dt;
                 float fx_ = -Mathf.Sin(camYaw), fz = -Mathf.Cos(camYaw);
-                float rx = -fz, rz = fx_;
-                // 유니티는 왼손 좌표계라 오른쪽 방향 부호가 반대
-                dx = fx_ * f - rx * r; dz = fz * f - rz * r;
+                dx = fx_ * f; dz = fz * f;
+                if (f == 0f && r != 0f) me.yaw = Mathf.LerpAngle(me.yaw, Mathf.Atan2(fx_, fz) * Mathf.Rad2Deg, Mathf.Min(1f, dt * 12f));
             }
             bool running = canMove && (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)) && (dx != 0f || dz != 0f);
             bool jump = canMove && Input.GetKey(KeyCode.Space);
@@ -220,13 +239,14 @@ namespace Dopamin
         }
 
         // ---------- 이동 ----------
-        public void PushOut(ref Vector3 pos, float rad = 0.7f)
+        public void PushOut(ref Vector3 pos, float rad = 0.7f, Room room = null)
         {
             foreach (var c in colls)
             {
                 float dx = pos.x - c.x, dz = pos.z - c.y, d = Mathf.Sqrt(dx * dx + dz * dz), m = c.z + rad;
                 if (d < m && d > 0.0001f) { pos.x = c.x + dx / d * m; pos.z = c.y + dz / d * m; }
             }
+            if (room != null) { ClampRoom(room, ref pos, rad); return; }
             float r = new Vector2(pos.x, pos.z).magnitude;
             if (r > Cfg.WorldR - 8f) { pos.x *= (Cfg.WorldR - 8f) / r; pos.z *= (Cfg.WorldR - 8f) / r; }
         }
@@ -238,7 +258,7 @@ namespace Dopamin
             if (len > 0.01f)
             {
                 dx /= len; dz /= len;
-                float ahead = U.H(p.pos.x + dx, p.pos.z + dz) - U.H(p.pos.x, p.pos.z);
+                float ahead = Ground(p, p.pos.x + dx, p.pos.z + dz) - Ground(p, p.pos.x, p.pos.z);
                 spd *= Mathf.Clamp(1f - ahead * 0.25f, 0.55f, 1.25f); // 오르막은 느리게
                 p.pos.x += dx * spd * dt; p.pos.z += dz * spd * dt;
                 float ty = Mathf.Atan2(dx, dz) * Mathf.Rad2Deg;
@@ -246,8 +266,8 @@ namespace Dopamin
                 p.moving = Mathf.Min(1f, p.moving + dt * 5f);
             }
             else p.moving = Mathf.Max(0f, p.moving - dt * 5f);
-            PushOut(ref p.pos);
-            float gy = U.H(p.pos.x, p.pos.z);
+            PushOut(ref p.pos, 0.7f, p.room);
+            float gy = Ground(p, p.pos.x, p.pos.z);
             if (jump && p.onGround) { p.vy = p.Is("fluff") ? 19f : 11f; p.onGround = false; if (p == me) Sfx.Jump(); }
             if (!p.onGround)
             {
@@ -270,7 +290,7 @@ namespace Dopamin
         {
             bool atBase = U.DistXZ(p.pos, p.site.pos) < 8f;
             if (atBase) { p.o2 = Mathf.Min(100f, p.o2 + Cfg.O2Charge * dt); return true; }
-            float drain = U.IsWaste(p.pos.x, p.pos.z) ? Cfg.O2Waste : Cfg.O2Village;
+            float drain = p.room == null && U.IsWaste(p.pos.x, p.pos.z) ? Cfg.O2Waste : Cfg.O2Village;
             if (running) drain += Cfg.O2Run;
             if (p.Is("cactus")) drain /= 3f;
             p.o2 = Mathf.Max(0f, p.o2 - drain * dt);
@@ -313,6 +333,8 @@ namespace Dopamin
 
         void Teleport(Miner p)
         {
+            p.room = null;
+            if (p == me) snapCam = true;
             p.pos = HomeSpot(p, 7f);
             p.vy = 0f; p.onGround = true;
             p.stun = Cfg.O2Penalty;

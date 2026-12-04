@@ -30,6 +30,7 @@ namespace Dopamin
         public int cap;
         public int baseHP = 100;
         public BaseSite site;
+        public Room room; // 건물 안에 있으면 그 방
 
         public Transform tr;
         public CharVisual vis;
