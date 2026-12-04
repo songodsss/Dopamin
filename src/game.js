@@ -748,7 +748,7 @@ const coinsLine = () => `<span class="jua" style="color:var(--accent)">${me.coin
 function renderPanel() {
   const T = panel.type; let h = '<button class="x" data-a="close" aria-label="닫기">×</button>';
   if (T === 'slot') {
-    h += `<h2>⛏ 광산 슬롯</h2><p class="sub">3개 같으면 대박(그 광석 9개), 2개 같으면 그 광석 4개, 다 다르면 꽝(돌멩이 2개). 드릴 충전 1개 소모. ${me.race.id === 'rock' ? '<b style="color:var(--accent)">바위족: 가끔 별빛석 덤!</b>' : ''}</p>
+    h += `<h2>⛏ 광산 슬롯</h2><p class="sub">3개 같으면 대박(그 광석 9개), 2개 같으면 그 광석 2개, 다 다르면 꽝(돌멩이 2개). 드릴 충전 1개 소모. ${me.race.id === 'rock' ? '<b style="color:var(--accent)">바위족: 가끔 별빛석 덤!</b>' : ''}</p>
     <div class="reels">${[0, 1, 2].map(i => `<div class="reel" id="reel${i}"><div class="in">${symHTML(panel.res ? panel.res[i] : SLOT_SYMS[i])}</div></div>`).join('')}</div>
     <div class="slotres" id="slotRes">${panel.msg || ''}</div>
     <div class="btns" style="justify-content:center"><button class="b pri" data-a="spin" id="spinBtn">돌리기 (Space)</button><span>드릴 충전 <b id="pCh">${me.charges}/${me.maxCh}</b></span><span>가방 <b id="pBag">${bagCount(me)}/${me.cap}</b></span></div>
@@ -825,13 +825,13 @@ panelEl.addEventListener('click', e => {
   else if (a === 'rbet') { const amt = Math.min(panel.amt || 10, me.coins); if (amt <= 0) return; me.coins -= amt; roundBets['나'] = { on: b.dataset.n, amt }; sfx.coin(); renderPanel(); }
 });
 
-// 슬롯 결과: 3개 같으면 대박(9개), 2개 같으면 그 광물 4개, 다 다르면 꽝 → 제일 싼 돌멩이 2개
+// 슬롯 결과: 3개 같으면 대박(9개), 2개 같으면 그 광물 2개, 다 다르면 꽝 → 제일 싼 돌멩이 2개
 function slotPayout(res) {
   const cnt = {}; res.forEach(k => cnt[k] = (cnt[k] || 0) + 1);
   const max = Math.max(...Object.values(cnt));
   const k = Object.keys(cnt).find(x => cnt[x] === max);
   if (max === 3) return { win: { [k]: 9 }, max };
-  if (max === 2) return { win: { [k]: 4 }, max };
+  if (max === 2) return { win: { [k]: 2 }, max };
   return { win: { stone: 2 }, max: 1 };
 }
 // 슬롯
