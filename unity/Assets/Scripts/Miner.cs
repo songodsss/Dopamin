@@ -1,0 +1,157 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Dopamin
+{
+    public class BaseSite
+    {
+        public int idx;
+        public Vector3 pos;
+        public Transform tr;
+    }
+
+    public class BotAI
+    {
+        public string s;
+        public float tx, tz, wait, stuck;
+        public Spot spot;
+    }
+
+    // 플레이어 / 봇 공용 데이터
+    public class Miner
+    {
+        public RaceDef race;
+        public bool isBot;
+        public string name;
+        public int coins = Cfg.StartCoins;
+        public readonly Dictionary<string, int> bag = new Dictionary<string, int>();
+        public int cap;
+        public int baseHP = 100;
+        public BaseSite site;
+
+        public Transform tr;
+        public CharVisual vis;
+        public Vector3 pos;
+        public float yaw, vy, moving, trailAcc;
+        public bool onGround = true;
+        public float o2 = 100f, stun, boost;
+
+        public Dictionary<string, float> slotW = new Dictionary<string, float>
+        {
+            { "cu", 44 }, { "ag", 26 }, { "au", 14 }, { "sap", 8 }, { "eme", 5 }, { "dia", 3 }
+        };
+        public int charges = 5, maxCh = 5;
+        public float chTime = 4f, chAcc;
+        public bool scanner;
+        public int targets;
+        public int roundEarn;
+        public BotAI ai;
+        public bool chargeMsg;
+
+        public bool Is(string raceId) { return race.id == raceId; }
+
+        public int BagCount()
+        {
+            int s = 0;
+            foreach (var kv in bag) s += kv.Value;
+            return s;
+        }
+
+        public int Get(string k)
+        {
+            int v;
+            return bag.TryGetValue(k, out v) ? v : 0;
+        }
+
+        public int AddOre(string k, int n)
+        {
+            int take = Mathf.Max(0, Mathf.Min(n, cap - BagCount()));
+            if (take > 0) bag[k] = Get(k) + take;
+            return take;
+        }
+
+        public void Remove(string k, int n) { bag[k] = Mathf.Max(0, Get(k) - n); }
+
+        public int Score { get { return coins + baseHP * Cfg.ScoreHpMul; } }
+        public bool SeesMeteor { get { return scanner || Is("shroom"); } }
+    }
+
+    public class Spot
+    {
+        public string id, name;
+        public float a, d, x, z, cd;
+        public Spot(string id, string name, float a, float d)
+        {
+            this.id = id; this.name = name; this.a = a; this.d = d;
+            x = Mathf.Cos(a) * d; z = Mathf.Sin(a) * d;
+        }
+    }
+
+    public class Market
+    {
+        public class Entry
+        {
+            public float price, pressure, trend, nextTrend;
+            public readonly List<float> hist = new List<float>();
+        }
+
+        public readonly Dictionary<string, Entry> m = new Dictionary<string, Entry>();
+        float acc, histAcc;
+
+        public Market()
+        {
+            foreach (var o in DB.Ores) m[o.id] = new Entry { price = o.basePrice, nextTrend = U.R(-0.04f, 0.04f) };
+        }
+
+        float Target(string k, float pressure, float trend)
+        {
+            float b = DB.Ore(k).basePrice;
+            return Mathf.Max(b * 0.25f, b * (1f - pressure + trend));
+        }
+
+        public void Update(float dt)
+        {
+            acc += dt; histAcc += dt;
+            while (acc >= 1f)
+            {
+                acc -= 1f;
+                foreach (var kv in m)
+                {
+                    var e = kv.Value;
+                    e.pressure *= 0.986f; // 안 팔리면 서서히 회복
+                    e.trend = e.nextTrend;
+                    e.nextTrend = Mathf.Clamp(e.trend * 0.85f + U.R(-0.035f, 0.035f), -0.2f, 0.2f);
+                    float tgt = Target(kv.Key, e.pressure, e.trend);
+                    e.price += (tgt - e.price) * 0.15f; // 판 뒤 '서서히' 떨어짐
+                }
+            }
+            if (histAcc >= 2f)
+            {
+                histAcc = 0f;
+                foreach (var e in m.Values) { e.hist.Add(e.price); if (e.hist.Count > 40) e.hist.RemoveAt(0); }
+            }
+        }
+
+        // 기계족: 다음 움직임 예측 (+ 오름, - 내림)
+        public float Predict(string k)
+        {
+            var e = m[k];
+            return (Target(k, e.pressure * 0.986f, e.nextTrend) - e.price) * 0.15f;
+        }
+
+        public int Price(string k) { return Mathf.RoundToInt(m[k].price); }
+
+        // 전량 현재가로 판매 → 판 만큼 압력 증가
+        public int Sell(Miner p, string k, int n)
+        {
+            n = Mathf.Min(n, p.Get(k));
+            if (n <= 0) return 0;
+            int got = Mathf.RoundToInt(n * m[k].price);
+            p.Remove(k, n);
+            p.coins += got;
+            p.roundEarn += got;
+            m[k].pressure += n * 0.025f * (p.Is("shell") ? 0.5f : 1f);
+            return got;
+        }
+    }
+}
