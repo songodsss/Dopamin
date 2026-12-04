@@ -104,7 +104,7 @@ namespace Dopamin
 
         public Market()
         {
-            foreach (var o in DB.Ores) m[o.id] = new Entry { price = o.basePrice, nextTrend = U.R(-0.04f, 0.04f) };
+            foreach (var o in DB.Ores) m[o.id] = new Entry { price = o.basePrice, nextTrend = 0f };
         }
 
         float Target(string k, float pressure, float trend)
