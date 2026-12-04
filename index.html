@@ -407,6 +407,7 @@ const ORES = {
   cr: { name: '수정', col: 0x7ff0ff, base: 50 },
   rare: { name: '별빛석', col: 0xff8cf0, base: 90 },
   met: { name: '운석', col: 0xff5a2a, base: 30 },
+  stone: { name: '돌멩이', col: 0x9a9088, base: 2 },
 };
 const ORE_KEYS = Object.keys(ORES);
 const SLOT_SYMS = ['cu', 'ag', 'au', 'cr'];
@@ -1062,7 +1063,7 @@ function updBot(p, dt) {
   const W = { mine: 3, sell: 1.5, launch: 2, gacha: 2, bet: 2.5, explore: 1.5, home: 3, meteor: 0.5 }[ai.s] || 1;
   if (ai.wait < W) return;
   switch (ai.s) {
-    case 'mine': { for (let i = 0; i < 3; i++) addOre(p, wpick(p.slotW), 1); if (p.race.id === 'rock' && Math.random() < 0.15) addOre(p, 'rare', 1); ai.wait = 0; if (Math.random() < 0.3 || bagCount(p) >= p.cap * 0.7) p.ai = null; return; }
+    case 'mine': { const { win } = slotPayout([0, 1, 2].map(() => wpick(p.slotW))); for (const k in win) addOre(p, k, win[k]); if (p.race.id === 'rock' && Math.random() < 0.15) addOre(p, 'rare', 1); ai.wait = 0; if (Math.random() < 0.3 || bagCount(p) >= p.cap * 0.7) p.ai = null; return; }
     case 'sell': { let tot = 0; for (const k of ORE_KEYS) tot += sell(p, k, p.bag[k] || 0); if (tot && Math.hypot(me.pos.x - p.pos.x, me.pos.z - p.pos.z) < 50) toast(`${p.name}이(가) 광석을 팔았어요 (+${tot})`); break; }
     case 'launch': if (p.coins >= CFG.missileCost) { p.coins -= CFG.missileCost; const opp = PLAYERS.filter(q => q !== p); launchMissile(p, pick(opp)); } break;
     case 'gacha': if (p.coins >= CFG.gachaCost) { p.coins -= CFG.gachaCost; const k = pick(['au', 'cr', 'cap']); if (k === 'cap') p.cap += 6; else { p.slotW[k] += k === 'au' ? 8 : 4; p.slotW.cu -= 6; } } break;
@@ -1085,7 +1086,7 @@ const coinsLine = () => `<span class="jua" style="color:var(--accent)">${me.coin
 function renderPanel() {
   const T = panel.type; let h = '<button class="x" data-a="close" aria-label="닫기">×</button>';
   if (T === 'slot') {
-    h += `<h2>⛏ 광산 슬롯</h2><p class="sub">릴마다 나온 광석 1개씩. 2개 같으면 +2, 3개 같으면 +6 보너스. 드릴 충전 1개 소모. ${me.race.id === 'rock' ? '<b style="color:var(--accent)">바위족: 가끔 별빛석 덤!</b>' : ''}</p>
+    h += `<h2>⛏ 광산 슬롯</h2><p class="sub">3개 같으면 대박(그 광석 9개), 2개 같으면 그 광석 4개, 다 다르면 꽝(돌멩이 2개). 드릴 충전 1개 소모. ${me.race.id === 'rock' ? '<b style="color:var(--accent)">바위족: 가끔 별빛석 덤!</b>' : ''}</p>
     <div class="reels">${[0, 1, 2].map(i => `<div class="reel" id="reel${i}"><div class="in">${symHTML(panel.res ? panel.res[i] : SLOT_SYMS[i])}</div></div>`).join('')}</div>
     <div class="slotres" id="slotRes">${panel.msg || ''}</div>
     <div class="btns" style="justify-content:center"><button class="b pri" data-a="spin" id="spinBtn">돌리기 (Space)</button><span>드릴 충전 <b id="pCh">${me.charges}/${me.maxCh}</b></span><span>가방 <b id="pBag">${bagCount(me)}/${me.cap}</b></span></div>
@@ -1162,6 +1163,15 @@ panelEl.addEventListener('click', e => {
   else if (a === 'rbet') { const amt = Math.min(panel.amt || 10, me.coins); if (amt <= 0) return; me.coins -= amt; roundBets['나'] = { on: b.dataset.n, amt }; sfx.coin(); renderPanel(); }
 });
 
+// 슬롯 결과: 3개 같으면 대박(9개), 2개 같으면 그 광물 4개, 다 다르면 꽝 → 제일 싼 돌멩이 2개
+function slotPayout(res) {
+  const cnt = {}; res.forEach(k => cnt[k] = (cnt[k] || 0) + 1);
+  const max = Math.max(...Object.values(cnt));
+  const k = Object.keys(cnt).find(x => cnt[x] === max);
+  if (max === 3) return { win: { [k]: 9 }, max };
+  if (max === 2) return { win: { [k]: 4 }, max };
+  return { win: { stone: 2 }, max: 1 };
+}
 // 슬롯
 function doSpin() {
   if (slotSpinning) return;
@@ -1178,7 +1188,7 @@ function doSpin() {
     if (i === 2) {
       clearInterval(iv); slotSpinning = false;
       const cnt = {}; res.forEach(k => cnt[k] = (cnt[k] || 0) + 1);
-      const win = {}; for (const k in cnt) win[k] = cnt[k] + (cnt[k] === 2 ? 2 : cnt[k] === 3 ? 6 : 0);
+      const { win } = slotPayout(res);
       if (me.race.id === 'rock' && Math.random() < 0.15) win.rare = 1;
       let lost = 0; const parts = [];
       for (const k in win) { const t = addOre(me, k, win[k]); lost += win[k] - t; if (t) parts.push(`${ORES[k].name} ${t}`); }
@@ -1186,7 +1196,7 @@ function doSpin() {
       if (max >= 2) { res.forEach((k, j) => { if (cnt[k] === max) reels[j].classList.add('win'); }); }
       if (max === 3) { sfx.win(); panel.msg = `🎉 잭팟! ${parts.join(', ')}`; }
       else if (max === 2) { sfx.coin(); panel.msg = `두 개 일치! ${parts.join(', ')}`; }
-      else panel.msg = parts.join(', ');
+      else { sfx.bad(); panel.msg = `꽝… ${parts.join(', ') || '돌멩이'}`; }
       if (win.rare) panel.msg += ' · 광맥 감각: 별빛석!';
       if (lost) panel.msg += ` (가방 꽉 차서 ${lost}개 버림)`;
       panel.res = res;
