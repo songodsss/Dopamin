@@ -342,9 +342,9 @@ B.ghost=()=>{
 // ---------- 설정 ----------
 const CFG = {
   rounds: 5, roundSec: 120,
-  startCoins: 50, bagCap: 24,
+  startCoins: 500, bagCap: 24,
   o2Village: 0.45, o2Waste: 1.5, o2Run: 1.0, o2Charge: 30, o2Penalty: 15, // 초당 / 패널티 초
-  missileCost: 40, missileDmg: 15, gachaCost: 30, scannerCost: 40,
+  missileCost: 400, missileDmg: 15, gachaCost: 300, scannerCost: 400,
   spotCooldown: 40,
 };
 const WORLD_R = 190, VILLAGE_R = 52;
@@ -401,15 +401,15 @@ const RACES = [
 const RACE = Object.fromEntries(RACES.map(r => [r.id, r]));
 
 const ORES = {
-  cu: { name: '구리', col: 0xe08a4a, base: 5 },
-  ag: { name: '은', col: 0xa4adbb, base: 11 },
-  au: { name: '금', col: 0xffcf3a, base: 24 },
-  sap: { name: '사파이어', col: 0x3a6bff, base: 36 },
-  eme: { name: '에메랄드', col: 0x2ee07a, base: 48 },
-  dia: { name: '다이아', col: 0xe6fbff, base: 75 },
-  rare: { name: '별빛석', col: 0xff8cf0, base: 90 },
-  met: { name: '운석', col: 0xff5a2a, base: 30 },
-  stone: { name: '돌멩이', col: 0x9a9088, base: 2 },
+  cu: { name: '구리', col: 0xe08a4a, base: 50 },
+  ag: { name: '은', col: 0xa4adbb, base: 110 },
+  au: { name: '금', col: 0xffcf3a, base: 240 },
+  sap: { name: '사파이어', col: 0x3a6bff, base: 360 },
+  eme: { name: '에메랄드', col: 0x2ee07a, base: 480 },
+  dia: { name: '다이아', col: 0xe6fbff, base: 750 },
+  rare: { name: '별빛석', col: 0xff8cf0, base: 900 },
+  met: { name: '운석', col: 0xff5a2a, base: 300 },
+  stone: { name: '돌멩이', col: 0x9a9088, base: 20 },
 };
 const ORE_KEYS = Object.keys(ORES);
 const SLOT_SYMS = ['cu', 'ag', 'au', 'sap', 'eme', 'dia'];
@@ -781,7 +781,7 @@ function makePlayer(raceId, isBot, baseIdx) {
 }
 const bagCount = p => ORE_KEYS.reduce((s, k) => s + (p.bag[k] || 0), 0);
 function addOre(p, k, n) { const take = Math.max(0, Math.min(n, p.cap - bagCount(p))); p.bag[k] = (p.bag[k] || 0) + take; return take; }
-const score = p => p.coins + p.baseHP * 2;
+const score = p => p.coins + p.baseHP * 20;
 
 // ---------- 입력 ----------
 const keys = {};
@@ -930,7 +930,7 @@ function explore(p, sp) {
   const got = [];
   const give = (k, n) => { const t = addOre(p, k, n); if (t) got.push(`${ORES[k].name} ${t}`); };
   switch (sp.id) {
-    case 'wreck': { const c = ri(15, 35); p.coins += c; p.roundEarn += c; got.push(`${c}코인`); if (Math.random() < 0.35) { p.targets++; got.push('타겟 심볼'); } break; }
+    case 'wreck': { const c = ri(15, 35) * 10; p.coins += c; p.roundEarn += c; got.push(`${c}코인`); if (Math.random() < 0.35) { p.targets++; got.push('타겟 심볼'); } break; }
     case 'ice': give('sap', ri(1, 3)); give('ag', ri(1, 2)); break;
     case 'ruin': if (Math.random() < 0.5) give('rare', 1); if (Math.random() < 0.3) give('dia', 1); give('au', ri(1, 2)); break;
     case 'geyser': p.o2 = 100; got.push('산소 가득'); give('ag', ri(1, 3)); break;
@@ -1037,9 +1037,9 @@ function botThink(p) {
   const full = bagCount(p) >= p.cap * 0.7;
   if (p.o2 < 30) return { s: 'home', tx: p.base.x, tz: p.base.z };
   if (full) { const s = SITES.merchant; return { s: 'sell', tx: s.x + rand(-3, 3), tz: s.z + 6 }; }
-  if (p.coins >= 70 && r < 0.2) { const s = SITES.launch; return { s: 'launch', tx: s.x + 6, tz: s.z + 5 }; }
-  if (p.coins >= 45 && r < 0.4) { const s = SITES.lab; return { s: 'gacha', tx: s.x - 8, tz: s.z + 4 }; }
-  if (p.coins >= 30 && r < 0.5) { const s = SITES.lounge; return { s: 'bet', tx: s.x + rand(-4, 4), tz: s.z - 8 }; }
+  if (p.coins >= 700 && r < 0.2) { const s = SITES.launch; return { s: 'launch', tx: s.x + 6, tz: s.z + 5 }; }
+  if (p.coins >= 450 && r < 0.4) { const s = SITES.lab; return { s: 'gacha', tx: s.x - 8, tz: s.z + 4 }; }
+  if (p.coins >= 300 && r < 0.5) { const s = SITES.lounge; return { s: 'bet', tx: s.x + rand(-4, 4), tz: s.z - 8 }; }
   if (r < 0.72) { const sp = pick(SPOTS); return { s: 'explore', tx: sp.x, tz: sp.z, sp }; }
   const s = SITES.mine; return { s: 'mine', tx: s.x + rand(-6, 9), tz: s.z + rand(8, 12) };
 }
@@ -1069,7 +1069,7 @@ function updBot(p, dt) {
     case 'sell': { let tot = 0; for (const k of ORE_KEYS) tot += sell(p, k, p.bag[k] || 0); if (tot && Math.hypot(me.pos.x - p.pos.x, me.pos.z - p.pos.z) < 50) toast(`${p.name}이(가) 광석을 팔았어요 (+${tot})`); break; }
     case 'launch': if (p.coins >= CFG.missileCost) { p.coins -= CFG.missileCost; const opp = PLAYERS.filter(q => q !== p); launchMissile(p, pick(opp)); } break;
     case 'gacha': if (p.coins >= CFG.gachaCost) { p.coins -= CFG.gachaCost; const k = pick(['au', 'gem', 'cap']); if (k === 'cap') p.cap += 6; else if (k === 'au') { p.slotW.au += 8; p.slotW.cu = Math.max(6, p.slotW.cu - 8); } else { p.slotW.sap += 3; p.slotW.eme += 2; p.slotW.dia += 2; p.slotW.cu = Math.max(6, p.slotW.cu - 7); } } break;
-    case 'bet': { const amt = Math.min(p.coins, ri(1, 3) * 10); if (Math.random() < 0.46) { p.coins += amt; p.roundEarn += amt; } else p.coins -= amt; if (!roundBets[p.name] && Math.random() < 0.6) roundBets[p.name] = { on: pick(PLAYERS).name, amt: Math.min(p.coins, 20) }; break; }
+    case 'bet': { const amt = Math.min(p.coins, ri(1, 3) * 100); if (Math.random() < 0.46) { p.coins += amt; p.roundEarn += amt; } else p.coins -= amt; if (!roundBets[p.name] && Math.random() < 0.6) roundBets[p.name] = { on: pick(PLAYERS).name, amt: Math.min(p.coins, 200) }; break; }
     case 'explore': explore(p, ai.sp); break;
   }
   p.ai = null;
@@ -1100,7 +1100,7 @@ function renderPanel() {
     for (const k of ORE_KEYS) {
       const m = MK[k], n = me.bag[k] || 0, pc = m.price / ORES[k].base;
       const dir = predictDir(k);
-      h += `<tr><td><span style="color:${hex(ORES[k].col)}">◆</span> ${ORES[k].name}</td><td>${n}</td><td id="mp_${k}" class="${pc >= 1 ? 'up' : 'down'}">${m.price.toFixed(1)}</td><td id="ms_${k}">${spark(m.hist, ORES[k].base)}</td>${isBot ? `<td id="md_${k}" class="${dir >= 0 ? 'up' : 'down'}">${Math.abs(dir) < 0.05 ? '–' : dir > 0 ? '▲' : '▼'}</td>` : ''}<td><button class="b" id="mb_${k}" data-a="sell" data-k="${k}" ${n ? '' : 'disabled'}>${n ? `팔기 +${Math.round(n * m.price)}` : '팔기'}</button></td></tr>`;
+      h += `<tr><td><span style="color:${hex(ORES[k].col)}">◆</span> ${ORES[k].name}</td><td>${n}</td><td id="mp_${k}" class="${pc >= 1 ? 'up' : 'down'}">${m.price.toFixed(0)}</td><td id="ms_${k}">${spark(m.hist, ORES[k].base)}</td>${isBot ? `<td id="md_${k}" class="${dir >= 0 ? 'up' : 'down'}">${Math.abs(dir) < 0.05 ? '–' : dir > 0 ? '▲' : '▼'}</td>` : ''}<td><button class="b" id="mb_${k}" data-a="sell" data-k="${k}" ${n ? '' : 'disabled'}>${n ? `팔기 +${Math.round(n * m.price)}` : '팔기'}</button></td></tr>`;
     }
     h += `</table><div class="btns" style="margin-top:12px"><button class="b pri" data-a="sellall" ${bagCount(me) ? '' : 'disabled'}>전부 팔기</button>
     <button class="b" data-a="scanner" ${me.scanner || me.coins < CFG.scannerCost ? 'disabled' : ''}>${me.scanner ? '스캐너 보유 중' : `유성 스캐너 사기 (${CFG.scannerCost}코인)`}</button></div>
@@ -1116,12 +1116,12 @@ function renderPanel() {
     <div class="btns"><button class="b pri" data-a="fire" ${me.coins < CFG.missileCost ? 'disabled' : ''}>랜덤 발사</button></div>
     <p class="sub" style="margin-top:14px">지정 공격 (타겟 심볼 1개 사용)</p>
     <div class="btns">${opp.map(q => `<button class="b" data-a="fireAt" data-n="${q.name}" ${me.coins < CFG.missileCost || !me.targets ? 'disabled' : ''}>${q.name} (체력 ${q.baseHP})</button>`).join('')}</div>
-    <p class="note">기지 체력은 점수에 들어가요 (임시: 점수 = 코인 + 기지 체력×2)</p>`;
+    <p class="note">기지 체력은 점수에 들어가요 (임시: 점수 = 코인 + 기지 체력×20)</p>`;
   } else if (T === 'lounge') {
-    const tab = panel.tab || 'roulette'; const amt = panel.amt || 10;
+    const tab = panel.tab || 'roulette'; const amt = panel.amt || 100;
     h += `<h2>🎰 베팅 라운지</h2><p class="sub">${coinsLine()}</p>
     <div class="tabs">${[['roulette', '룰렛'], ['dice', '주사위'], ['round', '라운드 우승 베팅']].map(([k, n]) => `<button class="b" data-a="tab" data-k="${k}" aria-pressed="${tab === k}">${n}</button>`).join('')}</div>
-    <div class="btns" style="margin-bottom:8px"><span>건 금액</span>${[10, 25, 50, 100].map(v => `<button class="b" data-a="amt" data-v="${v}" aria-pressed="${amt === v}">${v}</button>`).join('')}</div>`;
+    <div class="btns" style="margin-bottom:8px"><span>건 금액</span>${[100, 250, 500, 1000].map(v => `<button class="b" data-a="amt" data-v="${v}" aria-pressed="${amt === v}">${v}</button>`).join('')}</div>`;
     if (tab === 'roulette') {
       const segs = []; for (let i = 0; i < 25; i++) segs.push(`${i === 0 ? '#2ecc71' : i % 2 ? '#e8505b' : '#1a1426'} ${i * 14.4}deg ${(i + 1) * 14.4}deg`);
       h += `<div class="pin"></div><div class="wheel" id="wheel" style="background:conic-gradient(${segs.join(',')});transform:rotate(${panel.rot || 0}deg)"></div>
@@ -1162,7 +1162,7 @@ panelEl.addEventListener('click', e => {
   else if (a === 'amt') { panel.amt = +b.dataset.v; renderPanel(); }
   else if (a === 'rou') doRoulette(b.dataset.v);
   else if (a === 'dice') doDice(b.dataset.v);
-  else if (a === 'rbet') { const amt = Math.min(panel.amt || 10, me.coins); if (amt <= 0) return; me.coins -= amt; roundBets['나'] = { on: b.dataset.n, amt }; sfx.coin(); renderPanel(); }
+  else if (a === 'rbet') { const amt = Math.min(panel.amt || 100, me.coins); if (amt <= 0) return; me.coins -= amt; roundBets['나'] = { on: b.dataset.n, amt }; sfx.coin(); renderPanel(); }
 });
 
 // 슬롯 결과: 3개 같으면 대박(9개), 2개 같으면 그 광물 2개, 다 다르면 꽝 → 제일 싼 돌멩이 2개
@@ -1230,8 +1230,8 @@ function doGacha() {
       case 'drill': me.chTime *= 0.75; me.maxCh += 1; me.charges++; d = '드릴 충전 빨라짐, 최대 +1'; break;
       case 'bag': me.cap += 8; d = `가방 ${me.cap}칸`; break;
       case 'target': me.targets++; d = '미사일 지정 공격 1회'; break;
-      case 'scan': if (me.scanner) { me.coins += 25; d = '이미 있어서 25코인으로 바꿈'; } else { me.scanner = true; d = '유성 위치가 보여요'; } break;
-      case 'coin': { const c = ri(15, 40); me.coins += c; d = `+${c}코인`; break; }
+      case 'scan': if (me.scanner) { me.coins += 250; d = '이미 있어서 250코인으로 바꿈'; } else { me.scanner = true; d = '유성 위치가 보여요'; } break;
+      case 'coin': { const c = ri(15, 40) * 10; me.coins += c; d = `+${c}코인`; break; }
     }
     panel.msg = `✨ ${g.name}! ${d}`; (g.rare ? sfx.win : sfx.coin)(); renderPanel();
     $('#capsule').textContent = g.rare ? '★' : '!';
@@ -1239,7 +1239,7 @@ function doGacha() {
 }
 // 룰렛
 function doRoulette(v) {
-  const amt = Math.min(panel.amt || 10, me.coins); if (amt <= 0 || panel.busy) return;
+  const amt = Math.min(panel.amt || 100, me.coins); if (amt <= 0 || panel.busy) return;
   me.coins -= amt; panel.busy = true;
   const n = ri(0, 24); const col = n === 0 ? 'green' : n % 2 ? 'red' : 'black';
   // 휠을 n 칸이 바늘(위) 아래 오게 회전
@@ -1255,7 +1255,7 @@ function doRoulette(v) {
   }, 2300);
 }
 function doDice(v) {
-  const amt = Math.min(panel.amt || 10, me.coins); if (amt <= 0 || panel.busy) return;
+  const amt = Math.min(panel.amt || 100, me.coins); if (amt <= 0 || panel.busy) return;
   me.coins -= amt; panel.busy = true; let i = 0;
   const iv = setInterval(() => { panel.dice = [ri(1, 6), ri(1, 6)]; $('#dice').textContent = panel.dice.map(d => '⚀⚁⚂⚃⚄⚅'[d - 1]).join(''); sfx.tick(); if (++i > 12) { clearInterval(iv); fin(); } }, 80);
   function fin() {
@@ -1293,7 +1293,7 @@ function endRound() {
   ${betLines ? `<p class="sub">라운드 우승 베팅</p><ul>${betLines}</ul>` : ''}
   <table class="mk"><tr><th>순위</th><th>광부</th><th>코인</th><th>기지 체력</th><th>점수</th></tr>
   ${standings.map((p, i) => `<tr${p === me ? ' style="color:var(--accent)"' : ''}><td>${i + 1}</td><td>${p.name}</td><td>${p.coins}</td><td>${p.baseHP}</td><td><b>${score(p)}</b></td></tr>`).join('')}</table>
-  <p class="note">점수 = 코인 + 기지 체력×2 (임시 공식)</p>
+  <p class="note">점수 = 코인 + 기지 체력×20 (임시 공식)</p>
   <div class="btns" style="margin-top:14px;justify-content:center">${last ? `<button class="b pri" id="again">${standings[0] === me ? '🎉 내가 1등! 다시 하기' : '다시 하기'}</button>` : '<button class="b pri" id="next">다음 라운드</button>'}</div>`;
   panelOpen = true; panel = { type: 'round' }; panelEl.innerHTML = h; panelWrap.style.display = 'grid';
   if (last) { $('#again').onclick = () => location.reload(); (standings[0] === me ? sfx.win : sfx.bad)(); }
@@ -1336,10 +1336,10 @@ function updHUD() {
   $('#hCh').textContent = `${me.charges}/${me.maxCh}${me.charges < me.maxCh ? ` (${Math.ceil(me.chTime - me.chAcc)}초)` : ''}`;
   const items = []; if (me.scanner) items.push('스캐너'); if (me.targets) items.push(`타겟 심볼 ×${me.targets}`); $('#hItems').textContent = items.join(' · ');
   $('#rLab').textContent = `라운드 ${round}/${CFG.rounds}`; $('#rTime').textContent = fmtT(Math.max(0, roundT));
-  $('#board').innerHTML = [...PLAYERS].sort((a, b) => score(b) - score(a)).map(p => `<div class="p"><span class="dot" style="background:${hex(p.race.col)}"></span><span>${p.name}${p.isBot ? '' : ' ★'} <small>${p.race.abil}</small></span><b>${score(p)}</b><span class="hp" title="기지 체력"><i style="width:${p.baseHP}%;${p.baseHP < 40 ? 'background:var(--bad)' : ''}"></i></span></div>`).join('') + '<small>점수 = 코인 + 기지 체력×2 · 막대 = 기지 체력</small>';
+  $('#board').innerHTML = [...PLAYERS].sort((a, b) => score(b) - score(a)).map(p => `<div class="p"><span class="dot" style="background:${hex(p.race.col)}"></span><span>${p.name}${p.isBot ? '' : ' ★'} <small>${p.race.abil}</small></span><b>${score(p)}</b><span class="hp" title="기지 체력"><i style="width:${p.baseHP}%;${p.baseHP < 40 ? 'background:var(--bad)' : ''}"></i></span></div>`).join('') + '<small>점수 = 코인 + 기지 체력×20 · 막대 = 기지 체력</small>';
   if (panelOpen && panel.type === 'merchant') for (const k of ORE_KEYS) {
     const m = MK[k], n = me.bag[k] || 0, e = $('#mp_' + k); if (!e) break;
-    e.textContent = m.price.toFixed(1); e.className = m.price >= ORES[k].base ? 'up' : 'down';
+    e.textContent = m.price.toFixed(0); e.className = m.price >= ORES[k].base ? 'up' : 'down';
     $('#ms_' + k).innerHTML = spark(m.hist, ORES[k].base);
     const d = $('#md_' + k); if (d) { const v = predictDir(k); d.className = v >= 0 ? 'up' : 'down'; d.textContent = Math.abs(v) < 0.05 ? '–' : v > 0 ? '▲' : '▼'; }
     if (n) $('#mb_' + k).textContent = `팔기 +${Math.round(n * m.price)}`;
