@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>도파민게임 프로토타입</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#14112a;--panel:#1f1a3dee;--panel2:#2a2350;--edge:#4a3f86;--ink:#f4f0ff;--dim:#b7aedb;--accent:#ffb347;--good:#7dffa8;--bad:#ff6b7a;--o2:#6fd6ff}
+:root[data-theme="light"]{--bg:#14112a}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:15px/1.5 "Noto Sans KR",system-ui,sans-serif;user-select:none}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:grab}
+#cv:active{cursor:grabbing}
+.jua{font-family:Jua,"Noto Sans KR",sans-serif;font-weight:400}
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.lab{position:absolute;transform:translate(-50%,-100%);font-family:Jua,sans-serif;font-size:15px;white-space:nowrap;padding:1px 9px;border-radius:99px;background:#14112acc;border:1px solid #ffffff22;text-align:center}
+.lab.me{background:var(--accent);color:#2a1700}
+.lab .hp{display:block;height:5px;border-radius:3px;background:#0008;margin:2px 0 1px;overflow:hidden}
+.lab .hp i{display:block;height:100%;background:var(--good)}
+#hud{position:fixed;inset:0;pointer-events:none}
+.box{background:var(--panel);border:1px solid var(--edge);border-radius:14px;padding:10px 14px;backdrop-filter:blur(4px)}
+#me{position:absolute;left:14px;top:14px;min-width:230px}
+#me .row{display:flex;justify-content:space-between;gap:12px}
+#me .big{font-family:Jua,sans-serif;font-size:22px}
+.bar{height:10px;border-radius:6px;background:#0007;overflow:hidden;margin:3px 0 6px}
+.bar i{display:block;height:100%;transition:width .15s}
+#o2bar i{background:var(--o2)}
+#o2bar.low i{background:var(--bad);animation:blink .5s infinite alternate}
+@keyframes blink{to{opacity:.35}}
+#bagList{font-size:13px;color:var(--dim)}
+#round{position:absolute;left:50%;top:14px;transform:translateX(-50%);text-align:center;padding:6px 18px}
+#round .t{font-family:Jua,sans-serif;font-size:26px;line-height:1.1}
+#board{position:absolute;right:14px;top:14px;min-width:250px;font-size:14px}
+#board .p{display:grid;grid-template-columns:12px 1fr auto;gap:4px 8px;align-items:center;padding:3px 0}
+#board .dot{width:12px;height:12px;border-radius:50%;border:2px solid #0006}
+#board .hp{grid-column:2/4;height:4px;background:#0007;border-radius:3px;overflow:hidden}
+#board .hp i{display:block;height:100%;background:var(--good)}
+#board small{color:var(--dim)}
+#mm{position:absolute;right:14px;bottom:14px;width:180px;height:180px;border-radius:50%;border:2px solid var(--edge);background:#14112acc}
+#prompt{position:absolute;left:50%;bottom:90px;transform:translateX(-50%);font-family:Jua,sans-serif;font-size:20px;padding:6px 18px;display:none}
+#prompt b{background:var(--accent);color:#2a1700;border-radius:6px;padding:0 8px;margin-right:6px}
+#toasts{position:absolute;left:50%;top:84px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px}
+.toast{font-family:Jua,sans-serif;font-size:18px;padding:5px 16px;border-radius:99px;background:#14112ae6;border:1px solid var(--edge);animation:tin .25s ease-out;transition:opacity .4s}
+.toast.warn{border-color:var(--bad);color:#ffd0d6}
+.toast.gold{border-color:var(--accent);color:#ffe0a8}
+@keyframes tin{from{transform:translateY(-8px);opacity:0}}
+#help{position:absolute;left:14px;bottom:14px;font-size:13px;color:var(--dim);line-height:1.6}
+#help b{color:var(--ink);background:#ffffff1a;border-radius:4px;padding:0 5px}
+#marker{position:absolute;width:0;height:0;display:none}
+#marker span{position:absolute;transform:translate(-50%,-50%);font-family:Jua,sans-serif;background:#ff6a3a;color:#fff;border-radius:99px;padding:2px 10px;white-space:nowrap;font-size:14px}
+#homeArrow{position:absolute;display:none;transform:translate(-50%,-50%)}
+#homeArrow span{font-family:Jua,sans-serif;background:var(--o2);color:#05202c;border-radius:99px;padding:2px 10px;font-size:14px;white-space:nowrap}
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .6s;display:grid;place-items:center;font-family:Jua,sans-serif;font-size:28px}
+
+/* panels */
+#panelWrap{position:fixed;inset:0;display:none;place-items:center;background:#0006;z-index:5}
+#panel{width:min(640px,calc(100vw - 32px));max-height:calc(100vh - 40px);overflow:auto;background:#1c1738f7;border:1px solid var(--edge);border-radius:20px;padding:20px 22px;position:relative}
+#panel h2{font-family:Jua,sans-serif;font-weight:400;font-size:30px;margin:0 0 4px}
+#panel .sub{color:var(--dim);margin:0 0 14px;font-size:14px}
+#panel .x{position:absolute;right:14px;top:12px;background:none;border:0;color:var(--dim);font-size:26px;cursor:pointer}
+button.b{font:inherit;font-family:Jua,sans-serif;font-size:17px;color:var(--ink);background:var(--panel2);border:1px solid var(--edge);border-radius:12px;padding:8px 16px;min-height:42px;cursor:pointer}
+button.b:hover:not(:disabled){border-color:var(--accent)}
+button.b.pri{background:var(--accent);color:#2a1700;border-color:var(--accent)}
+button.b:disabled{opacity:.4;cursor:default}
+button.b[aria-pressed=true]{background:var(--accent);color:#2a1700}
+.btns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.reels{display:flex;gap:10px;justify-content:center;margin:10px 0 14px}
+.reel{width:110px;height:120px;border-radius:14px;background:#0b0918;border:3px solid var(--edge);display:grid;place-items:center;font-family:Jua,sans-serif;font-size:20px;text-align:center;overflow:hidden}
+.reel .gem{width:46px;height:46px;margin:0 auto 4px;transform:rotate(45deg);border-radius:8px;border:3px solid #0008}
+.reel.spin .in{animation:shake .08s infinite}
+.reel.win{border-color:var(--accent);box-shadow:0 0 18px #ffb34788}
+@keyframes shake{50%{transform:translateY(6px)}}
+.slotres{text-align:center;font-family:Jua,sans-serif;font-size:22px;min-height:34px}
+table.mk{width:100%;border-collapse:collapse;font-size:15px}
+table.mk td,table.mk th{padding:6px 6px;border-bottom:1px solid #ffffff14;text-align:left}
+table.mk th{color:var(--dim);font-weight:400;font-size:13px}
+.up{color:var(--good)}.down{color:var(--bad)}
+.tabs{display:flex;gap:6px;margin-bottom:12px}
+.wheel{width:180px;height:180px;border-radius:50%;margin:8px auto;border:6px solid #3a2f70;position:relative;transition:transform 2.2s cubic-bezier(.15,.7,.2,1)}
+.pin{width:0;height:0;border-left:10px solid transparent;border-right:10px solid transparent;border-top:18px solid var(--accent);margin:0 auto -6px;position:relative;z-index:1}
+.dice{display:flex;gap:14px;justify-content:center;font-size:56px;margin:8px 0;line-height:1}
+.cap{width:120px;height:120px;border-radius:50%;margin:10px auto;display:grid;place-items:center;font-family:Jua,sans-serif;font-size:42px;background:radial-gradient(circle at 35% 30%,#fff8,#0000 40%),linear-gradient(#ff7eb6 50%,#f4f0ff 50%);border:4px solid #0008}
+.cap.shake{animation:cshake .12s infinite}
+@keyframes cshake{25%{transform:rotate(-12deg)}75%{transform:rotate(12deg)}}
+.result{text-align:center;font-family:Jua,sans-serif;font-size:22px;min-height:34px;margin:6px 0}
+.note{color:var(--dim);font-size:13px;margin-top:12px}
+
+/* start */
+#start{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 120%,#f08a5d 0%,#a04f6c 30%,#3b2a6b 60%,#14112a 100%);overflow:auto;padding:24px 16px}
+#start .in{max-width:760px;width:100%;text-align:center}
+#start h1{font-family:Jua,sans-serif;font-weight:400;font-size:clamp(40px,7vw,68px);margin:0;line-height:1}
+#start p{color:var(--dim)}
+.picks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:18px 0}
+.pick{background:var(--panel);border:2px solid var(--edge);border-radius:18px;padding:16px;cursor:pointer;text-align:left}
+.pick:hover{border-color:var(--accent)}
+.pick h3{font-family:Jua,sans-serif;font-weight:400;font-size:28px;margin:0;display:flex;gap:10px;align-items:center}
+.pick .sw{width:22px;height:22px;border-radius:50%;border:2px solid #0006}
+.pick p{margin:6px 0 0;color:var(--ink)}
+.keys{display:inline-grid;grid-template-columns:auto auto;gap:4px 14px;text-align:left;font-size:14px;color:var(--dim);margin-top:6px}
+.keys b{color:var(--ink)}
+@media(max-width:700px){.picks{grid-template-columns:1fr}#board{display:none}#mm{width:120px;height:120px}}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="labels"></div>
+<div id="hud" style="display:none">
+  <div id="me" class="box">
+    <div class="row"><span class="big" id="hCoins">50 코인</span><span id="hRace" class="jua"></span></div>
+    <div class="row"><small>산소</small><small id="hO2t">100</small></div>
+    <div class="bar" id="o2bar"><i style="width:100%"></i></div>
+    <div class="row"><small>가방</small><small id="hBagT">0/24</small></div>
+    <div id="bagList">비어 있음</div>
+    <div class="row" style="margin-top:4px"><small>드릴 충전</small><small id="hCh">5/5</small></div>
+    <div id="hItems" style="font-size:13px;color:var(--accent)"></div>
+  </div>
+  <div id="round" class="box"><div class="jua" id="rLab">라운드 1/5</div><div class="t" id="rTime">2:00</div></div>
+  <div id="board" class="box"></div>
+  <canvas id="mm" width="360" height="360"></canvas>
+  <div id="prompt" class="box"></div>
+  <div id="toasts"></div>
+  <div id="marker"><span>운석</span></div>
+  <div id="homeArrow"><span>기지</span></div>
+  <div id="help"><b>WASD</b> 이동 · <b>Shift</b> 달리기 · <b>Space</b> 점프 · <b>E</b> 상호작용 · <b>마우스 드래그</b> 시점 · <b>휠</b> 줌</div>
+</div>
+<div id="fade">산소 부족! 기지로 이송 중…</div>
+<div id="panelWrap"><div id="panel"></div></div>
+
+<div id="start">
+  <div class="in">
+    <h1>도파민게임</h1>
+    <p>플레이 프로토타입 · 슬롯은 운, 승부는 말빨</p>
+    <p id="pickMsg">이번 판 종족 후보 2개. 하나 골라요.</p>
+    <div class="picks" id="picks"></div>
+    <div class="btns" style="justify-content:center"><button class="b" id="reroll">다시 뽑기 (1회)</button></div>
+    <p style="margin-top:18px">광산 슬롯으로 광석 캐기 → 상인에게 팔기(시세 변동) → 코인으로 가챠·미사일·도박.<br>산소는 계속 닳고 내 기지에서 충전. 유성이 떨어지면 먼저 줍는 사람이 임자. 5라운드 뒤 점수 높은 사람 승리.</p>
+    <div class="keys"><b>WASD / 방향키</b><span>이동</span><b>Shift</b><span>달리기 (산소 더 씀)</span><b>Space</b><span>점프</span><b>E</b><span>건물 이용 / 탐사</span><b>마우스 드래그, 휠</b><span>시점, 줌</span><b>Esc</b><span>창 닫기</span></div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+/*@@CHARS@@*/
+/*@@GAME@@*/
+}
+</script>
+</body>
+</html>
