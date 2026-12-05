@@ -1,0 +1,498 @@
+using System.Collections.Generic;
+using UnityEngine;
+using Unity.Collections;
+using Unity.Netcode;
+using Unity.Netcode.Transports.UTP;
+using Unity.Services.Authentication;
+using Unity.Services.Core;
+using Unity.Services.Multiplayer;
+
+namespace Dopamin
+{
+    public class NetMember { public ulong id; public string name; }
+    public class RosterEntry { public string name, race; public bool bot; public ulong owner; }
+
+    // 온라인 멀티플레이 (친구끼리 코드로 참가)
+    // - 방 만들기/참가: Unity 세션 + Relay (포트포워딩 필요 없음)
+    // - 게임 동기화: Netcode for GameObjects 의 메시지만 씀 (NetworkObject 프리팹 없음 → 코드로 씬을 만드는 지금 구조 그대로)
+    // - 방장(호스트)이 공용 상태의 주인: 기지 체력, 미사일, 탈락/승리, 시세, 유성, 봇
+    // - 각자 자기 캐릭터 이동/코인/가방은 자기 컴퓨터가 주인
+    public class Net : MonoBehaviour
+    {
+        public static Net I;
+        public const int MaxPlayers = 6;
+        const string MSG = "dop";
+        const float SendRate = 1f / 15f;
+
+        // 메시지 종류
+        const byte C_HELLO = 1, C_STATE = 2, C_MISSILE = 3, C_REPAIR = 4, C_SELL = 5, C_CLAIM = 6;
+        const byte H_LOBBY = 20, H_START = 21, H_SNAP = 22, H_MISSILE = 23, H_METEOR = 24, H_GRANT = 25, H_REJECT = 26;
+
+        // 게임 안에서 쓰는 상태
+        public static bool Online { get { return I != null && I.inGame; } }
+        public static bool IsHost { get { return Online && I.nm != null && I.nm.IsHost; } }
+        public static bool IsClientOnly { get { return Online && !IsHost; } }
+
+        public NetworkManager nm;
+        ISession session;
+        bool registered, helloSent, inGame, startPending, wasConnected;
+        int startSeed;
+        float sendAcc;
+
+        // 로비 (화면에서 읽음)
+        public readonly List<NetMember> members = new List<NetMember>();
+        public readonly List<RosterEntry> roster = new List<RosterEntry>();
+        public int mySlot = -1;
+        public int botCount;
+        public bool busy;
+        public string status = "", error = "", code = "";
+        public string myName;
+        public bool InSession { get { return session != null; } }
+        public bool AmHost { get { return nm != null && nm.IsHost; } }
+
+        // 다른 사람 캐릭터 위치 (부드럽게 따라가게)
+        public class Remote { public Vector3 pos; public float yaw, moving; public int room = -1; public bool stunned, has; }
+        public Remote[] remote = new Remote[MaxPlayers];
+
+        public static Net Ensure()
+        {
+            if (I != null) return I;
+            var go = new GameObject("Net");
+            DontDestroyOnLoad(go);
+            I = go.AddComponent<Net>();
+            return I;
+        }
+
+        void Awake()
+        {
+            for (int i = 0; i < remote.Length; i++) remote[i] = new Remote();
+            myName = PlayerPrefs.GetString("dop_name", "");
+            if (string.IsNullOrEmpty(myName)) myName = "광부" + Random.Range(100, 1000);
+            Market.OnSold = OnLocalSell;
+        }
+
+        // ---------- 시작 / 연결 ----------
+        void EnsureNM()
+        {
+            if (nm != null) return;
+            nm = NetworkManager.Singleton;
+            if (nm == null)
+            {
+                var go = new GameObject("NetworkManager");
+                go.SetActive(false); // 설정 다 넣고 켜야 함
+                var tr = go.AddComponent<UnityTransport>();
+                nm = go.AddComponent<NetworkManager>();
+                nm.NetworkConfig = new NetworkConfig { NetworkTransport = tr, EnableSceneManagement = false, ConnectionApproval = false };
+                nm.RunInBackground = true;
+                DontDestroyOnLoad(go);
+                go.SetActive(true);
+            }
+            Application.runInBackground = true;
+            nm.OnClientDisconnectCallback += OnDisconnect;
+        }
+
+        async System.Threading.Tasks.Task<bool> InitServices()
+        {
+            try
+            {
+                if (UnityServices.State != ServicesInitializationState.Initialized)
+                {
+                    // 같은 컴퓨터에서 창 두 개로 테스트해도 서로 다른 사람으로 보이게 프로필을 매번 새로
+                    var opt = new InitializationOptions();
+                    opt.SetProfile("p" + Random.Range(100000, 999999));
+                    await UnityServices.InitializeAsync(opt);
+                }
+                if (!AuthenticationService.Instance.IsSignedIn) await AuthenticationService.Instance.SignInAnonymouslyAsync();
+                return true;
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogException(e);
+                error = "Unity 온라인 서비스에 연결 못 했어요. 프로젝트를 Unity Cloud에 연결했는지 확인해 주세요 (README의 '온라인 준비').";
+                return false;
+            }
+        }
+
+        public void SetName(string n)
+        {
+            n = (n ?? "").Trim();
+            if (n.Length > 10) n = n.Substring(0, 10);
+            if (n.Length == 0) return;
+            myName = n;
+            PlayerPrefs.SetString("dop_name", n);
+        }
+
+        public async void Host()
+        {
+            if (busy || session != null) return;
+            busy = true; error = ""; status = "방 만드는 중…";
+            EnsureNM();
+            if (!await InitServices()) { busy = false; status = ""; return; }
+            try
+            {
+                var opts = new SessionOptions { MaxPlayers = MaxPlayers }.WithRelayNetwork();
+                session = await MultiplayerService.Instance.CreateSessionAsync(opts);
+                code = session.Code;
+                botCount = 0;
+                status = "";
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogException(e);
+                error = "방을 못 만들었어요: " + e.Message;
+                session = null; status = "";
+            }
+            busy = false;
+        }
+
+        public async void Join(string joinCode)
+        {
+            if (busy || session != null) return;
+            joinCode = (joinCode ?? "").Trim().ToUpperInvariant();
+            if (joinCode.Length == 0) { error = "코드를 입력해 주세요"; return; }
+            busy = true; error = ""; status = "참가하는 중…";
+            EnsureNM();
+            if (!await InitServices()) { busy = false; status = ""; return; }
+            try
+            {
+                session = await MultiplayerService.Instance.JoinSessionByCodeAsync(joinCode);
+                code = session.Code;
+                status = "방장 컴퓨터에 연결 중…";
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogException(e);
+                error = "참가 못 했어요. 코드가 맞는지, 방이 아직 있는지 확인해 주세요.";
+                session = null; status = "";
+            }
+            busy = false;
+        }
+
+        public async void Leave()
+        {
+            bool had = session != null || inGame;
+            var s = session;
+            session = null;
+            inGame = false; startPending = false; helloSent = false; wasConnected = false;
+            members.Clear(); roster.Clear(); mySlot = -1; code = ""; status = "";
+            if (!had) return;
+            if (s != null)
+            {
+                try { await s.LeaveAsync(); } catch (System.Exception e) { Debug.LogWarning("세션 나가기: " + e.Message); }
+            }
+            if (nm != null && nm.IsListening) nm.Shutdown();
+        }
+
+        void OnDisconnect(ulong id)
+        {
+            if (nm == null || (session == null && !inGame)) return;
+            if (nm.IsHost)
+            {
+                if (id == nm.LocalClientId) return;
+                int mi = members.FindIndex(m => m.id == id);
+                string who = mi >= 0 ? members[mi].name : "누군가";
+                if (!inGame) { if (mi >= 0) members.RemoveAt(mi); SendLobby(); return; }
+                int slot = roster.FindIndex(r => !r.bot && r.owner == id);
+                if (slot >= 0 && Game.I != null) Game.I.NetPlayerLeft(slot, who);
+            }
+            else HostGone();
+        }
+
+        void HostGone()
+        {
+            if (session == null && !inGame) return;
+            bool wasInGame = inGame;
+            Leave();
+            if (wasInGame && Game.I != null) Game.I.NetHostGone();
+            else error = "방이 닫혔어요 (방장이 나갔거나 연결이 끊김)";
+        }
+
+        // ---------- 매 프레임 ----------
+        void Update()
+        {
+            if (nm == null) return;
+            if (nm.IsListening && !registered && nm.CustomMessagingManager != null)
+            {
+                nm.CustomMessagingManager.RegisterNamedMessageHandler(MSG, OnMessage);
+                registered = true;
+            }
+            if (!nm.IsListening && registered) registered = false;
+
+            if (nm.IsHost && session != null && members.Count == 0)
+                members.Add(new NetMember { id = nm.LocalClientId, name = myName });
+
+            if (!nm.IsHost && nm.IsConnectedClient) wasConnected = true;
+            if (!nm.IsHost && wasConnected && !nm.IsListening) { HostGone(); return; }
+
+            // 참가자: 연결되면 이름 보내기
+            if (registered && !nm.IsHost && nm.IsConnectedClient && !helloSent)
+            {
+                helloSent = true;
+                status = "";
+                var w = W();
+                try { w.WriteByteSafe(C_HELLO); w.WriteValueSafe(myName, false); ToHost(ref w, NetworkDelivery.ReliableSequenced); }
+                finally { w.Dispose(); }
+            }
+
+            if (!inGame || !registered) return;
+            var g = Game.I;
+            if (g == null || !g.started) return;
+
+            g.NetSmoothRemotes(Time.deltaTime);
+
+            sendAcc += Time.unscaledDeltaTime;
+            if (sendAcc < SendRate) return;
+            sendAcc = 0f;
+            if (nm.IsHost)
+            {
+                var w = W(1024);
+                try { w.WriteByteSafe(H_SNAP); g.NetWriteSnap(ref w); ToClients(ref w, NetworkDelivery.UnreliableSequenced); }
+                finally { w.Dispose(); }
+            }
+            else if (g.me != null && !g.me.dead)
+            {
+                var p = g.me;
+                var w = W();
+                try
+                {
+                    w.WriteByteSafe(C_STATE);
+                    w.WriteValueSafe(p.pos);
+                    w.WriteValueSafe(p.yaw);
+                    w.WriteByteSafe((byte)Mathf.RoundToInt(Mathf.Clamp01(p.moving) * 255f));
+                    w.WriteByteSafe((byte)(p.room == null ? 255 : g.rooms.IndexOf(p.room)));
+                    w.WriteByteSafe((byte)(p.stun > 0f ? 1 : 0));
+                    ToHost(ref w, NetworkDelivery.UnreliableSequenced);
+                }
+                finally { w.Dispose(); }
+            }
+        }
+
+        // ---------- 보내기 ----------
+        static FastBufferWriter W(int size = 256) { return new FastBufferWriter(size, Allocator.Temp, 60000); }
+
+        void ToHost(ref FastBufferWriter w, NetworkDelivery d)
+        {
+            nm.CustomMessagingManager.SendNamedMessage(MSG, NetworkManager.ServerClientId, w, d);
+        }
+
+        void ToClients(ref FastBufferWriter w, NetworkDelivery d, ulong only = ulong.MaxValue)
+        {
+            foreach (var id in nm.ConnectedClientsIds)
+            {
+                if (id == nm.LocalClientId) continue;
+                if (only != ulong.MaxValue && id != only) continue;
+                nm.CustomMessagingManager.SendNamedMessage(MSG, id, w, d);
+            }
+        }
+
+        void SendLobby()
+        {
+            if (!registered || !nm.IsHost) return;
+            var w = W(512);
+            try
+            {
+                w.WriteByteSafe(H_LOBBY);
+                w.WriteValueSafe(botCount);
+                w.WriteValueSafe(members.Count);
+                foreach (var m in members) w.WriteValueSafe(m.name, false);
+                ToClients(ref w, NetworkDelivery.ReliableSequenced);
+            }
+            finally { w.Dispose(); }
+        }
+
+        public void SetBots(int n)
+        {
+            botCount = Mathf.Clamp(n, 0, MaxPlayers - members.Count);
+            SendLobby();
+        }
+
+        // 방장: 게임 시작 → 모두에게 같은 씨앗(맵 모양)과 참가자 명단을 보냄
+        public void StartMatch()
+        {
+            if (!AmHost || inGame || members.Count + botCount < 2) return;
+            int seed = Random.Range(1, int.MaxValue);
+            var ids = new List<string>();
+            foreach (var r in DB.Races) ids.Add(r.id);
+            U.Shuffle(ids);
+            roster.Clear();
+            int k = 0;
+            foreach (var m in members) roster.Add(new RosterEntry { name = m.name, race = ids[k++], bot = false, owner = m.id });
+            for (int b = 0; b < botCount && roster.Count < MaxPlayers; b++) { var id = ids[k++]; roster.Add(new RosterEntry { name = DB.Race(id).name, race = id, bot = true, owner = nm.LocalClientId }); }
+            var w = W(1024);
+            try
+            {
+                w.WriteByteSafe(H_START);
+                w.WriteValueSafe(seed);
+                w.WriteValueSafe(roster.Count);
+                foreach (var r in roster) { w.WriteValueSafe(r.name, false); w.WriteValueSafe(r.race, false); w.WriteValueSafe(r.bot); w.WriteValueSafe(r.owner); }
+                ToClients(ref w, NetworkDelivery.ReliableFragmentedSequenced);
+            }
+            finally { w.Dispose(); }
+            BeginLocal(seed);
+        }
+
+        void BeginLocal(int seed)
+        {
+            mySlot = roster.FindIndex(r => !r.bot && r.owner == nm.LocalClientId);
+            for (int i = 0; i < remote.Length; i++) remote[i] = new Remote();
+            inGame = true;
+            startPending = true;
+            startSeed = seed;
+            if (Game.I != null) Game.I.Restart(true); else new GameObject("Game").AddComponent<Game>();
+        }
+
+        // Game.Awake 에서 부름: 온라인 시작이면 같은 씨앗으로 맵을 만듦
+        public static bool TakeStart(out int seed)
+        {
+            seed = 0;
+            if (I == null || !I.startPending) return false;
+            I.startPending = false;
+            seed = I.startSeed;
+            return true;
+        }
+
+        public void SendMissile(int from, int target)
+        {
+            var w = W();
+            try { w.WriteByteSafe(H_MISSILE); w.WriteValueSafe(from); w.WriteValueSafe(target); ToClients(ref w, NetworkDelivery.ReliableSequenced); }
+            finally { w.Dispose(); }
+        }
+
+        public void RequestMissile(int target)
+        {
+            var w = W();
+            try { w.WriteByteSafe(C_MISSILE); w.WriteValueSafe(target); ToHost(ref w, NetworkDelivery.ReliableSequenced); }
+            finally { w.Dispose(); }
+        }
+
+        public void SendRepair()
+        {
+            var w = W();
+            try { w.WriteByteSafe(C_REPAIR); ToHost(ref w, NetworkDelivery.ReliableSequenced); }
+            finally { w.Dispose(); }
+        }
+
+        void OnLocalSell(Miner p, string ore, int n)
+        {
+            if (!IsClientOnly || Game.I == null || p != Game.I.me) return;
+            var w = W();
+            try { w.WriteByteSafe(C_SELL); w.WriteValueSafe(ore, false); w.WriteValueSafe(n); ToHost(ref w, NetworkDelivery.ReliableSequenced); }
+            finally { w.Dispose(); }
+        }
+
+        public void SendMeteor(Vector3 from, Vector3 to)
+        {
+            var w = W();
+            try { w.WriteByteSafe(H_METEOR); w.WriteValueSafe(from); w.WriteValueSafe(to); ToClients(ref w, NetworkDelivery.ReliableSequenced); }
+            finally { w.Dispose(); }
+        }
+
+        public void SendClaim(int chunkId, int space)
+        {
+            var w = W();
+            try { w.WriteByteSafe(C_CLAIM); w.WriteValueSafe(chunkId); w.WriteValueSafe(space); ToHost(ref w, NetworkDelivery.ReliableSequenced); }
+            finally { w.Dispose(); }
+        }
+
+        public void SendGrant(int slot, int got)
+        {
+            if (slot < 0 || slot >= roster.Count) return;
+            var w = W();
+            try { w.WriteByteSafe(H_GRANT); w.WriteValueSafe(got); ToClients(ref w, NetworkDelivery.ReliableSequenced, roster[slot].owner); }
+            finally { w.Dispose(); }
+        }
+
+        // ---------- 받기 ----------
+        int SlotOf(ulong clientId) { return roster.FindIndex(r => !r.bot && r.owner == clientId); }
+
+        void OnMessage(ulong sender, FastBufferReader r)
+        {
+            try { Handle(sender, ref r); }
+            catch (System.Exception e) { Debug.LogWarning("[도파민 네트워크] 메시지 처리 실패: " + e); }
+        }
+
+        void Handle(ulong sender, ref FastBufferReader r)
+        {
+            byte op;
+            r.ReadByteSafe(out op);
+            var g = Game.I;
+            if (nm.IsHost)
+            {
+                if (op == C_HELLO)
+                {
+                    string n; r.ReadValueSafe(out n, false);
+                    if (inGame || members.Count >= MaxPlayers)
+                    {
+                        var w = W();
+                        try { w.WriteByteSafe(H_REJECT); w.WriteValueSafe(inGame ? "이미 게임이 시작된 방이에요" : "방이 꽉 찼어요", false); ToClients(ref w, NetworkDelivery.ReliableSequenced, sender); }
+                        finally { w.Dispose(); }
+                        return;
+                    }
+                    if (string.IsNullOrEmpty(n)) n = "광부";
+                    if (n.Length > 10) n = n.Substring(0, 10);
+                    members.RemoveAll(m => m.id == sender);
+                    members.Add(new NetMember { id = sender, name = n });
+                    botCount = Mathf.Clamp(botCount, 0, MaxPlayers - members.Count);
+                    SendLobby();
+                    return;
+                }
+                if (!inGame || g == null || !g.started) return;
+                int slot = SlotOf(sender);
+                if (slot < 0 || slot >= g.players.Count) return;
+                switch (op)
+                {
+                    case C_STATE:
+                        {
+                            var rm = remote[slot];
+                            Vector3 pos; float yaw; byte mv, room, fl;
+                            r.ReadValueSafe(out pos); r.ReadValueSafe(out yaw); r.ReadByteSafe(out mv); r.ReadByteSafe(out room); r.ReadByteSafe(out fl);
+                            rm.pos = pos; rm.yaw = yaw; rm.moving = mv / 255f; rm.room = room == 255 ? -1 : room; rm.stunned = fl != 0; rm.has = true;
+                            break;
+                        }
+                    case C_MISSILE: { int t; r.ReadValueSafe(out t); g.NetMissileRequest(slot, t); break; }
+                    case C_REPAIR: g.NetRepair(slot); break;
+                    case C_SELL: { string k; int n; r.ReadValueSafe(out k, false); r.ReadValueSafe(out n); g.NetSold(slot, k, n); break; }
+                    case C_CLAIM: { int id, space; r.ReadValueSafe(out id); r.ReadValueSafe(out space); g.NetClaim(slot, id, space); break; }
+                }
+                return;
+            }
+
+            // 참가자 쪽
+            switch (op)
+            {
+                case H_LOBBY:
+                    {
+                        int bots, n; r.ReadValueSafe(out bots); r.ReadValueSafe(out n);
+                        botCount = bots;
+                        members.Clear();
+                        for (int i = 0; i < n; i++) { string s; r.ReadValueSafe(out s, false); members.Add(new NetMember { name = s }); }
+                        break;
+                    }
+                case H_START:
+                    {
+                        int seed, n; r.ReadValueSafe(out seed); r.ReadValueSafe(out n);
+                        roster.Clear();
+                        for (int i = 0; i < n; i++)
+                        {
+                            var e = new RosterEntry();
+                            r.ReadValueSafe(out e.name, false); r.ReadValueSafe(out e.race, false); r.ReadValueSafe(out e.bot); r.ReadValueSafe(out e.owner);
+                            roster.Add(e);
+                        }
+                        BeginLocal(seed);
+                        break;
+                    }
+                case H_REJECT:
+                    {
+                        string s; r.ReadValueSafe(out s, false);
+                        Leave();
+                        error = s;
+                        break;
+                    }
+                case H_SNAP: if (inGame && g != null && g.started) g.NetReadSnap(ref r); break;
+                case H_MISSILE: { int f, t; r.ReadValueSafe(out f); r.ReadValueSafe(out t); if (g != null && g.started) g.NetMissile(f, t); break; }
+                case H_METEOR: { Vector3 a, b; r.ReadValueSafe(out a); r.ReadValueSafe(out b); if (g != null && g.started) g.StartMeteorAt(a, b); break; }
+                case H_GRANT: { int got; r.ReadValueSafe(out got); if (g != null && g.started) g.NetGranted(got); break; }
+            }
+        }
+    }
+}

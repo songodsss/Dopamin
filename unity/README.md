@@ -24,5 +24,28 @@
 - Assets/Resources/Models/*.glb: Blender로 만든 건물/기지/12종족 모델 (glTFast로 임포트). 없으면 기본 도형으로 대체
 - Assets/Resources/DopaminToon.shader: 3단 툰 + 외곽선 (Built-in 렌더 파이프라인)
 
+## 친구와 온라인 (멀티플레이)
+홈 화면 → **친구와 온라인** → 한 명이 **방 만들기** → 나온 코드를 디스코드/카톡으로 보냄 → 친구들은 **코드로 참가** → 방장이 **게임 시작**. 2~6명, 빈자리는 봇으로 채울 수 있음.
+
+### 온라인 준비 (이 프로젝트에서 처음 한 번만)
+1. Unity 계정으로 로그인한 상태에서 위 메뉴 **Edit → Project Settings → Services**
+2. **Use an existing Unity project ID** 또는 **Create project ID** → 조직 고르고 **Create/Link**
+3. 끝. (Relay/세션 무료 사용량 안에서 친구끼리 노는 건 돈 안 듦. 대시보드 cloud.unity.com 에서 확인 가능)
+
+### 혼자 테스트하는 법 (창 두 개)
+- Package Manager(Window → Package Manager)에서 **Multiplayer Play Mode** 설치
+- 위 메뉴 **Window → Multiplayer → Multiplayer Play Mode** → **Player 2** 체크 → ▶ Play
+- 메인 창에서 방 만들기 → 코드 복사 → Player 2 창에서 코드로 참가
+- 또는 **File → Build Profiles → Build** 로 exe 를 만들어 친구에게 보내면 됨 (친구도 같은 빌드여야 함)
+
+### 어떻게 동작하나 (Net.cs, GameNet.cs)
+- 방 만들기/참가: Unity Multiplayer Services 세션 + Relay (포트포워딩 필요 없음)
+- 동기화: Netcode for GameObjects 메시지. 씬을 코드로 만드는 구조라 NetworkObject 프리팹은 안 씀
+- 방장이 맵 씨앗을 나눠 줘서 모두 같은 맵이 만들어짐
+- 방장이 주인: 기지 체력, 미사일, 탈락/승리, 시세, 유성 파편, 봇
+- 각자 주인: 내 캐릭터 이동, 코인, 가방, 슬롯, 가챠, 도박
+- 아직 각자 따로: 황무지 광석, 탐사 지점 쿨타임, 불꽃 자국, 우승자 베팅 내역
+- 방장이 나가면 게임이 끝남. 판 끝나고 다시 하려면 방을 새로 만들기
+
 ## 아직 없음
-멀티플레이, 음성, 밸런스
+음성(근접/무전), 판 끝난 뒤 같은 방에서 다시 하기, 밸런스

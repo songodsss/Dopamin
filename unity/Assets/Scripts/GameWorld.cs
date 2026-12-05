@@ -421,6 +421,12 @@ namespace Dopamin
             foreach (var r in DB.Races) if (r.id != raceId) others.Add(r.id);
             U.Shuffle(others);
             for (int i = 0; i < botCount; i++) MakePlayer(others[i], true, i + 1);
+            BeginMatch();
+        }
+
+        // 혼자/온라인 공통: 판 시작
+        void BeginMatch()
+        {
             camYaw = Mathf.Atan2(me.pos.x, me.pos.z);
             started = true; paused = false;
             meteorAt = U.R(30f, 60f);

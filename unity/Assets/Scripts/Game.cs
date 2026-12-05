@@ -49,8 +49,10 @@ namespace Dopamin
         GameObject sunObj;
 
         // 처음부터 다시: 만든 것 전부 지우고 새로 시작
-        public void Restart()
+        // keepNet: 온라인 판을 시작할 때만 true (그 외엔 홈으로 가면서 방에서 나감)
+        public void Restart(bool keepNet = false)
         {
+            if (!keepNet && Net.I != null) Net.I.Leave();
             Time.timeScale = 1f;
             if (world != null) Destroy(world.gameObject);
             if (sunObj != null) Destroy(sunObj);
@@ -63,6 +65,10 @@ namespace Dopamin
         void Awake()
         {
             I = this;
+            // 온라인: 모두 같은 씨앗으로 맵(돌, 장식, 기지)을 똑같이 만듦
+            int netSeed;
+            bool online = Net.TakeStart(out netSeed);
+            if (online) Random.InitState(netSeed);
             market = new Market(); // Random 은 생성자(필드 초기화)에서 못 씀 → 여기서 만듦
             Application.targetFrameRate = 120;
             Sfx.Init(gameObject);
@@ -71,6 +77,7 @@ namespace Dopamin
             SetupCameraAndLights();
             BuildWorld();
             PickStartRaces();
+            if (online) StartOnline();
         }
 
         void SetupCameraAndLights()
@@ -127,7 +134,7 @@ namespace Dopamin
             if (started && me != null && me.dead && Input.GetKeyDown(KeyCode.Tab)) specIdx++;
             for (int i = 0; i < homeChars.Count; i++) homeChars[i].Animate(T + i * 0.37f, Mathf.Repeat(T * 0.25f + i * 0.21f, 1f) < 0.35f ? 1f : 0f, false);
             HandleCameraInput();
-            if (started && !paused && !menuOpen) Step(dt);
+            if (started && !paused && (!menuOpen || Net.Online)) Step(dt); // 온라인은 메뉴를 열어도 게임이 계속 돎
             if (started && !paused) UpdateHotbar(dt);
             UpdatePanels(dt);
             foreach (var p in players) if (!p.dead) PlaceChar(p);
@@ -208,7 +215,7 @@ namespace Dopamin
         {
             gameT += dt;
             // 유성: 1분 반~2분마다 하나씩
-            if (gameT >= meteorAt) { meteorAt += U.R(85f, 125f); StartMeteor(); }
+            if (!Net.IsClientOnly && gameT >= meteorAt) { meteorAt += U.R(85f, 125f); StartMeteor(); }
             if (gameT - dt < Cfg.Overheat1 && gameT >= Cfg.Overheat1) { Toast("15분 경과! 이제 미사일 피해 ×2", 1); Sfx.Bad(); }
             if (gameT - dt < Cfg.Overheat2 && gameT >= Cfg.Overheat2) { Toast("25분 경과! 이제 미사일 피해 ×3", 1); Sfx.Bad(); }
             market.Update(dt);
@@ -216,7 +223,7 @@ namespace Dopamin
 
             // 내 이동 (카메라 기준)
             float dx = 0f, dz = 0f;
-            bool canMove = !panelOpen && me.stun <= 0f && !me.dead;
+            bool canMove = !panelOpen && !menuOpen && me.stun <= 0f && !me.dead;
             if (canMove)
             {
                 float f = (Input.GetKey(KeyCode.W) || Input.GetKey(KeyCode.UpArrow) ? 1f : 0f) - (Input.GetKey(KeyCode.S) || Input.GetKey(KeyCode.DownArrow) ? 1f : 0f);
@@ -237,7 +244,7 @@ namespace Dopamin
                 if (p.stun > 0f) p.stun = Mathf.Max(0f, p.stun - dt);
                 p.boost = Mathf.Max(0f, p.boost - dt);
                 if (p.charges < p.maxCh) { p.chAcc += dt * (p == me && me.Holding("drill") ? 1.3f : 1f); if (p.chAcc >= p.chTime) { p.chAcc = 0f; p.charges++; } } else p.chAcc = 0f;
-                if (p.isBot) { UpdateBot(p, dt); UpdateO2(p, dt, p.ai != null && p.ai.s == "meteor"); }
+                if (p.isBot && !p.remote) { UpdateBot(p, dt); UpdateO2(p, dt, p.ai != null && p.ai.s == "meteor"); }
             }
             bool atBase = !me.dead && UpdateO2(me, dt, running);
             if (atBase && me.o2 < 100f && !me.chargeMsg) { me.chargeMsg = true; Toast("기지에서 산소 충전 중"); }
@@ -253,7 +260,7 @@ namespace Dopamin
                 float d = U.DistXZ(me.pos, it.p);
                 if (d < it.r && d < bd) { bd = d; nearInter = it; }
             }
-            if (!panelOpen && me.stun <= 0f && nearInter != null && Input.GetKeyDown(KeyCode.E)) nearInter.act();
+            if (!panelOpen && !menuOpen && me.stun <= 0f && nearInter != null && Input.GetKeyDown(KeyCode.E)) nearInter.act();
         }
 
         // ---------- 이동 ----------

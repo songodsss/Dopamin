@@ -34,6 +34,8 @@ namespace Dopamin
         public string betOn; public int betAmt, betMul; // 우승자 베팅
         public BaseSite site;
         public Room room; // 건물 안에 있으면 그 방
+        public bool remote;  // 온라인: 다른 컴퓨터가 움직이는 캐릭터
+        public Miner killer; // 내 기지를 부순 사람
 
         public Transform tr;
         public CharVisual vis;
@@ -105,6 +107,8 @@ namespace Dopamin
 
         public readonly Dictionary<string, Entry> m = new Dictionary<string, Entry>();
         float acc, histAcc;
+        public bool remote; // 온라인 참가자: 시세는 방장이 정해서 보내 줌
+        public static System.Action<Miner, string, int> OnSold; // 온라인: 판 양을 방장에게 알림
 
         public Market()
         {
@@ -120,6 +124,7 @@ namespace Dopamin
         public void Update(float dt)
         {
             acc += dt; histAcc += dt;
+            if (remote) acc = 0f;
             while (acc >= 1f)
             {
                 acc -= 1f;
@@ -159,6 +164,7 @@ namespace Dopamin
             p.coins += got;
             p.roundEarn += got;
             m[k].pressure += n * 0.025f * (p.Is("shell") ? 0.5f : 1f);
+            if (OnSold != null) OnSold(p, k, n);
             return got;
         }
     }
