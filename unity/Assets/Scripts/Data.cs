@@ -51,12 +51,34 @@ namespace Dopamin
 
     public class RaceDef
     {
-        public string id, name, abil, desc;
+        public string id, name, abil, desc, tag, tip;
         public Color col;
-        public RaceDef(string id, string name, uint col, string abil, string desc)
+        public RaceDef(string id, string name, uint col, string abil, string desc, string tag, string tip)
         {
-            this.id = id; this.name = name; this.col = DB.Hex(col); this.abil = abil; this.desc = desc;
+            this.id = id; this.name = name; this.col = DB.Hex(col); this.abil = abil; this.desc = desc; this.tag = tag; this.tip = tip;
         }
+    }
+
+    // 종족 능력 숫자 (밸런스는 여기서만 조절)
+    public static class Abil
+    {
+        public const float PickTime = 20f;         // 종족 선택 시간(초). 안 고르면 남은 종족 중 자동
+        public const float PickEndWait = 3f;       // 모두 고르면 이만큼 뒤 시작 (바꿀 시간)
+
+        public const float RockRare = 0.06f;       // 바위: 슬롯마다 별빛석 덤 확률 (옛 15%는 수입 +70%라 너무 셈)
+        public const float JellyBag = 1.5f;        // 젤리: 가방 배수
+        public const float JellySlowMax = 0.15f;   // 젤리: 가방 가득일 때 느려지는 정도
+        public const float ShellPressure = 0.5f;   // 소라: 판 뒤 시세 하락 배수
+        public const float FluffJump = 16f;        // 솜털: 점프 힘 (보통 11)
+        public const float FluffGlideFall = 3.5f;  // 솜털: 활공 중 최대 낙하 속도
+        public const float FluffGlideSpeed = 1.15f;// 솜털: 활공 중 이동 속도 배수
+        public const float CactusO2 = 0.5f;        // 선인장: 산소 닳는 배수 (옛 1/3은 마을에서 산소를 거의 안 씀)
+        public const float FlameRun = 1.15f;       // 불꽃: 달리기 속도 배수
+        public const float FlameRunO2 = 0.5f;      // 불꽃: 달리기 추가 산소 배수
+        public const float PlanetR = 10f;          // 행성: 끌어당기는 거리
+        public const float OwlRadar = 90f;         // 부엉이: 미니맵에 황무지 광석 보이는 거리
+        public const float GhostSpeed = 1.2f;      // 유령: 속도 배수 (옛 1.3)
+        public const float GhostBag = 0.75f;       // 유령: 가방 배수
     }
 
     public static class DB
@@ -81,20 +103,22 @@ namespace Dopamin
 
         public static readonly string[] SlotSyms = { "cu", "ag", "au", "sap", "eme", "dia" };
 
+        // 12종족. 밸런스 기준: 기본 수입(슬롯 1회 평균 약 190코인, 분당 약 2,900코인) 대비 +10~15% 정도의 값어치,
+        // 대신 각자 잘하는 플레이 방식이 다름. 숫자는 Abil 에서 조절
         public static readonly RaceDef[] Races =
         {
-            new RaceDef("rock", "바위족", 0x8f8478, "광맥 감각", "슬롯 돌릴 때 가끔 희귀 광석(별빛석)이 덤으로 나옴"),
-            new RaceDef("jelly", "젤리족", 0x6ee36a, "말랑 주머니", "가방이 50% 더 큼"),
-            new RaceDef("robot", "기계족", 0xff9a3c, "시세 분석", "상인에게서 다음 시세가 오를지 내릴지 화살표로 보임"),
-            new RaceDef("shroom", "버섯족", 0xe8505b, "포자 탐지", "유성 파편 위치가 지도와 화면에 보임 (스캐너 없이)"),
-            new RaceDef("shell", "소라족", 0xff8fa3, "흥정", "내가 팔고 난 뒤 시세가 절반만 떨어짐"),
-            new RaceDef("fluff", "솜털족", 0xffd76a, "높이뛰기", "아주 높이 뜀. 언덕 지름길"),
-            new RaceDef("star", "별족", 0xffc93c, "별의 행운", "가챠에서 좋은 게 더 잘 나옴"),
-            new RaceDef("cactus", "선인장족", 0x5cb85c, "산소 저장", "산소가 1/3 속도로 닳음. 황무지 멀리 탐사"),
-            new RaceDef("flame", "불꽃족", 0xff7a2e, "불꽃 질주", "달리면 불길 자국이 남음. 밟은 사람은 누구나 잠깐 빨라짐"),
-            new RaceDef("planet", "행성족", 0x5b7cfa, "중력 끌기", "주변의 작은 광석·파편을 끌어당김"),
-            new RaceDef("owl", "부엉이족", 0xa0714f, "밤눈", "황무지에서 시야가 훨씬 넓음"),
-            new RaceDef("ghost", "유령족", 0xb9a6ff, "유령 걸음", "30% 빠르지만 가방이 작음"),
+            new RaceDef("rock", "바위족", 0x8f8478, "광맥 감각", "슬롯 돌릴 때 6% 확률로 별빛석(900) 1개 덤", "광산", "광산에 붙어서 슬롯을 많이 돌릴수록 이득"),
+            new RaceDef("jelly", "젤리족", 0x6ee36a, "말랑 주머니", "가방 36칸(+50%). 대신 가방이 절반 넘게 차면 점점 느려짐(최대 -15%)", "운반", "한 번에 많이 캐서 한 번에 팔기. 시세 떨어지는 건 조심"),
+            new RaceDef("robot", "기계족", 0xff9a3c, "시세 분석", "다음 시세가 오를지 내릴지 화살표로 보임. 어디서든 화면 왼쪽에 시세 예보", "시세", "팔 타이밍을 알고, 그 정보를 다른 사람에게 팔 수도 있음"),
+            new RaceDef("shroom", "버섯족", 0xe8505b, "포자 감지", "유성이 떨어지기 시작할 때 착지 지점이 지도에 바로 보임 + 파편 위치 보임(스캐너 없이)", "유성", "유성 경쟁에서 몇 초 먼저 출발"),
+            new RaceDef("shell", "소라족", 0xff8fa3, "흥정", "내가 판 뒤 시세가 절반만 떨어짐", "시세", "같은 광석을 여러 번 나눠 팔아도 값이 잘 안 떨어짐"),
+            new RaceDef("fluff", "솜털족", 0xffd76a, "솜털 활공", "높이 뜀 + 공중에서 점프 키를 누르고 있으면 천천히 떨어지며 활공", "이동", "언덕 위에서 뛰어내려 황무지를 빠르게 가로지름"),
+            new RaceDef("star", "별족", 0xffc93c, "별의 행운", "연구원·탈것·부품 뽑기에서 좋은 게 더 잘 나옴 (전설 5% → 12%)", "뽑기", "코인을 뽑기에 쓸수록 이득"),
+            new RaceDef("cactus", "선인장족", 0x5cb85c, "산소 저장", "산소가 절반 속도로 닳음. 기지에 덜 돌아가고 황무지 멀리 탐사", "탐사", "황무지 깊은 곳(좋은 광석)까지 오래 머무름"),
+            new RaceDef("flame", "불꽃족", 0xff7a2e, "불꽃 질주", "달리기 15% 더 빠르고 달릴 때 산소 절반. 불길 자국을 밟은 사람은 누구나 잠깐 빨라짐", "이동", "가장 빠른 달리기. 대신 내 길을 남도 탐"),
+            new RaceDef("planet", "행성족", 0x5b7cfa, "중력 끌기", "주변 10m의 작은 유성 파편과 황무지 광석이 나에게 끌려옴 (큰 덩이는 안 끌림)", "유성", "유성 싸움에서 작은 파편을 쓸어 담음"),
+            new RaceDef("owl", "부엉이족", 0xa0714f, "밤눈", "황무지 시야가 훨씬 넓고, 주변 90m의 황무지 광석이 미니맵에 보임", "탐사", "황무지에서 광석을 남보다 빨리 찾음"),
+            new RaceDef("ghost", "유령족", 0xb9a6ff, "유령 걸음", "항상 20% 빠름. 대신 가방 18칸(-25%)", "이동", "유성·탐사지점에 제일 먼저 도착. 자주 팔러 가야 함"),
         };
 
         static Dictionary<string, OreDef> oreMap;

@@ -41,7 +41,7 @@ namespace Dopamin
             float bw = 300f, bx = VW / 2 - bw / 2, by = VH * 0.54f;
             var big = new GUIStyle(sBtnPri) { fontSize = 24, padding = new RectOffset(14, 14, 14, 14) };
             var nrm = new GUIStyle(sBtn) { fontSize = 20, padding = new RectOffset(14, 14, 10, 10) };
-            if (GUI.Button(new Rect(bx, by, bw, 62), "게임 시작", big)) { Sfx.Tick(); atHome = false; homeHelp = false; }
+            if (GUI.Button(new Rect(bx, by, bw, 62), "게임 시작", big)) { Sfx.Tick(); OpenSoloPick(); }
             if (GUI.Button(new Rect(bx, by + 76, bw, 50), "친구와 온라인", nrm)) { Sfx.Tick(); netLobby = true; homeHelp = false; }
             if (GUI.Button(new Rect(bx, by + 136, bw, 50), homeHelp ? "게임 방법 닫기" : "게임 방법", nrm)) { Sfx.Tick(); homeHelp = !homeHelp; }
             if (GUI.Button(new Rect(bx, by + 196, bw, 50), "키 설정", nrm)) { Sfx.Tick(); keyMenuOpen = true; homeHelp = false; }
@@ -102,6 +102,7 @@ namespace Dopamin
             }
             if (me.SeesMeteor) foreach (var ck in chunks) Dot(P(ck.t.position.x, ck.t.position.z), ck.big ? 6f : 4f, DB.Hex(0xff5a2a));
             if (meteorIntel) { Vector2 mi = PeekMeteor(); var mp_ = P(mi.x, mi.y); Dot(mp_, 9f, DB.Hex(0xff8cf0)); Dot(mp_, 5f, DB.Hex(0x2a0a2a)); Tag(mp_, "예언된 유성", DB.Hex(0xff8cf0)); }
+            RaceMapMarks((x, z) => P(x, z), (pt, rad, col) => Dot(pt, rad, col), 1.6f);
             foreach (var p in players)
             {
                 Vector2 bp = P(p.site.pos.x, p.site.pos.z);

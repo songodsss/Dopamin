@@ -137,6 +137,7 @@ namespace Dopamin
             if (started && me != null && me.dead && Keys.Down("spectate")) specIdx++;
             for (int i = 0; i < homeChars.Count; i++) homeChars[i].Animate(T + i * 0.37f, Mathf.Repeat(T * 0.25f + i * 0.21f, 1f) < 0.35f ? 1f : 0f, false);
             HandleCameraInput();
+            UpdateRacePick(Time.unscaledDeltaTime);
             if (started && !paused && ((!menuOpen && !keyMenuOpen) || Net.Online)) Step(dt); // 온라인은 메뉴를 열어도 게임이 계속 돎
             if (started && !paused) UpdateHotbar(dt);
             UpdatePanels(dt);
@@ -295,7 +296,7 @@ namespace Dopamin
         public void MovePlayer(Miner p, float dx, float dz, bool run, bool jump, float dt)
         {
             float len = Mathf.Sqrt(dx * dx + dz * dz);
-            float spd = 9f * (p.Is("ghost") ? 1.3f : 1f) * (run ? 1.65f : 1f) * (p.boost > 0f ? 1.45f : 1f) * p.RideSpeed; // 탈것
+            float spd = 9f * p.RaceSpeed * (run ? 1.65f * (p.Is("flame") ? Abil.FlameRun : 1f) : 1f) * (p.gliding ? Abil.FluffGlideSpeed : 1f) * (p.boost > 0f ? 1.45f : 1f) * p.RideSpeed; // 탈것
             if (len > 0.01f)
             {
                 dx /= len; dz /= len;
@@ -309,14 +310,18 @@ namespace Dopamin
             else p.moving = Mathf.Max(0f, p.moving - dt * 5f);
             PushOut(ref p.pos, 0.7f, p.room);
             float gy = Ground(p, p.pos.x, p.pos.z);
-            if (jump && p.onGround && !(p.riding && p.rideId == "rover")) { p.vy = p.Is("fluff") ? 19f : 11f; p.onGround = false; if (p == me) Sfx.Jump(); }
+            if (jump && p.onGround && !(p.riding && p.rideId == "rover")) { p.vy = p.Is("fluff") ? Abil.FluffJump : 11f; p.onGround = false; if (p == me) Sfx.Jump(); }
             JetThrust(p, jump, dt); // 제트팩
             if (!p.onGround)
             {
-                p.vy -= 32f * dt; p.pos.y += p.vy * dt;
-                if (p.pos.y <= gy) { p.pos.y = gy; p.onGround = true; p.vy = 0f; }
+                p.vy -= 32f * dt;
+                // 솜털족: 떨어지는 중에 점프 키를 누르고 있으면 활공
+                p.gliding = p.Is("fluff") && jump && p.vy < 0f && !p.riding;
+                if (p.gliding) p.vy = Mathf.Max(p.vy, -Abil.FluffGlideFall);
+                p.pos.y += p.vy * dt;
+                if (p.pos.y <= gy) { p.pos.y = gy; p.onGround = true; p.vy = 0f; p.gliding = false; }
             }
-            else p.pos.y = gy;
+            else { p.pos.y = gy; p.gliding = false; }
             if (p.Is("flame") && run && len > 0.01f) { p.trailAcc += dt; if (p.trailAcc > 0.12f) { p.trailAcc = 0f; AddTrail(p.pos); } }
         }
 
@@ -334,8 +339,8 @@ namespace Dopamin
             if (atBase) { p.o2 = Mathf.Min(100f, p.o2 + Cfg.O2Charge * dt); return true; }
             if (SpotO2(p, dt)) return false; // 얼음 동굴 입구 안
             float drain = p.room == null && U.IsWaste(p.pos.x, p.pos.z) ? Cfg.O2Waste : Cfg.O2Village;
-            if (running) drain += Cfg.O2Run;
-            if (p.Is("cactus")) drain /= 3f;
+            if (running) drain += Cfg.O2Run * (p.Is("flame") ? Abil.FlameRunO2 : 1f);
+            if (p.Is("cactus")) drain *= Abil.CactusO2;
             drain *= 1f - p.O2Cut; // 산소 연구원
             drain *= 1f - p.RideO2Cut; // 로버 안
             p.o2 = Mathf.Max(0f, p.o2 - drain * dt);

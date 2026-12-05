@@ -399,8 +399,8 @@ namespace Dopamin
             var race = DB.Race(raceId);
             var p = new Miner { race = race, isBot = isBot, name = isBot ? race.name : "나" };
             p.cap = Cfg.BagCap;
-            if (raceId == "jelly") p.cap = Mathf.RoundToInt(p.cap * 1.5f);
-            if (raceId == "ghost") p.cap = Mathf.RoundToInt(p.cap * 0.7f);
+            if (raceId == "jelly") p.cap = Mathf.RoundToInt(p.cap * Abil.JellyBag);
+            if (raceId == "ghost") p.cap = Mathf.RoundToInt(p.cap * Abil.GhostBag);
             p.site = BuildBase(baseIdx, race.col);
             p.tr = new GameObject(p.name).transform;
             p.vis = new CharVisual(race, p.tr);

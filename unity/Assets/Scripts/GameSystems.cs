@@ -47,7 +47,7 @@ namespace Dopamin
                 {
                     if (p.remote) continue; // 황무지 광석은 각자 화면에서 따로 (온라인 1차)
                     float dx = p.pos.x - np.x, dz = p.pos.z - np.z, d = Mathf.Sqrt(dx * dx + dz * dz);
-                    if (p.Is("planet") && d < 9f && d > 0.5f) { np.x += dx / d * 6f * dt; np.z += dz / d * 6f * dt; }
+                    if (p.Is("planet") && d < Abil.PlanetR && d > 0.5f) { np.x += dx / d * 6f * dt; np.z += dz / d * 6f * dt; }
                     if (d < 1.6f)
                     {
                         if (p.AddOre(n.k, 1) > 0)
@@ -166,7 +166,7 @@ namespace Dopamin
                     if (p.remote) continue; // 다른 컴퓨터 사람은 그 사람이 "주울게" 요청
                     float dx = p.pos.x - cp.x, dz = p.pos.z - cp.z, d = Mathf.Sqrt(dx * dx + dz * dz);
                     if (Net.IsClientOnly) { if (p == me && d < (ck.big ? 2.4f : 1.7f)) ClaimChunk(ck); continue; }
-                    if (p.Is("planet") && !ck.big && d < 10f && d > 0.5f) { cp.x += dx / d * 7f * dt; cp.z += dz / d * 7f * dt; }
+                    if (p.Is("planet") && !ck.big && d < Abil.PlanetR && d > 0.5f) { cp.x += dx / d * 7f * dt; cp.z += dz / d * 7f * dt; }
                     if (d < (ck.big ? 2.4f : 1.7f))
                     {
                         int got = p.AddOre("met", ck.n);
@@ -267,8 +267,8 @@ namespace Dopamin
         // ---------- 봇 (똑똑하게) ----------
         // 판단: 산소(돌아올 만큼 남았나) → 유성(갈 만한가) → 시세(좋을 때 팔기) → 코인(미사일/가챠/베팅) → 드릴 충전(슬롯) → 탐사/황무지 광석
         static float Dxz(Miner p, float x, float z) { float dx = p.pos.x - x, dz = p.pos.z - z; return Mathf.Sqrt(dx * dx + dz * dz); }
-        static float BotSpd(Miner p) { return 9f * (p.Is("ghost") ? 1.3f : 1f); }
-        static float O2Rate(Miner p, bool waste) { return (waste ? Cfg.O2Waste : Cfg.O2Village) / (p.Is("cactus") ? 3f : 1f); }
+        static float BotSpd(Miner p) { return 9f * p.RaceSpeed; }
+        static float O2Rate(Miner p, bool waste) { return (waste ? Cfg.O2Waste : Cfg.O2Village) * (p.Is("cactus") ? Abil.CactusO2 : 1f); }
         static float O2Trip(Miner p, float x, float z)
         {
             float d1 = Dxz(p, x, z), d2 = Mathf.Sqrt((x - p.site.pos.x) * (x - p.site.pos.x) + (z - p.site.pos.z) * (z - p.site.pos.z));
@@ -344,7 +344,7 @@ namespace Dopamin
             for (int i = 0; i < 3; i++) res[i] = U.WPick(p.slotW);
             int mx;
             foreach (var kv in SlotPayout(res, out mx)) p.AddOre(kv.Key, kv.Value);
-            if (p.Is("rock") && U.Chance(0.15f)) p.AddOre("rare", 1);
+            if (p.Is("rock") && U.Chance(Abil.RockRare)) p.AddOre("rare", 1);
         }
 
         void UpdateBot(Miner p, float dt)

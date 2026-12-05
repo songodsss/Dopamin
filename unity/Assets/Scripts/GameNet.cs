@@ -73,7 +73,7 @@ namespace Dopamin
         {
             Market.Entry e;
             if (n <= 0 || n > 999 || !market.m.TryGetValue(ore, out e)) return;
-            e.pressure += n * 0.025f * (players[slot].Is("shell") ? 0.5f : 1f);
+            e.pressure += n * 0.025f * (players[slot].Is("shell") ? Abil.ShellPressure : 1f);
         }
 
         public void NetClaim(int slot, int chunkId, int space)
@@ -295,7 +295,7 @@ namespace Dopamin
                     GUILayout.Space(8);
                     bool ok = net.members.Count + net.botCount >= 2;
                     if (Btn(ok ? "게임 시작" : "2명 이상이어야 시작 (봇 추가 가능)", ok, true, GUILayout.Width(320), GUILayout.Height(52))) net.StartMatch();
-                    GUILayout.Label("종족은 시작할 때 겹치지 않게 랜덤으로 정해져요.", sSmall);
+                    GUILayout.Label("시작하면 모두 종족을 골라요 (" + (int)Abil.PickTime + "초, 겹치기 없음, 안 고르면 자동).", sSmall);
                 }
                 else
                 {

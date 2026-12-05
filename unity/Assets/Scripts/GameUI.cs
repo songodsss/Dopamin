@@ -116,7 +116,7 @@ namespace Dopamin
             slotSpinning = false;
             int max;
             var win = SlotPayout(slotRes, out max);
-            if (me.Is("rock") && U.Chance(0.15f)) win["rare"] = 1;
+            if (me.Is("rock") && U.Chance(Abil.RockRare)) win["rare"] = 1;
             int lost = 0;
             var parts = new List<string>();
             foreach (var kv in win)
@@ -302,10 +302,11 @@ namespace Dopamin
             InitStyles();
             uiScale = Mathf.Clamp(Screen.height / 900f, 0.7f, 2.2f);
             GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(uiScale, uiScale, 1f));
-            if (!started) { if (atHome) DrawHome(); else DrawStart(); if (keyMenuOpen) DrawKeySettings(); return; }
+            if (!started) { if (OnlinePicking) DrawOnlinePick(); else if (atHome) DrawHome(); else DrawSoloPick(); if (keyMenuOpen) DrawKeySettings(); return; }
             DrawLabels();
             DrawHUD();
             DrawResearcherHUD();
+            DrawRaceHUD();
             if (!panelOpen && !bigMap) DrawHotbar();
             if (bagOpen && !panelOpen && !bigMap) DrawBag();
             DrawMinimap();
@@ -321,51 +322,6 @@ namespace Dopamin
                 Fill(new Rect(0, 0, VW, VH), new Color(0, 0, 0, Mathf.Clamp01(fadeT / 0.5f)));
                 GUI.Label(new Rect(0, VH / 2 - 30, VW, 60), fadeText, sCenter);
             }
-        }
-
-        // ---------- 시작 화면 ----------
-        void DrawStart()
-        {
-            Fill(new Rect(0, 0, VW, VH), new Color(0.08f, 0.07f, 0.16f, 0.55f));
-            float w = Mathf.Min(780f, VW - 32f), x = (VW - w) / 2f;
-            GUILayout.BeginArea(new Rect(x, 40, w, VH - 60));
-            GUILayout.Label("도파민게임", sHuge, GUILayout.Height(80));
-            GUILayout.Label("<color=" + Hx(CDim) + ">Unity 프로토타입 · 슬롯은 운, 승부는 말빨</color>", new GUIStyle(sLabel) { alignment = TextAnchor.MiddleCenter });
-            GUILayout.Space(10);
-            GUILayout.Label("이번 판 종족 후보 2개. 하나 골라요.", new GUIStyle(sLabel) { alignment = TextAnchor.MiddleCenter });
-            GUILayout.Space(8);
-            GUILayout.BeginHorizontal();
-            foreach (var id in pickIds)
-            {
-                var r = DB.Race(id);
-                GUILayout.BeginVertical(GUILayout.Width(w / 2f - 8f));
-                Rect rr = GUILayoutUtility.GetRect(w / 2f - 8f, 130f);
-                Box(rr);
-                Fill(new Rect(rr.x + 16, rr.y + 20, 22, 22), r.col, 11f);
-                GUI.Label(new Rect(rr.x + 48, rr.y + 12, rr.width - 60, 40), r.name, sTitle);
-                GUI.Label(new Rect(rr.x + 16, rr.y + 56, rr.width - 32, 70), "<b>" + r.abil + "</b>: " + r.desc, sLabel);
-                if (GUI.Button(rr, GUIContent.none, GUIStyle.none)) { StartGame(id); GUILayout.EndVertical(); GUILayout.EndHorizontal(); GUILayout.EndArea(); return; }
-                GUILayout.EndVertical();
-            }
-            GUILayout.EndHorizontal();
-            GUILayout.Space(8);
-            GUILayout.BeginHorizontal(); GUILayout.FlexibleSpace();
-            if (Btn(rerolled ? "다시 뽑기 다 씀" : "다시 뽑기 (1회)", !rerolled, false, GUILayout.Width(200))) Reroll();
-            GUILayout.FlexibleSpace(); GUILayout.EndHorizontal();
-            GUILayout.Space(6);
-            GUILayout.BeginHorizontal(); GUILayout.FlexibleSpace();
-            GUILayout.Label("봇 수", sLabel, GUILayout.Width(50));
-            for (int n = 1; n <= 5; n++) if (Btn(n.ToString(), true, botCount == n, GUILayout.Width(48))) botCount = n;
-            GUILayout.FlexibleSpace(); GUILayout.EndHorizontal();
-            GUILayout.Space(14);
-            GUILayout.Label("광산 슬롯으로 광석 캐기 → 상인에게 팔기(시세 변동) → 코인으로 가챠·미사일·도박.\n산소는 계속 닳고 내 기지에서 충전. 다 떨어지면 기지로 텔레포트 + " + (int)Cfg.O2Penalty + "초 못 움직임.\n유성이 떨어지면 먼저 줍는 사람이 임자. 미사일로 상대 기지를 전부 부수면 승리 (시간제한 없음).", new GUIStyle(sLabel) { alignment = TextAnchor.MiddleCenter });
-            GUILayout.Space(8);
-            GUILayout.Label("<color=" + Hx(CDim) + ">" + Controls + "</color>", new GUIStyle(sSmall) { alignment = TextAnchor.MiddleCenter });
-            GUILayout.Space(10);
-            GUILayout.BeginHorizontal(); GUILayout.FlexibleSpace();
-            if (Btn("← 홈으로", true, false, GUILayout.Width(160))) atHome = true;
-            GUILayout.FlexibleSpace(); GUILayout.EndHorizontal();
-            GUILayout.EndArea();
         }
 
         // ---------- HUD ----------
@@ -496,6 +452,7 @@ namespace Dopamin
             foreach (var s in spots) Dot(P(s.x, s.z), 3.5f, s.cd > 0f ? new Color(1, 1, 1, 0.35f) : Color.white);
             if (me.SeesMeteor) foreach (var ck in chunks) Dot(P(ck.t.position.x, ck.t.position.z), ck.big ? 4f : 2.5f, DB.Hex(0xff5a2a));
             if (meteorIntel) { Vector2 mi = PeekMeteor(); Dot(P(mi.x, mi.y), 4.5f, DB.Hex(0xff8cf0)); }
+            RaceMapMarks((x, z) => P(x, z), Dot, 1f); // 부엉이 광석 / 버섯 착지 지점
             foreach (var p in players)
             {
                 Vector2 bp = P(p.site.pos.x, p.site.pos.z);
@@ -513,6 +470,7 @@ namespace Dopamin
 
         void DrawEdgeMarkers()
         {
+            if (ShroomSeesFall) EdgeMarker(meteorTo + Vector3.up * 2f, "포자 감지: 유성 착지 " + Mathf.RoundToInt(U.DistXZ(meteorTo, me.pos)) + "m", DB.Hex(0xe8505b), Color.white);
             if (me.SeesMeteor && chunks.Count > 0)
             {
                 Chunk best = null; float bd = 1e9f;

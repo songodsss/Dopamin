@@ -25,8 +25,8 @@ namespace Dopamin
         const float SendRate = 1f / 15f;
 
         // 메시지 종류
-        const byte C_HELLO = 1, C_STATE = 2, C_MISSILE = 3, C_REPAIR = 4, C_SELL = 5, C_CLAIM = 6;
-        const byte H_LOBBY = 20, H_START = 21, H_SNAP = 22, H_MISSILE = 23, H_METEOR = 24, H_GRANT = 25, H_REJECT = 26;
+        const byte C_HELLO = 1, C_STATE = 2, C_MISSILE = 3, C_REPAIR = 4, C_SELL = 5, C_CLAIM = 6, C_PICK = 7;
+        const byte H_LOBBY = 20, H_START = 21, H_SNAP = 22, H_MISSILE = 23, H_METEOR = 24, H_GRANT = 25, H_REJECT = 26, H_PICKS = 27;
 
         // 게임 안에서 쓰는 상태
         public static bool Online { get { return I != null && I.inGame; } }
@@ -48,6 +48,14 @@ namespace Dopamin
         public string status = "", error = "", code = "";
         public string myName;
         public bool InSession { get { return session != null; } }
+
+        // 종족 선택 (게임 시작 직후, 맵 만들기 전). 방장이 판정: 먼저 고른 사람이 임자
+        public bool drafting;
+        public float draftLeft;
+        public readonly List<NetMember> draftMembers = new List<NetMember>();
+        public readonly List<string> draftPicks = new List<string>(); // draftMembers 와 같은 순서, 안 골랐으면 ""
+        float draftSendAcc;
+        public int MyDraftIdx { get { return nm == null ? -1 : draftMembers.FindIndex(m => m.id == nm.LocalClientId); } }
         public bool AmHost { get { return nm != null && nm.IsHost; } }
 
         // 다른 사람 캐릭터 위치 (부드럽게 따라가게)
@@ -170,6 +178,7 @@ namespace Dopamin
 
         public async void Leave()
         {
+            drafting = false; draftMembers.Clear(); draftPicks.Clear();
             bool had = session != null || inGame;
             var s = session;
             session = null;
@@ -191,7 +200,13 @@ namespace Dopamin
                 if (id == nm.LocalClientId) return;
                 int mi = members.FindIndex(m => m.id == id);
                 string who = mi >= 0 ? members[mi].name : "누군가";
-                if (!inGame) { if (mi >= 0) members.RemoveAt(mi); SendLobby(); return; }
+                if (!inGame)
+                {
+                    if (mi >= 0) members.RemoveAt(mi);
+                    int di = draftMembers.FindIndex(m => m.id == id);
+                    if (di >= 0) { draftMembers.RemoveAt(di); draftPicks.RemoveAt(di); SendPicks(); }
+                    SendLobby(); return;
+                }
                 int slot = roster.FindIndex(r => !r.bot && r.owner == id);
                 if (slot >= 0 && Game.I != null) Game.I.NetPlayerLeft(slot, who);
             }
@@ -232,6 +247,19 @@ namespace Dopamin
                 var w = W();
                 try { w.WriteByteSafe(C_HELLO); w.WriteValueSafe(myName, false); ToHost(ref w, NetworkDelivery.ReliableSequenced); }
                 finally { w.Dispose(); }
+            }
+
+            if (drafting)
+            {
+                draftLeft -= Time.unscaledDeltaTime;
+                if (nm.IsHost)
+                {
+                    bool all = draftPicks.Count > 0 && !draftPicks.Contains("");
+                    if (all && draftLeft > Abil.PickEndWait) { draftLeft = Abil.PickEndWait; SendPicks(); }
+                    draftSendAcc += Time.unscaledDeltaTime;
+                    if (draftSendAcc > 1f) SendPicks(); // 시간 맞추기
+                    if (draftLeft <= 0f) FinishDraft();
+                }
             }
 
             if (!inGame || !registered) return;
@@ -306,18 +334,71 @@ namespace Dopamin
             SendLobby();
         }
 
-        // 방장: 게임 시작 → 모두에게 같은 씨앗(맵 모양)과 참가자 명단을 보냄
+        // 방장: 게임 시작 → 먼저 종족 선택 (모두 같은 화면). 끝나면 FinishDraft 가 실제로 판을 시작
         public void StartMatch()
         {
-            if (!AmHost || inGame || members.Count + botCount < 2) return;
-            int seed = Random.Range(1, int.MaxValue);
-            var ids = new List<string>();
-            foreach (var r in DB.Races) ids.Add(r.id);
-            U.Shuffle(ids);
-            roster.Clear();
+            if (!AmHost || inGame || drafting || members.Count + botCount < 2) return;
+            draftMembers.Clear(); draftPicks.Clear();
+            foreach (var m in members) { draftMembers.Add(new NetMember { id = m.id, name = m.name }); draftPicks.Add(""); }
+            drafting = true;
+            draftLeft = Abil.PickTime;
+            SendPicks();
+        }
+
+        // 내가 종족을 고름 (방장은 바로 판정, 참가자는 방장에게 요청)
+        public void Pick(string raceId)
+        {
+            if (!drafting) return;
+            if (nm.IsHost) { TryPick(MyDraftIdx, raceId); return; }
+            int me = MyDraftIdx;
+            if (me >= 0 && !draftPicks.Contains(raceId)) draftPicks[me] = raceId; // 화면엔 바로 보이게 (방장이 거절하면 다음 소식에 되돌아감)
+            var w = W();
+            try { w.WriteByteSafe(C_PICK); w.WriteValueSafe(raceId, false); ToHost(ref w, NetworkDelivery.ReliableSequenced); }
+            finally { w.Dispose(); }
+        }
+
+        void TryPick(int idx, string raceId)
+        {
+            if (!drafting || idx < 0 || idx >= draftPicks.Count) return;
+            bool valid = false;
+            foreach (var rd in DB.Races) if (rd.id == raceId) valid = true;
+            if (!valid) return;
+            for (int i = 0; i < draftPicks.Count; i++) if (i != idx && draftPicks[i] == raceId) { SendPicks(); return; } // 이미 누가 가져감
+            draftPicks[idx] = raceId;
+            SendPicks();
+        }
+
+        void SendPicks()
+        {
+            draftSendAcc = 0f;
+            if (!registered || nm == null || !nm.IsHost) return;
+            var w = W(1024);
+            try
+            {
+                w.WriteByteSafe(H_PICKS);
+                w.WriteValueSafe(drafting);
+                w.WriteValueSafe(draftLeft);
+                w.WriteValueSafe(draftMembers.Count);
+                for (int i = 0; i < draftMembers.Count; i++) { w.WriteValueSafe(draftMembers[i].name, false); w.WriteValueSafe(draftMembers[i].id); w.WriteValueSafe(draftPicks[i], false); }
+                ToClients(ref w, NetworkDelivery.ReliableSequenced);
+            }
+            finally { w.Dispose(); }
+        }
+
+        // 시간 끝: 안 고른 사람 → 남은 종족 중 랜덤, 봇도 남은 것 중에서. 그리고 판 시작
+        void FinishDraft()
+        {
+            drafting = false;
+            var free = new List<string>();
+            foreach (var rd in DB.Races) if (!draftPicks.Contains(rd.id)) free.Add(rd.id);
+            U.Shuffle(free);
             int k = 0;
-            foreach (var m in members) roster.Add(new RosterEntry { name = m.name, race = ids[k++], bot = false, owner = m.id });
-            for (int b = 0; b < botCount && roster.Count < MaxPlayers; b++) { var id = ids[k++]; roster.Add(new RosterEntry { name = DB.Race(id).name, race = id, bot = true, owner = nm.LocalClientId }); }
+            for (int i = 0; i < draftPicks.Count; i++) if (string.IsNullOrEmpty(draftPicks[i])) draftPicks[i] = free[k++];
+            int seed = Random.Range(1, int.MaxValue);
+            roster.Clear();
+            for (int i = 0; i < draftMembers.Count; i++) roster.Add(new RosterEntry { name = draftMembers[i].name, race = draftPicks[i], bot = false, owner = draftMembers[i].id });
+            for (int b = 0; b < botCount && roster.Count < MaxPlayers && k < free.Count; b++) { var id = free[k++]; roster.Add(new RosterEntry { name = DB.Race(id).name, race = id, bot = true, owner = nm.LocalClientId }); }
+            SendPicks(); // drafting=false 알림
             var w = W(1024);
             try
             {
@@ -421,10 +502,10 @@ namespace Dopamin
                 if (op == C_HELLO)
                 {
                     string n; r.ReadValueSafe(out n, false);
-                    if (inGame || members.Count >= MaxPlayers)
+                    if (inGame || drafting || members.Count >= MaxPlayers)
                     {
                         var w = W();
-                        try { w.WriteByteSafe(H_REJECT); w.WriteValueSafe(inGame ? "이미 게임이 시작된 방이에요" : "방이 꽉 찼어요", false); ToClients(ref w, NetworkDelivery.ReliableSequenced, sender); }
+                        try { w.WriteByteSafe(H_REJECT); w.WriteValueSafe(inGame || drafting ? "이미 게임이 시작된 방이에요" : "방이 꽉 찼어요", false); ToClients(ref w, NetworkDelivery.ReliableSequenced, sender); }
                         finally { w.Dispose(); }
                         return;
                     }
@@ -434,6 +515,12 @@ namespace Dopamin
                     members.Add(new NetMember { id = sender, name = n });
                     botCount = Mathf.Clamp(botCount, 0, MaxPlayers - members.Count);
                     SendLobby();
+                    return;
+                }
+                if (op == C_PICK)
+                {
+                    string rid; r.ReadValueSafe(out rid, false);
+                    TryPick(draftMembers.FindIndex(m => m.id == sender), rid);
                     return;
                 }
                 if (!inGame || g == null || !g.started) return;
@@ -468,8 +555,23 @@ namespace Dopamin
                         for (int i = 0; i < n; i++) { string s; r.ReadValueSafe(out s, false); members.Add(new NetMember { name = s }); }
                         break;
                     }
+                case H_PICKS:
+                    {
+                        bool on; float left; int n;
+                        r.ReadValueSafe(out on); r.ReadValueSafe(out left); r.ReadValueSafe(out n);
+                        draftMembers.Clear(); draftPicks.Clear();
+                        for (int i = 0; i < n; i++)
+                        {
+                            var m = new NetMember(); string pk;
+                            r.ReadValueSafe(out m.name, false); r.ReadValueSafe(out m.id); r.ReadValueSafe(out pk, false);
+                            draftMembers.Add(m); draftPicks.Add(pk);
+                        }
+                        drafting = on && !inGame; draftLeft = left;
+                        break;
+                    }
                 case H_START:
                     {
+                        drafting = false;
                         int seed, n; r.ReadValueSafe(out seed); r.ReadValueSafe(out n);
                         roster.Clear();
                         for (int i = 0; i < n; i++)

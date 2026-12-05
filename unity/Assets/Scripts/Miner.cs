@@ -84,6 +84,18 @@ namespace Dopamin
 
         public int Score { get { return coins + baseHP * Cfg.ScoreHpMul; } }
         public bool SeesMeteor { get { return scanner || Is("shroom"); } }
+        public bool gliding; // 솜털족 활공 중
+
+        // 종족 능력이 반영된 걷기 속도 배수 (유령 빠름, 젤리는 짐 많으면 느림)
+        public float RaceSpeed
+        {
+            get
+            {
+                float k = Is("ghost") ? Abil.GhostSpeed : 1f;
+                if (Is("jelly") && cap > 0) k *= 1f - Abil.JellySlowMax * Mathf.Clamp01((BagCount() / (float)cap - 0.5f) / 0.5f);
+                return k;
+            }
+        }
     }
 
     public class Spot
