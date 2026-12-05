@@ -50,6 +50,7 @@ namespace Dopamin
             new AchDef("ACH_FIRST_KO", "전투", "첫 격파", "내 미사일로 상대 기지 부수기"),
             new AchDef("ACH_TRIPLE_KO", "전투", "철거 전문가", "한 판에 기지 3개 부수기"),
             new AchDef("ACH_REPAIR_5", "전투", "땜질 장인", "한 판에 기지 수리 5번"),
+            new AchDef("ACH_HITS_30", "전투", "명사수", "미사일 명중 누적 30번", 30),
             // 생존 / 승리
             new AchDef("ACH_FIRST_WIN", "승리", "마지막 생존자", "판에서 이기기"),
             new AchDef("ACH_FLAWLESS", "승리", "흠집 하나 없이", "기지 체력이 가득 찬 채로 이기기"),
@@ -81,7 +82,8 @@ namespace Dopamin
             PlayerPrefs.SetInt("ach_" + id, 1);
             PlayerPrefs.Save();
             SteamHub.Unlock(id);
-            if (I != null) I.Show(Def(id));
+            string reward = AchRewards.Give(id); // 별조각 + 꾸미기 아이템
+            if (I != null) I.Show(Def(id), reward);
         }
 
         public static void AddProg(string id, int n)
@@ -165,19 +167,20 @@ namespace Dopamin
             var go = new GameObject("Achievements");
             DontDestroyOnLoad(go);
             I = go.AddComponent<Ach>();
+            AchRewards.CatchUp();
         }
 
         // ---------- 판마다 지켜보는 값 ----------
         Game seenGame;
         bool seenStart, overDone, o2Flag;
-        int fired, kos, repairs, metPrev;
+        int fired, kos, repairs, metPrev, hitsPrev;
         float lastMissile, lastRepair;
         readonly HashSet<Miner> koCounted = new HashSet<Miner>();
 
         void ResetMatch(Game g)
         {
             seenGame = g; seenStart = false; overDone = false; o2Flag = false;
-            fired = kos = repairs = 0; koCounted.Clear();
+            fired = kos = repairs = hitsPrev = 0; koCounted.Clear();
         }
 
         void Update()
@@ -213,6 +216,10 @@ namespace Dopamin
             else if (me.o2 > 10f) o2Flag = false;
 
             if (me.coins >= 5000) Unlock("ACH_RICH_5000");
+
+            // 미사일 명중 (꾸미기 쪽이 세는 이번 판 명중 수가 늘어난 만큼)
+            if (me.cosHits > hitsPrev) { AddProg("ACH_HITS_30", me.cosHits - hitsPrev); }
+            hitsPrev = me.cosHits;
 
             // 운석: 가방의 운석 수가 늘어난 만큼
             int met = me.Get("met");
@@ -255,15 +262,15 @@ namespace Dopamin
         }
 
         // ---------- 알림 (화면 위에서 내려옴) ----------
-        class Pop { public AchDef d; public float y = -1f, life; }
+        class Pop { public AchDef d; public string reward; public float y = -1f, life; }
         readonly List<Pop> queue = new List<Pop>();
         Pop cur;
         public bool listOpen;
         Vector2 scroll;
 
-        void Show(AchDef d)
+        void Show(AchDef d, string reward = null)
         {
-            queue.Add(new Pop { d = d });
+            queue.Add(new Pop { d = d, reward = reward });
             Snd.Collect();
         }
 
@@ -313,7 +320,7 @@ namespace Dopamin
         {
             if (p == null || p.y < -1.1f) return;
             var g = Game.I;
-            float w = 380f, h = 74f;
+            float w = 380f, h = string.IsNullOrEmpty(p.reward) ? 74f : 96f;
             Rect r = new Rect(VW / 2 - w / 2, 14 + p.y * (h + 30), w, h);
             Game.UiBox(r);
             Game.UiFill(new Rect(r.x + 12, r.y + 12, 50, 50), Game.UiAccent, 25f);
@@ -321,6 +328,7 @@ namespace Dopamin
             GUI.Label(new Rect(r.x + 74, r.y + 10, w - 86, 26), "<color=#" + ColorUtility.ToHtmlStringRGB(Game.UiDim) + ">업적 달성!</color>", g.UiSmall);
             GUI.Label(new Rect(r.x + 74, r.y + 28, w - 86, 26), "<b>" + p.d.name + "</b>", g.UiBig);
             GUI.Label(new Rect(r.x + 74, r.y + 52, w - 86, 20), p.d.desc, g.UiSmall);
+            if (!string.IsNullOrEmpty(p.reward)) GUI.Label(new Rect(r.x + 74, r.y + 72, w - 86, 20), "<color=#fff38a>보상: " + p.reward + "</color>", g.UiSmall);
         }
 
         void DrawList(Game g, float VW, float VH)
