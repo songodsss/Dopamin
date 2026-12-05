@@ -126,15 +126,18 @@ namespace Dopamin
             float dt = Mathf.Min(0.05f, Time.deltaTime);
             T += dt;
             foreach (var a in anim) a(T);
-            if (started && !panelOpen && Input.GetKeyDown(KeyCode.Escape))
+            bool wasCapturing = Keys.Capturing;
+            Keys.CaptureUpdate(); // 키 설정에서 새 키를 기다리는 중이면 여기서 받음
+            if (keyMenuOpen && !wasCapturing && Input.GetKeyDown(KeyCode.Escape)) keyMenuOpen = false;
+            else if (started && !panelOpen && !keyMenuOpen && !wasCapturing && Input.GetKeyDown(KeyCode.Escape))
             {
                 if (bigMap) bigMap = false; else menuOpen = !menuOpen;
             }
-            if (started && !menuOpen && Input.GetKeyDown(KeyCode.M)) bigMap = !bigMap;
-            if (started && me != null && me.dead && Input.GetKeyDown(KeyCode.Tab)) specIdx++;
+            if (started && !menuOpen && Keys.Down("map")) bigMap = !bigMap;
+            if (started && me != null && me.dead && Keys.Down("spectate")) specIdx++;
             for (int i = 0; i < homeChars.Count; i++) homeChars[i].Animate(T + i * 0.37f, Mathf.Repeat(T * 0.25f + i * 0.21f, 1f) < 0.35f ? 1f : 0f, false);
             HandleCameraInput();
-            if (started && !paused && (!menuOpen || Net.Online)) Step(dt); // 온라인은 메뉴를 열어도 게임이 계속 돎
+            if (started && !paused && ((!menuOpen && !keyMenuOpen) || Net.Online)) Step(dt); // 온라인은 메뉴를 열어도 게임이 계속 돎
             if (started && !paused) UpdateHotbar(dt);
             UpdatePanels(dt);
             foreach (var p in players) if (!p.dead) PlaceChar(p);
@@ -211,7 +214,7 @@ namespace Dopamin
 
         void HandleCameraInput()
         {
-            if (!started || panelOpen || menuOpen) { dragging = false; return; }
+            if (!started || panelOpen || menuOpen || keyMenuOpen) { dragging = false; return; }
             if (Input.GetMouseButtonDown(0) || Input.GetMouseButtonDown(1)) { dragging = true; lastMouse = Input.mousePosition; }
             if (!Input.GetMouseButton(0) && !Input.GetMouseButton(1)) dragging = false;
             if (dragging)
@@ -239,16 +242,16 @@ namespace Dopamin
             bool canMove = !panelOpen && !menuOpen && me.stun <= 0f && !me.dead;
             if (canMove)
             {
-                float f = (Input.GetKey(KeyCode.W) || Input.GetKey(KeyCode.UpArrow) ? 1f : 0f) - (Input.GetKey(KeyCode.S) || Input.GetKey(KeyCode.DownArrow) ? 1f : 0f);
-                float r = (Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow) ? 1f : 0f) - (Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow) ? 1f : 0f);
+                float f = (Keys.Held("forward") ? 1f : 0f) - (Keys.Held("back") ? 1f : 0f);
+                float r = (Keys.Held("turnRight") ? 1f : 0f) - (Keys.Held("turnLeft") ? 1f : 0f);
                 // A/D = 시점(과 캐릭터) 돌리기. 마우스 없이 키보드만으로 편하게
                 camYaw -= r * 2.3f * dt;
                 float fx_ = -Mathf.Sin(camYaw), fz = -Mathf.Cos(camYaw);
                 dx = fx_ * f; dz = fz * f;
                 if (f == 0f && r != 0f) me.yaw = Mathf.LerpAngle(me.yaw, Mathf.Atan2(fx_, fz) * Mathf.Rad2Deg, Mathf.Min(1f, dt * 12f));
             }
-            bool running = canMove && (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)) && (dx != 0f || dz != 0f);
-            bool jump = canMove && Input.GetKey(KeyCode.Space);
+            bool running = canMove && Keys.Held("run") && (dx != 0f || dz != 0f);
+            bool jump = canMove && Keys.Held("jump");
             if (!me.dead) MovePlayer(me, dx, dz, running, jump, dt);
 
             foreach (var p in players)
@@ -273,7 +276,7 @@ namespace Dopamin
                 float d = U.DistXZ(me.pos, it.p);
                 if (d < it.r && d < bd) { bd = d; nearInter = it; }
             }
-            if (!panelOpen && !menuOpen && me.stun <= 0f && nearInter != null && Input.GetKeyDown(KeyCode.E)) nearInter.act();
+            if (!panelOpen && !menuOpen && me.stun <= 0f && nearInter != null && Keys.Down("interact")) nearInter.act();
         }
 
         // ---------- 이동 ----------
