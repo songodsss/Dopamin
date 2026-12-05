@@ -115,14 +115,16 @@ namespace Dopamin
             new CosItem("basecol", "col_obsidian", "흑요석", 200, "", "", 0x2a2438),
             new CosItem("basecol", "col_gold", "황금", 500, "", "번쩍번쩍", 0xffc93c),
 
-            // 미사일 궤적
-            new CosItem("trail", "trail_base", "기본 연기", 0, "free", "주황 불꽃 + 회색 연기", 0xffc04d, 0xdcd4e8),
-            new CosItem("trail", "trail_rainbow", "무지개", 300, "", "하늘에 무지개를 그리며 날아감", 0xff5a5a, 0x5ab0ff),
-            new CosItem("trail", "trail_heart", "하트", 250, "", "사랑을 담아 쾅", 0xff5a8a, 0xffb0d0),
-            new CosItem("trail", "trail_star", "별가루", 250, "", "반짝이는 별가루", 0xfff38a, 0xffffff),
-            new CosItem("trail", "trail_ice", "얼음", 200, "", "차가운 하늘색 꼬리", 0x9fe8ff, 0xffffff),
-            new CosItem("trail", "trail_toxic", "독가스", 200, "", "초록 거품 꼬리", 0x7dff5a, 0x3a8a2a),
-            new CosItem("trail", "trail_firework", "불꽃놀이", 0, "ach:hits30", "미사일을 모두 30번 맞히면 열려요. 맞으면 폭죽이 터져요", 0xff5af0, 0xffe45c),
+            // 미사일 테마: 미사일 모양 + 날아가는 꼬리 + 터지는 연출이 같이 바뀜 (id 는 옛 이름 trail_ 유지)
+            new CosItem("trail", "trail_base", "기본 미사일", 0, "free", "하양 빨강 미사일 + 주황 연기", 0xffc04d, 0xdcd4e8),
+            new CosItem("trail", "trail_plane", "종이비행기", 200, "", "빙글 돌며 날아가서 종이 조각이 흩날려요", 0xffffff, 0xd8e4ff),
+            new CosItem("trail", "trail_balloon", "물풍선", 200, "", "출렁이며 날아가서 첨벙!", 0x5ab8ff, 0xbfe8ff),
+            new CosItem("trail", "trail_duck", "고무오리", 250, "", "꽥! 물보라와 비눗방울", 0xffd23c, 0xff8a3a),
+            new CosItem("trail", "trail_gift", "선물 상자", 250, "", "리본 상자가 날아가서 색종이 폭죽", 0xff4d6d, 0xfff6c0),
+            new CosItem("trail", "trail_comet", "별똥별", 300, "", "긴 꼬리 별이 떨어져 별 조각이 퍼져요", 0xfff38a, 0xffffff),
+            new CosItem("trail", "trail_jackpot", "잭팟 동전 자루", 350, "", "슬롯처럼 777이 뜨고 동전이 솟아요", 0xffc93c, 0xc8905a),
+            new CosItem("trail", "trail_gem", "다이아 운석", 400, "", "거대한 보석이 떨어져 보석 파편이 튀어요", 0x9ff4ff, 0xffffff),
+            new CosItem("trail", "trail_firework", "불꽃놀이 로켓", 0, "ach:hits30", "미사일을 모두 30번 맞히면 열려요. 맞으면 하늘에 폭죽", 0xff4d6d, 0xffe45c),
 
             // 승리 춤 (판 끝나면 우승자가 춤, 판 중에도 H 키)
             new CosItem("emote", "emote_hop", "방방", 0, "free", "제자리에서 통통"),
@@ -152,7 +154,7 @@ namespace Dopamin
         };
 
         public static readonly string[] Slots = { "hat", "face", "drill", "flag", "basecol", "trail", "emote", "title", "skin" };
-        public static readonly string[] SlotNames = { "모자", "얼굴", "드릴", "깃발", "기지 색", "미사일 궤적", "승리 춤", "칭호", "종족 전용" };
+        public static readonly string[] SlotNames = { "모자", "얼굴", "드릴", "깃발", "기지 색", "미사일 테마", "승리 춤", "칭호", "종족 전용" };
         public static readonly int[] LvXp = { 0, 2, 5, 9, 15 }; // Lv1~5 에 필요한 누적 경험치
 
         public static CosItem Item(string id) { foreach (var it in Items) if (it.id == id) return it; return null; }
@@ -351,7 +353,7 @@ namespace Dopamin
             { "rock",   F(-0.01f, 1.40f, 0.95f, 0.00f, 0.72f, 0.78f, 0.22f, 2, 0.48f, 0.72f) },
             { "cactus", F( 0.00f, 1.40f, 0.80f, 0.00f, 0.74f, 0.66f, 0.20f, 2, 0.52f, 0.59f) },
             { "flame",  F( 0.16f, 1.50f, 0.90f,-0.10f, 0.76f, 0.66f, 0.19f, 2, 0.57f, 0.59f) },
-            { "fluff",  F(-0.08f, 1.47f, 0.90f, 0.00f, 0.76f, 0.79f, 0.18f, 2, 0.55f, 0.72f) },
+            { "fluff",  F(-0.08f, 1.55f, 0.90f, 0.00f, 0.76f, 0.79f, 0.18f, 2, 0.55f, 0.72f) },
             { "ghost",  F( 0.17f, 1.50f, 0.95f, 0.00f, 1.17f, 0.76f, 0.00f, 1, 0.78f, 0.64f) },
             { "jelly",  F(-0.02f, 1.17f, 1.15f, 0.00f, 0.72f, 0.83f, 0.28f, 2, 0.46f, 0.77f) },
             { "owl",    F( 0.00f, 1.42f, 0.85f, 0.00f, 0.97f, 0.78f, 0.25f, 2, 0.74f, 0.70f) },
@@ -359,7 +361,7 @@ namespace Dopamin
             { "robot",  F( 0.26f, 1.44f, 0.95f, 0.00f, 1.04f, 0.54f, 0.17f, 2, 0.86f, 0.52f) },
             { "shell",  F( 0.00f, 0.95f, 0.75f, 0.20f, 0.60f, 0.82f, 0.19f, 2, 0.36f, 0.74f) },
             { "shroom", F( 0.00f, 1.42f, 1.05f, 0.00f, 0.50f, 0.68f, 0.20f, 2, 0.28f, 0.61f) },
-            { "star",   F(-0.04f, 1.62f, 0.55f, 0.00f, 0.92f, 0.58f, 0.16f, 2, 0.72f, 0.53f) },
+            { "star",   F(-0.04f, 1.56f, 0.72f, 0.00f, 0.92f, 0.58f, 0.16f, 2, 0.72f, 0.53f) },
         };
         public static Fit FitOf(string race) { Fit f; return Fits.TryGetValue(race, out f) ? f : F(0f, 1.4f, 1f, 0f, 0.95f, 0.7f, 0.25f, 2, 0.7f, 0.65f); }
 
@@ -768,6 +770,79 @@ namespace Dopamin
                     }
             }
             return g.gameObject;
+        }
+
+        // 종이비행기 (앞 = +Y)
+        public static Mesh PaperPlane()
+        {
+            string key = "paperplane";
+            Mesh m;
+            if (meshes.TryGetValue(key, out m) && m != null) return m;
+            Vector3 nose = new Vector3(0, 1.5f, 0), wl = new Vector3(-1.1f, -1.1f, 0.15f), wr = new Vector3(1.1f, -1.1f, 0.15f), keel = new Vector3(0, -1.1f, -0.5f), mid = new Vector3(0, -1.1f, 0.05f);
+            var v = new List<Vector3> { nose, wl, mid, nose, mid, wr, nose, mid, keel };
+            var t = new List<int>();
+            for (int i = 0; i < 9; i += 3) t.AddRange(new[] { i, i + 1, i + 2, i, i + 2, i + 1 });
+            return Finish(key, v, t);
+        }
+
+        // ---------- 미사일 테마 모양 (앞 = +Y, 기본 미사일과 비슷한 크기) ----------
+        public static bool Missile(string id, Transform g)
+        {
+            var it = Cos.Item(id);
+            if (it == null || id == "trail_base") return false;
+            Color a = it.c1, b = it.c2;
+            var t = new GameObject("cos_missile").transform;
+            t.SetParent(g, false);
+            switch (id)
+            {
+                case "trail_duck":
+                    {
+                        var d = new GameObject("duck").transform; d.SetParent(t, false); d.localRotation = Quaternion.Euler(-90, 0, 0); d.localScale = Vector3.one * 1.2f;
+                        Toon.Prim(PrimitiveType.Sphere, d, new Vector3(0, 0, -0.1f), new Vector3(1.5f, 1.1f, 1.9f), a, 0.04f);
+                        Toon.Prim(PrimitiveType.Sphere, d, new Vector3(0, 0.75f, 0.55f), Vector3.one * 1.0f, a, 0.04f);
+                        Toon.Prim(PrimitiveType.Sphere, d, new Vector3(0, 0.62f, 1.1f), new Vector3(0.55f, 0.2f, 0.5f), b, 0.03f);
+                        for (int s = -1; s <= 1; s += 2) Toon.Prim(PrimitiveType.Sphere, d, new Vector3(s * 0.24f, 0.9f, 0.98f), Vector3.one * 0.14f, new Color(0.08f, 0.06f, 0.12f), 0f);
+                        MeshObj(Cone(0.3f, 0f, 0.5f, 10), d, new Vector3(0, 0.25f, -0.95f), new Vector3(-50, 0, 0), Vector3.one, a);
+                        break;
+                    }
+                case "trail_gift":
+                    Toon.Prim(PrimitiveType.Cube, t, Vector3.zero, Vector3.one * 1.6f, a, 0.05f);
+                    Toon.Prim(PrimitiveType.Cube, t, Vector3.zero, new Vector3(1.64f, 1.64f, 0.32f), b, 0f);
+                    Toon.Prim(PrimitiveType.Cube, t, Vector3.zero, new Vector3(0.32f, 1.64f, 1.64f), b, 0f);
+                    for (int s = -1; s <= 1; s += 2) Toon.Prim(PrimitiveType.Sphere, t, new Vector3(s * 0.28f, 0.95f, 0), new Vector3(0.5f, 0.32f, 0.3f), b, 0.03f).transform.localRotation = Quaternion.Euler(0, 0, s * -30f);
+                    break;
+                case "trail_jackpot":
+                    Toon.Prim(PrimitiveType.Sphere, t, new Vector3(0, -0.2f, 0), new Vector3(1.7f, 1.8f, 1.7f), b, 0.05f);
+                    MeshObj(Cone(0.5f, 0.3f, 0.5f), t, new Vector3(0, 0.55f, 0), Vector3.zero, Vector3.one, b);
+                    MeshObj(Torus(0.34f, 0.07f), t, new Vector3(0, 0.75f, 0), Vector3.zero, Vector3.one, a, 0.02f, a * 0.3f);
+                    Toon.Prim(PrimitiveType.Sphere, t, new Vector3(0, 1.1f, 0), new Vector3(0.6f, 0.4f, 0.6f), b, 0.03f);
+                    for (int s = -1; s <= 1; s += 2)
+                        Toon.Prim(PrimitiveType.Cylinder, t, new Vector3(0, -0.2f, s * 0.86f), new Vector3(0.8f, 0.05f, 0.8f), a, 0.02f, a * 0.35f).transform.localRotation = Quaternion.Euler(90, 0, 0);
+                    break;
+                case "trail_comet":
+                    MeshObj(Star(5, 1.0f, 0.45f, 0.45f), t, Vector3.zero, new Vector3(0, 90, 0), Vector3.one, a, 0.03f, a * 0.6f);
+                    Toon.Prim(PrimitiveType.Sphere, t, Vector3.zero, Vector3.one * 0.9f, Color.white, 0f, Color.white * 0.8f);
+                    break;
+                case "trail_gem":
+                    MeshObj(Gem(0.9f, 1.3f), t, Vector3.zero, Vector3.zero, Vector3.one, a, 0.04f, a * 0.35f);
+                    MeshObj(Gem(0.45f, 0.7f), t, new Vector3(0, 0.2f, 0.35f), Vector3.zero, Vector3.one, b, 0f, b * 0.4f);
+                    break;
+                case "trail_balloon":
+                    Toon.Prim(PrimitiveType.Sphere, t, new Vector3(0, 0.2f, 0), new Vector3(1.5f, 1.8f, 1.5f), a, 0.04f);
+                    Toon.Prim(PrimitiveType.Sphere, t, new Vector3(0.35f, 0.6f, 0.45f), new Vector3(0.3f, 0.45f, 0.2f), b, 0f, b * 0.5f);
+                    MeshObj(Cone(0f, 0.18f, 0.3f, 10), t, new Vector3(0, -0.95f, 0), Vector3.zero, Vector3.one, a);
+                    break;
+                case "trail_plane":
+                    MeshObj(PaperPlane(), t, Vector3.zero, Vector3.zero, Vector3.one * 1.1f, a, 0.03f);
+                    break;
+                case "trail_firework":
+                    Toon.Prim(PrimitiveType.Cylinder, t, Vector3.zero, new Vector3(0.8f, 1.2f, 0.8f), a, 0.04f);
+                    for (int i = 0; i < 3; i++) MeshObj(Torus(0.41f, 0.06f), t, new Vector3(0, -0.7f + i * 0.7f, 0), Vector3.zero, Vector3.one, b, 0f);
+                    MeshObj(Cone(0.42f, 0f, 0.9f, 16), t, new Vector3(0, 1.2f, 0), Vector3.zero, Vector3.one, b, 0.03f);
+                    for (int i = 0; i < 3; i++) Toon.Prim(PrimitiveType.Cube, t, Quaternion.Euler(0, i * 120f, 0) * new Vector3(0.55f, -1.0f, 0), new Vector3(0.5f, 0.6f, 0.06f), b, 0.02f).transform.localRotation = Quaternion.Euler(0, i * 120f, 0);
+                    break;
+            }
+            return true;
         }
 
         // ---------- 종족 스킨: 모델 색을 바꿈 (눈/하이라이트 같은 흑백은 그대로) ----------
