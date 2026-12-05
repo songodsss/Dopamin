@@ -185,9 +185,9 @@ namespace Dopamin
                     Toon.Prim(PrimitiveType.Cylinder, t, new Vector3(-6, 4, 3), new Vector3(1, 4, 1), DB.Hex(0x9aa0b5));
                 }, "Mine");
                 Place(g, s.x, s.z, 0);
-                colls.Add(new Vector3(s.x, s.z - 3, 9.5f));
-                doors[0] = new Vector3(s.x, 0, s.z + 11f);
-                AddLabel("광산", U.OnGround(s.x, s.z, 13f));
+                colls.Add(new Vector3(s.x, s.z, 11.5f));
+                doors[0] = new Vector3(s.x, 0, s.z + 13f);
+                AddLabel("광산", U.OnGround(s.x, s.z, 12f));
             }
             // 상인
             {
@@ -201,7 +201,7 @@ namespace Dopamin
                 Place(g, s.x, s.z, rot);
                 colls.Add(new Vector3(s.x, s.z, 4f));
                 doors[1] = Front(s, rot, 5f);
-                AddLabel("상인", U.OnGround(s.x, s.z, 7f));
+                AddLabel("상인", U.OnGround(s.x, s.z, 12.5f));
             }
             // 연구소 (가챠)
             {
@@ -214,7 +214,7 @@ namespace Dopamin
                 Place(g, s.x, s.z, rot);
                 colls.Add(new Vector3(s.x, s.z, 6.2f));
                 doors[2] = Front(s, rot, 8.5f);
-                AddLabel("연구소", U.OnGround(s.x, s.z, 12f));
+                AddLabel("연구소", U.OnGround(s.x, s.z, 14f));
             }
             // 발사대
             {
@@ -228,7 +228,7 @@ namespace Dopamin
                 padPos = U.OnGround(s.x, s.z, 2f);
                 colls.Add(new Vector3(s.x, s.z, 5.6f));
                 doors[3] = Front(s, rot, 8.5f);
-                AddLabel("발사대", U.OnGround(s.x, s.z, 12f));
+                AddLabel("발사대", U.OnGround(s.x, s.z, 14.5f));
             }
             // 베팅 라운지
             {
@@ -241,7 +241,7 @@ namespace Dopamin
                 Place(g, s.x, s.z, rot);
                 colls.Add(new Vector3(s.x, s.z, 5.8f));
                 doors[4] = Front(s, rot, 6.5f);
-                AddLabel("베팅 라운지", U.OnGround(s.x, s.z, 9f));
+                AddLabel("베팅 라운지", U.OnGround(s.x, s.z, 12f));
             }
             // 장식: 광장, 통신탑
             var plaza = ModelLib.Spawn("spawn_plaza");
@@ -262,10 +262,30 @@ namespace Dopamin
                 Toon.Prim(PrimitiveType.Capsule, t, new Vector3(3.8f, 1.3f, 1f), new Vector3(1.6f, 1.6f, 1.6f), DB.Hex(0x6fd6ff));
             }, "Base" + i);
             var tr = Place(g, bp.x, bp.y, rot);
-            // 내 색 깃발 (모델과 상관없이 누구 기지인지 보이게)
-            Toon.Prim(PrimitiveType.Cylinder, tr, new Vector3(-2.8f, 2.6f, -1.5f), new Vector3(0.14f, 2.6f, 0.14f), DB.Hex(0xcccccc), 0.02f);
-            var flag = Toon.Prim(PrimitiveType.Cube, tr, new Vector3(-2f, 4.6f, -1.5f), new Vector3(1.6f, 1f, 0.05f), color, 0.02f);
-            anim.Add(tt => flag.transform.localRotation = Quaternion.Euler(0, Mathf.Sin(tt * 3f + i) * 18f, 0));
+            // 모델의 "pc_" 부분(띠, 지붕, 문틀, 깃발)을 이 플레이어 색으로 칠함
+            Transform flagPivot = null;
+            foreach (var t in g.GetComponentsInChildren<Transform>(true))
+            {
+                if (t.name.StartsWith("pc_"))
+                {
+                    var r = t.GetComponent<Renderer>();
+                    if (r != null) r.sharedMaterial = Toon.Mat(color, 0f, null);
+                }
+                if (t.name == "flag_pivot") flagPivot = t;
+            }
+            if (flagPivot != null)
+            {
+                var fp = flagPivot;
+                var baseRot = fp.localRotation;
+                anim.Add(tt => fp.localRotation = baseRot * Quaternion.Euler(0, Mathf.Sin(tt * 3f + i) * 18f, 0));
+            }
+            else
+            {
+                // 모델이 없을 때: 내 색 깃발
+                Toon.Prim(PrimitiveType.Cylinder, tr, new Vector3(-2.8f, 2.6f, -1.5f), new Vector3(0.14f, 2.6f, 0.14f), DB.Hex(0xcccccc), 0.02f);
+                var flag = Toon.Prim(PrimitiveType.Cube, tr, new Vector3(-2f, 4.6f, -1.5f), new Vector3(1.6f, 1f, 0.05f), color, 0.02f);
+                anim.Add(tt => flag.transform.localRotation = Quaternion.Euler(0, Mathf.Sin(tt * 3f + i) * 18f, 0));
+            }
             colls.Add(new Vector3(bp.x, bp.y, 3.6f));
             return new BaseSite { idx = i, pos = tr.position, tr = tr };
         }
