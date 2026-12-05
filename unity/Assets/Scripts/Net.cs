@@ -25,8 +25,8 @@ namespace Dopamin
         const float SendRate = 1f / 15f;
 
         // 메시지 종류
-        const byte C_HELLO = 1, C_STATE = 2, C_MISSILE = 3, C_REPAIR = 4, C_SELL = 5, C_CLAIM = 6, C_PICK = 7;
-        const byte H_LOBBY = 20, H_START = 21, H_SNAP = 22, H_MISSILE = 23, H_METEOR = 24, H_GRANT = 25, H_REJECT = 26, H_PICKS = 27;
+        const byte C_HELLO = 1, C_STATE = 2, C_MISSILE = 3, C_REPAIR = 4, C_SELL = 5, C_CLAIM = 6, C_PICK = 7, C_EXPLORE = 8, C_PROFILE = 9, C_RACE = 10;
+        const byte H_LOBBY = 20, H_START = 21, H_SNAP = 22, H_MISSILE = 23, H_METEOR = 24, H_GRANT = 25, H_REJECT = 26, H_PICK = 27, H_GIVE = 28, H_PROFILE = 29, H_TOLOBBY = 30, H_PICKS = 31;
 
         // 게임 안에서 쓰는 상태
         public static bool Online { get { return I != null && I.inGame; } }
@@ -35,9 +35,10 @@ namespace Dopamin
 
         public NetworkManager nm;
         ISession session;
-        bool registered, helloSent, inGame, startPending, wasConnected;
+        bool registered, helloSent, inGame, startPending, wasConnected, lobbyReturn;
         int startSeed;
-        float sendAcc;
+        float sendAcc, profileAcc;
+        readonly string[] lastProfile = new string[MaxPlayers];
 
         // 로비 (화면에서 읽음)
         public readonly List<NetMember> members = new List<NetMember>();
@@ -59,7 +60,7 @@ namespace Dopamin
         public bool AmHost { get { return nm != null && nm.IsHost; } }
 
         // 다른 사람 캐릭터 위치 (부드럽게 따라가게)
-        public class Remote { public Vector3 pos; public float yaw, moving; public int room = -1; public bool stunned, has; }
+        public class Remote { public Vector3 pos; public float yaw, moving; public int room = -1; public bool stunned, running, has; }
         public Remote[] remote = new Remote[MaxPlayers];
 
         public static Net Ensure()
@@ -200,9 +201,9 @@ namespace Dopamin
                 if (id == nm.LocalClientId) return;
                 int mi = members.FindIndex(m => m.id == id);
                 string who = mi >= 0 ? members[mi].name : "누군가";
+                if (mi >= 0) members.RemoveAt(mi);
                 if (!inGame)
                 {
-                    if (mi >= 0) members.RemoveAt(mi);
                     int di = draftMembers.FindIndex(m => m.id == id);
                     if (di >= 0) { draftMembers.RemoveAt(di); draftPicks.RemoveAt(di); SendPicks(); }
                     SendLobby(); return;
@@ -268,6 +269,28 @@ namespace Dopamin
 
             g.NetSmoothRemotes(Time.deltaTime);
 
+            // 프로필(연구원/탈것/베팅/코인): 바뀌면 보냄
+            profileAcc += Time.unscaledDeltaTime;
+            if (profileAcc >= 0.5f)
+            {
+                profileAcc = 0f;
+                for (int i = 0; i < g.players.Count && i < MaxPlayers; i++)
+                {
+                    var q = g.players[i];
+                    if (q.remote) continue; // 내가 움직이는 사람만 (방장: 나 + 봇, 참가자: 나)
+                    string s = g.NetProfile(q);
+                    if (s == lastProfile[i]) continue;
+                    lastProfile[i] = s;
+                    if (nm.IsHost) SendProfile(i, s, ulong.MaxValue);
+                    else
+                    {
+                        var pw = W(512);
+                        try { pw.WriteByteSafe(C_PROFILE); pw.WriteValueSafe(s, false); ToHost(ref pw, NetworkDelivery.ReliableSequenced); }
+                        finally { pw.Dispose(); }
+                    }
+                }
+            }
+
             sendAcc += Time.unscaledDeltaTime;
             if (sendAcc < SendRate) return;
             sendAcc = 0f;
@@ -288,7 +311,7 @@ namespace Dopamin
                     w.WriteValueSafe(p.yaw);
                     w.WriteByteSafe((byte)Mathf.RoundToInt(Mathf.Clamp01(p.moving) * 255f));
                     w.WriteByteSafe((byte)(p.room == null ? 255 : g.rooms.IndexOf(p.room)));
-                    w.WriteByteSafe((byte)(p.stun > 0f ? 1 : 0));
+                    w.WriteByteSafe((byte)((p.stun > 0f ? 1 : 0) | (p.running ? 2 : 0)));
                     ToHost(ref w, NetworkDelivery.UnreliableSequenced);
                 }
                 finally { w.Dispose(); }
@@ -353,7 +376,7 @@ namespace Dopamin
             int me = MyDraftIdx;
             if (me >= 0 && !draftPicks.Contains(raceId)) draftPicks[me] = raceId; // 화면엔 바로 보이게 (방장이 거절하면 다음 소식에 되돌아감)
             var w = W();
-            try { w.WriteByteSafe(C_PICK); w.WriteValueSafe(raceId, false); ToHost(ref w, NetworkDelivery.ReliableSequenced); }
+            try { w.WriteByteSafe(C_RACE); w.WriteValueSafe(raceId, false); ToHost(ref w, NetworkDelivery.ReliableSequenced); }
             finally { w.Dispose(); }
         }
 
@@ -414,12 +437,38 @@ namespace Dopamin
 
         void BeginLocal(int seed)
         {
+            for (int i = 0; i < lastProfile.Length; i++) lastProfile[i] = null;
             mySlot = roster.FindIndex(r => !r.bot && r.owner == nm.LocalClientId);
             for (int i = 0; i < remote.Length; i++) remote[i] = new Remote();
             inGame = true;
             startPending = true;
             startSeed = seed;
             if (Game.I != null) Game.I.Restart(true); else new GameObject("Game").AddComponent<Game>();
+        }
+
+        // 방장: 판 끝나고 모두 같은 방 로비로
+        public void BackToLobby()
+        {
+            if (!AmHost || !inGame) return;
+            var w = W();
+            try { w.WriteByteSafe(H_TOLOBBY); ToClients(ref w, NetworkDelivery.ReliableSequenced); }
+            finally { w.Dispose(); }
+            ToLobbyLocal();
+            SendLobby();
+        }
+
+        void ToLobbyLocal()
+        {
+            inGame = false; roster.Clear(); mySlot = -1;
+            lobbyReturn = true;
+            if (Game.I != null) Game.I.Restart(true);
+        }
+
+        public static bool TakeLobbyReturn()
+        {
+            if (I == null || !I.lobbyReturn) return false;
+            I.lobbyReturn = false;
+            return I.session != null;
         }
 
         // Game.Awake 에서 부름: 온라인 시작이면 같은 씨앗으로 맵을 만듦
@@ -432,10 +481,51 @@ namespace Dopamin
             return true;
         }
 
-        public void SendMissile(int from, int target)
+        public void SendMissile(int from, int target, bool guard)
         {
             var w = W();
-            try { w.WriteByteSafe(H_MISSILE); w.WriteValueSafe(from); w.WriteValueSafe(target); ToClients(ref w, NetworkDelivery.ReliableSequenced); }
+            try { w.WriteByteSafe(H_MISSILE); w.WriteValueSafe(from); w.WriteValueSafe(target); w.WriteValueSafe(guard); ToClients(ref w, NetworkDelivery.ReliableSequenced); }
+            finally { w.Dispose(); }
+        }
+
+        void SendProfile(int slot, string s, ulong except)
+        {
+            var w = W(512);
+            try
+            {
+                w.WriteByteSafe(H_PROFILE); w.WriteValueSafe(slot); w.WriteValueSafe(s, false);
+                foreach (var id in nm.ConnectedClientsIds)
+                    if (id != nm.LocalClientId && id != except) nm.CustomMessagingManager.SendNamedMessage(MSG, id, w, NetworkDelivery.ReliableSequenced);
+            }
+            finally { w.Dispose(); }
+        }
+
+        public void SendPick(int type, int idx, bool alive, string k, Vector3 at)
+        {
+            var w = W();
+            try { w.WriteByteSafe(H_PICK); w.WriteByteSafe((byte)type); w.WriteValueSafe(idx); w.WriteValueSafe(alive); w.WriteValueSafe(k ?? "cu", false); w.WriteValueSafe(at.x); w.WriteValueSafe(at.z); ToClients(ref w, NetworkDelivery.ReliableSequenced); }
+            finally { w.Dispose(); }
+        }
+
+        public void SendClaimPick(int type, int idx)
+        {
+            var w = W();
+            try { w.WriteByteSafe(C_PICK); w.WriteByteSafe((byte)type); w.WriteValueSafe(idx); ToHost(ref w, NetworkDelivery.ReliableSequenced); }
+            finally { w.Dispose(); }
+        }
+
+        public void SendGive(int slot, string k, int n, string note)
+        {
+            if (slot < 0 || slot >= roster.Count) return;
+            var w = W();
+            try { w.WriteByteSafe(H_GIVE); w.WriteValueSafe(k, false); w.WriteValueSafe(n); w.WriteValueSafe(note, false); ToClients(ref w, NetworkDelivery.ReliableSequenced, roster[slot].owner); }
+            finally { w.Dispose(); }
+        }
+
+        public void SendExplore(int idx)
+        {
+            var w = W();
+            try { w.WriteByteSafe(C_EXPLORE); w.WriteValueSafe(idx); ToHost(ref w, NetworkDelivery.ReliableSequenced); }
             finally { w.Dispose(); }
         }
 
@@ -517,7 +607,7 @@ namespace Dopamin
                     SendLobby();
                     return;
                 }
-                if (op == C_PICK)
+                if (op == C_RACE)
                 {
                     string rid; r.ReadValueSafe(out rid, false);
                     TryPick(draftMembers.FindIndex(m => m.id == sender), rid);
@@ -533,13 +623,16 @@ namespace Dopamin
                             var rm = remote[slot];
                             Vector3 pos; float yaw; byte mv, room, fl;
                             r.ReadValueSafe(out pos); r.ReadValueSafe(out yaw); r.ReadByteSafe(out mv); r.ReadByteSafe(out room); r.ReadByteSafe(out fl);
-                            rm.pos = pos; rm.yaw = yaw; rm.moving = mv / 255f; rm.room = room == 255 ? -1 : room; rm.stunned = fl != 0; rm.has = true;
+                            rm.pos = pos; rm.yaw = yaw; rm.moving = mv / 255f; rm.room = room == 255 ? -1 : room; rm.stunned = (fl & 1) != 0; rm.running = (fl & 2) != 0; rm.has = true;
                             break;
                         }
                     case C_MISSILE: { int t; r.ReadValueSafe(out t); g.NetMissileRequest(slot, t); break; }
                     case C_REPAIR: g.NetRepair(slot); break;
                     case C_SELL: { string k; int n; r.ReadValueSafe(out k, false); r.ReadValueSafe(out n); g.NetSold(slot, k, n); break; }
                     case C_CLAIM: { int id, space; r.ReadValueSafe(out id); r.ReadValueSafe(out space); g.NetClaim(slot, id, space); break; }
+                    case C_PICK: { byte t; int idx; r.ReadByteSafe(out t); r.ReadValueSafe(out idx); g.NetClaimPick(slot, t, idx); break; }
+                    case C_EXPLORE: { int idx; r.ReadValueSafe(out idx); g.NetExplored(idx); break; }
+                    case C_PROFILE: { string s; r.ReadValueSafe(out s, false); g.NetApplyProfile(slot, s); SendProfile(slot, s, sender); break; }
                 }
                 return;
             }
@@ -591,7 +684,17 @@ namespace Dopamin
                         break;
                     }
                 case H_SNAP: if (inGame && g != null && g.started) g.NetReadSnap(ref r); break;
-                case H_MISSILE: { int f, t; r.ReadValueSafe(out f); r.ReadValueSafe(out t); if (g != null && g.started) g.NetMissile(f, t); break; }
+                case H_MISSILE: { int f, t; bool gd; r.ReadValueSafe(out f); r.ReadValueSafe(out t); r.ReadValueSafe(out gd); if (g != null && g.started) g.NetMissile(f, t, gd); break; }
+                case H_PICK:
+                    {
+                        byte t; int idx; bool alive; string k; float x, z;
+                        r.ReadByteSafe(out t); r.ReadValueSafe(out idx); r.ReadValueSafe(out alive); r.ReadValueSafe(out k, false); r.ReadValueSafe(out x); r.ReadValueSafe(out z);
+                        if (g != null && g.started) g.NetPickState(t, idx, alive, k, x, z);
+                        break;
+                    }
+                case H_GIVE: { string k, note; int n; r.ReadValueSafe(out k, false); r.ReadValueSafe(out n); r.ReadValueSafe(out note, false); if (g != null && g.started) g.NetGive(k, n, note); break; }
+                case H_PROFILE: { int s; string pf; r.ReadValueSafe(out s); r.ReadValueSafe(out pf, false); if (inGame && g != null && g.started) g.NetApplyProfile(s, pf); break; }
+                case H_TOLOBBY: if (inGame) ToLobbyLocal(); break;
                 case H_METEOR: { Vector3 a, b; r.ReadValueSafe(out a); r.ReadValueSafe(out b); if (g != null && g.started) g.StartMeteorAt(a, b); break; }
                 case H_GRANT: { int got; r.ReadValueSafe(out got); if (g != null && g.started) g.NetGranted(got); break; }
             }

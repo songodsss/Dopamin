@@ -78,6 +78,7 @@ namespace Dopamin
             BuildWorld();
             PickStartRaces();
             if (online) StartOnline();
+            else if (Net.TakeLobbyReturn()) { atHome = true; netLobby = true; } // 판 끝나고 같은 방으로 돌아옴
         }
 
         void SetupCameraAndLights()
@@ -240,7 +241,7 @@ namespace Dopamin
 
             // 내 이동 (카메라 기준)
             float dx = 0f, dz = 0f;
-            bool canMove = !panelOpen && !menuOpen && me.stun <= 0f && !me.dead;
+            bool canMove = !panelOpen && !menuOpen && !keyMenuOpen && me.stun <= 0f && !me.dead;
             if (canMove)
             {
                 float f = (Keys.Held("forward") ? 1f : 0f) - (Keys.Held("back") ? 1f : 0f);
@@ -277,7 +278,7 @@ namespace Dopamin
                 float d = U.DistXZ(me.pos, it.p);
                 if (d < it.r && d < bd) { bd = d; nearInter = it; }
             }
-            if (!panelOpen && !menuOpen && me.stun <= 0f && nearInter != null && Keys.Down("interact")) nearInter.act();
+            if (!panelOpen && !menuOpen && !keyMenuOpen && me.stun <= 0f && nearInter != null && Keys.Down("interact")) nearInter.act();
         }
 
         // ---------- 이동 ----------
@@ -296,6 +297,7 @@ namespace Dopamin
         public void MovePlayer(Miner p, float dx, float dz, bool run, bool jump, float dt)
         {
             float len = Mathf.Sqrt(dx * dx + dz * dz);
+            p.running = run && len > 0.01f; // 온라인: 불꽃 자국을 다른 화면에도 그리려고
             float spd = 9f * p.RaceSpeed * (run ? 1.65f * (p.Is("flame") ? Abil.FlameRun : 1f) : 1f) * (p.gliding ? Abil.FluffGlideSpeed : 1f) * (p.boost > 0f ? 1.45f : 1f) * p.RideSpeed; // 탈것
             if (len > 0.01f)
             {

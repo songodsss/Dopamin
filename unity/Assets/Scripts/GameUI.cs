@@ -754,7 +754,9 @@ namespace Dopamin
             }
             GUILayout.Space(14);
             GUILayout.BeginHorizontal(); GUILayout.FlexibleSpace();
-            if (Btn("다시 하기", true, true, GUILayout.Width(200))) Restart();
+            if (!Net.Online) { if (Btn("다시 하기", true, true, GUILayout.Width(200))) Restart(); }
+            else if (Net.IsHost) { if (Btn("같은 방에서 다시", true, true, GUILayout.Width(220))) Net.I.BackToLobby(); if (Btn("방 닫고 홈으로", true, false, GUILayout.Width(170))) Restart(); }
+            else { GUILayout.Label("방장이 '같은 방에서 다시'를 누르면 같이 돌아가요", sSmall, GUILayout.Width(330)); if (Btn("방 나가기", true, false, GUILayout.Width(130))) Restart(); }
             GUILayout.FlexibleSpace(); GUILayout.EndHorizontal();
         }
     }

@@ -35,6 +35,7 @@ namespace Dopamin
         public BaseSite site;
         public Room room; // 건물 안에 있으면 그 방
         public bool remote;  // 온라인: 다른 컴퓨터가 움직이는 캐릭터
+        public bool running; // 달리는 중 (온라인 불꽃 자국용)
         public Miner killer; // 내 기지를 부순 사람
 
         public Transform tr;

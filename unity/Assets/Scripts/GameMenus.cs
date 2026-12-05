@@ -38,7 +38,7 @@ namespace Dopamin
             GUI.Label(new Rect(0, VH * 0.12f + 112, VW, 30), "<color=" + Hx(CDim) + ">우주 광부 파티 게임 · 슬롯은 운, 승부는 말빨</color>", new GUIStyle(sLabel) { alignment = TextAnchor.MiddleCenter, fontSize = 20 });
 
             if (netLobby) { DrawNetLobby(); return; }
-            float bw = 300f, bx = VW / 2 - bw / 2, by = VH * 0.54f;
+            float bw = 300f, bx = VW / 2 - bw / 2, by = VH * 0.48f;
             var big = new GUIStyle(sBtnPri) { fontSize = 24, padding = new RectOffset(14, 14, 14, 14) };
             var nrm = new GUIStyle(sBtn) { fontSize = 20, padding = new RectOffset(14, 14, 10, 10) };
             if (GUI.Button(new Rect(bx, by, bw, 62), "게임 시작", big)) { Sfx.Tick(); OpenSoloPick(); }

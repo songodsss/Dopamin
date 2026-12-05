@@ -39,20 +39,22 @@ namespace Dopamin
         {
             foreach (var n in nodes)
             {
-                if (!n.alive) { n.respawn -= dt; if (n.respawn <= 0f) SpawnNode(n); continue; }
+                if (!n.alive) { if (Net.IsClientOnly) continue; n.respawn -= dt; if (n.respawn <= 0f) { SpawnNode(n); NetPickSync(0, nodes.IndexOf(n)); } continue; } // 온라인: 방장이 되살리고 알려 줌
                 n.warnT -= dt;
                 Vector3 np = n.t.position;
                 n.t.rotation = Quaternion.Euler(45, T * 90f, 45);
                 foreach (var p in players)
                 {
-                    if (p.remote) continue; // 황무지 광석은 각자 화면에서 따로 (온라인 1차)
+                    if (p.remote) continue; // 다른 컴퓨터 사람은 그 사람이 "주울게" 요청
                     float dx = p.pos.x - np.x, dz = p.pos.z - np.z, d = Mathf.Sqrt(dx * dx + dz * dz);
+                    if (Net.IsClientOnly) { if (p == me && d < 1.6f) ClaimPick(0, nodes.IndexOf(n), n.k, ref n.warnT); continue; }
                     if (p.Is("planet") && d < Abil.PlanetR && d > 0.5f) { np.x += dx / d * 6f * dt; np.z += dz / d * 6f * dt; }
                     if (d < 1.6f)
                     {
                         if (p.AddOre(n.k, 1) > 0)
                         {
                             n.alive = false; n.respawn = 60f; n.t.gameObject.SetActive(false);
+                            NetPickSync(0, nodes.IndexOf(n));
                             if (p == me) { Sfx.Pick(); Toast("+1 " + DB.Ore(n.k).name); }
                             break;
                         }
@@ -98,7 +100,7 @@ namespace Dopamin
         public void StartMeteor()
         {
             Vector2 nt = PeekMeteor(); // 고대 유적에서 미리 알 수 있음
-            hasNextMeteor = false; meteorIntel = false;
+            hasNextMeteor = false;
             float tx = nt.x, tz = nt.y;
             Vector3 from = new Vector3(tx + U.R(-120, 120), 260f, tz + U.R(-120, 120)), to = U.OnGround(tx, tz);
             StartMeteorAt(from, to);
@@ -108,6 +110,7 @@ namespace Dopamin
         public void StartMeteorAt(Vector3 from, Vector3 to)
         {
             if (meteorObj != null) Destroy(meteorObj.gameObject);
+            meteorIntel = false;
             var g = new GameObject("Meteor").transform;
             g.SetParent(world, false);
             Toon.Prim(PrimitiveType.Sphere, g, Vector3.zero, Vector3.one * 6f, DB.Hex(0x5a3a3a), 0.15f, DB.Hex(0x6a1a00));
@@ -207,7 +210,7 @@ namespace Dopamin
             Vector3 a = padPos + Vector3.up * 2f, b = target.site.pos + Vector3.up * 2f;
             Vector3 c = (a + b) / 2f + Vector3.up * 70f;
             g.position = a;
-            missiles.Add(new Missile { t = g, a = a, b = b, c = c, from = from, target = target, guard = U.Chance(target.GuardChance) }); // 방어 연구원 요격 여부는 발사 때 정해짐
+            missiles.Add(new Missile { t = g, a = a, b = b, c = c, from = from, target = target, guard = forceGuard >= 0 ? forceGuard == 1 : U.Chance(target.GuardChance) }); // 방어 연구원 요격 여부는 발사 때 정해짐
             for (int i = 0; i < 20; i++) fx.Puff(a, DB.Hex(0xd8d0e0), U.R(1, 2), U.R(1, 2), new Vector3(U.R(-5, 5), U.R(0, 3), U.R(-5, 5)), 2.5f);
             string who = target == me ? "내 기지" : target.name + " 기지";
             Toast((from == me ? "내가" : from.name + "이(가)") + " 미사일 발사 → " + who, target == me ? 1 : 0);

@@ -11,6 +11,8 @@ namespace Dopamin
         string joinInput = "", nameInput;
         float claimCd;
         int chunkSeq;
+        int forceGuard = -1; // 온라인 참가자: 방어 연구원 요격 여부는 방장이 정해서 보내 줌
+        readonly Dictionary<int, float> pickCd = new Dictionary<int, float>();
 
         // ---------- 온라인으로 판 시작 (Awake 에서) ----------
         void StartOnline()
@@ -41,7 +43,7 @@ namespace Dopamin
         {
             if (!Net.Online) { SpawnMissile(from, target); return; }
             int fi = players.IndexOf(from), ti = players.IndexOf(target);
-            if (Net.IsHost) { SpawnMissile(from, target); Net.I.SendMissile(fi, ti); }
+            if (Net.IsHost) { SpawnMissile(from, target); Net.I.SendMissile(fi, ti, missiles[missiles.Count - 1].guard); }
             else Net.I.RequestMissile(ti); // 방장이 확인하고 모두에게 쏴 줌
         }
 
@@ -51,14 +53,160 @@ namespace Dopamin
             var from = players[fromSlot]; var target = players[targetSlot];
             if (from.dead || target.dead) return;
             SpawnMissile(from, target);
-            Net.I.SendMissile(fromSlot, targetSlot);
+            Net.I.SendMissile(fromSlot, targetSlot, missiles[missiles.Count - 1].guard);
         }
 
-        public void NetMissile(int fromSlot, int targetSlot)
+        public void NetMissile(int fromSlot, int targetSlot, bool guard)
         {
             if (fromSlot < 0 || fromSlot >= players.Count || targetSlot < 0 || targetSlot >= players.Count) return;
+            forceGuard = guard ? 1 : 0;
             SpawnMissile(players[fromSlot], players[targetSlot]);
+            forceGuard = -1;
         }
+
+        // ---------- 황무지 광석(0) / 노천 광맥 광석(1): 방장이 주인 ----------
+        // 방장 쪽에서 상태가 바뀌면(주움/되살아남) 모두에게 알림
+        void NetPickSync(int type, int idx)
+        {
+            if (!Net.IsHost || idx < 0) return;
+            if (type == 0) { var n = nodes[idx]; Net.I.SendPick(0, idx, n.alive, n.k, n.t != null ? n.t.position : Vector3.zero); }
+            else { var g = gems[idx]; Net.I.SendPick(1, idx, g.alive, g.k, g.p); }
+        }
+
+        // 참가자: 근처에 가면 "주울게"
+        void ClaimPick(int type, int idx, string k, ref float warnT)
+        {
+            if (idx < 0) return;
+            if (me.BagCount() >= me.cap) { if (warnT <= 0f) { warnT = 4f; Toast("가방이 꽉 찼어요. 상인에게 팔고 오세요", 1); } return; }
+            int key = type * 10000 + idx;
+            float t;
+            if (pickCd.TryGetValue(key, out t) && Time.time < t) return;
+            pickCd[key] = Time.time + 0.6f;
+            Net.I.SendClaimPick(type, idx);
+        }
+
+        // 방장: 참가자의 "주울게" 처리
+        public void NetClaimPick(int slot, int type, int idx)
+        {
+            var p = players[slot];
+            string k; Vector3 at;
+            if (type == 0)
+            {
+                if (idx < 0 || idx >= nodes.Count || !nodes[idx].alive) return;
+                var n = nodes[idx]; at = n.t.position; k = n.k;
+                if (U.DistXZ(p.pos, at) > 4f) return;
+                n.alive = false; n.respawn = 60f; n.t.gameObject.SetActive(false);
+            }
+            else
+            {
+                if (idx < 0 || idx >= gems.Count || !gems[idx].alive) return;
+                var g = gems[idx]; at = g.p; k = g.k;
+                if (U.DistXZ(p.pos, at) > 4f) return;
+                g.alive = false; g.respawn = 50f; g.t.gameObject.SetActive(false);
+            }
+            NetPickSync(type, idx);
+            Net.I.SendGive(slot, k, 1, type == 1 ? " (노천 광맥)" : "");
+        }
+
+        // 참가자: 방장이 알려 준 상태 적용
+        public void NetPickState(int type, int idx, bool alive, string k, float x, float z)
+        {
+            if (type == 0)
+            {
+                if (idx < 0 || idx >= nodes.Count) return;
+                var n = nodes[idx];
+                if (!alive) { n.alive = false; if (n.t != null) n.t.gameObject.SetActive(false); return; }
+                if (n.t != null) Destroy(n.t.gameObject);
+                var c = DB.Ore(k).col;
+                n.t = Toon.Prim(PrimitiveType.Cube, world, U.OnGround(x, z, 0.8f), Vector3.one * 0.7f, c, 0.04f, c * 0.35f).transform;
+                n.k = k; n.alive = true; n.respawn = 0f;
+            }
+            else
+            {
+                if (idx < 0 || idx >= gems.Count) return;
+                var g = gems[idx];
+                if (!alive) { g.alive = false; if (g.t != null) g.t.gameObject.SetActive(false); return; }
+                RespawnGem(g, k);
+            }
+        }
+
+        public void NetGive(string k, int n, string note)
+        {
+            int t = me.AddOre(k, n);
+            if (t > 0) { Sfx.Pick(); Toast("+" + t + " " + DB.Ore(k).name + note); }
+        }
+
+        public void NetExplored(int idx)
+        {
+            if (idx < 0 || idx >= spots.Count) return;
+            if (spots[idx].cd <= 0f) spots[idx].cd = Cfg.SpotCooldown;
+        }
+
+        // ---------- 프로필: 연구원, 탈것(타는 중), 베팅, 코인 ----------
+        // 각자 자기 것을 0.5초마다 확인해서 바뀌면 보냄. 받은 쪽은 남의 캐릭터에 그대로 적용
+        public string NetProfile(Miner p)
+        {
+            var sb = new System.Text.StringBuilder();
+            sb.Append(p.coins).Append('|');
+            foreach (var kv in p.res) sb.Append(kv.Key).Append(',').Append(kv.Value.grade).Append(',').Append(kv.Value.lv).Append(',').Append(kv.Value.race).Append(';');
+            sb.Append('|');
+            foreach (var kv in p.veh) sb.Append(kv.Key).Append(',').Append(kv.Value.grade).Append(',').Append(kv.Value.lv).Append(';');
+            sb.Append('|').Append(p.riding && p.rideId != null ? p.rideId : "").Append('|');
+            int betSlot = p.betOn == null ? -1 : players.FindIndex(q => q.name == p.betOn);
+            sb.Append(betSlot).Append(',').Append(p.betAmt).Append(',').Append(p.betMul);
+            return sb.ToString();
+        }
+
+        public void NetApplyProfile(int slot, string s)
+        {
+            if (slot < 0 || slot >= players.Count || slot == Net.I.mySlot) return;
+            var p = players[slot];
+            var parts = s.Split('|');
+            if (parts.Length < 5) return;
+            int iv;
+            if (int.TryParse(parts[0], out iv)) p.coins = iv;
+            foreach (var e in parts[1].Split(';'))
+            {
+                var f = e.Split(',');
+                if (f.Length < 4) continue;
+                ResDef def = null; foreach (var d in ResDefs) if (d.id == f[0]) def = d;
+                if (def == null) continue;
+                var r = p.R(f[0]);
+                if (r == null)
+                {
+                    r = new Researcher { def = def, race = f[3] };
+                    p.res[f[0]] = r;
+                    int.TryParse(f[1], out r.grade);
+                    if (f[0] == "mine") BuildDrillRig(p, r);
+                }
+                int.TryParse(f[1], out r.grade); int.TryParse(f[2], out r.lv);
+            }
+            foreach (var e in parts[2].Split(';'))
+            {
+                var f = e.Split(',');
+                if (f.Length < 3) continue;
+                VehDef def = null; foreach (var d in VehDefs) if (d.id == f[0]) def = d;
+                if (def == null) continue;
+                var v = p.V(f[0]);
+                if (v == null)
+                {
+                    v = new Vehicle { def = def };
+                    p.veh[f[0]] = v;
+                    if (f[0] != "beacon") v.model = BuildVehicleModel(p, v);
+                }
+                int.TryParse(f[1], out v.grade); int.TryParse(f[2], out v.lv);
+            }
+            string ride = parts[3];
+            if (ride.Length > 0) { if ((!p.riding || p.rideId != ride) && p.V(ride) != null && p.room == null) Mount(p, ride); }
+            else if (p.riding) Dismount(p);
+            var b = parts[4].Split(',');
+            if (b.Length == 3 && int.TryParse(b[0], out iv) && iv >= 0 && iv < players.Count)
+            {
+                p.betOn = players[iv].name;
+                int.TryParse(b[1], out p.betAmt); int.TryParse(b[2], out p.betMul);
+            }
+        }
+
 
         // ---------- 수리 / 판매 / 유성 (방장 쪽) ----------
         public void NetRepair(int slot)
@@ -151,6 +299,8 @@ namespace Dopamin
                 p.room = rm.room >= 0 && rm.room < rooms.Count ? rooms[rm.room] : null;
                 p.stun = rm.stunned ? Mathf.Max(p.stun, 0.2f) : 0f;
                 p.onGround = true;
+                // 불꽃족 질주 자국 (밟으면 누구나 잠깐 빨라짐)
+                if (p.Is("flame") && rm.running && rm.moving > 0.3f && p.room == null) { p.trailAcc += dt; if (p.trailAcc > 0.12f) { p.trailAcc = 0f; AddTrail(p.pos); } }
             }
         }
 
@@ -166,7 +316,8 @@ namespace Dopamin
                 w.WriteByteSafe((byte)Mathf.RoundToInt(Mathf.Clamp01(p.moving) * 255f));
                 w.WriteByteSafe((byte)(p.room == null ? 255 : rooms.IndexOf(p.room)));
                 w.WriteValueSafe((short)p.baseHP);
-                w.WriteByteSafe((byte)((p.dead ? 1 : 0) | (p.stun > 0f ? 2 : 0)));
+                bool run = p.remote ? Net.I.remote[players.IndexOf(p)].running : p.running;
+                w.WriteByteSafe((byte)((p.dead ? 1 : 0) | (p.stun > 0f ? 2 : 0) | (run ? 4 : 0)));
                 w.WriteByteSafe((byte)(p.killer == null ? 255 : players.IndexOf(p.killer)));
             }
             w.WriteByteSafe((byte)DB.Ores.Length);
@@ -175,6 +326,11 @@ namespace Dopamin
                 var e = market.m[o.id];
                 w.WriteValueSafe(e.price); w.WriteValueSafe(e.pressure); w.WriteValueSafe(e.nextTrend);
             }
+            // 탐사 지점 쿨타임 + 다음 유성 위치(고대 유적 예언용)
+            w.WriteByteSafe((byte)spots.Count);
+            foreach (var sp in spots) w.WriteValueSafe(sp.cd);
+            Vector2 nxt = PeekMeteor();
+            w.WriteValueSafe(nxt.x); w.WriteValueSafe(nxt.y);
             int nc = Mathf.Min(chunks.Count, 40);
             w.WriteByteSafe((byte)nc);
             for (int i = 0; i < nc; i++)
@@ -204,7 +360,7 @@ namespace Dopamin
                 if (i != net.mySlot)
                 {
                     var rm = net.remote[i];
-                    rm.pos = pos; rm.yaw = yaw; rm.moving = mv / 255f; rm.room = room == 255 ? -1 : room; rm.stunned = (fl & 2) != 0; rm.has = true;
+                    rm.pos = pos; rm.yaw = yaw; rm.moving = mv / 255f; rm.room = room == 255 ? -1 : room; rm.stunned = (fl & 2) != 0; rm.running = (fl & 4) != 0; rm.has = true;
                 }
                 p.baseHP = hp;
                 if ((fl & 1) != 0 && !p.dead)
@@ -222,6 +378,10 @@ namespace Dopamin
                 var e = market.m[DB.Ores[i].id];
                 e.price = price; e.pressure = pressure; e.nextTrend = next;
             }
+            byte ns; r.ReadByteSafe(out ns);
+            for (int i = 0; i < ns; i++) { float cd; r.ReadValueSafe(out cd); if (i < spots.Count) spots[i].cd = cd; }
+            float mx, mz; r.ReadValueSafe(out mx); r.ReadValueSafe(out mz);
+            nextMeteor = new Vector2(mx, mz); hasNextMeteor = true;
             byte nc; r.ReadByteSafe(out nc);
             var seen = new HashSet<int>();
             for (int i = 0; i < nc; i++)
