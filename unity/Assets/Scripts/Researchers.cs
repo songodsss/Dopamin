@@ -37,7 +37,7 @@ namespace Dopamin
     {
         public readonly Dictionary<string, Researcher> res = new Dictionary<string, Researcher>();
         public readonly Dictionary<string, int> store = new Dictionary<string, int>(); // 기지 창고 (채굴 연구원이 캔 것)
-        public float drillAcc;
+        public float drillAcc, fixAcc;
         public int resPulls;
 
         public Researcher R(string id) { Researcher r; return res.TryGetValue(id, out r) ? r : null; }
@@ -50,21 +50,33 @@ namespace Dopamin
         public static float GuardOf(int g, int lv) { return Mathf.Min(0.45f, new[] { 0.12f, 0.2f, 0.3f }[g] + 0.04f * (lv - 1)); }
         public static float TradeOf(int g, int lv) { return new[] { 0.05f, 0.08f, 0.12f }[g] + 0.02f * (lv - 1); }
         public static int ExploreOf(int g, int lv) { return g + 1 + (lv - 1) / 2; }
+        // 정비 연구원: 기지 체력이 몇 초마다 1씩 저절로 참 (수리 600코인 = +10 과 비교해 적당히)
+        public static float FixInterval(int g, int lv) { return new[] { 50f, 38f, 28f }[g] * Mathf.Pow(0.9f, lv - 1); }
+        // 포병 연구원: 미사일 값 할인
+        public static float GunOf(int g, int lv) { return Mathf.Min(0.25f, new[] { 0.08f, 0.12f, 0.16f }[g] + 0.02f * (lv - 1)); }
+        // 정보 연구원: 나를 쏜 사람을 추적해 반격용 타겟 심볼을 얻을 확률
+        public static float SpyOf(int g, int lv) { return Mathf.Min(0.7f, new[] { 0.25f, 0.35f, 0.5f }[g] + 0.05f * (lv - 1)); }
 
         public float O2Cut { get { var r = R("o2"); return r == null ? 0f : O2CutOf(r.grade, r.lv); } }
         public float GuardChance { get { var r = R("guard"); return r == null ? 0f : GuardOf(r.grade, r.lv); } }
         public float SellBonus { get { var r = R("trade"); return r == null ? 0f : TradeOf(r.grade, r.lv); } }
+        public int MissileCost { get { var r = R("gun"); return r == null ? Cfg.MissileCost : Mathf.RoundToInt(Cfg.MissileCost * (1f - GunOf(r.grade, r.lv)) / 10f) * 10; } }
+        public float SpyChance { get { var r = R("intel"); return r == null ? 0f : SpyOf(r.grade, r.lv); } }
+        public bool HasIntel { get { return R("intel") != null; } }
     }
 
     public partial class Game
     {
         public static readonly ResDef[] ResDefs =
         {
-            new ResDef("mine", "채굴 연구원", 28, "내 기지에서 천천히 자동 채굴 → 기지 창고에 쌓임 (대박은 직접 돌릴 때만)"),
-            new ResDef("explore", "탐사 연구원", 18, "탐사 지점에서 광석을 더 찾아냄"),
-            new ResDef("o2", "산소 연구원", 18, "산소가 덜 닳음"),
-            new ResDef("guard", "방어 연구원", 18, "내 기지로 오는 미사일을 확률로 요격"),
-            new ResDef("trade", "상인 연구원", 18, "광석 팔 때 코인 더 받음"),
+            new ResDef("mine", "채굴 연구원", 24, "내 기지에서 천천히 자동 채굴 → 기지 창고에 쌓임 (대박은 직접 돌릴 때만)"),
+            new ResDef("explore", "탐사 연구원", 13, "탐사 지점에서 광석을 더 찾아냄"),
+            new ResDef("o2", "산소 연구원", 13, "산소가 덜 닳음"),
+            new ResDef("guard", "방어 연구원", 13, "내 기지로 오는 미사일을 확률로 요격"),
+            new ResDef("trade", "상인 연구원", 13, "광석 팔 때 코인 더 받음"),
+            new ResDef("fix", "정비 연구원", 13, "내 기지 체력이 아주 천천히 저절로 참"),
+            new ResDef("gun", "포병 연구원", 13, "미사일을 더 싸게 쏨"),
+            new ResDef("intel", "정보 연구원", 13, "상대 코인이 보이고, 나를 쏜 사람을 추적해 반격용 타겟 심볼을 얻기도 함"),
         };
 
         public static string EffectText(string id, int g, int lv)
@@ -76,6 +88,9 @@ namespace Dopamin
                 case "o2": return "산소 " + Mathf.RoundToInt(Miner.O2CutOf(g, lv) * 100) + "% 덜 닳음";
                 case "guard": return "요격 확률 " + Mathf.RoundToInt(Miner.GuardOf(g, lv) * 100) + "%";
                 case "trade": return "판매가 +" + Mathf.RoundToInt(Miner.TradeOf(g, lv) * 100) + "%";
+                case "fix": return Mathf.RoundToInt(Miner.FixInterval(g, lv)) + "초마다 기지 체력 +1";
+                case "gun": return "미사일 " + Mathf.RoundToInt(Miner.GunOf(g, lv) * 100) + "% 할인";
+                case "intel": return "상대 코인 보임 · 반격 심볼 " + Mathf.RoundToInt(Miner.SpyOf(g, lv) * 100) + "%";
             }
             return "";
         }
@@ -164,6 +179,23 @@ namespace Dopamin
             foreach (var p in players)
             {
                 if (p.dead) continue;
+                // 정비 연구원: 기지 체력은 방장(혼자면 내 컴퓨터)이 정함 → 참가자 컴퓨터는 계산 안 함
+                var fx1 = p.R("fix");
+                if (fx1 != null && !Net.IsClientOnly && !gameOver)
+                {
+                    if (p.baseHP < Cfg.BaseHP)
+                    {
+                        p.fixAcc += dt;
+                        if (p.fixAcc >= Miner.FixInterval(fx1.grade, fx1.lv))
+                        {
+                            p.fixAcc = 0f;
+                            p.baseHP = Mathf.Min(Cfg.BaseHP, p.baseHP + 1);
+                            if (me != null && U.DistXZ(cam.transform.position, p.site.pos) < 70f)
+                                fx.Puff(p.site.pos + Vector3.up * 4f, DB.Hex(0x7dffa8), 0.5f, 0.8f, Vector3.up * 2f, 1f);
+                        }
+                    }
+                    else p.fixAcc = 0f;
+                }
                 var r = p.R("mine");
                 if (r != null)
                 {
@@ -208,6 +240,17 @@ namespace Dopamin
             storeWarnT -= dt;
         }
         float storeWarnT;
+
+        // 정보 연구원: 미사일이 날아오면 쏜 사람을 추적 → 확률로 타겟 심볼(지정 공격) +1
+        // 미사일은 모든 컴퓨터에서 같이 만들어지지만, 심볼은 각자 자기 것만 (봇은 방장이 계산)
+        void SpyTrace(Miner from, Miner target)
+        {
+            if (from == null || target == null || from == target || target.dead) return;
+            bool mine = target == me || (target.isBot && !Net.IsClientOnly);
+            if (!mine || target.SpyChance <= 0f || !U.Chance(target.SpyChance)) return;
+            target.targets++;
+            if (target == me) Toast("정보 연구원: " + from.name + "이(가) 쏜 걸 알아냈어요! 반격용 타겟 심볼 +1", 2);
+        }
 
         // 탐사 연구원 보너스
         void ExploreBonus(Miner p, List<string> got)

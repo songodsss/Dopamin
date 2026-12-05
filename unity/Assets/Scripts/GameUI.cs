@@ -365,7 +365,9 @@ namespace Dopamin
             // 기지 체력판
             var list = new List<Miner>(players);
             list.Sort((a, b) => a.dead != b.dead ? (a.dead ? 1 : -1) : b.baseHP != a.baseHP ? b.baseHP.CompareTo(a.baseHP) : b.coins.CompareTo(a.coins));
-            Rect br = new Rect(VW - 284, 14, 270, 30 + list.Count * 40);
+            bool intel = me.HasIntel; // 정보 연구원: 상대 코인 보임
+            float rowH = intel ? 52f : 40f;
+            Rect br = new Rect(VW - 284, 14, 270, 30 + list.Count * rowH);
             Box(br);
             float by = br.y + 10;
             foreach (var p in list)
@@ -374,7 +376,9 @@ namespace Dopamin
                 GUI.Label(new Rect(br.x + 34, by, 170, 22), p.name + (p.isBot ? "" : " ★") + " <size=12><color=" + Hx(CDim) + ">" + p.race.abil + "</color></size>", sLabel);
                 GUI.Label(new Rect(br.x + 150, by, 106, 22), p.dead ? "<color=" + Hx(CBad) + ">탈락</color>" : "<b>" + p.baseHP + "</b>", new GUIStyle(sLabel) { alignment = TextAnchor.UpperRight });
                 Bar(new Rect(br.x + 34, by + 25, 222, 4), p.baseHP / (float)Cfg.BaseHP, p.baseHP < Cfg.BaseHP * 0.4f ? CBad : CGood);
-                by += 40;
+                if (intel && p != me && !p.dead)
+                    GUI.Label(new Rect(br.x + 34, by + 30, 222, 18), "<color=" + Hx(CAccent) + ">" + p.coins + " 코인</color>" + (p.coins >= p.MissileCost ? "  <color=" + Hx(CBad) + ">미사일 살 돈 있음</color>" : ""), sSmall);
+                by += rowH;
             }
             GUI.Label(new Rect(br.x + 14, by - 4, 250, 20), "숫자·막대 = 기지 체력 (0이면 탈락)", sSmall);
 
@@ -649,23 +653,23 @@ namespace Dopamin
 
         void DrawLaunch()
         {
-            Header("발사대", "미사일 " + Cfg.MissileCost + "코인. 상대 기지 체력 -" + Cfg.Dmg(gameT) + ". 기본은 랜덤 상대, 타겟 심볼이 있으면 지정 가능.  " + CoinsLine() + " · 타겟 심볼 " + me.targets + "개");
+            Header("발사대", "미사일 " + me.MissileCost + "코인" + (me.MissileCost < Cfg.MissileCost ? " <color=" + Hx(CGood) + ">(포병 연구원 할인)</color>" : "") + ". 상대 기지 체력 -" + Cfg.Dmg(gameT) + ". 기본은 랜덤 상대, 타겟 심볼이 있으면 지정 가능.  " + CoinsLine() + " · 타겟 심볼 " + me.targets + "개");
             var opp = Alive(me);
             float cool = Cfg.MissileCool - (gameT - me.lastMissile);
             bool ready = cool <= 0f && opp.Count > 0;
             if (!ready && opp.Count > 0) GUILayout.Label("<color=" + Hx(CBad) + ">재장전 중… " + Mathf.CeilToInt(cool) + "초</color>", sLabel);
-            if (Btn("랜덤 발사", me.coins >= Cfg.MissileCost && ready, true, GUILayout.Width(180)))
+            if (Btn("랜덤 발사", me.coins >= me.MissileCost && ready, true, GUILayout.Width(180)))
             {
-                me.coins -= Cfg.MissileCost; me.lastMissile = gameT; LaunchMissile(me, U.Pick(opp)); ClosePanel(); return;
+                me.coins -= me.MissileCost; me.lastMissile = gameT; LaunchMissile(me, U.Pick(opp)); ClosePanel(); return;
             }
             GUILayout.Space(14);
             GUILayout.Label("지정 공격 (타겟 심볼 1개 사용)", sSmall);
             GUILayout.BeginHorizontal();
             foreach (var q in opp)
             {
-                if (Btn(q.name + " (체력 " + q.baseHP + ")", me.coins >= Cfg.MissileCost && me.targets > 0 && ready))
+                if (Btn(q.name + " (체력 " + q.baseHP + ")", me.coins >= me.MissileCost && me.targets > 0 && ready))
                 {
-                    me.coins -= Cfg.MissileCost; me.targets--; me.lastMissile = gameT; LaunchMissile(me, q); ClosePanel();
+                    me.coins -= me.MissileCost; me.targets--; me.lastMissile = gameT; LaunchMissile(me, q); ClosePanel();
                     GUILayout.EndHorizontal(); return;
                 }
             }

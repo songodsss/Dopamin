@@ -212,6 +212,7 @@ namespace Dopamin
             Vector3 c = (a + b) / 2f + Vector3.up * 70f;
             g.position = a;
             missiles.Add(new Missile { t = g, a = a, b = b, c = c, from = from, target = target, guard = forceGuard >= 0 ? forceGuard == 1 : U.Chance(target.GuardChance) }); // 방어 연구원 요격 여부는 발사 때 정해짐
+            SpyTrace(from, target); // 정보 연구원
             for (int i = 0; i < 20; i++) fx.Puff(a, DB.Hex(0xd8d0e0), U.R(1, 2), U.R(1, 2), new Vector3(U.R(-5, 5), U.R(0, 3), U.R(-5, 5)), 2.5f);
             string who = target == me ? "내 기지" : target.name + " 기지";
             Toast((from == me ? "내가" : from.name + "이(가)") + " 미사일 발사 → " + who, target == me ? 1 : 0);
@@ -325,7 +326,7 @@ namespace Dopamin
             // 4) 코인 쓰기
             // 기지가 많이 상했으면 수리, 코인 넉넉하면 미사일 (이게 이기는 길)
             if (p.baseHP <= Cfg.BaseHP * 0.6f && p.coins >= Cfg.RepairCost + 200 && gameT - p.lastRepair > Cfg.RepairCool && U.Chance(0.7f)) return new BotAI { s = "repair", tx = p.site.pos.x, tz = p.site.pos.z };
-            if (p.coins >= Cfg.MissileCost + 150 && gameT - p.lastMissile > Cfg.MissileCool && Alive(p).Count > 0 && U.Chance(0.75f)) { var s = Sites[3]; return new BotAI { s = "launch", tx = s.x + 7f, tz = s.z + 5f }; }
+            if (p.coins >= p.MissileCost + 150 && gameT - p.lastMissile > Cfg.MissileCool && Alive(p).Count > 0 && U.Chance(0.75f)) { var s = Sites[3]; return new BotAI { s = "launch", tx = s.x + 7f, tz = s.z + 5f }; }
             if (gameT < 900f && p.coins >= Cfg.GachaCost + 400 && p.gachas < 2 + (int)(gameT / 180f) && U.Chance(0.5f)) { var s = Sites[2]; return new BotAI { s = "gacha", tx = s.x - 9f, tz = s.z + 4f }; }
             if (p.coins > 1500 && (p.betOn == null || U.Chance(0.08f)) && U.Chance(0.3f)) { var s = Sites[4]; return new BotAI { s = "bet", tx = s.x + U.R(-4, 4), tz = s.z - 8f }; }
             // 5) 드릴 충전돼 있으면 광산
@@ -431,14 +432,14 @@ namespace Dopamin
                         break;
                     }
                 case "launch":
-                    if (p.coins >= Cfg.MissileCost && gameT - p.lastMissile > Cfg.MissileCool)
+                    if (p.coins >= p.MissileCost && gameT - p.lastMissile > Cfg.MissileCool)
                     {
                         var opp = Alive(p);
                         if (opp.Count == 0) break;
                         Miner target;
                         if (p.targets > 0) { p.targets--; target = Weakest(opp); } // 타겟 심볼: 제일 약한 기지 마무리
                         else target = U.Pick(opp);
-                        p.coins -= Cfg.MissileCost; p.lastMissile = gameT;
+                        p.coins -= p.MissileCost; p.lastMissile = gameT;
                         LaunchMissile(p, target);
                     }
                     break;
