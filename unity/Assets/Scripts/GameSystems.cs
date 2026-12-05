@@ -254,8 +254,11 @@ namespace Dopamin
                 ms.t.position = p;
                 Vector3 dir = p2 - p;
                 if (dir.sqrMagnitude > 0.0001f) ms.t.rotation = Quaternion.FromToRotation(Vector3.up, dir.normalized);
-                fx.Puff(p, U.Pick(new[] { DB.Hex(0xffc04d), DB.Hex(0xdcd4e8) }), 0.6f, 1f, null, 2f);
-                if (U.Chance(0.5f)) fx.Puff(p - dir.normalized * 0.8f, DB.Hex(0xff6a1a), 0.35f, 0.3f, null, 0.5f);
+                if (!CosTrail(ms.from, p, dir)) // 꾸미기: 미사일 궤적
+                {
+                    fx.Puff(p, U.Pick(new[] { DB.Hex(0xffc04d), DB.Hex(0xdcd4e8) }), 0.6f, 1f, null, 2f);
+                    if (U.Chance(0.5f)) fx.Puff(p - dir.normalized * 0.8f, DB.Hex(0xff6a1a), 0.35f, 0.3f, null, 0.5f);
+                }
                 // 방어 연구원: 기지 위에서 요격
                 if (ms.guard && k >= 0.78f && !ms.target.dead)
                 {
@@ -267,7 +270,9 @@ namespace Dopamin
                 if (k < 1f) continue;
                 Destroy(ms.t.gameObject); missiles.RemoveAt(i);
                 Boom(ms.b, 1.2f);
+                CosImpact(ms.from, ms.b);
                 if (ms.target.dead || gameOver) continue;
+                ms.from.cosHits++; // 판 끝 별조각
                 int dmg = Cfg.Dmg(gameT);
                 if (Net.IsClientOnly) { Toast((ms.target == me ? "내 기지" : ms.target.name + " 기지") + " 피격 -" + dmg, ms.target == me ? 1 : 0); continue; } // 체력은 방장이 정함
                 ms.target.baseHP = Mathf.Max(0, ms.target.baseHP - dmg);
@@ -548,6 +553,7 @@ namespace Dopamin
                 specIdx = 0;
             }
             else if (p.isBot && p.betOn == null) BotBet(p);
+            CosOnEliminated(p); // 탈락하면 그 자리에서 별조각 정산
             if (Alive().Count <= 1) GameOver();
         }
 
@@ -573,6 +579,7 @@ namespace Dopamin
             }
             OpenPanel(PanelType.RoundEnd, true);
             WinFX();
+            CosOnGameOver(); // 별조각 정산 + 우승자 승리 춤
         }
     }
 }

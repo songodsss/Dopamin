@@ -31,6 +31,7 @@ namespace Dopamin
         // 카메라가 따라갈 사람: 탈락하면 살아 있는 사람을 관전
         Miner CamTarget()
         {
+            if (gameOver && winner != null && !winner.dead) return winner; // 판 끝: 우승자 승리 춤 보기
             if (me == null || !me.dead) return me;
             var alive = Alive();
             if (alive.Count == 0) return me;
@@ -143,6 +144,7 @@ namespace Dopamin
             foreach (var p in players) if (!p.dead) PlaceChar(p);
             fx.Update(dt);
             UpdateJuice(dt);
+            UpdateCos(dt); // 꾸미기 (GameCos.cs)
         }
 
         void LateUpdate()
@@ -312,6 +314,7 @@ namespace Dopamin
             p.tr.position = p.pos;
             p.tr.rotation = Quaternion.Euler(0f, p.yaw, 0f);
             p.vis.Animate(T, p.moving, p.stun > 0f);
+            CosPlace(p); // 춤, 모자 장식
         }
 
         // ---------- 산소 ----------

@@ -130,7 +130,7 @@ namespace Dopamin
                 for (int j = 0; j < 3; j++) { int c = 0; foreach (var r in slotRes) if (r == slotRes[j]) c++; reelWin[j] = c == max; }
             }
             string joined = string.Join(", ", parts);
-            if (max == 3) { JackpotFX(slotRes[0]); slotMsg = "잭팟! " + joined; }
+            if (max == 3) { me.cosJack++; JackpotFX(slotRes[0]); slotMsg = "잭팟! " + joined; }
             else if (max == 2) { string pk = slotRes[0] == slotRes[1] || slotRes[0] == slotRes[2] ? slotRes[0] : slotRes[1]; PairFX(pk); slotMsg = "두 개 일치! " + joined; }
             else { Sfx.Bad(); slotMsg = "꽝… " + (joined.Length > 0 ? joined : "돌멩이"); }
             if (win.ContainsKey("rare")) slotMsg += " · 광맥 감각: 별빛석!";
@@ -793,6 +793,7 @@ namespace Dopamin
                 GUILayout.Label("우승자 베팅", sSmall);
                 foreach (var l in betLines) GUILayout.Label("· " + l, sLabel);
             }
+            DrawCosReward(); // 별조각
             GUILayout.Space(14);
             GUILayout.BeginHorizontal(); GUILayout.FlexibleSpace();
             if (Btn("다시 하기", true, true, GUILayout.Width(200))) Restart();
