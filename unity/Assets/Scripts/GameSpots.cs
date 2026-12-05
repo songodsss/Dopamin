@@ -322,10 +322,10 @@ namespace Dopamin
             }
         }
 
-        void RespawnGem(Gem g)
+        void RespawnGem(Gem g, string kind = null) // kind: 온라인 참가자는 방장이 정한 광석
         {
             if (g.t != null) Destroy(g.t.gameObject);
-            g.k = U.WPick(new Dictionary<string, float> { { "au", 50 }, { "sap", 30 }, { "eme", 20 } });
+            g.k = kind ?? U.WPick(new Dictionary<string, float> { { "au", 50 }, { "sap", 30 }, { "eme", 20 } });
             var c = DB.Ore(g.k).col;
             g.t = Toon.Prim(PrimitiveType.Cube, world, g.p, Vector3.one * 0.75f, c, 0.04f, c * 0.4f).transform;
             g.alive = true; g.respawn = 0f;
@@ -399,15 +399,17 @@ namespace Dopamin
             // 노천 광맥 광석 줍기
             foreach (var g in gems)
             {
-                if (!g.alive) { g.respawn -= dt; if (g.respawn <= 0f) RespawnGem(g); continue; }
+                if (!g.alive) { if (Net.IsClientOnly) continue; g.respawn -= dt; if (g.respawn <= 0f) { RespawnGem(g); NetPickSync(1, gems.IndexOf(g)); } continue; } // 온라인: 방장이 되살리고 알려 줌
                 g.t.rotation = Quaternion.Euler(45, T * 90f, 45);
                 g.t.position = g.p + Vector3.up * Mathf.Sin(T * 2f + g.p.x) * 0.15f;
                 foreach (var p in players)
                 {
-                    if (p.dead || p.room != null || U.DistXZ(p.pos, g.p) > 1.7f) continue;
+                    if (p.remote || p.dead || p.room != null || U.DistXZ(p.pos, g.p) > 1.7f) continue;
+                    if (Net.IsClientOnly) { if (p == me) { float w = 0f; ClaimPick(1, gems.IndexOf(g), g.k, ref w); } continue; }
                     if (p.AddOre(g.k, 1) > 0)
                     {
                         g.alive = false; g.respawn = 50f; g.t.gameObject.SetActive(false);
+                        NetPickSync(1, gems.IndexOf(g));
                         if (p == me) { Sfx.Pick(); Toast("+1 " + DB.Ore(g.k).name + " (노천 광맥)"); }
                         break;
                     }
@@ -466,6 +468,7 @@ namespace Dopamin
         {
             if (sp.cd > 0f) { if (p == me) Toast(sp.name + ": 누가 이미 뒤졌어요. " + Mathf.CeilToInt(sp.cd) + "초 뒤 다시", 1); return; }
             sp.cd = Cfg.SpotCooldown;
+            if (p == me && Net.IsClientOnly) Net.I.SendExplore(spots.IndexOf(sp)); // 방장 쪽 쿨타임도 걸기
             var got = new List<string>();
             System.Action<string, int> give = (k, n) => { int t = p.AddOre(k, n); if (t > 0) got.Add(DB.Ore(k).name + " " + t); };
             string extra = null;

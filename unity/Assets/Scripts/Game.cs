@@ -78,6 +78,7 @@ namespace Dopamin
             BuildWorld();
             PickStartRaces();
             if (online) StartOnline();
+            else if (Net.TakeLobbyReturn()) { atHome = true; netLobby = true; } // 판 끝나고 같은 방으로 돌아옴
         }
 
         void SetupCameraAndLights()
@@ -292,6 +293,7 @@ namespace Dopamin
         public void MovePlayer(Miner p, float dx, float dz, bool run, bool jump, float dt)
         {
             float len = Mathf.Sqrt(dx * dx + dz * dz);
+            p.running = run && len > 0.01f; // 온라인: 불꽃 자국을 다른 화면에도 그리려고
             float spd = 9f * (p.Is("ghost") ? 1.3f : 1f) * (run ? 1.65f : 1f) * (p.boost > 0f ? 1.45f : 1f) * p.RideSpeed; // 탈것
             if (len > 0.01f)
             {
