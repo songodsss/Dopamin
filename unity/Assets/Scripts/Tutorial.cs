@@ -1,0 +1,241 @@
+using UnityEngine;
+
+namespace Dopamin
+{
+    // ---------- 첫 판 튜토리얼 ----------
+    // 처음 혼자 하기를 시작하면 자동으로 켜짐 (끝내거나 건너뛰면 다시 안 나옴. 홈의 "튜토리얼" 버튼으로 다시 볼 수 있음)
+    // 화면 오른쪽에 할 일을 하나씩 보여 주고, 실제로 해 보면 다음 단계로 넘어감. 갈 곳은 화살표 표시
+    // 튜토리얼 중엔 봇이 처음 8분 동안 미사일을 안 쏨 (Bots.cs BotCfg.TutorialHold)
+    public partial class Game
+    {
+        public static bool tutForce;   // 홈에서 "튜토리얼" 누르고 시작 (Restart 해도 남아야 해서 static)
+        public bool tutOn;
+        int tutStep;
+        bool tutChecked;
+        float tutT;                    // 이 단계 시작 후 지난 시간
+        Vector3 tutPos; int tutBag, tutCoins, tutHot; float tutMis;
+
+        const int TutLast = 9;
+        static bool TutDone { get { return PlayerPrefs.GetInt("tut_done", 0) == 1; } }
+
+        void TutFinish()
+        {
+            tutOn = false;
+            PlayerPrefs.SetInt("tut_done", 1); PlayerPrefs.Save();
+        }
+
+        void TutGo(int step)
+        {
+            tutStep = step; tutT = 0f;
+            tutPos = me.pos; tutBag = me.BagCount(); tutCoins = me.coins; tutHot = me.hotSel; tutMis = me.lastMissile;
+            if (step > 0) Sfx.Pick();
+            if (step > TutLast) TutFinish();
+        }
+
+        Room RoomNamed(string n) { foreach (var r in rooms) if (r.name == n) return r; return null; }
+
+        // 방 안에서 이름이 text 로 시작하는 상호작용 중 제일 가까운 곳
+        Vector3? NearestInter(string text)
+        {
+            Vector3? best = null; float bd = 1e9f;
+            foreach (var it in inters)
+            {
+                float d = U.DistXZ(it.p, me.pos);
+                if (d > 60f || d >= bd) continue;
+                string t = it.text();
+                if (t == null || !t.StartsWith(text)) continue;
+                bd = d; best = it.p;
+            }
+            return best;
+        }
+
+        // Update 에서 부름
+        void TutUpdate(float dt)
+        {
+            if (!started || me == null) return;
+            if (!tutChecked)
+            {
+                tutChecked = true;
+                if (!Net.Online && (tutForce || !TutDone)) { tutOn = true; TutGo(0); }
+                tutForce = false;
+            }
+            if (!tutOn) return;
+            if (me.dead || gameOver) { TutFinish(); return; }
+            tutT += dt;
+            switch (tutStep)
+            {
+                case 1: if (U.DistXZ(me.pos, tutPos) > 8f) TutGo(2); break;
+                case 2: if (me.room != null && me.room == RoomNamed("광산")) TutGo(3); break;
+                case 3: if (me.BagCount() > tutBag || me.BagCount() >= me.cap) TutGo(4); break;
+                case 4: if (me.coins > tutCoins && me.BagCount() < tutBag) TutGo(5); break;
+                case 5: if (me.hotSel != tutHot || bagOpen) TutGo(6); break;
+                case 6: if (me.room == null && U.DistXZ(me.pos, me.site.pos) < 9f) TutGo(7); break;
+                case 8: if (me.lastMissile != tutMis) TutGo(9); break;
+            }
+        }
+
+        // 갈 곳: 밖이면 건물 입구, 그 건물 안이면 기계 앞, 다른 방이면 출구
+        void TutPoint(string roomName, string station, string label)
+        {
+            var R = RoomNamed(roomName);
+            if (R == null) return;
+            if (me.room == null) { EdgeMarker(R.outside + Vector3.up * 2.5f, "▼ " + label + " " + Mathf.RoundToInt(U.DistXZ(me.pos, R.outside)) + "m", CAccent, DB.Hex(0x2a1700)); return; }
+            if (me.room == R)
+            {
+                var p = NearestInter(station);
+                if (p.HasValue) EdgeMarker(p.Value + Vector3.up * 2.5f, "▼ 여기서 " + Keys.Name("interact"), CAccent, DB.Hex(0x2a1700));
+                return;
+            }
+            EdgeMarker(me.room.c + new Vector3(0, 2.5f, -me.room.hd + 1.2f), "▼ 밖으로 나가기 (" + Keys.Name("interact") + ")", CAccent, DB.Hex(0x2a1700));
+        }
+
+        // 깜빡이는 테두리로 화면 UI 짚어 주기
+        void TutRing(Rect r)
+        {
+            float a = 0.45f + 0.45f * Mathf.Sin(T * 6f);
+            Color c = new Color(CAccent.r, CAccent.g, CAccent.b, a);
+            float t = 3f;
+            Fill(new Rect(r.x - t, r.y - t, r.width + t * 2, t), c);
+            Fill(new Rect(r.x - t, r.yMax, r.width + t * 2, t), c);
+            Fill(new Rect(r.x - t, r.y, t, r.height), c);
+            Fill(new Rect(r.xMax, r.y, t, r.height), c);
+        }
+
+        static string K(string id) { return "<color=#ffd76a><b>" + Keys.Name(id) + "</b></color>"; }
+
+        void TutText(out string title, out string body)
+        {
+            string E = K("interact");
+            switch (tutStep)
+            {
+                case 0:
+                    title = "도파민게임에 온 걸 환영해요!";
+                    body = "목표는 <b>미사일로 상대 기지를 전부 부수고 마지막까지 살아남기</b>예요. 시간제한은 없어요.\n\n" +
+                           "캐기 → 팔기 → 코인으로 미사일·수리. 이 순서만 알면 돼요. 하나씩 같이 해 봐요.\n" +
+                           "<color=#9a92b8>(튜토리얼 동안 봇은 한동안 미사일을 안 쏴요)</color>";
+                    return;
+                case 1:
+                    title = "1. 움직이기";
+                    body = K("forward") + "/" + K("back") + " 앞뒤, " + K("turnLeft") + "/" + K("turnRight") + " 방향 돌리기.\n" +
+                           "마우스를 끌면 시점, 휠은 확대. " + K("run") + " 달리기, " + K("jump") + " 점프.\n\n조금 걸어 보세요.";
+                    return;
+                case 2:
+                    title = "2. 광산으로 가기";
+                    body = "화살표를 따라 <b>광산</b>으로 가요. 입구의 빛나는 발판 위에서 " + E + " 를 누르면 들어가요.\n" +
+                           "<color=#9a92b8>막히면 " + K("map") + " 큰 지도로 위치를 봐요</color>";
+                    return;
+                case 3:
+                    title = "3. 슬롯 드릴 돌리기";
+                    body = "슬롯 기계 앞에서 " + E + " → " + K("spin") + " 로 돌려요.\n" +
+                           "· 3개 같으면 <b>대박</b> (그 광석 9개)\n· 2개 같으면 그 광석 2개\n· 다 다르면 돌멩이 2개\n" +
+                           "드릴 충전이 있어야 돌아가요. 시간이 지나면 다시 차요.";
+                    return;
+                case 4:
+                    title = "4. 상인에게 팔기";
+                    body = "캔 광석을 <b>상인 가게</b>에서 코인으로 바꿔요.\n" +
+                           "많이 팔린 광석은 <b>시세가 내려가고</b>, 안 팔리면 천천히 회복돼요. 언제 팔지가 머리싸움!";
+                    return;
+                case 5:
+                    title = "5. 단축칸 (손에 드는 것)";
+                    body = "화면 아래 칸들이 단축칸이에요. 숫자키 " + K("hot1") + "~" + K("hot9") + " 로 손에 들 걸 바꿔요.\n" +
+                           "· 채굴 드릴: 들고 슬롯 → 2배 빨리, 충전도 빨라짐\n· 탐사 삽: 황무지 탐사지점에서 빠르게 캐기\n" +
+                           "뽑기로 얻은 탈것도 여기 들어가요. " + K("bag") + " 는 가방.\n\n숫자키를 눌러 보세요.";
+                    return;
+                case 6:
+                    title = "6. 산소 (중요!)";
+                    body = "왼쪽 위 <b>산소</b>는 마을에서도 계속 닳고, 바깥 황무지에선 더 빨리 닳아요.\n" +
+                           "0이 되면 기지로 끌려가서 <b>한참 못 움직여요</b>.\n\n" +
+                           "<b>내 기지</b>에 가면 산소가 충전돼요. 지금 기지로 가 보세요.";
+                    return;
+                case 7:
+                    title = "7. 내 기지 지키기";
+                    body = "오른쪽 위가 모두의 <b>기지 체력</b>이에요. " + Cfg.BaseHP + "에서 시작, 0이 되면 탈락.\n" +
+                           "탈락해도 관전하면서 베팅할 수 있어요.\n\n" +
+                           "기지 앞에서 " + E + " 로 <b>수리</b>: " + Cfg.RepairCost + "코인에 +" + Cfg.RepairHP + " (" + (int)Cfg.RepairCool + "초에 한 번).";
+                    return;
+                case 8:
+                    title = "8. 미사일 쏘기";
+                    body = "<b>" + Cfg.MissileCost + "코인</b>이 모이면 <b>발사 관제실</b>에서 미사일을 쏴요. 상대 기지 -" + Cfg.MissileDmg + ".\n" +
+                           "한 번 쏘면 " + (int)Cfg.MissileCool + "초 기다려야 해요. 15분 뒤엔 피해 ×2, 25분 뒤엔 ×3.\n\n" +
+                           "지금 코인: <b>" + me.coins + " / " + Cfg.MissileCost + "</b>" + (me.coins < Cfg.MissileCost ? "  <color=#9a92b8>(더 캐서 팔고 와요)</color>" : "  <color=#7dffa8>쏠 수 있어요!</color>");
+                    return;
+                default:
+                    title = "준비 끝!";
+                    body = "나머지는 해 보면서 익혀요:\n" +
+                           "· <b>유성</b>: 가끔 떨어져요. 먼저 줍는 사람이 임자\n" +
+                           "· <b>연구소</b>: 연구원·탈것 뽑기 (채굴 연구원은 기지에서 자동 채굴)\n" +
+                           "· <b>베팅 라운지</b>: 룰렛·주사위·우승자 베팅\n" +
+                           "· 친구와 할 땐 <b>말로 협상</b>하는 게 핵심! 슬롯은 운, 승부는 말빨";
+                    return;
+            }
+        }
+
+        // OnGUI 에서 부름
+        void DrawTutorial()
+        {
+            if (!tutOn || me == null || keyMenuOpen) return;
+            string title, body;
+            TutText(out title, out body);
+
+            // 갈 곳 화살표 + 화면 UI 짚기 (창이 열려 있지 않을 때)
+            if (!panelOpen && !bigMap && !menuOpen)
+            {
+                switch (tutStep)
+                {
+                    case 2: TutPoint("광산", "", "광산 입구"); break;
+                    case 3: TutPoint("광산", "슬롯 드릴", "광산 입구"); break;
+                    case 4: TutPoint("상인 가게", "상인에게", "상인 가게"); break;
+                    case 5: { float hs = 54f, hw = HotbarSize * hs + (HotbarSize - 1) * 6f; TutRing(new Rect(VW / 2 - hw / 2 - 8, VH - hs - 48f, hw + 16, hs + 16)); break; }
+                    case 6:
+                        TutRing(new Rect(14, 54, 250, 36));
+                        if (me.room != null) EdgeMarker(me.room.c + new Vector3(0, 2.5f, -me.room.hd + 1.2f), "▼ 밖으로 나가기 (" + Keys.Name("interact") + ")", CAccent, DB.Hex(0x2a1700));
+                        else EdgeMarker(me.site.pos + Vector3.up * 4f, "▼ 내 기지 " + Mathf.RoundToInt(U.DistXZ(me.pos, me.site.pos)) + "m", CAccent, DB.Hex(0x2a1700));
+                        break;
+                    case 7: TutRing(new Rect(VW - 284, 14, 270, 30 + players.Count * 40)); break;
+                    case 8: if (me.coins >= Cfg.MissileCost) TutPoint("발사 관제실", "미사일 발사", "발사 관제실"); break;
+                }
+            }
+
+            // 창(슬롯/상인 등)이 열려 있으면 작게 한 줄만
+            if (panelOpen)
+            {
+                string tip = tutStep == 3 ? K("spin") + " 또는 버튼으로 돌려요!" : tutStep == 4 ? "팔 광석을 골라 팔아 보세요" : tutStep == 8 ? "대상을 골라 발사!" : title;
+                var st = new GUIStyle(sLabel) { fontSize = 15, alignment = TextAnchor.MiddleCenter, wordWrap = false, richText = true };
+                Vector2 sz = st.CalcSize(new GUIContent("튜토리얼 · " + tip));
+                Rect tr = new Rect(VW - sz.x - 44, 10, sz.x + 30, 30);
+                Fill(tr, CAccent, 15f);
+                Fill(new Rect(tr.x + 2, tr.y + 2, tr.width - 4, tr.height - 4), new Color(0.08f, 0.07f, 0.16f, 0.95f), 13f);
+                GUI.Label(tr, "튜토리얼 · " + tip, st);
+                return;
+            }
+            if (bigMap || menuOpen) return;
+
+            // 오른쪽 안내 상자 (기지 체력판 아래)
+            float w = 340f, x = VW - w - 14f, y = 14f + 30f + players.Count * 40f + 26f;
+            var bs = new GUIStyle(sSmall) { fontSize = 14, wordWrap = true, richText = true, normal = { textColor = Color.white } };
+            float bh = bs.CalcHeight(new GUIContent(body), w - 28f);
+            Rect r = new Rect(x, y, w, bh + 104f);
+            Fill(r, CAccent, 14f);
+            Fill(new Rect(r.x + 2, r.y + 2, r.width - 4, r.height - 4), new Color(0.09f, 0.08f, 0.18f, 0.96f), 12f);
+            GUI.Label(new Rect(r.x + 14, r.y + 8, w - 100, 20), "<color=" + Hx(CDim) + ">튜토리얼 " + Mathf.Min(tutStep, TutLast) + "/" + (TutLast - 1) + "</color>", new GUIStyle(sSmall) { fontSize = 12 });
+            GUI.Label(new Rect(r.x + 14, r.y + 24, w - 28, 28), "<b>" + title + "</b>", new GUIStyle(sBig) { fontSize = 19, wordWrap = false, richText = true });
+            GUI.Label(new Rect(r.x + 14, r.y + 56, w - 28, bh), body, bs);
+
+            // 진행 점
+            for (int i = 1; i < TutLast; i++)
+                Fill(new Rect(r.xMax - 14 - (TutLast - i) * 13, r.y + 12, 9, 9), i < tutStep ? CGood : i == tutStep ? CAccent : CEdge, 4.5f);
+
+            GUILayout.BeginArea(new Rect(r.x + 14, r.yMax - 42, w - 28, 34));
+            GUILayout.BeginHorizontal();
+            GUILayout.FlexibleSpace();
+            if (tutStep == 0) { if (Btn("시작하기", true, true, GUILayout.Width(110), GUILayout.Height(28))) TutGo(1); }
+            else if (tutStep == 7) { if (Btn("다음", true, true, GUILayout.Width(90), GUILayout.Height(28))) TutGo(8); }
+            else if (tutStep == 8) { if (Btn("나중에 쏠게요", true, false, GUILayout.Width(120), GUILayout.Height(28))) TutGo(9); }
+            else if (tutStep >= TutLast) { if (Btn("끝내기", true, true, GUILayout.Width(100), GUILayout.Height(28))) TutGo(TutLast + 1); }
+            else if (tutT > 40f) { if (Btn("이 단계 넘기기", true, false, GUILayout.Width(120), GUILayout.Height(28))) TutGo(tutStep + 1); } // 오래 막히면 넘길 수 있게
+            if (tutStep < TutLast && Btn("튜토리얼 끄기", true, false, GUILayout.Width(110), GUILayout.Height(28))) { TutFinish(); Toast("튜토리얼을 껐어요. 홈의 '튜토리얼'에서 다시 볼 수 있어요"); }
+            GUILayout.EndHorizontal();
+            GUILayout.EndArea();
+        }
+    }
+}

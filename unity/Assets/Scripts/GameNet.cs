@@ -454,6 +454,7 @@ namespace Dopamin
                     int maxB = Net.MaxPlayers - net.members.Count;
                     for (int b = 0; b <= maxB; b++) if (Btn(b.ToString(), true, net.botCount == b, GUILayout.Width(44))) net.SetBots(b);
                     GUILayout.EndHorizontal();
+                    if (net.botCount > 0) { GUILayout.BeginHorizontal(); BotLvButtons(30); GUILayout.EndHorizontal(); } // 봇 난이도 (방장 컴퓨터가 봇을 움직임, Bots.cs)
                     GUILayout.Space(8);
                     bool ok = net.members.Count + net.botCount >= 2;
                     if (Btn(ok ? "게임 시작" : "2명 이상이어야 시작 (봇 추가 가능)", ok, true, GUILayout.Width(320), GUILayout.Height(52))) net.StartMatch();
