@@ -142,6 +142,7 @@ namespace Dopamin
             UpdateRacePick(Time.unscaledDeltaTime);
             if (started && !paused && ((!menuOpen && !keyMenuOpen) || Net.Online)) Step(dt); // 온라인은 메뉴를 열어도 게임이 계속 돎
             if (started && !paused) UpdateHotbar(dt);
+            TutUpdate(dt); // 첫 판 튜토리얼 (Tutorial.cs)
             UpdatePanels(dt);
             foreach (var p in players) if (!p.dead) PlaceChar(p);
             fx.Update(dt);

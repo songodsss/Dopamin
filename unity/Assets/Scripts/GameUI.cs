@@ -316,6 +316,7 @@ namespace Dopamin
             if (me.room == null) DrawEdgeMarkers();
             if (bigMap && !panelOpen) DrawBigMap();
             if (panelOpen) DrawPanel();
+            DrawTutorial(); // 첫 판 튜토리얼 (Tutorial.cs)
             if (me.dead && !panelOpen && !gameOver) DrawSpectate();
             if (menuOpen && !panelOpen && !keyMenuOpen) DrawPauseMenu();
             DrawJuiceOverlay();

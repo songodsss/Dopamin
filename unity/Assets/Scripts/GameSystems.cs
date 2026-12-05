@@ -123,6 +123,7 @@ namespace Dopamin
             meteorT = 0f;
             Toast("유성 낙하! 하늘을 봐요", 2);
             Sfx.Bad();
+            BotMeteorStart(to); // 버섯족 봇은 착지 지점으로 미리 출발 (Bots.cs)
         }
 
         void UpdateMeteor(float dt)
@@ -151,7 +152,7 @@ namespace Dopamin
             }
             Toast(me.SeesMeteor ? "유성 착지! 위치가 지도에 표시됐어요" : "유성 착지! 어디 떨어졌는지 기억나요?", 2);
             foreach (var p in players)
-                if (p.isBot && U.Chance(0.55f)) p.ai = new BotAI { s = "meteor", tx = c.x + U.R(-3, 3), tz = c.z + U.R(-3, 3) };
+                if (p.isBot && !p.dead && U.Chance(BotMeteorChance(p))) p.ai = new BotAI { s = "meteor", tx = c.x + U.R(-3, 3), tz = c.z + U.R(-3, 3) };
         }
 
         void UpdateChunks(float dt)
@@ -253,6 +254,7 @@ namespace Dopamin
                 int dmg = Cfg.Dmg(gameT);
                 if (Net.IsClientOnly) { Toast((ms.target == me ? "내 기지" : ms.target.name + " 기지") + " 피격 -" + dmg, ms.target == me ? 1 : 0); continue; } // 체력은 방장이 정함
                 ms.target.baseHP = Mathf.Max(0, ms.target.baseHP - dmg);
+                BotOnHit(ms.target, ms.from); // 봇 복수용 (Bots.cs)
                 Toast((ms.target == me ? "내 기지" : ms.target.name + " 기지") + " 체력 -" + dmg + " (남은 " + ms.target.baseHP + ")", ms.target == me ? 1 : 0);
                 if (ms.target.baseHP <= 0) Eliminate(ms.target, ms.from);
             }
@@ -289,7 +291,7 @@ namespace Dopamin
         {
             float ratio = market.m[k].price / DB.Ore(k).basePrice;
             if (p.Is("robot") && market.Predict(k) > 0.4f && ratio < 1.15f) return false; // 기계족: 오를 것 같으면 기다림
-            return ratio >= 0.93f;
+            return ratio >= BotSellRatio(p); // 난이도별 (Bots.cs)
         }
         float BagValue(Miner p) { float v = 0; foreach (var o in DB.Ores) v += p.Get(o.id) * market.m[o.id].price; return v; }
         Miner Leader(Miner p)
@@ -324,9 +326,9 @@ namespace Dopamin
             if (full || (bc >= p.cap * 0.7f && anyGood) || (BagValue(p) > 2500f && anyGood)) { var s = Sites[1]; return new BotAI { s = "sell", tx = s.x + U.R(-3, 3), tz = s.z + 6f }; }
             // 4) 코인 쓰기
             // 기지가 많이 상했으면 수리, 코인 넉넉하면 미사일 (이게 이기는 길)
-            if (p.baseHP <= Cfg.BaseHP * 0.6f && p.coins >= Cfg.RepairCost + 200 && gameT - p.lastRepair > Cfg.RepairCool && U.Chance(0.7f)) return new BotAI { s = "repair", tx = p.site.pos.x, tz = p.site.pos.z };
-            if (p.coins >= Cfg.MissileCost + 150 && gameT - p.lastMissile > Cfg.MissileCool && Alive(p).Count > 0 && U.Chance(0.75f)) { var s = Sites[3]; return new BotAI { s = "launch", tx = s.x + 7f, tz = s.z + 5f }; }
-            if (gameT < 900f && p.coins >= Cfg.GachaCost + 400 && p.gachas < 2 + (int)(gameT / 180f) && U.Chance(0.5f)) { var s = Sites[2]; return new BotAI { s = "gacha", tx = s.x - 9f, tz = s.z + 4f }; }
+            if (BotWantsRepair(p)) return new BotAI { s = "repair", tx = p.site.pos.x, tz = p.site.pos.z };
+            if (p.coins >= Cfg.MissileCost + 150 && gameT - p.lastMissile > Cfg.MissileCool && Alive(p).Count > 0 && BotMayFire(p)) { var s = Sites[3]; return new BotAI { s = "launch", tx = s.x + 7f, tz = s.z + 5f }; }
+            if (gameT < 900f && p.coins >= Cfg.GachaCost + 400 && p.gachas < BotGachaMax(p) && U.Chance(0.5f)) { var s = Sites[2]; return new BotAI { s = "gacha", tx = s.x - 9f, tz = s.z + 4f }; }
             if (p.coins > 1500 && (p.betOn == null || U.Chance(0.08f)) && U.Chance(0.3f)) { var s = Sites[4]; return new BotAI { s = "bet", tx = s.x + U.R(-4, 4), tz = s.z - 8f }; }
             // 5) 드릴 충전돼 있으면 광산
             var m = Sites[0];
@@ -340,7 +342,7 @@ namespace Dopamin
             {
                 if (!n.alive) continue;
                 float d = Dxz(p, n.t.position.x, n.t.position.z);
-                if (d < 45f && d < nd && p.o2 > O2Trip(p, n.t.position.x, n.t.position.z)) { nd = d; node = n; }
+                if (d < BotNodeRange(p) && d < nd && p.o2 > O2Trip(p, n.t.position.x, n.t.position.z)) { nd = d; node = n; }
             }
             if (node != null) return new BotAI { s = "node", tx = node.t.position.x, tz = node.t.position.z, node = node };
             return new BotAI { s = "mine", tx = m.x + U.R(-6, 9), tz = m.z + U.R(10, 13) };
@@ -359,7 +361,12 @@ namespace Dopamin
         void UpdateBot(Miner p, float dt)
         {
             if (p.stun > 0f) return;
-            if (p.ai == null) p.ai = BotThink(p);
+            if (p.ai == null)
+            {
+                if (BotNapping(p, dt)) return; // 난이도: 일 사이에 쉬는 시간 (Bots.cs)
+                p.ai = BotThink(p);
+                BotNapSet(p);
+            }
             var ai = p.ai;
             // 가는 중에도 산소가 위험하면 바로 귀환
             if (ai.s != "home" && p.o2 < O2Home(p) + 4f) ai = p.ai = new BotAI { s = "home", tx = p.site.pos.x, tz = p.site.pos.z };
@@ -376,6 +383,12 @@ namespace Dopamin
                 Chunk best = null; float bd = 1e9f;
                 foreach (var c in chunks) { float d = Dxz(p, c.t.position.x, c.t.position.z); if (d < bd) { bd = d; best = c; } }
                 ai.tx = best.t.position.x; ai.tz = best.t.position.z;
+            }
+            if (ai.s == "meteorWait")
+            {
+                // 버섯족: 착지 지점 근처에서 기다리다가 파편이 생기면 줍기
+                if (chunks.Count > 0) { ai = p.ai = new BotAI { s = "meteor", tx = ai.tx, tz = ai.tz }; }
+                else if (meteorObj == null && ai.wait > 12f) { p.ai = null; return; }
             }
             if (ai.s == "node")
             {
@@ -394,7 +407,7 @@ namespace Dopamin
                     if (od < c.z + 3f && od > 0.01f && (ox * mx + oz * mz) > 0f) { mx += -oz / od * 0.9f; mz += ox / od * 0.9f; }
                 }
                 Vector3 before = p.pos;
-                MovePlayer(p, mx, mz, ai.s == "meteor" && p.o2 > O2Home(p) + 25f, false, dt);
+                MovePlayer(p, mx, mz, BotRun(p, ai, dist), false, dt); // 달리기: 유성·불꽃족 등 (Bots.cs)
                 ai.stuck += (Vector3.Distance(before, p.pos) < 0.02f) ? dt : -dt * 0.5f;
                 ai.stuck = Mathf.Max(0f, ai.stuck);
                 if (ai.stuck > 1.5f) { ai.stuck = 0f; MovePlayer(p, 0, 0, false, true, dt); }
@@ -417,6 +430,7 @@ namespace Dopamin
                     return;
                 case "meteor":
                 case "node": p.ai = null; return;
+                case "meteorWait": return; // 도착 후 파편 기다림 (위에서 처리)
             }
             if (ai.wait < 1.5f) return;
             switch (ai.s)
@@ -437,7 +451,7 @@ namespace Dopamin
                         if (opp.Count == 0) break;
                         Miner target;
                         if (p.targets > 0) { p.targets--; target = Weakest(opp); } // 타겟 심볼: 제일 약한 기지 마무리
-                        else target = U.Pick(opp);
+                        else target = BotTarget(p, opp); // 난이도별: 복수/마무리/1등 견제 (Bots.cs)
                         p.coins -= Cfg.MissileCost; p.lastMissile = gameT;
                         LaunchMissile(p, target);
                     }

@@ -115,6 +115,16 @@ namespace Dopamin
                 if (Btn("← 홈으로", true, false, GUILayout.Width(140), GUILayout.Height(40))) { atHome = true; pickLeft = -1f; myPickId = null; }
             }
             GUILayout.FlexibleSpace(); GUILayout.EndHorizontal();
+            if (solo)
+            {
+                // 봇 난이도 (Bots.cs)
+                GUILayout.Space(6);
+                GUILayout.BeginHorizontal(); GUILayout.FlexibleSpace();
+                BotLvButtons(32);
+                GUILayout.Space(12);
+                GUILayout.Label("<color=" + Hx(CDim) + ">" + BotCfg.Descs[BotLv] + "</color>", new GUIStyle(sSmall) { wordWrap = false }, GUILayout.Height(32));
+                GUILayout.FlexibleSpace(); GUILayout.EndHorizontal();
+            }
             GUILayout.Label("<color=" + Hx(CDim) + ">한 판에 같은 종족은 한 명만. " + (solo ? "봇은 남은 종족 중에서 정해져요." : "봇은 사람이 다 고른 뒤 남은 종족을 가져가요.") + " 능력 숫자는 Data.cs 의 Abil 에서 바꿀 수 있어요.</color>", new GUIStyle(sSmall) { alignment = TextAnchor.MiddleCenter });
             GUILayout.EndArea();
         }
