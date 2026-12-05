@@ -155,7 +155,7 @@ namespace Dopamin
                 }
                 Toon.Prim(PrimitiveType.Cube, t, new Vector3(0, 1.2f, z - 1.7f), new Vector3(0.8f, 0.8f, 0.3f), DB.Hex(0xffc93c), 0.02f, DB.Hex(0x8a6a10));
                 RoomColl(R, 0, z, 2.2f);
-                Station(R, new Vector3(0, 0, z - 3.6f), 2.8f, "가챠 돌리기 (" + Cfg.GachaCost + "코인)", () => OpenPanel(PanelType.Gacha));
+                Station(R, new Vector3(0, 0, z - 3.6f), 2.8f, "연구원·부품 뽑기 (" + ResCfg.Cost + " / " + Cfg.GachaCost + "코인)", () => OpenPanel(PanelType.Gacha));
                 for (int s = -1; s <= 1; s += 2)
                 {
                     Toon.Prim(PrimitiveType.Cube, t, new Vector3(s * 8f, 0.9f, 0), new Vector3(3f, 1.8f, 6f), DB.Hex(0xd0d4e4));

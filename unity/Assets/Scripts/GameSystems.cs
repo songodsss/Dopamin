@@ -86,6 +86,7 @@ namespace Dopamin
                     if (U.Chance(0.3f)) { p.o2 = Mathf.Min(100f, p.o2 + 40f); got.Add("산소 +40"); }
                     break;
             }
+            ExploreBonus(p, got);
             if (p == me) { Sfx.Win(); Toast(sp.name + " 탐사: " + (got.Count > 0 ? string.Join(", ", got) : "가방이 꽉 차서 못 담음"), 2); }
             for (int i = 0; i < 10; i++) fx.Puff(U.OnGround(sp.x, sp.z, 2f), DB.Hex(0xffe066), 0.4f, 1f, new Vector3(U.R(-4, 4), U.R(3, 8), U.R(-4, 4)));
         }
@@ -200,7 +201,8 @@ namespace Dopamin
 
         public void Boom(Vector3 pos, float big = 1f)
         {
-            Sfx.Boom();
+            if (big >= 2f) Snd.BigBoom(VolAt(pos, 220f)); else Snd.Boom(VolAt(pos));
+            BoomExtras(pos, big);
             for (int i = 0; i < (int)(18 * big); i++)
                 fx.Puff(pos, U.Pick(new[] { DB.Hex(0xffc04d), DB.Hex(0xff6a1a), DB.Hex(0xffe066), DB.Hex(0x5a3a4a) }), U.R(0.6f, 1.4f) * big, U.R(0.5f, 1.2f), new Vector3(U.R(-8, 8), U.R(2, 12), U.R(-8, 8)) * big * 0.8f, 2f);
             fx.Puff(pos, DB.Hex(0xfff2c0), 2f * big, 0.4f, null, 4f);
@@ -209,7 +211,7 @@ namespace Dopamin
         }
 
         // ---------- 미사일 ----------
-        class Missile { public Transform t; public Vector3 a, b, c; public float time; public Miner from, target; }
+        class Missile { public Transform t; public Vector3 a, b, c; public float time; public Miner from, target; public bool guard, intercepted; }
         readonly List<Missile> missiles = new List<Missile>();
         public void LaunchMissile(Miner from, Miner target)
         {
@@ -220,11 +222,13 @@ namespace Dopamin
             Vector3 a = padPos + Vector3.up * 2f, b = target.site.pos + Vector3.up * 2f;
             Vector3 c = (a + b) / 2f + Vector3.up * 70f;
             g.position = a;
-            missiles.Add(new Missile { t = g, a = a, b = b, c = c, from = from, target = target });
+            missiles.Add(new Missile { t = g, a = a, b = b, c = c, from = from, target = target, guard = U.Chance(target.GuardChance) }); // 방어 연구원 요격 여부는 발사 때 정해짐
             for (int i = 0; i < 20; i++) fx.Puff(a, DB.Hex(0xd8d0e0), U.R(1, 2), U.R(1, 2), new Vector3(U.R(-5, 5), U.R(0, 3), U.R(-5, 5)), 2.5f);
             string who = target == me ? "내 기지" : target.name + " 기지";
             Toast((from == me ? "내가" : from.name + "이(가)") + " 미사일 발사 → " + who, target == me ? 1 : 0);
             Sfx.Launch();
+            Snd.Whoosh(VolAt(a));
+            LightFlash(a, DB.Hex(0xffb050), 5f, 25f, 0.5f);
         }
         static Vector3 Bez(Vector3 a, Vector3 c, Vector3 b, float t) { float u = 1f - t; return a * u * u + c * 2f * u * t + b * t * t; }
         void UpdateMissiles(float dt)
@@ -239,6 +243,15 @@ namespace Dopamin
                 Vector3 dir = p2 - p;
                 if (dir.sqrMagnitude > 0.0001f) ms.t.rotation = Quaternion.FromToRotation(Vector3.up, dir.normalized);
                 fx.Puff(p, U.Pick(new[] { DB.Hex(0xffc04d), DB.Hex(0xdcd4e8) }), 0.6f, 1f, null, 2f);
+                if (U.Chance(0.5f)) fx.Puff(p - dir.normalized * 0.8f, DB.Hex(0xff6a1a), 0.35f, 0.3f, null, 0.5f);
+                // 방어 연구원: 기지 위에서 요격
+                if (ms.guard && k >= 0.78f && !ms.target.dead)
+                {
+                    ms.intercepted = true;
+                    Destroy(ms.t.gameObject); missiles.RemoveAt(i);
+                    InterceptFX(p, ms.target);
+                    continue;
+                }
                 if (k < 1f) continue;
                 Destroy(ms.t.gameObject); missiles.RemoveAt(i);
                 Boom(ms.b, 1.2f);
@@ -435,7 +448,13 @@ namespace Dopamin
                     }
                     break;
                 case "gacha":
-                    if (p.coins >= Cfg.GachaCost)
+                    if (p.coins >= ResCfg.Cost && (p.res.Count < 2 || U.Chance(0.55f)))
+                    {
+                        // 연구원 뽑기 (채굴 연구원이 나오면 기지 옆에서 자동 채굴)
+                        p.coins -= ResCfg.Cost; p.gachas++;
+                        PullResearcher(p);
+                    }
+                    else if (p.coins >= Cfg.GachaCost)
                     {
                         p.coins -= Cfg.GachaCost; p.gachas++;
                         float r = Random.value;
@@ -498,6 +517,7 @@ namespace Dopamin
             p.dead = true; p.deadAt = gameT; p.ai = null; p.room = null;
             Boom(p.site.pos + Vector3.up * 3f, 2.5f);
             for (int i = 0; i < 25; i++) fx.Puff(p.site.pos + Vector3.up * 2f, DB.Hex(0x3a3040), U.R(1.5f, 3f), U.R(3, 6), new Vector3(U.R(-2, 2), U.R(3, 8), U.R(-2, 2)), 4f);
+            StartCoroutine(BaseDestroyFX(p)); // 연쇄 폭발 + 무너짐 + 연기
             if (p.site.tr != null) foreach (var r in p.site.tr.GetComponentsInChildren<Renderer>()) r.material.color = r.material.color * 0.35f;
             p.tr.gameObject.SetActive(false);
             Toast((p == me ? "내 기지" : p.name + " 기지") + " 파괴! " + (by == me ? "내가" : by.name + "이(가)") + " 탈락시켰어요", p == me ? 1 : 2);
@@ -533,7 +553,7 @@ namespace Dopamin
                 betLines.Add(p.name + ": " + p.betOn + "에게 " + p.betAmt + " → " + (win ? "+" + p.betAmt * p.betMul : "꽝"));
             }
             OpenPanel(PanelType.RoundEnd, true);
-            if (winner == me) Sfx.Win(); else Sfx.Bad();
+            WinFX();
         }
     }
 }

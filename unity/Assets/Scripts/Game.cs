@@ -66,6 +66,7 @@ namespace Dopamin
             market = new Market(); // Random 은 생성자(필드 초기화)에서 못 씀 → 여기서 만듦
             Application.targetFrameRate = 120;
             Sfx.Init(gameObject);
+            Snd.Init(gameObject);
             fx = new FX(transform);
             SetupCameraAndLights();
             BuildWorld();
@@ -130,6 +131,7 @@ namespace Dopamin
             UpdatePanels(dt);
             foreach (var p in players) if (!p.dead) PlaceChar(p);
             fx.Update(dt);
+            UpdateJuice(dt);
         }
 
         void LateUpdate()
@@ -240,7 +242,7 @@ namespace Dopamin
             if (atBase && me.o2 < 100f && !me.chargeMsg) { me.chargeMsg = true; Toast("기지에서 산소 충전 중"); }
             if (!atBase) me.chargeMsg = false;
 
-            UpdateTrails(dt); UpdateNodes(dt); UpdateMeteor(dt); UpdateChunks(dt); UpdateMissiles(dt);
+            UpdateTrails(dt); UpdateNodes(dt); UpdateMeteor(dt); UpdateChunks(dt); UpdateMissiles(dt); UpdateResearchers(dt);
 
             // 상호작용
             nearInter = null;
@@ -308,6 +310,7 @@ namespace Dopamin
             float drain = p.room == null && U.IsWaste(p.pos.x, p.pos.z) ? Cfg.O2Waste : Cfg.O2Village;
             if (running) drain += Cfg.O2Run;
             if (p.Is("cactus")) drain /= 3f;
+            drain *= 1f - p.O2Cut; // 산소 연구원
             p.o2 = Mathf.Max(0f, p.o2 - drain * dt);
             if (p.o2 <= 0f && p.stun <= 0f) O2Out(p);
             return false;
