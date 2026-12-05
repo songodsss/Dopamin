@@ -44,6 +44,7 @@ namespace Dopamin
                 n.t.rotation = Quaternion.Euler(45, T * 90f, 45);
                 foreach (var p in players)
                 {
+                    if (p.remote) continue; // 황무지 광석은 각자 화면에서 따로 (온라인 1차)
                     float dx = p.pos.x - np.x, dz = p.pos.z - np.z, d = Mathf.Sqrt(dx * dx + dz * dz);
                     if (p.Is("planet") && d < 9f && d > 0.5f) { np.x += dx / d * 6f * dt; np.z += dz / d * 6f * dt; }
                     if (d < 1.6f)
@@ -114,7 +115,7 @@ namespace Dopamin
         }
 
         // ---------- 유성 ----------
-        public class Chunk { public Transform t; public int n; public bool big; public float warnT; }
+        public class Chunk { public Transform t; public int n; public bool big; public float warnT; public int id; }
         public readonly List<Chunk> chunks = new List<Chunk>();
         Transform meteorObj;
         Vector3 meteorFrom, meteorTo;
@@ -125,13 +126,21 @@ namespace Dopamin
         {
             float a = U.R(0, Mathf.PI * 2f), d = U.R(75, 165);
             float tx = Mathf.Cos(a) * d, tz = Mathf.Sin(a) * d;
+            Vector3 from = new Vector3(tx + U.R(-120, 120), 260f, tz + U.R(-120, 120)), to = U.OnGround(tx, tz);
+            StartMeteorAt(from, to);
+            if (Net.IsHost) Net.I.SendMeteor(from, to);
+        }
+
+        public void StartMeteorAt(Vector3 from, Vector3 to)
+        {
+            if (meteorObj != null) Destroy(meteorObj.gameObject);
             var g = new GameObject("Meteor").transform;
             g.SetParent(world, false);
             Toon.Prim(PrimitiveType.Sphere, g, Vector3.zero, Vector3.one * 6f, DB.Hex(0x5a3a3a), 0.15f, DB.Hex(0x6a1a00));
             var glow = Toon.Prim(PrimitiveType.Sphere, g, Vector3.zero, Vector3.one * 8.5f, DB.Hex(0xff8a3a), 0f, DB.Hex(0xff6a1a));
             glow.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            meteorFrom = new Vector3(tx + U.R(-120, 120), 260f, tz + U.R(-120, 120));
-            meteorTo = U.OnGround(tx, tz);
+            meteorFrom = from;
+            meteorTo = to;
             g.position = meteorFrom;
             meteorObj = g;
             meteorT = 0f;
@@ -152,6 +161,7 @@ namespace Dopamin
             Destroy(meteorObj.gameObject); meteorObj = null;
             Boom(c + Vector3.up, 2.2f);
             for (int i = 0; i < 20; i++) fx.Puff(c + new Vector3(U.R(-3, 3), 1, U.R(-3, 3)), DB.Hex(0x6a4a4a), U.R(1.5f, 3f), U.R(3, 6), new Vector3(U.R(-1, 1), U.R(4, 9), U.R(-1, 1)), 3f);
+            if (Net.IsClientOnly) { Toast(me.SeesMeteor ? "유성 착지! 위치가 지도에 표시됐어요" : "유성 착지! 어디 떨어졌는지 기억나요?", 2); return; } // 파편은 방장이 보내 줌
             // 큰 덩이 3개 + 작은 덩이 7개, 빈 돌 없음
             for (int i = 0; i < 10; i++)
             {
@@ -179,7 +189,9 @@ namespace Dopamin
                 bool removed = false;
                 foreach (var p in players)
                 {
+                    if (p.remote) continue; // 다른 컴퓨터 사람은 그 사람이 "주울게" 요청
                     float dx = p.pos.x - cp.x, dz = p.pos.z - cp.z, d = Mathf.Sqrt(dx * dx + dz * dz);
+                    if (Net.IsClientOnly) { if (p == me && d < (ck.big ? 2.4f : 1.7f)) ClaimChunk(ck); continue; }
                     if (p.Is("planet") && !ck.big && d < 10f && d > 0.5f) { cp.x += dx / d * 7f * dt; cp.z += dz / d * 7f * dt; }
                     if (d < (ck.big ? 2.4f : 1.7f))
                     {
@@ -211,7 +223,7 @@ namespace Dopamin
         // ---------- 미사일 ----------
         class Missile { public Transform t; public Vector3 a, b, c; public float time; public Miner from, target; }
         readonly List<Missile> missiles = new List<Missile>();
-        public void LaunchMissile(Miner from, Miner target)
+        void SpawnMissile(Miner from, Miner target) // 쏘기는 LaunchMissile (GameNet.cs)
         {
             var g = new GameObject("Missile").transform;
             g.SetParent(world, false);
@@ -244,6 +256,7 @@ namespace Dopamin
                 Boom(ms.b, 1.2f);
                 if (ms.target.dead || gameOver) continue;
                 int dmg = Cfg.Dmg(gameT);
+                if (Net.IsClientOnly) { Toast((ms.target == me ? "내 기지" : ms.target.name + " 기지") + " 피격 -" + dmg, ms.target == me ? 1 : 0); continue; } // 체력은 방장이 정함
                 ms.target.baseHP = Mathf.Max(0, ms.target.baseHP - dmg);
                 Toast((ms.target == me ? "내 기지" : ms.target.name + " 기지") + " 체력 -" + dmg + " (남은 " + ms.target.baseHP + ")", ms.target == me ? 1 : 0);
                 if (ms.target.baseHP <= 0) Eliminate(ms.target, ms.from);
@@ -469,7 +482,8 @@ namespace Dopamin
         {
             if (p.dead || p.baseHP >= Cfg.BaseHP || p.coins < Cfg.RepairCost || gameT - p.lastRepair < Cfg.RepairCool) return false;
             p.coins -= Cfg.RepairCost; p.lastRepair = gameT;
-            p.baseHP = Mathf.Min(Cfg.BaseHP, p.baseHP + Cfg.RepairHP);
+            if (Net.IsClientOnly) Net.I.SendRepair(); // 체력은 방장이 올려서 보내 줌
+            else p.baseHP = Mathf.Min(Cfg.BaseHP, p.baseHP + Cfg.RepairHP);
             fx.Puff(p.site.pos + Vector3.up * 4f, DB.Hex(0x7dffa8), 1.2f, 1f, Vector3.up * 3f, 2f);
             if (p == me) { Sfx.Coin(); Toast("기지 수리 +" + Cfg.RepairHP + " (체력 " + p.baseHP + ")", 2); }
             return true;
@@ -495,7 +509,7 @@ namespace Dopamin
 
         void Eliminate(Miner p, Miner by)
         {
-            p.dead = true; p.deadAt = gameT; p.ai = null; p.room = null;
+            p.dead = true; p.deadAt = gameT; p.ai = null; p.room = null; p.killer = by;
             Boom(p.site.pos + Vector3.up * 3f, 2.5f);
             for (int i = 0; i < 25; i++) fx.Puff(p.site.pos + Vector3.up * 2f, DB.Hex(0x3a3040), U.R(1.5f, 3f), U.R(3, 6), new Vector3(U.R(-2, 2), U.R(3, 8), U.R(-2, 2)), 4f);
             if (p.site.tr != null) foreach (var r in p.site.tr.GetComponentsInChildren<Renderer>()) r.material.color = r.material.color * 0.35f;

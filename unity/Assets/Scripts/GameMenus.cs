@@ -38,12 +38,14 @@ namespace Dopamin
             GUI.color = old;
             GUI.Label(new Rect(0, VH * 0.12f + 112, VW, 30), "<color=" + Hx(CDim) + ">우주 광부 파티 게임 · 슬롯은 운, 승부는 말빨</color>", new GUIStyle(sLabel) { alignment = TextAnchor.MiddleCenter, fontSize = 20 });
 
-            float bw = 300f, bx = VW / 2 - bw / 2, by = VH * 0.58f;
+            if (netLobby) { DrawNetLobby(); return; }
+            float bw = 300f, bx = VW / 2 - bw / 2, by = VH * 0.54f;
             var big = new GUIStyle(sBtnPri) { fontSize = 24, padding = new RectOffset(14, 14, 14, 14) };
             var nrm = new GUIStyle(sBtn) { fontSize = 20, padding = new RectOffset(14, 14, 10, 10) };
             if (GUI.Button(new Rect(bx, by, bw, 62), "게임 시작", big)) { Sfx.Tick(); atHome = false; homeHelp = false; }
-            if (GUI.Button(new Rect(bx, by + 76, bw, 50), homeHelp ? "게임 방법 닫기" : "게임 방법", nrm)) { Sfx.Tick(); homeHelp = !homeHelp; }
-            if (GUI.Button(new Rect(bx, by + 136, bw, 50), "나가기", nrm)) QuitGame();
+            if (GUI.Button(new Rect(bx, by + 76, bw, 50), "친구와 온라인", nrm)) { Sfx.Tick(); netLobby = true; homeHelp = false; }
+            if (GUI.Button(new Rect(bx, by + 136, bw, 50), homeHelp ? "게임 방법 닫기" : "게임 방법", nrm)) { Sfx.Tick(); homeHelp = !homeHelp; }
+            if (GUI.Button(new Rect(bx, by + 196, bw, 50), "나가기", nrm)) QuitGame();
 
             if (homeHelp)
             {
@@ -132,7 +134,7 @@ namespace Dopamin
             if (Btn("◀", true, false, GUILayout.Width(44))) specIdx--;
             if (Btn("▶", true, false, GUILayout.Width(44))) specIdx++;
             if (Btn("베팅하기", true, true, GUILayout.Width(110))) { OpenPanel(PanelType.Lounge, true); loungeTab = me.betOn == null ? 2 : 0; }
-            if (Btn(Time.timeScale > 1f ? "보통 속도" : "빨리 감기 ×3", true, false, GUILayout.Width(130))) Time.timeScale = Time.timeScale > 1f ? 1f : 3f;
+            if (!Net.Online && Btn(Time.timeScale > 1f ? "보통 속도" : "빨리 감기 ×3", true, false, GUILayout.Width(130))) Time.timeScale = Time.timeScale > 1f ? 1f : 3f;
             if (Btn("홈으로", true, false, GUILayout.Width(90))) Restart();
             GUILayout.EndHorizontal();
             GUILayout.EndArea();
@@ -145,7 +147,7 @@ namespace Dopamin
             float w = 320f;
             Rect r = new Rect(VW / 2 - w / 2, VH / 2 - 150, w, 300);
             Box(r);
-            GUI.Label(new Rect(r.x, r.y + 18, w, 40), "일시정지", new GUIStyle(sTitle) { alignment = TextAnchor.MiddleCenter });
+            GUI.Label(new Rect(r.x, r.y + 18, w, 40), Net.Online ? "메뉴 (게임은 계속돼요)" : "일시정지", new GUIStyle(sTitle) { alignment = TextAnchor.MiddleCenter, fontSize = Net.Online ? 22 : 30 });
             var nrm = new GUIStyle(sBtn) { fontSize = 19, padding = new RectOffset(14, 14, 10, 10) };
             if (GUI.Button(new Rect(r.x + 30, r.y + 80, w - 60, 52), "계속하기", sBtnPri)) { Sfx.Tick(); menuOpen = false; }
             if (GUI.Button(new Rect(r.x + 30, r.y + 144, w - 60, 52), "홈 화면으로", nrm)) { Sfx.Tick(); Restart(); }
