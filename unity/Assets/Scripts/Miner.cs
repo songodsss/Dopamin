@@ -28,7 +28,10 @@ namespace Dopamin
         public int coins = Cfg.StartCoins;
         public readonly Dictionary<string, int> bag = new Dictionary<string, int>();
         public int cap;
-        public int baseHP = 100;
+        public int baseHP = Cfg.BaseHP;
+        public bool dead;           // 기지가 부서져 탈락
+        public float deadAt, lastRepair = -99f;
+        public string betOn; public int betAmt, betMul; // 우승자 베팅
         public BaseSite site;
         public Room room; // 건물 안에 있으면 그 방
 

@@ -242,8 +242,11 @@ namespace Dopamin
                 if (k < 1f) continue;
                 Destroy(ms.t.gameObject); missiles.RemoveAt(i);
                 Boom(ms.b, 1.2f);
-                ms.target.baseHP = Mathf.Max(0, ms.target.baseHP - Cfg.MissileDmg);
-                Toast((ms.target == me ? "내 기지" : ms.target.name + " 기지") + " 체력 -" + Cfg.MissileDmg, ms.target == me ? 1 : 0);
+                if (ms.target.dead || gameOver) continue;
+                int dmg = Cfg.Dmg(gameT);
+                ms.target.baseHP = Mathf.Max(0, ms.target.baseHP - dmg);
+                Toast((ms.target == me ? "내 기지" : ms.target.name + " 기지") + " 체력 -" + dmg + " (남은 " + ms.target.baseHP + ")", ms.target == me ? 1 : 0);
+                if (ms.target.baseHP <= 0) Eliminate(ms.target, ms.from);
             }
         }
 
@@ -312,11 +315,11 @@ namespace Dopamin
             foreach (var o in DB.Ores) if (p.Get(o.id) > 0 && GoodPrice(p, o.id)) anyGood = true;
             if (full || (bc >= p.cap * 0.7f && anyGood) || (BagValue(p) > 2500f && anyGood)) { var s = Sites[1]; return new BotAI { s = "sell", tx = s.x + U.R(-3, 3), tz = s.z + 6f }; }
             // 4) 코인 쓰기
-            var leader = Leader(p);
-            int behind = leader != null ? leader.Score - p.Score : 0;
-            if (p.coins >= Cfg.MissileCost + 300 && (behind > 600 || p.targets > 0) && T - p.lastMissile > 40f && U.Chance(0.6f)) { var s = Sites[3]; return new BotAI { s = "launch", tx = s.x + 7f, tz = s.z + 5f }; }
-            if (round <= 3 && p.coins >= Cfg.GachaCost + 400 && p.gachas < 2 + round && U.Chance(0.5f)) { var s = Sites[2]; return new BotAI { s = "gacha", tx = s.x - 9f, tz = s.z + 4f }; }
-            if (!roundBets.ContainsKey(p.name) && roundT < 45f && p.coins > 400) { var s = Sites[4]; return new BotAI { s = "bet", tx = s.x + U.R(-4, 4), tz = s.z - 8f }; }
+            // 기지가 많이 상했으면 수리, 코인 넉넉하면 미사일 (이게 이기는 길)
+            if (p.baseHP <= Cfg.BaseHP * 0.6f && p.coins >= Cfg.RepairCost + 200 && gameT - p.lastRepair > Cfg.RepairCool && U.Chance(0.7f)) return new BotAI { s = "repair", tx = p.site.pos.x, tz = p.site.pos.z };
+            if (p.coins >= Cfg.MissileCost + 150 && gameT - p.lastMissile > Cfg.MissileCool && Alive(p).Count > 0 && U.Chance(0.75f)) { var s = Sites[3]; return new BotAI { s = "launch", tx = s.x + 7f, tz = s.z + 5f }; }
+            if (gameT < 900f && p.coins >= Cfg.GachaCost + 400 && p.gachas < 2 + (int)(gameT / 180f) && U.Chance(0.5f)) { var s = Sites[2]; return new BotAI { s = "gacha", tx = s.x - 9f, tz = s.z + 4f }; }
+            if (p.coins > 1500 && (p.betOn == null || U.Chance(0.08f)) && U.Chance(0.3f)) { var s = Sites[4]; return new BotAI { s = "bet", tx = s.x + U.R(-4, 4), tz = s.z - 8f }; }
             // 5) 드릴 충전돼 있으면 광산
             var m = Sites[0];
             if (p.charges >= 2) return new BotAI { s = "mine", tx = m.x + U.R(-6, 9), tz = m.z + U.R(10, 13) };
@@ -373,7 +376,7 @@ namespace Dopamin
                 ai.tx = nd.t.position.x; ai.tz = nd.t.position.z;
             }
             float dx = ai.tx - p.pos.x, dz = ai.tz - p.pos.z, dist = Mathf.Sqrt(dx * dx + dz * dz);
-            float reach = (ai.s == "meteor" || ai.s == "node") ? 0.8f : 2.2f;
+            float reach = (ai.s == "meteor" || ai.s == "node") ? 0.8f : (ai.s == "home" || ai.s == "repair") ? 6f : 2.2f; // 기지는 건물에 막히니 근처면 도착
             if (dist > reach)
             {
                 float mx = dx / dist, mz = dz / dist;
@@ -394,6 +397,10 @@ namespace Dopamin
             switch (ai.s)
             {
                 case "home": if (p.o2 >= 95f) p.ai = null; return;
+                case "repair":
+                    if (ai.wait < 1.2f) return;
+                    TryRepair(p);
+                    p.ai = null; return;
                 case "mine":
                     if (ai.wait < 1.3f) return;
                     ai.wait = 0f;
@@ -416,12 +423,14 @@ namespace Dopamin
                         break;
                     }
                 case "launch":
-                    if (p.coins >= Cfg.MissileCost)
+                    if (p.coins >= Cfg.MissileCost && gameT - p.lastMissile > Cfg.MissileCool)
                     {
+                        var opp = Alive(p);
+                        if (opp.Count == 0) break;
                         Miner target;
-                        if (p.targets > 0) { p.targets--; target = Leader(p); } // 타겟 심볼 있으면 1등 저격
-                        else target = U.Pick(players.FindAll(q => q != p));
-                        p.coins -= Cfg.MissileCost; p.lastMissile = T;
+                        if (p.targets > 0) { p.targets--; target = Weakest(opp); } // 타겟 심볼: 제일 약한 기지 마무리
+                        else target = U.Pick(opp);
+                        p.coins -= Cfg.MissileCost; p.lastMissile = gameT;
                         LaunchMissile(p, target);
                     }
                     break;
@@ -440,14 +449,8 @@ namespace Dopamin
                     break;
                 case "bet":
                     {
-                        // 라운드 우승 베팅: 지금 이번 라운드 수익 1등에게
-                        if (!roundBets.ContainsKey(p.name))
-                        {
-                            Miner top = players[0];
-                            foreach (var q in players) if (q.roundEarn > top.roundEarn) top = q;
-                            int amt = Mathf.Min(p.coins - 300, 500);
-                            if (amt > 0) { p.coins -= amt; roundBets[p.name] = new KeyValuePair<string, int>(top.name, amt); }
-                        }
+                        // 우승자 베팅: 지금 기지 체력이 제일 높은 사람에게
+                        if (p.betOn == null) BotBet(p);
                         // 가끔 룰렛 한 판 (사람처럼)
                         if (U.Chance(0.25f) && p.coins > 600) { if (U.Chance(0.48f)) { p.coins += 100; p.roundEarn += 100; } else p.coins -= 100; }
                         break;
@@ -457,50 +460,80 @@ namespace Dopamin
             p.ai = null;
         }
 
-        // ---------- 라운드 ----------
-        void NewRound()
+        // ---------- 탈락 / 승리 ----------
+        public List<Miner> Alive(Miner except = null) { return players.FindAll(q => !q.dead && q != except); }
+        static Miner Weakest(List<Miner> l) { Miner b = l[0]; foreach (var q in l) if (q.baseHP < b.baseHP) b = q; return b; }
+        static Miner Strongest(List<Miner> l) { Miner b = l[0]; foreach (var q in l) if (q.baseHP > b.baseHP) b = q; return b; }
+
+        public bool TryRepair(Miner p)
         {
-            roundT = Cfg.RoundSec;
-            meteorAt = U.R(25, 75);
-            meteorDone = false;
-            roundBets.Clear();
-            foreach (var p in players) p.roundEarn = 0;
-            Toast("라운드 " + round + " 시작!", 2);
+            if (p.dead || p.baseHP >= Cfg.BaseHP || p.coins < Cfg.RepairCost || gameT - p.lastRepair < Cfg.RepairCool) return false;
+            p.coins -= Cfg.RepairCost; p.lastRepair = gameT;
+            p.baseHP = Mathf.Min(Cfg.BaseHP, p.baseHP + Cfg.RepairHP);
+            fx.Puff(p.site.pos + Vector3.up * 4f, DB.Hex(0x7dffa8), 1.2f, 1f, Vector3.up * 3f, 2f);
+            if (p == me) { Sfx.Coin(); Toast("기지 수리 +" + Cfg.RepairHP + " (체력 " + p.baseHP + ")", 2); }
+            return true;
         }
 
-        public string roundSummary;
+        void BotBet(Miner p)
+        {
+            var alive = Alive();
+            if (alive.Count < 2 || p.coins < 200) return;
+            var pick = U.Chance(0.6f) ? Strongest(alive) : U.Pick(alive);
+            PlaceBet(p, pick, Mathf.Min(p.coins / 2, 800));
+        }
+
+        // 우승자 베팅: 한 사람당 한 번. 배당 = 걸 때 살아 있는 기지 수
+        public void PlaceBet(Miner who, Miner on, int amt)
+        {
+            if (who.betOn != null || amt <= 0 || on.dead) return;
+            amt = Mathf.Min(amt, who.coins);
+            who.coins -= amt; who.betOn = on.name; who.betAmt = amt; who.betMul = Mathf.Max(2, Alive().Count);
+            if (who == me) { Sfx.Coin(); Toast(on.name + "에게 " + amt + "코인 걸었어요 (맞히면 ×" + who.betMul + ")", 2); }
+            else if (who.dead) Toast("탈락한 " + who.name + "이(가) 우승자 베팅을 했어요");
+        }
+
+        void Eliminate(Miner p, Miner by)
+        {
+            p.dead = true; p.deadAt = gameT; p.ai = null; p.room = null;
+            Boom(p.site.pos + Vector3.up * 3f, 2.5f);
+            for (int i = 0; i < 25; i++) fx.Puff(p.site.pos + Vector3.up * 2f, DB.Hex(0x3a3040), U.R(1.5f, 3f), U.R(3, 6), new Vector3(U.R(-2, 2), U.R(3, 8), U.R(-2, 2)), 4f);
+            if (p.site.tr != null) foreach (var r in p.site.tr.GetComponentsInChildren<Renderer>()) r.material.color = r.material.color * 0.35f;
+            p.tr.gameObject.SetActive(false);
+            Toast((p == me ? "내 기지" : p.name + " 기지") + " 파괴! " + (by == me ? "내가" : by.name + "이(가)") + " 탈락시켰어요", p == me ? 1 : 2);
+            if (p == me)
+            {
+                ClosePanel(true);
+                fadeText = "기지 파괴… 탈락! 관전하면서 베팅할 수 있어요"; fadeT = 2f;
+                Sfx.Bad();
+                specIdx = 0;
+            }
+            else if (p.isBot && p.betOn == null) BotBet(p);
+            if (Alive().Count <= 1) GameOver();
+        }
+
+        public Miner winner;
         public List<Miner> standings = new List<Miner>();
         public List<string> betLines = new List<string>();
 
-        void EndRound()
+        void GameOver()
         {
-            paused = true;
+            gameOver = true; paused = true;
             ClosePanel(true);
-            var ranked = new List<Miner>(players);
-            ranked.Sort((a, b) => b.roundEarn.CompareTo(a.roundEarn));
-            var top = ranked[0];
-            betLines.Clear();
-            foreach (var kv in roundBets)
-            {
-                var p = players.Find(q => q.name == kv.Key);
-                if (p == null) continue;
-                bool win = kv.Value.Key == top.name;
-                if (win) p.coins += kv.Value.Value * 3;
-                betLines.Add(kv.Key + ": " + kv.Value.Key + "에게 " + kv.Value.Value + " → " + (win ? "+" + kv.Value.Value * 3 : "꽝"));
-            }
+            var alive = Alive();
+            winner = alive.Count > 0 ? alive[0] : players[0];
             standings = new List<Miner>(players);
-            standings.Sort((a, b) => b.Score.CompareTo(a.Score));
-            roundSummary = "이번 라운드 최고 수익: " + top.name + " (+" + top.roundEarn + ")";
+            standings.Sort((a, b) => a == winner ? -1 : b == winner ? 1 : b.deadAt.CompareTo(a.deadAt));
+            betLines.Clear();
+            foreach (var p in players)
+            {
+                if (p.betOn == null) continue;
+                bool win = p.betOn == winner.name;
+                if (win) p.coins += p.betAmt * p.betMul;
+                betLines.Add(p.name + ": " + p.betOn + "에게 " + p.betAmt + " → " + (win ? "+" + p.betAmt * p.betMul : "꽝"));
+            }
             OpenPanel(PanelType.RoundEnd, true);
-            if (round >= Cfg.Rounds) { if (standings[0] == me) Sfx.Win(); else Sfx.Bad(); }
-        }
-
-        public void NextRound()
-        {
-            round++;
-            ClosePanel(true);
-            NewRound();
-            paused = false;
+            if (winner == me) Sfx.Win(); else Sfx.Bad();
         }
     }
 }

@@ -209,10 +209,10 @@ namespace Dopamin
                 // 라운드 우승 베팅판
                 Toon.Prim(PrimitiveType.Cube, t, new Vector3(0, 4f, R.hd - 0.2f), new Vector3(8f, 3.4f, 0.15f), DB.Hex(0x14112a), 0f, DB.Hex(0x3a2a10));
                 Toon.Prim(PrimitiveType.Cube, t, new Vector3(0, 5.85f, R.hd - 0.25f), new Vector3(8.4f, 0.3f, 0.2f), DB.Hex(0xffc93c), 0f, DB.Hex(0xaa7a10));
-                Station(R, new Vector3(0, 0, R.hd - 2f), 2.8f, "라운드 우승 베팅", () => { OpenPanel(PanelType.Lounge); loungeTab = 2; });
+                Station(R, new Vector3(0, 0, R.hd - 2f), 2.8f, "우승자 베팅", () => { OpenPanel(PanelType.Lounge); loungeTab = 2; });
                 AddLabel("룰렛", R.c + new Vector3(-6f, 3.2f, 2f), 40f);
                 AddLabel("주사위", R.c + new Vector3(6f, 3.2f, 2f), 40f);
-                AddLabel("라운드 우승 베팅", R.c + new Vector3(0, 6.6f, R.hd - 0.5f), 40f);
+                AddLabel("우승자 베팅", R.c + new Vector3(0, 6.6f, R.hd - 0.5f), 40f);
             }
         }
 

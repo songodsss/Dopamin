@@ -6,8 +6,8 @@ namespace Dopamin
     // 숫자 조절은 여기서
     public static class Cfg
     {
-        public const int Rounds = 5;
-        public const float RoundSec = 120f;
+        // 시간제한 없음: 기지 체력 0 = 탈락, 마지막까지 기지가 남은 사람이 승리
+        public const int BaseHP = 200;
         public const int StartCoins = 500;
         public const int BagCap = 24;
 
@@ -18,8 +18,16 @@ namespace Dopamin
         public const float O2Charge = 30f;
         public const float O2Penalty = 15f; // 바닥나면 기지로 텔레포트 + 이 시간(초) 동안 못 움직임
 
-        public const int MissileCost = 400;
-        public const int MissileDmg = 15;
+        public const int MissileCost = 900;
+        public const int MissileDmg = 10;      // 기지 체력 200 → 20방
+        public const float MissileCool = 40f;  // 한 사람이 다시 쏘려면 기다리는 시간(초)
+        public const int RepairCost = 600;     // 내 기지에서 수리
+        public const int RepairHP = 10;
+        public const float RepairCool = 30f;
+        // 수리로 무한히 버티지 않게: 시간이 지나면 미사일이 세짐
+        public const float Overheat1 = 900f;   // 15분부터 ×2
+        public const float Overheat2 = 1500f;  // 25분부터 ×3
+        public static int Dmg(float t) { return MissileDmg * (t >= Overheat2 ? 3 : t >= Overheat1 ? 2 : 1); }
         public const int GachaCost = 300;
         public const int ScannerCost = 400;
         public const float SpotCooldown = 40f;

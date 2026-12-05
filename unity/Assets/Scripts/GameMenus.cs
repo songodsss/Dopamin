@@ -51,11 +51,11 @@ namespace Dopamin
                 Rect r = new Rect(VW / 2 - w / 2, VH * 0.24f + 60, w, 260);
                 Box(r);
                 GUI.Label(new Rect(r.x + 22, r.y + 16, r.width - 44, r.height - 30),
-                    "<b>목표</b>: " + Cfg.Rounds + "라운드(라운드당 " + (int)(Cfg.RoundSec / 60) + "분) 뒤 점수가 제일 높으면 승리\n" +
-                    "점수 = 코인 + 기지 체력 × " + Cfg.ScoreHpMul + "\n\n" +
+                    "<b>목표</b>: 미사일로 상대 기지를 전부 부수기. 시간제한 없음\n" +
+                    "기지 체력 " + Cfg.BaseHP + ", 0이 되면 탈락 (관전하면서 베팅 가능)\n\n" +
                     "1. <b>광산</b>에 들어가 슬롯 드릴로 광석 캐기\n" +
                     "2. <b>상인 가게</b>에서 팔기 (많이 팔리면 시세가 내려가요)\n" +
-                    "3. 코인으로 <b>연구소</b> 가챠, <b>발사 관제실</b> 미사일, <b>베팅 라운지</b> 도박\n" +
+                    "3. 코인으로 <b>발사 관제실</b> 미사일, <b>내 기지</b> 수리, <b>연구소</b> 가챠, <b>베팅 라운지</b> 도박\n" +
                     "4. 산소는 계속 닳아요. <b>내 기지</b>에서 충전\n" +
                     "5. 유성이 떨어지면 먼저 줍는 사람이 임자\n\n" +
                     "<color=" + Hx(CDim) + ">" + Controls + "</color>", sLabel);
@@ -117,6 +117,25 @@ namespace Dopamin
             float yr = me.room != null ? 0f : me.yaw * Mathf.Deg2Rad;
             Dot(mp + new Vector2(Mathf.Sin(yr), -Mathf.Cos(yr)) * 13f, 3f, Color.white);
             GUI.Label(new Rect(mp.x - 40, mp.y - 30, 80, 20), "<b>나</b>", new GUIStyle(sLabel) { alignment = TextAnchor.MiddleCenter, fontSize = 14 });
+        }
+
+        // ---------- 탈락 후 관전 ----------
+        void DrawSpectate()
+        {
+            var t = CamTarget();
+            float w = Mathf.Min(760f, VW - 40f);
+            Rect r = new Rect(VW / 2 - w / 2, VH - 190, w, 64);
+            Box(r);
+            GUILayout.BeginArea(new Rect(r.x + 12, r.y + 10, r.width - 24, r.height - 16));
+            GUILayout.BeginHorizontal();
+            GUILayout.Label("<color=" + Hx(CBad) + "><b>탈락</b></color> · 관전: <b>" + (t == me ? "-" : t.name) + "</b>", sLabel, GUILayout.Width(200));
+            if (Btn("◀", true, false, GUILayout.Width(44))) specIdx--;
+            if (Btn("▶", true, false, GUILayout.Width(44))) specIdx++;
+            if (Btn("베팅하기", true, true, GUILayout.Width(110))) { OpenPanel(PanelType.Lounge, true); loungeTab = me.betOn == null ? 2 : 0; }
+            if (Btn(Time.timeScale > 1f ? "보통 속도" : "빨리 감기 ×3", true, false, GUILayout.Width(130))) Time.timeScale = Time.timeScale > 1f ? 1f : 3f;
+            if (Btn("홈으로", true, false, GUILayout.Width(90))) Restart();
+            GUILayout.EndHorizontal();
+            GUILayout.EndArea();
         }
 
         // ---------- 일시정지 메뉴 ----------

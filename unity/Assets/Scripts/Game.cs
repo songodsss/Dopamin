@@ -24,10 +24,19 @@ namespace Dopamin
         public Market market;
         public FX fx;
         public bool started, paused = true;
-        public int round = 1;
-        public float roundT = Cfg.RoundSec, meteorAt;
-        bool meteorDone;
-        public readonly Dictionary<string, KeyValuePair<string, int>> roundBets = new Dictionary<string, KeyValuePair<string, int>>();
+        public float gameT, meteorAt = 40f; // 판 시작 후 지난 시간 (시간제한 없음)
+        public bool gameOver;
+        int specIdx; // 탈락 후 관전 중인 사람
+
+        // 카메라가 따라갈 사람: 탈락하면 살아 있는 사람을 관전
+        Miner CamTarget()
+        {
+            if (me == null || !me.dead) return me;
+            var alive = Alive();
+            if (alive.Count == 0) return me;
+            specIdx = (specIdx % alive.Count + alive.Count) % alive.Count;
+            return alive[specIdx];
+        }
 
         // 카메라
         Camera cam;
@@ -42,6 +51,7 @@ namespace Dopamin
         // 처음부터 다시: 만든 것 전부 지우고 새로 시작
         public void Restart()
         {
+            Time.timeScale = 1f;
             if (world != null) Destroy(world.gameObject);
             if (sunObj != null) Destroy(sunObj);
             foreach (var p in players) if (p.tr != null) Destroy(p.tr.gameObject);
@@ -113,11 +123,12 @@ namespace Dopamin
                 if (bigMap) bigMap = false; else menuOpen = !menuOpen;
             }
             if (started && !menuOpen && Input.GetKeyDown(KeyCode.M)) bigMap = !bigMap;
+            if (started && me != null && me.dead && Input.GetKeyDown(KeyCode.Tab)) specIdx++;
             for (int i = 0; i < homeChars.Count; i++) homeChars[i].Animate(T + i * 0.37f, Mathf.Repeat(T * 0.25f + i * 0.21f, 1f) < 0.35f ? 1f : 0f, false);
             HandleCameraInput();
             if (started && !paused && !menuOpen) Step(dt);
             UpdatePanels(dt);
-            foreach (var p in players) PlaceChar(p);
+            foreach (var p in players) if (!p.dead) PlaceChar(p);
             fx.Update(dt);
         }
 
@@ -133,8 +144,9 @@ namespace Dopamin
             }
             else
             {
-                tgt = me.pos + Vector3.up * 1.6f;
-                var room = me.room;
+                var ct = CamTarget();
+                tgt = ct.pos + Vector3.up * 1.6f;
+                var room = ct.room;
                 float pitch = room != null ? Mathf.Max(camPitch, 0.35f) : camPitch;
                 float dist = room != null ? Mathf.Min(camDist, 9f) : camDist;
                 Vector3 off = new Vector3(Mathf.Sin(camYaw) * Mathf.Cos(pitch), Mathf.Sin(pitch), Mathf.Cos(camYaw) * Mathf.Cos(pitch)) * dist;
@@ -166,7 +178,7 @@ namespace Dopamin
                 cam.transform.LookAt(tgt);
 
                 // 안개: 황무지는 시야 좁음, 부엉이는 넓음
-                float w = room != null ? 0f : U.Sstep(Cfg.VillageR, Cfg.VillageR + 40f, new Vector2(me.pos.x, me.pos.z).magnitude);
+                float w = room != null ? 0f : U.Sstep(Cfg.VillageR, Cfg.VillageR + 40f, new Vector2(ct.pos.x, ct.pos.z).magnitude);
                 float far = me.Is("owl") ? 260f : 230f - w * 110f, near = me.Is("owl") ? 80f : 70f - w * 45f;
                 RenderSettings.fogEndDistance += (far - RenderSettings.fogEndDistance) * Time.deltaTime * 2f;
                 RenderSettings.fogStartDistance += (near - RenderSettings.fogStartDistance) * Time.deltaTime * 2f;
@@ -191,15 +203,17 @@ namespace Dopamin
 
         void Step(float dt)
         {
-            roundT -= dt;
-            if (!meteorDone && Cfg.RoundSec - roundT >= meteorAt) { meteorDone = true; StartMeteor(); }
-            if (roundT <= 0f) { EndRound(); return; }
+            gameT += dt;
+            // 유성: 1분 반~2분마다 하나씩
+            if (gameT >= meteorAt) { meteorAt += U.R(85f, 125f); StartMeteor(); }
+            if (gameT - dt < Cfg.Overheat1 && gameT >= Cfg.Overheat1) { Toast("15분 경과! 이제 미사일 피해 ×2", 1); Sfx.Bad(); }
+            if (gameT - dt < Cfg.Overheat2 && gameT >= Cfg.Overheat2) { Toast("25분 경과! 이제 미사일 피해 ×3", 1); Sfx.Bad(); }
             market.Update(dt);
             foreach (var sp in spots) sp.cd = Mathf.Max(0f, sp.cd - dt);
 
             // 내 이동 (카메라 기준)
             float dx = 0f, dz = 0f;
-            bool canMove = !panelOpen && me.stun <= 0f;
+            bool canMove = !panelOpen && me.stun <= 0f && !me.dead;
             if (canMove)
             {
                 float f = (Input.GetKey(KeyCode.W) || Input.GetKey(KeyCode.UpArrow) ? 1f : 0f) - (Input.GetKey(KeyCode.S) || Input.GetKey(KeyCode.DownArrow) ? 1f : 0f);
@@ -212,16 +226,17 @@ namespace Dopamin
             }
             bool running = canMove && (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)) && (dx != 0f || dz != 0f);
             bool jump = canMove && Input.GetKey(KeyCode.Space);
-            MovePlayer(me, dx, dz, running, jump, dt);
+            if (!me.dead) MovePlayer(me, dx, dz, running, jump, dt);
 
             foreach (var p in players)
             {
+                if (p.dead) continue;
                 if (p.stun > 0f) p.stun = Mathf.Max(0f, p.stun - dt);
                 p.boost = Mathf.Max(0f, p.boost - dt);
                 if (p.charges < p.maxCh) { p.chAcc += dt; if (p.chAcc >= p.chTime) { p.chAcc = 0f; p.charges++; } } else p.chAcc = 0f;
                 if (p.isBot) { UpdateBot(p, dt); UpdateO2(p, dt, p.ai != null && p.ai.s == "meteor"); }
             }
-            bool atBase = UpdateO2(me, dt, running);
+            bool atBase = !me.dead && UpdateO2(me, dt, running);
             if (atBase && me.o2 < 100f && !me.chargeMsg) { me.chargeMsg = true; Toast("기지에서 산소 충전 중"); }
             if (!atBase) me.chargeMsg = false;
 
@@ -230,7 +245,7 @@ namespace Dopamin
             // 상호작용
             nearInter = null;
             float bd = 1e9f;
-            foreach (var it in inters)
+            if (!me.dead) foreach (var it in inters)
             {
                 float d = U.DistXZ(me.pos, it.p);
                 if (d < it.r && d < bd) { bd = d; nearInter = it; }
