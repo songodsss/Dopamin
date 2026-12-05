@@ -177,7 +177,20 @@ namespace Dopamin
                     ClampRoom(room, ref cp, 0.6f);
                     cp.y = Mathf.Clamp(cp.y, room.c.y + 1.2f, room.c.y + room.h - 0.8f);
                 }
-                else cp.y = Mathf.Max(cp.y, U.H(cp.x, cp.z) + 1.2f);
+                else
+                {
+                    cp.y = Mathf.Max(cp.y, U.H(cp.x, cp.z) + 1.2f);
+                    // 언덕이 캐릭터를 가리면 카메라를 그만큼 위로
+                    float lift = 0f;
+                    for (int k = 1; k < 8; k++)
+                    {
+                        float sk = k / 8f;
+                        Vector3 q = Vector3.Lerp(tgt, cp, sk);
+                        float need = U.H(q.x, q.z) + 0.9f - q.y;
+                        if (need > 0f) lift = Mathf.Max(lift, need / sk);
+                    }
+                    cp.y += lift;
+                }
                 if (snapCam) { cam.transform.position = cp; snapCam = false; }
                 else cam.transform.position = Vector3.Lerp(cam.transform.position, cp, Mathf.Min(1f, Time.deltaTime * 10f));
                 if (shake > 0f)
@@ -250,7 +263,7 @@ namespace Dopamin
             if (atBase && me.o2 < 100f && !me.chargeMsg) { me.chargeMsg = true; Toast("기지에서 산소 충전 중"); }
             if (!atBase) me.chargeMsg = false;
 
-            UpdateTrails(dt); UpdateNodes(dt); UpdateMeteor(dt); UpdateChunks(dt); UpdateMissiles(dt); UpdateResearchers(dt); UpdateVehicles(dt);
+            UpdateTrails(dt); UpdateNodes(dt); UpdateSpots(dt); UpdateMeteor(dt); UpdateChunks(dt); UpdateMissiles(dt); UpdateResearchers(dt); UpdateVehicles(dt);
 
             // 상호작용
             nearInter = null;
@@ -316,6 +329,7 @@ namespace Dopamin
         {
             bool atBase = U.DistXZ(p.pos, p.site.pos) < 8f;
             if (atBase) { p.o2 = Mathf.Min(100f, p.o2 + Cfg.O2Charge * dt); return true; }
+            if (SpotO2(p, dt)) return false; // 얼음 동굴 입구 안
             float drain = p.room == null && U.IsWaste(p.pos.x, p.pos.z) ? Cfg.O2Waste : Cfg.O2Village;
             if (running) drain += Cfg.O2Run;
             if (p.Is("cactus")) drain /= 3f;

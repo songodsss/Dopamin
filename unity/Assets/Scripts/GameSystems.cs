@@ -21,7 +21,8 @@ namespace Dopamin
         void SpawnNode(Node n)
         {
             float a = U.R(0, Mathf.PI * 2f), d = U.R(Cfg.VillageR + 12f, Cfg.WorldR - 14f);
-            string k = U.WPick(new Dictionary<string, float> { { "cu", 45 }, { "ag", 30 }, { "au", 15 }, { "sap", 6 }, { "eme", 3 }, { "dia", 1 } });
+            float far = U.Sstep(Cfg.VillageR + 12f, Cfg.WorldR - 14f, d); // 멀리 갈수록 좋은 광석
+            string k = U.WPick(new Dictionary<string, float> { { "cu", 45 * (1f - 0.6f * far) }, { "ag", 30 }, { "au", 15 * (1f + far) }, { "sap", 6 * (1f + 1.5f * far) }, { "eme", 3 * (1f + 2f * far) }, { "dia", 1 * (1f + 3f * far) } });
             if (n == null)
             {
                 n = new Node();
@@ -63,35 +64,6 @@ namespace Dopamin
             }
         }
 
-        // ---------- 탐사 ----------
-        public void Explore(Miner p, Spot sp)
-        {
-            if (sp.cd > 0f) { if (p == me) Toast(sp.name + ": 누가 이미 뒤졌어요. " + Mathf.CeilToInt(sp.cd) + "초 뒤 다시", 1); return; }
-            sp.cd = Cfg.SpotCooldown;
-            var got = new List<string>();
-            System.Action<string, int> give = (k, n) => { int t = p.AddOre(k, n); if (t > 0) got.Add(DB.Ore(k).name + " " + t); };
-            switch (sp.id)
-            {
-                case "wreck":
-                    {
-                        int c = U.RI(15, 35) * 10; p.coins += c; p.roundEarn += c; got.Add(c + "코인");
-                        if (U.Chance(0.35f)) { p.targets++; got.Add("타겟 심볼"); }
-                        break;
-                    }
-                case "ice": give("sap", U.RI(1, 3)); give("ag", U.RI(1, 2)); break;
-                case "ruin": if (U.Chance(0.5f)) give("rare", 1); if (U.Chance(0.3f)) give("dia", 1); give("au", U.RI(1, 2)); break;
-                case "geyser": p.o2 = 100f; got.Add("산소 가득"); give("ag", U.RI(1, 3)); break;
-                case "vein": give("au", U.RI(2, 4)); give("eme", U.RI(0, 2)); break;
-                default:
-                    give(U.Pick(new[] { "cu", "ag", "au", "sap" }), U.RI(2, 4));
-                    if (U.Chance(0.3f)) { p.o2 = Mathf.Min(100f, p.o2 + 40f); got.Add("산소 +40"); }
-                    break;
-            }
-            ExploreBonus(p, got);
-            if (p == me) { Sfx.Win(); Toast(sp.name + " 탐사: " + (got.Count > 0 ? string.Join(", ", got) : "가방이 꽉 차서 못 담음"), 2); }
-            for (int i = 0; i < 10; i++) fx.Puff(U.OnGround(sp.x, sp.z, 2f), DB.Hex(0xffe066), 0.4f, 1f, new Vector3(U.R(-4, 4), U.R(3, 8), U.R(-4, 4)));
-        }
-
         // ---------- 불꽃 자국 ----------
         class Trail { public Transform t; public float life; }
         readonly List<Trail> trails = new List<Trail>();
@@ -125,8 +97,9 @@ namespace Dopamin
 
         public void StartMeteor()
         {
-            float a = U.R(0, Mathf.PI * 2f), d = U.R(75, 165);
-            float tx = Mathf.Cos(a) * d, tz = Mathf.Sin(a) * d;
+            Vector2 nt = PeekMeteor(); // 고대 유적에서 미리 알 수 있음
+            hasNextMeteor = false; meteorIntel = false;
+            float tx = nt.x, tz = nt.y;
             Vector3 from = new Vector3(tx + U.R(-120, 120), 260f, tz + U.R(-120, 120)), to = U.OnGround(tx, tz);
             StartMeteorAt(from, to);
             if (Net.IsHost) Net.I.SendMeteor(from, to);
