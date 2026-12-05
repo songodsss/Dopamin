@@ -17,6 +17,7 @@ namespace Dopamin
         public string id, slot, name, desc, unlock; // unlock: "" = 상점, "free", "ach:키", "lv:숫자"
         public int price;
         public Color c1, c2;
+        public int Tier { get { return Cos.TierOf(unlock); } } // 0 = 상점/기본, 1 동 2 은 3 금 4 전설
         public CosItem(string slot, string id, string name, int price, string unlock, string desc, uint c1 = 0xffffff, uint c2 = 0xffffff)
         {
             this.slot = slot; this.id = id; this.name = name; this.price = price; this.unlock = unlock; this.desc = desc;
@@ -50,14 +51,14 @@ namespace Dopamin
     [System.Serializable]
     public class CosSave
     {
-        public int shards, games, wins, jackpots, hits;
+        public int shards, games, wins, jackpots, hits, kills, betsWon, flawless, comebacks;
         public List<string> owned = new List<string>(), played = new List<string>(), auraOn = new List<string>();
-        public List<string> raceIds = new List<string>(), raceSkin = new List<string>();
+        public List<string> raceIds = new List<string>(), raceSkin = new List<string>(), wonRaces = new List<string>();
         public List<int> raceXp = new List<int>();
         public string hat, face, drill, flag, basecol, trail, emote, title;
     }
 
-    public static class Cos
+    public static partial class Cos
     {
         public static readonly CosItem[] Items =
         {
@@ -73,8 +74,17 @@ namespace Dopamin
             new CosItem("hat", "hat_cowboy", "카우보이 모자", 300, "", "황무지의 무법자", 0xa86a3a, 0x5a3a2a),
             new CosItem("hat", "hat_antenna", "더듬이", 250, "", "통통 튀는 빛나는 더듬이", 0x7ff9ff, 0x3a3a5a),
             new CosItem("hat", "hat_wizard", "마법사 모자", 450, "", "슬롯 운이 좋아질 것 같은 기분 (기분만)", 0x6a4ad6, 0xffe45c),
-            new CosItem("hat", "hat_crown", "왕관", 0, "ach:firstwin", "처음으로 이기면 열려요", 0xffc93c, 0xff4d6d),
-            new CosItem("hat", "hat_halo", "천사 고리", 0, "ach:allraces", "12종족으로 한 판씩 하면 열려요", 0xfff38a, 0xffffff),
+            new CosItem("hat", "hat_crown", "왕관", 0, "ach:firstwin", "루비가 박힌 반짝 왕관", 0xffc93c, 0xff4d6d),
+            new CosItem("hat", "hat_halo", "천사 고리", 0, "ach:allraces", "머리 위에 둥실 떠 있는 빛나는 고리", 0xfff38a, 0xffffff),
+            new CosItem("hat", "hat_chick", "병아리", 0, "ach:games5", "머리 위에 앉은 노란 병아리가 삐약", 0xffe04a, 0xff9a3a),
+            new CosItem("hat", "hat_propeller", "프로펠러 모자", 0, "ach:played4", "꼭대기 프로펠러가 뱅글뱅글", 0x5ab0ff, 0xff4d6d),
+            new CosItem("hat", "hat_viking", "바이킹 투구", 0, "ach:kills3", "뿔 달린 강철 투구", 0xb8bccb, 0xfff2d8),
+            new CosItem("hat", "hat_pirate", "해적 모자", 0, "ach:bets3", "해골 무늬 삼각 모자, 금테 두름", 0x2a2438, 0xffc93c),
+            new CosItem("hat", "hat_flame", "불꽃 왕관", 0, "ach:wins10", "활활 타오르는 불꽃이 일렁이는 왕관", 0xff6a1a, 0xffe45c),
+            new CosItem("hat", "hat_unicorn", "유니콘 뿔", 0, "ach:flawless1", "빛나는 무지개 뿔 + 반짝이 가루", 0xfff0ff, 0xb89aff),
+            new CosItem("hat", "hat_saucer", "꼬마 UFO", 0, "ach:kills25", "머리 위에 떠서 빛을 쏘는 UFO, 불빛이 돌아가요", 0x9aa8c8, 0x7dff8a),
+            new CosItem("hat", "hat_jackpot", "잭팟 머신 모자", 0, "ach:jackpot100", "머리 위 슬롯머신, 릴이 계속 돌고 전구가 번쩍", 0xe8304a, 0xffc93c),
+            new CosItem("hat", "hat_galaxy", "은하 왕관", 0, "ach:wonraces12", "작은 행성들이 빙글빙글 도는 별빛 왕관", 0x6a4ad6, 0xfff38a),
 
             // 얼굴
             new CosItem("face", "face_none", "없음", 0, "free", "맨얼굴"),
@@ -84,6 +94,12 @@ namespace Dopamin
             new CosItem("face", "face_goggle", "광부 고글", 160, "", "먼지 막는 고글", 0x8a6a4a, 0x9fe8ff),
             new CosItem("face", "face_mono", "외눈 안경", 260, "", "시세를 꿰뚫어 보는 척", 0xffc93c, 0xdff6ff),
             new CosItem("face", "face_stache", "콧수염", 200, "", "근엄한 콧수염", 0x4a2a1a, 0x4a2a1a),
+            new CosItem("face", "face_heart", "하트 안경", 0, "ach:hits10", "분홍 하트 렌즈", 0xff4d8a, 0xffb0d0),
+            new CosItem("face", "face_3d", "3D 안경", 0, "ach:games25", "빨강 파랑 렌즈, 세상이 입체로", 0xf4f2ff, 0xff4d5a),
+            new CosItem("face", "face_visor", "사이버 바이저", 0, "ach:kills3", "하늘색 빛줄기가 흐르는 바이저", 0x2a2440, 0x5cfff0),
+            new CosItem("face", "face_laser", "레이저 고글", 0, "ach:wins10", "빨갛게 번쩍이는 고글, 눈빛이 깜빡여요", 0x3a2a3a, 0xff3a4a),
+            new CosItem("face", "face_diamond", "다이아 안경", 0, "ach:jackpot30", "다이아몬드 테가 반짝반짝", 0x9ff4ff, 0xffffff),
+            new CosItem("face", "face_cosmic", "우주 고글", 0, "ach:hits300", "렌즈 속에서 은하가 소용돌이치고 별가루가 흩날려요", 0x6a4ad6, 0xff8ad8),
 
             // 드릴 (손에 드는 채굴 드릴)
             new CosItem("drill", "drill_base", "기본 드릴", 0, "free", "주황 몸통, 은색 나선 날, 초록 램프", 0xffb84d, 0xe6fbff),
@@ -91,7 +107,14 @@ namespace Dopamin
             new CosItem("drill", "drill_neon", "네온 드릴", 250, "", "검은 몸통에 하늘색 빛줄기, 날도 빛나요", 0x2a2a4a, 0x5cfff0),
             new CosItem("drill", "drill_ice", "얼음 드릴", 250, "", "얼음 결정이 돋은 몸통과 얼음 날", 0x9fd8ff, 0xe8fbff),
             new CosItem("drill", "drill_rainbow", "무지개 드릴", 400, "", "무지개 고리와 보라 날", 0xff5a5a, 0x5ab0ff),
-            new CosItem("drill", "drill_gold", "황금 드릴", 0, "ach:jackpot10", "루비 박힌 황금 드릴. 잭팟을 모두 10번 터뜨리면 열려요", 0xffc93c, 0xfff2a0),
+            new CosItem("drill", "drill_bee", "꿀벌 드릴", 0, "ach:jackpot3", "노랑 검정 줄무늬에 작은 날개가 파닥", 0xffd23c, 0x2a2438),
+            new CosItem("drill", "drill_gold", "황금 드릴", 0, "ach:jackpot10", "루비 박힌 황금 드릴", 0xffc93c, 0xfff2a0),
+            new CosItem("drill", "drill_shark", "상어 드릴", 0, "ach:kills3", "등지느러미와 이빨이 달린 상어 드릴", 0x6a8ab8, 0xffffff),
+            new CosItem("drill", "drill_steam", "증기 드릴", 0, "ach:games25", "황동 파이프와 압력계, 칙칙폭폭 김이 나요", 0xc8903a, 0x8a5a2a),
+            new CosItem("drill", "drill_plasma", "플라즈마 드릴", 0, "ach:kills25", "빛나는 고리가 돌고 날이 전기로 번쩍", 0x1e1a2e, 0xc06aff),
+            new CosItem("drill", "drill_crystal", "크리스탈 드릴", 0, "ach:flawless1", "투명한 보석 몸통, 날이 무지개빛으로 빛나요", 0xd8f4ff, 0xff9ae8),
+            new CosItem("drill", "drill_dragon", "용 드릴", 0, "ach:wins50", "뿔과 비늘, 불붙은 날에서 불티가 튀어요", 0xc02a3a, 0xffb03a),
+            new CosItem("drill", "drill_galaxy", "은하 드릴", 0, "ach:wonraces12", "별이 박힌 밤하늘 몸통 주위로 행성이 돌아요", 0x2a1a5a, 0xfff38a),
 
             // 기지 깃발 문장: 유저 결정(2026-12-06)으로 뺌. 기본만 남김 (목록에 안 보임)
             new CosItem("flag", "flag_base", "기본 깃발", 0, "free", "흰 줄무늬", 0xffffff, 0xffffff),
@@ -118,7 +141,24 @@ namespace Dopamin
             new CosItem("trail", "trail_comet", "별똥별", 300, "", "긴 꼬리 별이 떨어져 별 조각이 퍼져요", 0xfff38a, 0xffffff),
             new CosItem("trail", "trail_jackpot", "잭팟 동전 자루", 350, "", "슬롯처럼 777이 뜨고 동전이 솟아요", 0xffc93c, 0xc8905a),
             new CosItem("trail", "trail_gem", "다이아 운석", 400, "", "거대한 보석이 떨어져 보석 파편이 튀어요", 0x9ff4ff, 0xffffff),
-            new CosItem("trail", "trail_firework", "불꽃놀이 로켓", 0, "ach:hits30", "미사일을 모두 30번 맞히면 열려요. 맞으면 하늘에 폭죽", 0xff4d6d, 0xffe45c),
+            // 업적 미사일: 단계(동 < 은 < 금 < 전설)가 높을수록 터지는 연출이 커짐
+            new CosItem("trail", "trail_toy", "장난감 로켓", 0, "ach:games5", "태엽 감는 양철 로켓, 펑! 하고 장난감 부품이 튀어요", 0xff4d5a, 0x5ab0ff),
+            new CosItem("trail", "trail_banana", "바나나", 0, "ach:hits10", "빙글빙글 날아와 미끌! 바나나 껍질이 흩어져요", 0xffe04a, 0x6a4a2a),
+            new CosItem("trail", "trail_clover", "네잎클로버", 0, "ach:jackpot3", "행운의 잎이 날아와 초록 잎사귀가 흩날려요", 0x5ce86a, 0xfff38a),
+            new CosItem("trail", "trail_ufo", "꼬마 UFO", 0, "ach:played4", "외계인이 탄 접시가 내려와 빛줄기를 쏴요", 0x9aa8c8, 0x7dff8a),
+            new CosItem("trail", "trail_storm", "번개 구름", 0, "ach:kills3", "화난 구름이 날아와 번개가 우르릉 꽝", 0xd8dcf0, 0xffe45c),
+            new CosItem("trail", "trail_dice", "주사위", 0, "ach:bets3", "데굴데굴 굴러와 주사위들이 튀고 6이 떠요", 0xffffff, 0xe8304a),
+            new CosItem("trail", "trail_shark", "상어", 0, "ach:wins5", "상어가 물살을 가르며 덥석! 물보라가 솟아요", 0x6a8ab8, 0xffffff),
+            new CosItem("trail", "trail_firework", "불꽃놀이 로켓", 0, "ach:hits30", "맞으면 하늘에 폭죽이 연달아 터져요", 0xff4d6d, 0xffe45c),
+            new CosItem("trail", "trail_cat", "행운 고양이", 0, "ach:jackpot10", "손짓하는 고양이가 날아와 금화와 복주머니가 쏟아져요", 0xffffff, 0xe8304a),
+            new CosItem("trail", "trail_dragon", "드래곤", 0, "ach:wins10", "꼬마 용이 날아와 불을 뿜어 불기둥이 솟아요", 0x4ad67a, 0xff6a1a),
+            new CosItem("trail", "trail_blackhole", "블랙홀", 0, "ach:kills25", "주변을 빨아들이다가 보랏빛으로 폭발해요", 0x1a1026, 0xc06aff),
+            new CosItem("trail", "trail_angel", "수호천사", 0, "ach:flawless1", "날개 달린 천사가 내려와 빛기둥과 깃털이 쏟아져요", 0xfffaf0, 0xffe27a),
+            new CosItem("trail", "trail_lava", "용암 운석", 0, "ach:comeback1", "갈라진 틈이 이글거리는 운석, 용암이 튀고 땅이 달아올라요", 0x3a2a2a, 0xff6a1a),
+            new CosItem("trail", "trail_phoenix", "불사조", 0, "ach:wonraces12", "불꽃 날개의 불사조가 내리꽂혀 하늘까지 불기둥, 불깃털이 흩날려요", 0xff5a2a, 0xffe45c),
+            new CosItem("trail", "trail_slot", "잭팟 머신", 0, "ach:jackpot100", "슬롯머신이 떨어져 777 대박! 금화 분수가 솟아요", 0xe8304a, 0xffc93c),
+            new CosItem("trail", "trail_planet", "행성 충돌", 0, "ach:wins50", "고리 달린 행성이 떨어져 거대한 충격파가 연달아 퍼져요", 0x5ab0ff, 0xffd8a0),
+            new CosItem("trail", "trail_whale", "은하 고래", 0, "ach:hits300", "별빛 고래가 헤엄쳐 와 별의 물보라를 뿜어요", 0x2a3a8a, 0x9ff4ff),
 
             // 승리 춤 (판 끝나면 우승자가 춤, 판 중에도 H 키)
             new CosItem("emote", "emote_hop", "방방", 0, "free", "제자리에서 통통"),
@@ -127,6 +167,12 @@ namespace Dopamin
             new CosItem("emote", "emote_squash", "꿀렁꿀렁", 200, "", "납작해졌다 길쭉해졌다"),
             new CosItem("emote", "emote_flip", "공중제비", 300, "", "점프해서 한 바퀴"),
             new CosItem("emote", "emote_float", "둥실둥실", 350, "", "반짝이며 떠오름"),
+            new CosItem("emote", "emote_bow", "꾸벅 인사", 0, "ach:games5", "공손하게 꾸벅, 머리 위에 하트"),
+            new CosItem("emote", "emote_dizzy", "어질어질", 0, "ach:bets3", "비틀비틀, 머리 위로 별이 빙글빙글"),
+            new CosItem("emote", "emote_moon", "문워크", 0, "ach:hits30", "미끄러지듯 뒤로 쓱쓱, 반짝이 발자국"),
+            new CosItem("emote", "emote_rocket", "로켓 점프", 0, "ach:wins10", "불꽃을 뿜으며 하늘로 슝 올랐다 쿵"),
+            new CosItem("emote", "emote_rain", "돈비", 0, "ach:jackpot30", "머리 위에서 금화가 쏟아져요"),
+            new CosItem("emote", "emote_nova", "초신성", 0, "ach:wins50", "빛을 모았다가 번쩍! 빛의 고리가 퍼져요"),
 
             // 칭호 (이름 앞에 붙음)
             new CosItem("title", "title_none", "없음", 0, "free", "이름만"),
@@ -134,11 +180,31 @@ namespace Dopamin
             new CosItem("title", "title_talker", "말빨왕", 300, "", ""),
             new CosItem("title", "title_gambler", "도박꾼", 200, "", ""),
             new CosItem("title", "title_peace", "평화주의자", 200, "", "미사일은 쏘지만"),
-            new CosItem("title", "title_jackpot", "잭팟 장인", 0, "ach:jackpot10", "잭팟을 모두 10번"),
-            new CosItem("title", "title_sniper", "명사수", 0, "ach:hits30", "미사일 명중 모두 30번"),
-            new CosItem("title", "title_survivor", "마지막 생존자", 0, "ach:firstwin", "첫 승리"),
-            new CosItem("title", "title_king", "광산왕", 0, "ach:wins10", "10번 승리"),
-            new CosItem("title", "title_traveler", "우주 여행자", 0, "ach:allraces", "12종족 전부 한 판씩"),
+            new CosItem("title", "title_jackpot", "잭팟 장인", 0, "ach:jackpot10", ""),
+            new CosItem("title", "title_sniper", "명사수", 0, "ach:hits30", ""),
+            new CosItem("title", "title_survivor", "마지막 생존자", 0, "ach:firstwin", ""),
+            new CosItem("title", "title_king", "광산왕", 0, "ach:wins10", ""),
+            new CosItem("title", "title_traveler", "우주 여행자", 0, "ach:allraces", ""),
+            new CosItem("title", "title_step", "첫 걸음", 0, "ach:games5", ""),
+            new CosItem("title", "title_aim", "조준 연습생", 0, "ach:hits10", ""),
+            new CosItem("title", "title_lucky", "운 좋은 광부", 0, "ach:jackpot3", ""),
+            new CosItem("title", "title_tourist", "행성 관광객", 0, "ach:played4", ""),
+            new CosItem("title", "title_firstboom", "첫 폭파", 0, "ach:kills1", ""),
+            new CosItem("title", "title_nose", "눈치왕", 0, "ach:bets1", ""),
+            new CosItem("title", "title_breaker", "기지 브레이커", 0, "ach:kills3", ""),
+            new CosItem("title", "title_seer", "예언자", 0, "ach:bets3", ""),
+            new CosItem("title", "title_veteran", "베테랑", 0, "ach:games25", ""),
+            new CosItem("title", "title_champ", "챔피언", 0, "ach:wins5", ""),
+            new CosItem("title", "title_destroyer", "행성 파괴자", 0, "ach:kills25", ""),
+            new CosItem("title", "title_flawless", "무결점", 0, "ach:flawless1", ""),
+            new CosItem("title", "title_comeback", "역전의 명수", 0, "ach:comeback1", ""),
+            new CosItem("title", "title_iron", "철인 광부", 0, "ach:games100", ""),
+            new CosItem("title", "title_oracle", "도박의 신", 0, "ach:bets10", ""),
+            new CosItem("title", "title_ace", "에이스 포병", 0, "ach:hits100", ""),
+            new CosItem("title", "title_legend", "전설의 광부", 0, "ach:wins50", ""),
+            new CosItem("title", "title_jackgod", "잭팟의 신", 0, "ach:jackpot100", ""),
+            new CosItem("title", "title_gunner", "은하 포병", 0, "ach:hits300", ""),
+            new CosItem("title", "title_universe", "우주 정복자", 0, "ach:wonraces12", ""),
 
             // 종족 전용 (종족마다 따로 저장)
             new CosItem("skin", "skin_base", "기본 색", 0, "free", "원래 모습"),
@@ -171,6 +237,7 @@ namespace Dopamin
             if (S.owned == null) S.owned = new List<string>();
             if (S.played == null) S.played = new List<string>();
             if (S.auraOn == null) S.auraOn = new List<string>();
+            if (S.wonRaces == null) S.wonRaces = new List<string>();
             if (S.raceIds == null) { S.raceIds = new List<string>(); S.raceXp = new List<int>(); S.raceSkin = new List<string>(); }
             look.hat = Valid(S.hat, "hat", "hat_helmet");
             look.face = Valid(S.face, "face", "face_none");
@@ -281,6 +348,12 @@ namespace Dopamin
 
         public static Reward Finish(string race, int rank, int jackpots, int hits, float minutes, bool won)
         {
+            return Finish(race, rank, jackpots, hits, minutes, won, 0, -1, Cfg.BaseHP);
+        }
+
+        // kills: 이번 판에 내가 부순 기지 수, baseHP: 끝났을 때 내 기지 체력 (-1 = 모름)
+        public static Reward Finish(string race, int rank, int jackpots, int hits, float minutes, bool won, int kills, int baseHP, int maxHP)
+        {
             Load();
             var R = new Reward { rank = rank, race = race };
             R.rankPts = rank == 1 ? 60 : rank == 2 ? 40 : rank == 3 ? 30 : 20;
@@ -289,8 +362,15 @@ namespace Dopamin
             R.timePts = Mathf.Min(20, Mathf.FloorToInt(minutes));
             R.total = R.rankPts + R.jackPts + R.hitPts + R.timePts;
             S.shards += R.total;
-            S.games++; if (won) S.wins++;
-            S.jackpots += jackpots; S.hits += hits;
+            S.games++;
+            S.jackpots += jackpots; S.hits += hits; S.kills += kills;
+            if (won)
+            {
+                S.wins++;
+                if (!S.wonRaces.Contains(race)) S.wonRaces.Add(race);
+                if (baseHP >= maxHP) S.flawless++;
+                else if (baseHP >= 0 && baseHP <= 30) S.comebacks++;
+            }
             if (!S.played.Contains(race)) S.played.Add(race);
             // 종족 경험치: 한 판 +1, 3등 안 +1, 우승 +1
             R.lvBefore = Level(race);
@@ -304,18 +384,7 @@ namespace Dopamin
                 if (lv == 4) { S.shards += 100; R.total += 100; R.unlocked.Add("종족 레벨 4 보너스 별조각 100"); }
                 if (lv == 5) R.unlocked.Add(DB.Race(race).name + " 황금 스킨");
             }
-            // 업적형 해금
-            System.Action<bool, string> Ach = (ok, key) =>
-            {
-                if (!ok) return;
-                foreach (var it in Items)
-                    if (it.unlock == "ach:" + key && !S.owned.Contains(it.id)) { S.owned.Add(it.id); R.unlocked.Add(SlotName(it.slot) + " · " + it.name); }
-            };
-            Ach(S.wins >= 1, "firstwin");
-            Ach(S.wins >= 10, "wins10");
-            Ach(S.jackpots >= 10, "jackpot10");
-            Ach(S.hits >= 30, "hits30");
-            Ach(S.played.Count >= DB.Races.Length, "allraces");
+            CheckAch(R.unlocked);
             Save();
             return R;
         }
@@ -326,7 +395,7 @@ namespace Dopamin
     {
         public CosLook look = new CosLook();
         public string lookKey;      // 지금 몸에 붙어 있는 겉모습 (바뀌면 다시 만듦)
-        public int cosJack, cosHits; // 이번 판 잭팟/미사일 명중
+        public int cosJack, cosHits, cosKills; // 이번 판 잭팟/미사일 명중/부순 기지
         public float emoteT = -1f;
         public string emoteId;
         public int emoteSeqSeen;
@@ -334,7 +403,7 @@ namespace Dopamin
     }
 
     // ---------- 모양 만들기 (코드로 만든 메쉬) ----------
-    public static class CosBuild
+    public static partial class CosBuild
     {
         // 종족마다 모자/안경 위치 (glb 모델을 재서 맞춤. 단위: 모델 원래 좌표)
         // minY: 모델 바닥(ModelLib 이 이만큼 올려서 세움), head: 모자 놓을 높이, w: 머리 폭, hz: 머리 앞뒤 중심,
@@ -652,7 +721,9 @@ namespace Dopamin
                         h.name = "bob";
                         break;
                     }
+                default: HatX(id, t, a, b); break;
             }
+            TierSparkle(t, it);
             return t;
         }
 
@@ -721,7 +792,9 @@ namespace Dopamin
                             P(PrimitiveType.Capsule, m, new Vector3(s * 0.085f * sc, 0, 0), new Vector3(0.06f, 0.1f, 0.05f) * sc, a, null, 0f).transform.localRotation = Quaternion.Euler(0, 0, s * 70f);
                         break;
                     }
+                default: FaceX(id, t, a, b, eyesX, lr, f.eyes, f.eyeX); break;
             }
+            TierSparkle(t, it);
             return t;
         }
 
@@ -740,7 +813,7 @@ namespace Dopamin
                 case "drill_ice": body = DB.Hex(0xbfe8ff); grip = DB.Hex(0x5a8ab8); acc = DB.Hex(0xffffff); bitC = DB.Hex(0xe8fbff); bitEm = DB.Hex(0x2a4a5a); lamp = DB.Hex(0x9fe8ff); metal = DB.Hex(0xd8f0ff); break;
                 case "drill_rainbow": body = DB.Hex(0xfff6fb); grip = DB.Hex(0x6a5ad6); acc = DB.Hex(0xffd23c); bitC = DB.Hex(0xb89aff); lamp = DB.Hex(0xff5a8a); break;
                 case "drill_gold": body = DB.Hex(0xffc93c); grip = DB.Hex(0x7a3a1a); acc = DB.Hex(0xfff2a0); accEm = DB.Hex(0x403010); bitC = DB.Hex(0xffe27a); bitEm = DB.Hex(0x3a2a08); metal = DB.Hex(0xffd86a); lamp = DB.Hex(0xff3a5a); break;
-                default: acc = DB.Hex(0x4a4458); break;
+                default: acc = DB.Hex(0x4a4458); DrillPal(id, ref body, ref grip, ref acc, ref accEm, ref bitC, ref bitEm, ref lamp, ref metal); break;
             }
             lampEm = lamp * 0.9f;
             var root = new GameObject("drill_model").transform;
@@ -812,6 +885,7 @@ namespace Dopamin
                         MeshObj(Cone(0.025f, 0f, 0.06f, 6), root, Quaternion.Euler(0, ang, 0) * new Vector3(0, 0.36f, 0.12f), Vector3.zero, Vector3.one, DB.Hex(0xffc93c), 0.01f, DB.Hex(0x403010));
                     }
                     break;
+                default: DrillX(id, root, bit, acc); break;
             }
         }
 
@@ -1007,7 +1081,9 @@ namespace Dopamin
                     for (int i = 0; i < 3; i++) Toon.Prim(PrimitiveType.Cube, t, Quaternion.Euler(0, i * 120f, 0) * new Vector3(0.55f, -1.0f, 0), new Vector3(0.5f, 0.6f, 0.06f), b, 0.02f).transform.localRotation = Quaternion.Euler(0, i * 120f, 0);
                     MeshObj(Cone(0.3f, 0f, 0.7f, 12), t, new Vector3(0, -1.2f, 0), new Vector3(180, 0, 0), Vector3.one, DB.Hex(0xffe45c), 0f, DB.Hex(0xffa020));
                     break;
+                default: MissileX(id, t, a, b); break;
             }
+            MissileTier(t, it.Tier, a, b);
             return true;
         }
 
@@ -1082,7 +1158,7 @@ namespace Dopamin
             if (vis == null || t < 0f) return;
             Vector3 pivot = Vector3.up * 0.75f;
             Quaternion R = Quaternion.identity;
-            float y = 0f, sq = 1f;
+            float y = 0f, sq = 1f, z = 0f;
             switch (id)
             {
                 case "emote_spin":
@@ -1113,6 +1189,56 @@ namespace Dopamin
                     y = 0.5f + Mathf.Sin(t * 2.4f) * 0.2f;
                     R = Quaternion.Euler(0f, t * 90f, Mathf.Sin(t * 2.4f) * 8f);
                     break;
+                case "emote_bow":
+                    {
+                        float p = Mathf.Repeat(t, 1.6f) / 1.6f;
+                        float k = p < 0.3f ? Mathf.SmoothStep(0f, 1f, p / 0.3f) : p < 0.6f ? 1f : Mathf.SmoothStep(1f, 0f, (p - 0.6f) / 0.3f);
+                        R = Quaternion.Euler(45f * k, 0f, 0f);
+                        break;
+                    }
+                case "emote_dizzy":
+                    R = Quaternion.Euler(Mathf.Sin(t * 3f) * 14f, Mathf.Sin(t * 1.3f) * 30f, Mathf.Cos(t * 3f) * 14f);
+                    z = Mathf.Sin(t * 1.5f) * 0.15f;
+                    break;
+                case "emote_moon":
+                    {
+                        float p = Mathf.Repeat(t, 1.2f) / 1.2f;
+                        z = -p * 0.9f + 0.45f;
+                        R = Quaternion.Euler(-8f, 0f, Mathf.Sin(t * 10.5f) * 6f);
+                        y = Mathf.Abs(Mathf.Sin(t * 10.5f)) * 0.06f;
+                        break;
+                    }
+                case "emote_rocket":
+                    {
+                        float p = Mathf.Repeat(t, 2.2f) / 2.2f;
+                        y = RocketY(t);
+                        if (p < 0.15f) sq = 1f - Mathf.Sin(p / 0.15f * Mathf.PI) * 0.25f;
+                        else if (p > 0.85f) sq = 1f - Mathf.Sin((p - 0.85f) / 0.15f * Mathf.PI) * 0.3f;
+                        if (p > 0.15f && p < 0.85f) R = Quaternion.Euler(0f, (p - 0.15f) / 0.7f * 720f, 0f);
+                        break;
+                    }
+                case "emote_rain":
+                    y = Mathf.Abs(Mathf.Sin(t * 6f)) * 0.3f;
+                    R = Quaternion.Euler(0f, Mathf.Sin(t * 3f) * 20f, Mathf.Sin(t * 6f) * 10f);
+                    break;
+                case "emote_nova":
+                    {
+                        float p = Mathf.Repeat(t, 2.5f) / 2.5f;
+                        if (p < 0.5f)
+                        {
+                            float k = p / 0.5f;
+                            sq = 1f - k * 0.22f;
+                            R = Quaternion.Euler(Random.Range(-4f, 4f) * k, Random.Range(-6f, 6f) * k, Random.Range(-4f, 4f) * k);
+                        }
+                        else
+                        {
+                            float k = (p - 0.5f) / 0.5f;
+                            sq = 1f + Mathf.Max(0f, 0.35f - k * 1.2f);
+                            y = Mathf.Sin(Mathf.Min(1f, k * 1.4f) * Mathf.PI) * 0.9f;
+                            R = Quaternion.Euler(0f, k * 360f, 0f);
+                        }
+                        break;
+                    }
                 default: // 방방
                     {
                         float p = Mathf.Repeat(t * 1.6f, 1f);
@@ -1124,7 +1250,16 @@ namespace Dopamin
             float inv = 1f / Mathf.Sqrt(sq);
             vis.body.localScale = new Vector3(inv, sq, inv);
             vis.body.localRotation = R;
-            vis.body.localPosition = Vector3.up * y + pivot - R * pivot;
+            vis.body.localPosition = Vector3.up * y + Vector3.forward * z + pivot - R * pivot;
+        }
+
+        // 로켓 점프 높이 (춤과 불꽃 위치가 같이 씀)
+        public static float RocketY(float t)
+        {
+            float p = Mathf.Repeat(t, 2.2f) / 2.2f;
+            if (p < 0.15f || p > 0.85f) return 0f;
+            float k = (p - 0.15f) / 0.7f;
+            return Mathf.Sin(k * Mathf.PI) * 4f;
         }
 
         // 모자 장식 통통 (더듬이 공, 천사 고리)

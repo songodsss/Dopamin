@@ -35,13 +35,13 @@ namespace Dopamin
             {
                 if (rnd.NextDouble() < 0.4) return def;
                 var list = new List<CosItem>();
-                foreach (var it in Cos.Items) if (it.slot == slot_ && !it.unlock.StartsWith("lv:")) list.Add(it);
+                foreach (var it in Cos.Items) if (it.slot == slot_ && !it.unlock.StartsWith("lv:") && it.Tier <= 2) list.Add(it);
                 return list[rnd.Next(list.Count)].id;
             };
             return new CosLook
             {
-                hat = Pick("hat", "hat_helmet"), face = Pick("face", "face_none"), flag = Pick("flag", "flag_base"),
-                trail = Pick("trail", "trail_base"), emote = Pick("emote", "emote_hop"), basecol = "col_race",
+                hat = Pick("hat", "hat_helmet"), face = Pick("face", "face_none"), flag = "flag_base", drill = Pick("drill", "drill_base"),
+                trail = Pick("trail", "trail_base"), emote = Pick("emote", "emote_hop"), title = Pick("title", "title_none"), basecol = "col_race",
             };
         }
 
@@ -87,7 +87,9 @@ namespace Dopamin
         string CosName(Miner p)
         {
             var it = Cos.Item(p.look.title);
-            return it == null || p.look.title == "title_none" ? p.name : "「" + it.name + "」 " + p.name;
+            if (it == null || p.look.title == "title_none") return p.name;
+            int tier = it.Tier;
+            return tier >= 4 ? "✦『" + it.name + "』✦ " + p.name : tier >= 3 ? "『" + it.name + "』 " + p.name : "「" + it.name + "」 " + p.name;
         }
 
         // ---------- 매 프레임 ----------
@@ -119,7 +121,7 @@ namespace Dopamin
                     p.emoteT += dt;
                     bool winDance = gameOver && p == winner;
                     if (!winDance && (p.emoteT > EmoteDur || p.moving > 0.3f)) p.emoteT = -1f;
-                    else if (p.emoteId == "emote_float" && U.Chance(dt * 8f)) fx.Puff(p.pos + Vector3.up * 1.2f + Random.insideUnitSphere * 0.9f, DB.Hex(0xfff38a), 0.12f, 0.6f, Vector3.up * 0.6f, 0.5f);
+                    else if (p.room == me.room) EmoteFx(p.emoteId, p.pos, p.emoteT, dt, 1f);
                 }
                 if (p.look.aura && p.room == me.room && U.Chance(dt * 5f) && Vector3.Distance(p.pos, cam.transform.position) < 60f)
                     fx.Puff(p.pos + Vector3.up * 0.9f + Random.insideUnitSphere * 1.1f, Color.Lerp(p.race.col, Color.white, 0.4f), 0.1f, 0.9f, Vector3.up * 0.5f, 0.4f);
@@ -166,12 +168,37 @@ namespace Dopamin
                 case "trail_jackpot": return new[] { DB.Hex(0xfff2a0), DB.Hex(0xffc93c), DB.Hex(0xe8902a) };
                 case "trail_gem": return new[] { Color.white, DB.Hex(0x9ff4ff), DB.Hex(0xb89aff) };
                 case "trail_firework": return new[] { DB.Hex(0xfff38a), DB.Hex(0xff5af0), DB.Hex(0x5ce8ff) };
+                case "trail_toy": return new[] { DB.Hex(0xfff38a), DB.Hex(0xff8a3a), DB.Hex(0xc8c0d8) };
+                case "trail_banana": return new[] { DB.Hex(0xfff6a0), DB.Hex(0xffe04a) };
+                case "trail_clover": return new[] { DB.Hex(0xfff38a), DB.Hex(0x8affa0), DB.Hex(0x3fb04a) };
+                case "trail_ufo": return new[] { DB.Hex(0xe0ffe0), DB.Hex(0x7dff8a), DB.Hex(0x5ab0ff) };
+                case "trail_storm": return new[] { Color.white, DB.Hex(0xc8cce8), DB.Hex(0x6a6a88) };
+                case "trail_dice": return new[] { Color.white, DB.Hex(0xff8a9a), DB.Hex(0xe8304a) };
+                case "trail_shark": return new[] { Color.white, DB.Hex(0x9fe8ff), DB.Hex(0x3a8ad8) };
+                case "trail_cat": return new[] { DB.Hex(0xfff2a0), DB.Hex(0xffc93c), DB.Hex(0xe8304a) };
+                case "trail_dragon": return new[] { DB.Hex(0xfff080), DB.Hex(0xff8a2a), DB.Hex(0xe02a2a), DB.Hex(0x4ad67a) };
+                case "trail_blackhole": return new[] { DB.Hex(0xffd0ff), DB.Hex(0xc06aff), DB.Hex(0x3a1a6a), DB.Hex(0x0a0612) };
+                case "trail_angel": return new[] { Color.white, DB.Hex(0xfff6c0), DB.Hex(0xffe27a), DB.Hex(0xffc0e0) };
+                case "trail_lava": return new[] { DB.Hex(0xfff080), DB.Hex(0xff8a1a), DB.Hex(0xc02a1a), DB.Hex(0x3a2a2a) };
+                case "trail_phoenix": return new[] { DB.Hex(0xfffbe0), DB.Hex(0xffe45c), DB.Hex(0xff8a2a), DB.Hex(0xff3a2a), DB.Hex(0xb02a6a) };
+                case "trail_slot": return new[] { Color.white, DB.Hex(0xfff2a0), DB.Hex(0xffc93c), DB.Hex(0xe8304a), DB.Hex(0x5ab0ff) };
+                case "trail_planet": return new[] { Color.white, DB.Hex(0xffd8a0), DB.Hex(0x9ff4ff), DB.Hex(0x5ab0ff), DB.Hex(0x6a4ad6) };
+                case "trail_whale": return new[] { Color.white, DB.Hex(0x9ff4ff), DB.Hex(0x5a7aff), DB.Hex(0x6a4ad6), DB.Hex(0x2a1a5a) };
                 default: return new[] { DB.Hex(0xfff2c0), DB.Hex(0xffb050), DB.Hex(0xc8c0d8) };
             }
         }
         static float RibbonWidth(string id)
         {
-            switch (id) { case "trail_plane": return 0.5f; case "trail_comet": return 2.2f; case "trail_firework": return 0.8f; case "trail_balloon": return 0.9f; default: return 1.3f; }
+            switch (id)
+            {
+                case "trail_plane": case "trail_banana": return 0.5f;
+                case "trail_comet": return 2.2f;
+                case "trail_firework": case "trail_toy": return 0.8f;
+                case "trail_balloon": case "trail_clover": return 0.9f;
+                case "trail_blackhole": case "trail_lava": case "trail_dragon": return 1.8f;
+                case "trail_phoenix": case "trail_planet": case "trail_whale": case "trail_slot": return 2.6f;
+                default: return 1.3f;
+            }
         }
 
         void AddRibbon(Transform g, string id, float scale)
@@ -189,17 +216,18 @@ namespace Dopamin
                 if (layer == 1) { host.transform.SetParent(g, false); }
                 var tr = host.AddComponent<TrailRenderer>();
                 tr.sharedMaterial = ribbonMat;
-                tr.time = id == "trail_comet" ? 1.4f : 0.9f;
+                int tier = Cos.Item(id) != null ? Cos.Item(id).Tier : 0;
+                tr.time = id == "trail_comet" ? 1.4f : tier >= 4 ? 1.6f : tier >= 3 ? 1.2f : 0.9f;
                 tr.minVertexDistance = 0.25f * scale;
                 tr.numCapVertices = 4; tr.numCornerVertices = 2;
                 tr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 tr.receiveShadows = false;
-                tr.widthMultiplier = RibbonWidth(id) * scale * (layer == 0 ? 1f : 2.4f);
+                tr.widthMultiplier = RibbonWidth(id) * scale * (layer == 0 ? 1f : tier >= 4 ? 3.4f : tier >= 3 ? 2.9f : 2.4f);
                 tr.widthCurve = new AnimationCurve(new Keyframe(0f, 1f), new Keyframe(0.6f, 0.55f), new Keyframe(1f, 0f));
                 var grad = new Gradient();
                 var ck = new GradientColorKey[cols.Length];
                 for (int i = 0; i < cols.Length; i++) ck[i] = new GradientColorKey(cols[i], cols.Length == 1 ? 0f : i / (float)(cols.Length - 1));
-                float a0 = layer == 0 ? 0.95f : 0.28f;
+                float a0 = layer == 0 ? 0.95f : tier >= 3 ? 0.4f : 0.28f;
                 grad.SetKeys(ck, new[] { new GradientAlphaKey(a0, 0f), new GradientAlphaKey(a0 * 0.7f, 0.5f), new GradientAlphaKey(0f, 1f) });
                 tr.colorGradient = grad;
             }
@@ -222,6 +250,7 @@ namespace Dopamin
                 else if (id == "trail_jackpot") t.rotation *= Quaternion.Euler(0, T * 250f, 0);
                 else if (id == "trail_balloon") t.localScale = new Vector3(1f + Mathf.Sin(T * 12f) * 0.1f, 1f - Mathf.Sin(T * 12f) * 0.1f, 1f + Mathf.Sin(T * 12f) * 0.1f);
                 else if (id == "trail_comet") t.rotation *= Quaternion.Euler(0, T * 300f, 0);
+                else CosSpinX(id, t, T);
             }
             return TrailPuff(id, p, dir, 1f);
         }
@@ -265,11 +294,11 @@ namespace Dopamin
                     fx.Puff(p + back * 1.8f * size, Color.HSVToRGB(Random.value, 0.6f, 1f), 0.25f * size, 0.9f, Random.insideUnitSphere * 3f * size, 0.4f);
                     return true;
             }
-            return false;
+            return TrailPuffX(id, p, back, size);
         }
 
         // 터지는 연출 소품 (튀어나왔다 사라지는 것, 튀는 파편)
-        class CosProp { public Transform t; public Vector3 vel, spin, scale0; public float life, max; public bool pop, gravity, ring; }
+        class CosProp { public Transform t; public Vector3 vel, spin, scale0; public float life, max, delay, ringR = 7f; public bool pop, gravity, ring, rise; }
         readonly List<CosProp> cosProps = new List<CosProp>();
 
         void AddProp(Transform t, float life, bool pop, Vector3 vel, bool gravity = true)
@@ -284,14 +313,27 @@ namespace Dopamin
             for (int i = cosProps.Count - 1; i >= 0; i--)
             {
                 var P = cosProps[i];
+                if (P.delay > 0f)
+                {
+                    P.delay -= dt;
+                    if (P.t != null) P.t.gameObject.SetActive(P.delay <= 0f);
+                    continue;
+                }
                 P.life -= dt;
                 if (P.t == null || P.life <= 0f) { if (P.t != null) Destroy(P.t.gameObject); cosProps.RemoveAt(i); continue; }
                 float k = 1f - P.life / P.max;
                 if (P.ring)
                 {
                     // 바닥을 따라 퍼지는 충격파: 넓어지면서 납작해짐
-                    float r = Mathf.Lerp(0.5f, 7f, Mathf.Sqrt(k));
+                    float r = Mathf.Lerp(0.5f, P.ringR, Mathf.Sqrt(k));
                     P.t.localScale = new Vector3(P.scale0.x * r, P.scale0.y * Mathf.Lerp(1.5f, 0.05f, k), P.scale0.z * r);
+                }
+                else if (P.rise)
+                {
+                    // 빛기둥: 쭉 솟았다가 가늘어지며 사라짐
+                    float w = k < 0.15f ? k / 0.15f : Mathf.Lerp(1f, 0f, (k - 0.15f) / 0.85f);
+                    float hgt = Mathf.Min(1f, k / 0.12f);
+                    P.t.localScale = new Vector3(P.scale0.x * w, P.scale0.y * hgt, P.scale0.z * w);
                 }
                 else if (P.pop)
                 {
@@ -347,6 +389,9 @@ namespace Dopamin
         {
             if (from == null) return;
             ImpactFX(from.look.trail, at, size);
+            var it = Cos.Item(from.look.trail);
+            if (it != null && it.Tier >= 4 && cam != null && (from == me || Vector3.Distance(cam.transform.position, at) < 70f))
+                Banner("전설 미사일! " + it.name, Cos.TierCols[4], 1.6f);
         }
 
         void ImpactFX(string id, Vector3 at, float size)
@@ -367,7 +412,9 @@ namespace Dopamin
                     CosBuild.MeshObj(CosBuild.Star(4, 1f, 0.25f, 0.1f), sp, Vector3.zero, Vector3.zero, Vector3.one, Color.white, 0f, U.Pick(cols) * 0.9f);
                     AddProp(sp, U.R(0.5f, 0.9f), true, up * 2f * size, false);
                 }
+                ImpactTier(id, at, size, cols);
             }
+            ImpactX(id, at, size);
             switch (id)
             {
                 case "trail_firework":
@@ -475,13 +522,14 @@ namespace Dopamin
         void CosFinishMe(int rank)
         {
             if (cosReward != null || me == null) return;
-            cosReward = Cos.Finish(me.race.id, rank, me.cosJack, me.cosHits, gameT / 60f, rank == 1);
+            cosReward = Cos.Finish(me.race.id, rank, me.cosJack, me.cosHits, gameT / 60f, rank == 1, me.cosKills, me.baseHP, Cfg.BaseHP);
             Toast("별조각 +" + cosReward.total + " (홈 화면 꾸미기에서 써요)", 2);
             foreach (var u in cosReward.unlocked) Toast("새로 열림: " + u, 2);
         }
 
         void CosOnEliminated(Miner p)
         {
+            if (p.killer != null && p.killer != p) p.killer.cosKills++;
             if (p == me) CosFinishMe(Alive().Count + 1);
         }
 
@@ -489,6 +537,11 @@ namespace Dopamin
         {
             if (winner == me) CosFinishMe(1);
             else if (me != null && !me.dead) CosFinishMe(2);
+            if (me != null && winner != null && me.betOn == winner.name)
+            {
+                var got = Cos.BetWon();
+                foreach (var u in got) { Toast("새로 열림: " + u, 2); if (cosReward != null) cosReward.unlocked.Add(u); }
+            }
             if (winner != null && !winner.dead) { winner.emoteT = 0f; winner.emoteId = winner.look.emote; }
         }
 
@@ -591,7 +644,7 @@ namespace Dopamin
             CosBuild.Bob(cosVis, T);
             Vector3 wc = cosVis.root.position;
             if (L.aura && U.Chance(dt * 6f)) fx.Puff(wc + Vector3.up * 0.9f + Random.insideUnitSphere * 1.1f, Color.Lerp(DB.Race(CosRace).col, Color.white, 0.4f), 0.1f, 0.9f, Vector3.up * 0.5f, 0.4f);
-            if (L.emote == "emote_float" && slot == "emote" && U.Chance(dt * 8f)) fx.Puff(wc + Vector3.up * 1.2f + Random.insideUnitSphere * 0.9f, DB.Hex(0xfff38a), 0.12f, 0.6f, Vector3.up * 0.6f, 0.5f);
+            if (slot == "emote") EmoteFx(L.emote, wc, cosEmoteT, dt, 1f);
             // 바닥 띠 = 기지 색
             Color bc = BaseColor(L, DB.Race(CosRace));
             cosRing.GetComponent<Renderer>().sharedMaterial = Toon.Mat(bc, 0.01f, null);
@@ -679,6 +732,7 @@ namespace Dopamin
                     if (L.trail == "trail_plane") cosMissile.rotation *= Quaternion.Euler(0, T * 400f, 0);
                     else if (L.trail == "trail_gift" || L.trail == "trail_gem") cosMissile.rotation *= Quaternion.Euler(T * 200f, T * 150f, 0);
                     else if (L.trail == "trail_jackpot" || L.trail == "trail_comet") cosMissile.rotation *= Quaternion.Euler(0, T * 280f, 0);
+                    else CosSpinX(L.trail, cosMissile, T);
                     cosMissFired = false;
                 }
                 else
@@ -718,6 +772,8 @@ namespace Dopamin
             GUI.Label(new Rect(140, 30, 600, 24), "<color=" + Hx(CDim) + ">여기서 미리 골라두면 판에서 어떤 종족이 걸려도 자동으로 적용돼요. 능력에는 영향 없어요.</color>", sSmall);
             var shardSt = new GUIStyle(sBig) { alignment = TextAnchor.MiddleRight };
             GUI.Label(new Rect(VW - 470, 20, 300, 40), "<color=#fff38a>★ " + Cos.Shards + "</color> <size=15>별조각</size>", shardSt);
+            int achDone = 0; foreach (var ac in Cos.Achs) if (Cos.Done(ac)) achDone++;
+            GUI.Label(new Rect(VW - 770, 20, 280, 40), "<size=15><color=" + Hx(CDim) + ">업적</color> <b>" + achDone + "/" + Cos.Achs.Length + "</b>  <color=" + Hx(Cos.TierCols[1]) + ">동</color> <color=" + Hx(Cos.TierCols[2]) + ">은</color> <color=" + Hx(Cos.TierCols[3]) + ">금</color> <color=" + Hx(Cos.TierCols[4]) + ">전설</color></size>", shardSt);
             if (GUI.Button(new Rect(VW - 150, 20, 120, 40), "홈으로", sBtn) || (Event.current.type == EventType.KeyDown && Event.current.keyCode == KeyCode.Escape))
             {
                 Sfx.Tick(); cosOpen = false; return;
@@ -763,7 +819,10 @@ namespace Dopamin
             // 아이템 목록
             string slot = CurSlot;
             var items = new List<CosItem>();
-            foreach (var it in Cos.Items) if (it.slot == slot) items.Add(it);
+            foreach (var it in Cos.Items) if (it.slot == slot && !(it.slot == "flag" && it.id != "flag_base")) items.Add(it);
+            // 상점/기본 먼저, 그다음 업적 동 → 은 → 금 → 전설 (같은 단계는 원래 순서)
+            var order = new List<CosItem>(items);
+            items.Sort((p, q) => p.Tier != q.Tier ? p.Tier.CompareTo(q.Tier) : order.IndexOf(p).CompareTo(order.IndexOf(q)));
             float gy = 80 + 2 * 46 + 8, detailH = 120f;
             Rect list = new Rect(x, gy, w, VH - gy - detailH - 30);
             int cols = w > 720 ? 3 : 2;
@@ -779,8 +838,21 @@ namespace Dopamin
                 Fill(new Rect(cr.x + 2, cr.y + 2, cr.width - 4, cr.height - 4), sel ? DB.Hex(0x3a2a5a) : CPanel, 11f);
                 if (it.slot == "basecol" && it.id != "col_race") Fill(new Rect(cr.x + 10, cr.y + 14, 34, 34), it.c1, 17f);
                 float tx = it.slot == "basecol" && it.id != "col_race" ? 52 : 12;
-                GUI.Label(new Rect(cr.x + tx, cr.y + 8, cr.width - tx - 8, 24), "<b>" + it.name + "</b>", sLabel);
+                int tier = it.Tier;
+                if (tier > 0)
+                {
+                    // 단계 배지 + 테두리 색
+                    Color tc = Cos.TierCols[tier];
+                    if (!sel && !eq) { Fill(cr, new Color(tc.r, tc.g, tc.b, tier >= 3 ? 0.9f : 0.55f), 12f); Fill(new Rect(cr.x + 2, cr.y + 2, cr.width - 4, cr.height - 4), CPanel, 11f); }
+                    if (tier >= 4) Fill(new Rect(cr.x + 2, cr.y + 2, cr.width - 4, cr.height - 4), new Color(tc.r, tc.g, tc.b, 0.08f + 0.05f * Mathf.Sin(T * 3f)), 11f);
+                    Rect bdg = new Rect(cr.xMax - 50, cr.y + 7, 42, 20);
+                    Fill(bdg, tc, 10f);
+                    GUI.Label(bdg, "<b><color=#2a1a3a>" + Cos.TierNames[tier] + "</color></b>", new GUIStyle(sSmall) { alignment = TextAnchor.MiddleCenter });
+                }
+                GUI.Label(new Rect(cr.x + tx, cr.y + 8, cr.width - tx - (tier > 0 ? 58 : 8), 24), "<b>" + it.name + "</b>", sLabel);
                 GUI.Label(new Rect(cr.x + tx, cr.y + 34, cr.width - tx - 8, 20), StatusText(it, race, own, eq), sSmall);
+                var ach = Cos.AchOf(it);
+                if (ach != null && !own) Bar(new Rect(cr.x + 12, cr.yMax - 7, cr.width - 24, 3), Cos.Progress(ach) / (float)ach.target, Cos.TierCols[ach.tier]);
                 if (GUI.Button(cr, GUIContent.none, GUIStyle.none)) { Sfx.Tick(); cosSelId = it.id; cosEmoteT = 0f; }
             }
             GUI.EndScrollView();
@@ -799,7 +871,11 @@ namespace Dopamin
             {
                 bool own = Cos.OwnsFor(si.id, race), eq = IsEquipped(si, race);
                 GUI.Label(new Rect(dr.x + 18, dr.y + 14, dr.width - 240, 30), "<b>" + si.name + "</b>  <size=13><color=" + Hx(CDim) + ">" + Cos.SlotName(si.slot) + "</color></size>", new GUIStyle(sBig) { richText = true });
-                GUI.Label(new Rect(dr.x + 18, dr.y + 48, dr.width - 240, 60), si.desc.Length > 0 ? si.desc : " ", sLabel);
+                var sa = Cos.AchOf(si);
+                string desc = si.desc.Length > 0 ? si.desc : (si.slot == "title" ? "이름 앞에 붙는 칭호" : " ");
+                if (sa != null)
+                    desc += "\n<color=" + Hx(Cos.TierCols[sa.tier]) + "><b>[" + Cos.TierNames[sa.tier] + " 업적]</b> " + sa.name + "</color>  <color=" + Hx(CDim) + ">" + Cos.Progress(sa) + "/" + sa.target + " " + sa.unit + "</color>";
+                GUI.Label(new Rect(dr.x + 18, dr.y + 48, dr.width - 240, 66), desc, sLabel);
                 Rect br = new Rect(dr.xMax - 210, dr.y + 30, 190, 56);
                 if (si.id == "aura")
                 {
@@ -816,7 +892,11 @@ namespace Dopamin
                     GUI.enabled = old;
                     if (!can) GUI.Label(new Rect(br.x, br.yMax + 2, br.width, 20), "<color=" + Hx(CBad) + ">별조각 " + (si.price - Cos.Shards) + " 모자라요</color>", new GUIStyle(sSmall) { alignment = TextAnchor.MiddleCenter });
                 }
-                else GUI.Label(br, "<color=" + Hx(CBad) + ">잠김</color>", new GUIStyle(sBig) { alignment = TextAnchor.MiddleCenter });
+                else
+                {
+                    GUI.Label(br, "<color=" + Hx(CBad) + ">잠김</color>", new GUIStyle(sBig) { alignment = TextAnchor.MiddleCenter });
+                    if (sa != null) Bar(new Rect(br.x + 10, br.yMax + 2, br.width - 20, 6), Cos.Progress(sa) / (float)sa.target, Cos.TierCols[sa.tier]);
+                }
             }
         }
 
@@ -827,6 +907,8 @@ namespace Dopamin
             if (own) return "<color=" + Hx(CDim) + ">가지고 있음</color>";
             if (it.unlock == "") return "<color=" + (Cos.Shards >= it.price ? "#fff38a" : Hx(CBad)) + ">★ " + it.price + "</color>";
             if (it.unlock.StartsWith("lv:")) return "<color=" + Hx(CBad) + ">종족 Lv " + it.unlock.Substring(3) + "</color>";
+            var a = Cos.AchOf(it);
+            if (a != null) return "<color=" + Hx(CBad) + ">잠김</color> <color=" + Hx(CDim) + ">· " + a.name + " " + Cos.Progress(a) + "/" + a.target + "</color>";
             return "<color=" + Hx(CBad) + ">잠김 · " + it.desc + "</color>";
         }
 
