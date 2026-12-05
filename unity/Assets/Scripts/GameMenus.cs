@@ -98,8 +98,10 @@ namespace Dopamin
                 var p = P(s.x, s.z);
                 Dot(p, 6f, s.cd > 0f ? new Color(1, 1, 1, 0.35f) : Color.white);
                 Tag(p, s.name + (s.cd > 0f ? " (" + Mathf.CeilToInt(s.cd) + "초)" : ""), s.cd > 0f ? CDim : Color.white);
+                GUI.Label(new Rect(p.x - 110, p.y + 27, 220, 18), "<color=" + Hx(CDim) + ">" + SpotHint(s.id) + "</color>", new GUIStyle(sSmall) { alignment = TextAnchor.MiddleCenter, richText = true, fontSize = 11, wordWrap = false });
             }
             if (me.SeesMeteor) foreach (var ck in chunks) Dot(P(ck.t.position.x, ck.t.position.z), ck.big ? 6f : 4f, DB.Hex(0xff5a2a));
+            if (meteorIntel) { Vector2 mi = PeekMeteor(); var mp_ = P(mi.x, mi.y); Dot(mp_, 9f, DB.Hex(0xff8cf0)); Dot(mp_, 5f, DB.Hex(0x2a0a2a)); Tag(mp_, "예언된 유성", DB.Hex(0xff8cf0)); }
             foreach (var p in players)
             {
                 Vector2 bp = P(p.site.pos.x, p.site.pos.z);

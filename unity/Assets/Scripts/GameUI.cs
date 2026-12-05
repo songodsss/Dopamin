@@ -494,6 +494,7 @@ namespace Dopamin
             foreach (var s in Sites) Dot(P(s.x, s.z), 3.5f, DB.Hex(0xffe0a8));
             foreach (var s in spots) Dot(P(s.x, s.z), 3.5f, s.cd > 0f ? new Color(1, 1, 1, 0.35f) : Color.white);
             if (me.SeesMeteor) foreach (var ck in chunks) Dot(P(ck.t.position.x, ck.t.position.z), ck.big ? 4f : 2.5f, DB.Hex(0xff5a2a));
+            if (meteorIntel) { Vector2 mi = PeekMeteor(); Dot(P(mi.x, mi.y), 4.5f, DB.Hex(0xff8cf0)); }
             foreach (var p in players)
             {
                 Vector2 bp = P(p.site.pos.x, p.site.pos.z);
