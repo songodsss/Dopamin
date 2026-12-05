@@ -135,6 +135,7 @@ namespace Dopamin
             else { Sfx.Bad(); slotMsg = "꽝… " + (joined.Length > 0 ? joined : "돌멩이"); }
             if (win.ContainsKey("rare")) slotMsg += " · 광맥 감각: 별빛석!";
             if (lost > 0) slotMsg += " (가방 꽉 차서 " + lost + "개 버림)";
+            Ach.Slot(max, slotRes[0]);
         }
 
         // ---------- 가챠 ----------
@@ -209,6 +210,7 @@ namespace Dopamin
                 loungeMsg = n + " " + nm + "! +" + w + " 코인";
             }
             else { Sfx.Bad(); loungeMsg = n + " " + nm + "… -" + pendingBet; }
+            Ach.Roulette(col == rouPick, rouPick);
         }
         void DoDice(string pick)
         {
@@ -229,6 +231,7 @@ namespace Dopamin
                 loungeMsg = "합 " + s + "! +" + w + " 코인";
             }
             else { Sfx.Bad(); loungeMsg = "합 " + s + "… -" + pendingBet; }
+            Ach.Dice(ok, dicePick);
         }
 
         // =====================================================================

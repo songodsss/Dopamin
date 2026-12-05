@@ -38,6 +38,7 @@ namespace Dopamin
         public bool nearMic = true;          // N: 근접 마이크 켜기/끄기
         int target = -1;                     // 무전 상대 슬롯
         int talkMode;                        // 0 안 함, 1 무전, 2 방송
+        public int TalkMode { get { return talkMode; } } // 업적에서 읽음
         int sentMode = -99, sentTarget = -99;
         float signalT, posT;
 

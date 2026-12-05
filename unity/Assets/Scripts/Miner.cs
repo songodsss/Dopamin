@@ -178,6 +178,7 @@ namespace Dopamin
             p.roundEarn += got;
             m[k].pressure += n * 0.025f * (p.Is("shell") ? 0.5f : 1f);
             if (OnSold != null) OnSold(p, k, n);
+            Ach.Sold(p, got);
             return got;
         }
     }
