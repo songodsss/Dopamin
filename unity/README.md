@@ -72,3 +72,21 @@
 
 ## 아직 없음
 판 끝난 뒤 같은 방에서 다시 하기, 밸런스
+
+## 오픈소스 도구 (PR: 오픈소스 도구 + 업적)
+처음 열 때 Unity 가 아래 패키지를 자동으로 받아요 (몇 분 걸릴 수 있어요).
+
+| 도구 | 하는 일 | 라이선스 | 설치 |
+|---|---|---|---|
+| Cinemachine 3.1.8 | 카메라 흔들림(Impulse), 홈→게임 화면 전환, 기지 파괴 순간 비추기 (Extras/CamRig.cs) | Unity Companion | 자동 |
+| Unity Toon Shader 0.13.4-preview | 시험용 툰 셰이더. 게임 설정에서 켜면 다음 판부터 적용 (Extras/Gfx.cs) | Unity Companion | 자동 |
+| Steamworks.NET 2025.165.0 | 스팀 업적, 친구 초대/참가 (Extras/SteamHub.cs) | MIT | 자동 (OpenUPM) |
+| Kenney 효과음 | 동전/점프/줍기/발소리 (Assets/Resources/Sfx/Kenney) | CC0 | 들어 있음 |
+| DOTween | 업적 알림, 잭팟 때 캐릭터 통통 (Extras/Tw.cs) | 무료 (재배포 X) | **직접**: 위 메뉴 도파민 > DOTween 받기 → 에셋 스토어에서 Add to My Assets → Package Manager > My Assets > DOTween > Import → 뜨는 창에서 Setup DOTween. 안 깔아도 게임은 기본 애니메이션으로 돎 |
+| 황무지 소품 (Kenney Space Kit / Quaternius) | Assets/Resources/Props 에 .glb 를 넣으면 황무지에 자동 배치 | CC0 | **직접**: 도파민 > 무료 3D 소품 받기 |
+
+### 스팀 테스트
+- 스팀 앱을 켜고 로그인한 상태에서 Play 하면 Console 에 "스팀 연결됨: (내 스팀 이름)"이 떠요. 꺼져 있으면 그냥 건너뛰어요.
+- 지금은 Valve 가 테스트용으로 열어 둔 앱 번호 480(Spacewar)을 써요 (`steam_appid.txt`). 그래서 스팀 화면엔 "Spacewar 플레이 중"으로 보이고, 우리 업적은 스팀에 등록이 안 돼 있어서 게임 안 업적으로만 기록돼요.
+- 진짜 출시하려면 Steamworks 가입 + 앱 등록비(앱당 100달러)로 내 앱 번호를 받고, `Extras/SteamHub.cs` 의 `AppId` 와 `steam_appid.txt` 두 곳을 바꾸고, ACHIEVEMENTS.md 의 업적을 Steamworks 사이트에 등록하면 돼요.
+- 친구 초대: 온라인 방을 만들면 오른쪽 위에 "스팀 친구 초대" 버튼. 스팀 오버레이는 스팀으로 실행한 빌드에서만 열려요 (에디터에선 안 열릴 수 있음).

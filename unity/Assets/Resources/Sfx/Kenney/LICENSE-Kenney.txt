@@ -1,0 +1,8 @@
+These sound effects are by Kenney (www.kenney.nl) and are licensed CC0 1.0 (public domain).
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Source: Kenney Starter Kit 3D Platformer (coin.ogg, jump.ogg, walking.ogg)
+        and Kenney Starter Kit City Builder (placement-a.ogg)
+        https://github.com/KenneyNL
+
+Credit is not required, but "Sound effects: Kenney (kenney.nl)" is a nice thing to put in the credits.
