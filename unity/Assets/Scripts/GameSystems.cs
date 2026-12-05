@@ -207,6 +207,7 @@ namespace Dopamin
             g.SetParent(world, false);
             Toon.Prim(PrimitiveType.Cylinder, g, new Vector3(0, 0, 0), new Vector3(1, 1.5f, 1), DB.Hex(0xf4f0ff), 0.04f);
             Toon.Prim(PrimitiveType.Sphere, g, new Vector3(0, 1.6f, 0), new Vector3(1, 1.4f, 1), DB.Hex(0xe8505b), 0.04f);
+            CosMissileModel(from, g); // 꾸미기: 미사일 테마 모양
             Vector3 a = padPos + Vector3.up * 2f, b = target.site.pos + Vector3.up * 2f;
             Vector3 c = (a + b) / 2f + Vector3.up * 70f;
             g.position = a;
@@ -230,7 +231,7 @@ namespace Dopamin
                 ms.t.position = p;
                 Vector3 dir = p2 - p;
                 if (dir.sqrMagnitude > 0.0001f) ms.t.rotation = Quaternion.FromToRotation(Vector3.up, dir.normalized);
-                if (!CosTrail(ms.from, p, dir)) // 꾸미기: 미사일 궤적
+                if (!CosTrail(ms.from, p, dir, ms.t)) // 꾸미기: 미사일 테마 꼬리
                 {
                     fx.Puff(p, U.Pick(new[] { DB.Hex(0xffc04d), DB.Hex(0xdcd4e8) }), 0.6f, 1f, null, 2f);
                     if (U.Chance(0.5f)) fx.Puff(p - dir.normalized * 0.8f, DB.Hex(0xff6a1a), 0.35f, 0.3f, null, 0.5f);

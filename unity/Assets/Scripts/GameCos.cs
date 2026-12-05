@@ -93,6 +93,7 @@ namespace Dopamin
         // ---------- 매 프레임 ----------
         void UpdateCos(float dt)
         {
+            UpdateCosProps(dt);
             if (cosOpen) UpdateCosStage(dt);
             else if (cosStage != null) DestroyCosStage();
             if (!started)
@@ -133,55 +134,236 @@ namespace Dopamin
             CosBuild.Bob(p.vis, T);
         }
 
-        // ---------- 미사일 궤적 ----------
-        // true 면 기본 연기 대신 이걸로 그림
-        bool CosTrail(Miner from, Vector3 p, Vector3 dir)
+        // ---------- 미사일 테마 (모양 + 꼬리 + 터지는 연출) ----------
+        // SpawnMissile 에서 부름: 테마 모양으로 바꿈
+        void CosMissileModel(Miner from, Transform g)
         {
-            return from != null && TrailPuff(from.look.trail, p, dir, 1f);
+            if (from == null) return;
+            var olds = new List<Transform>();
+            foreach (Transform c in g) olds.Add(c);
+            if (!CosBuild.Missile(from.look.trail, g)) return;
+            foreach (var c in olds) Destroy(c.gameObject);
         }
+
+        // true 면 기본 연기 대신 이걸로 그림. t = 미사일 (빙글빙글 돌리기)
+        bool CosTrail(Miner from, Vector3 p, Vector3 dir, Transform t = null)
+        {
+            if (from == null) return false;
+            string id = from.look.trail;
+            if (t != null)
+            {
+                if (id == "trail_plane") t.rotation *= Quaternion.Euler(0, T * 400f, 0);
+                else if (id == "trail_gift" || id == "trail_gem") t.rotation *= Quaternion.Euler(T * 200f, T * 150f, 0);
+                else if (id == "trail_jackpot") t.rotation *= Quaternion.Euler(0, T * 250f, 0);
+                else if (id == "trail_balloon") t.localScale = new Vector3(1f + Mathf.Sin(T * 12f) * 0.1f, 1f - Mathf.Sin(T * 12f) * 0.1f, 1f + Mathf.Sin(T * 12f) * 0.1f);
+                else if (id == "trail_comet") t.rotation *= Quaternion.Euler(0, T * 300f, 0);
+            }
+            return TrailPuff(id, p, dir, 1f);
+        }
+
+        static readonly Color[] Confetti = { DB.Hex(0xff4d6d), DB.Hex(0xffd23c), DB.Hex(0x5ce8b0), DB.Hex(0x5ab0ff), DB.Hex(0xb27aff), DB.Hex(0xff8ad8) };
 
         bool TrailPuff(string id, Vector3 p, Vector3 dir, float size)
         {
-            Vector3 back = dir.sqrMagnitude > 0.0001f ? dir.normalized : Vector3.up;
+            Vector3 back = dir.sqrMagnitude > 0.0001f ? -dir.normalized : Vector3.down;
             switch (id)
             {
-                case "trail_rainbow":
-                    {
-                        Color c = Color.HSVToRGB(Mathf.Repeat(T * 0.6f, 1f), 0.65f, 1f);
-                        fx.Puff(p, c, 0.7f * size, 1.4f, null, 1.5f);
-                        return true;
-                    }
-                case "trail_heart":
-                    fx.Puff(p, U.Chance(0.5f) ? DB.Hex(0xff5a8a) : DB.Hex(0xffb0d0), 0.55f * size, 1.1f, null, 1.5f);
-                    if (U.Chance(0.25f)) fx.Puff(p + Random.insideUnitSphere * 0.8f * size, DB.Hex(0xff2a6a), 0.3f * size, 0.6f, null, 2f);
+                case "trail_plane":
+                    fx.Puff(p + back * 1.2f * size, Color.white, 0.25f * size, 0.9f, null, 1.2f);
+                    if (U.Chance(0.3f)) fx.Puff(p + Random.insideUnitSphere * 1.5f * size, DB.Hex(0xd8e4ff), 0.15f * size, 0.6f, null, 1f);
                     return true;
-                case "trail_star":
-                    fx.Puff(p, DB.Hex(0xfff6c0), 0.35f * size, 0.7f, null, 1f);
-                    for (int i = 0; i < 2; i++) fx.Puff(p + Random.insideUnitSphere * 1.2f * size, U.Chance(0.5f) ? DB.Hex(0xfff38a) : Color.white, 0.18f * size, U.R(0.6f, 1.4f), Random.insideUnitSphere, 0.3f);
+                case "trail_balloon":
+                    if (U.Chance(0.6f)) fx.Puff(p + back * 1.2f * size + Random.insideUnitSphere * 0.5f * size, U.Chance(0.5f) ? DB.Hex(0x5ab8ff) : DB.Hex(0xbfe8ff), 0.2f * size, 0.8f, new Vector3(0, -6f, 0) * size, 0.3f);
                     return true;
-                case "trail_ice":
-                    fx.Puff(p, U.Chance(0.6f) ? DB.Hex(0x9fe8ff) : Color.white, 0.6f * size, 1.2f, null, 1.2f);
+                case "trail_duck":
+                    for (int i = 0; i < 2; i++) fx.Puff(p + back * 1.3f * size + Random.insideUnitSphere * 0.8f * size, U.Chance(0.6f) ? DB.Hex(0xe8fbff) : DB.Hex(0x9fe8ff), U.R(0.15f, 0.4f) * size, U.R(0.8f, 1.5f), Random.insideUnitSphere * 0.8f * size, 0.6f);
                     return true;
-                case "trail_toxic":
-                    fx.Puff(p, U.Chance(0.6f) ? DB.Hex(0x7dff5a) : DB.Hex(0x3a8a2a), U.R(0.4f, 0.8f) * size, 1.3f, new Vector3(0, -0.6f, 0), 1.6f);
+                case "trail_gift":
+                    for (int i = 0; i < 2; i++) fx.Puff(p + back * 1.2f * size + Random.insideUnitSphere * 0.7f * size, U.Pick(Confetti), 0.18f * size, U.R(0.8f, 1.6f), Random.insideUnitSphere * 2f * size + Vector3.down * 2f * size, 0.2f);
+                    return true;
+                case "trail_comet":
+                    fx.Puff(p + back * 0.8f * size, DB.Hex(0xfff6c0), 0.9f * size, 1.6f, null, 0.8f);
+                    fx.Puff(p + back * 1.5f * size, DB.Hex(0xffd23c), 0.6f * size, 1.2f, null, 1f);
+                    if (U.Chance(0.5f)) fx.Puff(p + Random.insideUnitSphere * 1.6f * size, Color.white, 0.15f * size, 1f, Random.insideUnitSphere * size, 0.2f);
+                    return true;
+                case "trail_jackpot":
+                    fx.Puff(p + back * 1.2f * size + Random.insideUnitSphere * 0.6f * size, U.Chance(0.7f) ? DB.Hex(0xffc93c) : DB.Hex(0xfff2a0), 0.22f * size, 1.2f, new Vector3(0, -3f, 0) * size + Random.insideUnitSphere * size, 0.2f);
+                    if (U.Chance(0.4f)) fx.Puff(p + Random.insideUnitSphere * 1.2f * size, Color.white, 0.12f * size, 0.5f, null, 0.5f);
+                    return true;
+                case "trail_gem":
+                    fx.Puff(p + back * 1.4f * size, DB.Hex(0x9ff4ff), 0.5f * size, 1f, null, 1.2f);
+                    for (int i = 0; i < 2; i++) fx.Puff(p + Random.insideUnitSphere * 1.5f * size, U.Chance(0.5f) ? Color.white : DB.Hex(0xc8f8ff), 0.14f * size, U.R(0.6f, 1.2f), Random.insideUnitSphere * size, 0.2f);
                     return true;
                 case "trail_firework":
-                    fx.Puff(p, Color.HSVToRGB(Random.value, 0.6f, 1f), 0.4f * size, 0.8f, Random.insideUnitSphere * 2f * size, 0.6f);
-                    fx.Puff(p - back * 0.6f * size, DB.Hex(0xffe45c), 0.3f * size, 0.4f, null, 0.5f);
+                    fx.Puff(p + back * 1.4f * size, DB.Hex(0xffe45c), 0.4f * size, 0.5f, null, 0.8f);
+                    fx.Puff(p + back * 1.8f * size, Color.HSVToRGB(Random.value, 0.6f, 1f), 0.25f * size, 0.9f, Random.insideUnitSphere * 3f * size, 0.4f);
                     return true;
             }
             return false;
         }
 
-        // 미사일이 떨어졌을 때 (불꽃놀이 궤적이면 폭죽)
-        void CosImpact(Miner from, Vector3 at)
+        // 터지는 연출 소품 (튀어나왔다 사라지는 것, 튀는 파편)
+        class CosProp { public Transform t; public Vector3 vel, spin, scale0; public float life, max; public bool pop, gravity; }
+        readonly List<CosProp> cosProps = new List<CosProp>();
+
+        void AddProp(Transform t, float life, bool pop, Vector3 vel, bool gravity = true)
         {
-            if (from == null || from.look.trail != "trail_firework") return;
-            for (int k = 0; k < 3; k++)
+            cosProps.Add(new CosProp { t = t, life = life, max = life, pop = pop, vel = vel, gravity = gravity, spin = Random.insideUnitSphere * 600f, scale0 = t.localScale });
+            t.gameObject.name = "cos_prop";
+            foreach (var r in t.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        }
+
+        void UpdateCosProps(float dt)
+        {
+            for (int i = cosProps.Count - 1; i >= 0; i--)
             {
-                Vector3 c = at + new Vector3(U.R(-6, 6), U.R(10, 18), U.R(-6, 6));
-                Color col = Color.HSVToRGB(Random.value, 0.65f, 1f);
-                for (int i = 0; i < 18; i++) fx.Puff(c, col, 0.4f, 1.2f, Random.onUnitSphere * 9f, 0.3f);
+                var P = cosProps[i];
+                P.life -= dt;
+                if (P.t == null || P.life <= 0f) { if (P.t != null) Destroy(P.t.gameObject); cosProps.RemoveAt(i); continue; }
+                float k = 1f - P.life / P.max;
+                if (P.pop)
+                {
+                    // 톡 튀어나와서 출렁이다가 작아짐
+                    float s = k < 0.15f ? Mathf.SmoothStep(0f, 1.25f, k / 0.15f) : k < 0.3f ? Mathf.Lerp(1.25f, 1f, (k - 0.15f) / 0.15f) : k > 0.8f ? Mathf.Lerp(1f, 0f, (k - 0.8f) / 0.2f) : 1f + Mathf.Sin(k * 30f) * 0.04f;
+                    P.t.localScale = P.scale0 * s;
+                    P.t.position += P.vel * dt;
+                    P.vel *= 1f - dt * 2f;
+                }
+                else
+                {
+                    if (P.gravity) P.vel += Vector3.down * 22f * dt;
+                    P.t.position += P.vel * dt;
+                    P.t.rotation *= Quaternion.Euler(P.spin * dt);
+                    if (k > 0.75f) P.t.localScale = P.scale0 * Mathf.Lerp(1f, 0f, (k - 0.75f) / 0.25f);
+                }
+            }
+        }
+
+        Transform PropRoot(Vector3 at, float size)
+        {
+            var t = new GameObject("cos_prop").transform;
+            t.SetParent(world != null ? world : transform, true);
+            t.position = at; t.localScale = Vector3.one * size;
+            return t;
+        }
+
+        // 떠오르는 글자 (잭팟 777)
+        Transform PopText(string text, Vector3 at, Color c, float size)
+        {
+            var t = PropRoot(at, size);
+            Font f = null;
+            try { f = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"); } catch { }
+            if (f == null) try { f = Resources.GetBuiltinResource<Font>("Arial.ttf"); } catch { }
+            if (f == null) return t;
+            for (int k = 0; k < 2; k++)
+            {
+                var g = new GameObject(k == 0 ? "txt" : "shadow");
+                g.transform.SetParent(t, false);
+                g.transform.localPosition = k == 0 ? Vector3.zero : new Vector3(0.06f, -0.06f, 0.05f);
+                var tm = g.AddComponent<TextMesh>();
+                tm.font = f; tm.text = text; tm.fontSize = 64; tm.characterSize = 0.12f; tm.fontStyle = FontStyle.Bold;
+                tm.anchor = TextAnchor.MiddleCenter; tm.color = k == 0 ? c : new Color(0.25f, 0.1f, 0f);
+                g.GetComponent<MeshRenderer>().sharedMaterial = f.material;
+            }
+            // 카메라를 바라봄
+            if (cam != null) t.rotation = Quaternion.LookRotation(t.position - cam.transform.position);
+            return t;
+        }
+
+        // 미사일이 떨어졌을 때 테마 연출. size: 미리보기는 작게
+        void CosImpact(Miner from, Vector3 at, float size = 1f)
+        {
+            if (from == null) return;
+            ImpactFX(from.look.trail, at, size);
+        }
+
+        void ImpactFX(string id, Vector3 at, float size)
+        {
+            Vector3 up = Vector3.up;
+            switch (id)
+            {
+                case "trail_firework":
+                    for (int k = 0; k < 3; k++)
+                    {
+                        Vector3 c = at + new Vector3(U.R(-6, 6), U.R(10, 18), U.R(-6, 6)) * size;
+                        Color col = Color.HSVToRGB(Random.value, 0.65f, 1f);
+                        for (int i = 0; i < 18; i++) fx.Puff(c, col, 0.4f * size, 1.2f, Random.onUnitSphere * 9f * size, 0.3f);
+                    }
+                    break;
+                case "trail_plane":
+                    for (int i = 0; i < 24; i++)
+                    {
+                        var p = PropRoot(at + up * 2f * size, size);
+                        Toon.Prim(PrimitiveType.Cube, p, Vector3.zero, new Vector3(0.5f, 0.02f, 0.4f), U.Chance(0.8f) ? Color.white : DB.Hex(0xd8e4ff), 0.01f);
+                        var v = new Vector3(U.R(-1, 1), U.R(0.5f, 1.5f), U.R(-1, 1)) * 9f * size;
+                        AddProp(p, U.R(1.5f, 2.5f), false, v);
+                        cosProps[cosProps.Count - 1].spin *= 0.5f;
+                    }
+                    { var pl = PropRoot(at + up * 3f * size, size * 1.6f); CosBuild.Missile("trail_plane", pl); AddProp(pl, 1.6f, true, up * 3f * size, false); }
+                    break;
+                case "trail_balloon":
+                    for (int i = 0; i < 40; i++)
+                    {
+                        float a = i / 40f * Mathf.PI * 2f;
+                        Vector3 v = new Vector3(Mathf.Cos(a), U.R(0.8f, 2f), Mathf.Sin(a)) * 7f * size;
+                        fx.Puff(at + up * 0.5f * size, U.Chance(0.6f) ? DB.Hex(0x5ab8ff) : DB.Hex(0xbfe8ff), U.R(0.25f, 0.6f) * size, U.R(0.6f, 1.2f), v, 0.5f);
+                    }
+                    { var ring = PropRoot(at + up * 0.2f * size, size); CosBuild.MeshObj(CosBuild.Torus(1.6f, 0.25f), ring, Vector3.zero, Vector3.zero, Vector3.one, DB.Hex(0x9fd8ff), 0f); AddProp(ring, 1.0f, true, Vector3.zero, false); }
+                    break;
+                case "trail_duck":
+                    for (int i = 0; i < 30; i++) fx.Puff(at + up * size, U.Chance(0.6f) ? DB.Hex(0x5ab8ff) : DB.Hex(0xe8fbff), U.R(0.3f, 0.7f) * size, U.R(0.7f, 1.3f), new Vector3(U.R(-6, 6), U.R(4, 12), U.R(-6, 6)) * size, 0.5f);
+                    for (int i = 0; i < 16; i++)
+                    {
+                        var b = PropRoot(at + up * 2f * size + Random.insideUnitSphere * 2f * size, size * U.R(0.4f, 0.9f));
+                        Toon.Prim(PrimitiveType.Sphere, b, Vector3.zero, Vector3.one, DB.Hex(0xe8fbff), 0.02f, DB.Hex(0x406070));
+                        AddProp(b, U.R(1.5f, 2.6f), true, new Vector3(U.R(-1, 1), U.R(2, 4), U.R(-1, 1)) * size, false);
+                    }
+                    { var d = PropRoot(at + up * 2.5f * size, size * 2.2f); CosBuild.Missile("trail_duck", d); d.rotation = Quaternion.Euler(90, cam != null ? cam.transform.eulerAngles.y + 180f : 0f, 0); AddProp(d, 2.0f, true, up * 2f * size, false); }
+                    Snd.Tone(900f, 0.12f, 1, 0.5f, -500f);
+                    break;
+                case "trail_gift":
+                    for (int i = 0; i < 70; i++) fx.Puff(at + up * 2f * size, U.Pick(Confetti), U.R(0.15f, 0.35f) * size, U.R(1.2f, 2.2f), new Vector3(U.R(-1, 1), U.R(0.8f, 2f), U.R(-1, 1)) * 9f * size, 0.1f);
+                    for (int i = 0; i < 14; i++)
+                    {
+                        var c = PropRoot(at + up * 2f * size, size);
+                        Toon.Prim(PrimitiveType.Cube, c, Vector3.zero, new Vector3(0.35f, 0.02f, 0.2f), U.Pick(Confetti), 0f);
+                        AddProp(c, U.R(2f, 3f), false, new Vector3(U.R(-1, 1), U.R(1, 2), U.R(-1, 1)) * 8f * size);
+                    }
+                    { var g = PropRoot(at + up * 1.5f * size, size * 1.3f); CosBuild.Missile("trail_gift", g); AddProp(g, 1.4f, true, up * 4f * size, false); }
+                    break;
+                case "trail_comet":
+                    for (int i = 0; i < 30; i++)
+                    {
+                        float a = i / 30f * Mathf.PI * 2f;
+                        fx.Puff(at + up * 1.5f * size, i % 2 == 0 ? DB.Hex(0xfff38a) : Color.white, 0.4f * size, 1f, new Vector3(Mathf.Cos(a), U.R(0.2f, 1f), Mathf.Sin(a)) * 12f * size, 0.3f);
+                    }
+                    for (int i = 0; i < 8; i++)
+                    {
+                        var st = PropRoot(at + up * 2f * size, size * U.R(0.3f, 0.5f));
+                        CosBuild.MeshObj(CosBuild.Star(5, 1f, 0.45f, 0.3f), st, Vector3.zero, Vector3.zero, Vector3.one, DB.Hex(0xfff38a), 0.03f, DB.Hex(0x806010));
+                        AddProp(st, U.R(1.6f, 2.4f), false, new Vector3(U.R(-1, 1), U.R(1.2f, 2f), U.R(-1, 1)) * 8f * size);
+                    }
+                    break;
+                case "trail_jackpot":
+                    for (int i = 0; i < 26; i++)
+                    {
+                        var c = PropRoot(at + up * 1.5f * size, size * 0.55f);
+                        Toon.Prim(PrimitiveType.Cylinder, c, Vector3.zero, new Vector3(0.8f, 0.05f, 0.8f), DB.Hex(0xffc93c), 0.02f, DB.Hex(0x604010));
+                        AddProp(c, U.R(1.8f, 2.6f), false, new Vector3(U.R(-0.6f, 0.6f), U.R(1.5f, 2.6f), U.R(-0.6f, 0.6f)) * 8f * size);
+                    }
+                    { var tx = PopText("777", at + up * 6f * size, DB.Hex(0xffd23c), size * 2.2f); AddProp(tx, 2.2f, true, up * 1.5f * size, false); }
+                    for (int i = 0; i < 20; i++) fx.Puff(at + up * 6f * size + Random.insideUnitSphere * 3f * size, Color.white, 0.2f * size, 0.8f, null, 0.5f);
+                    if (size >= 1f) Snd.Jackpot();
+                    break;
+                case "trail_gem":
+                    for (int i = 0; i < 18; i++)
+                    {
+                        var s = PropRoot(at + up * 1.2f * size, size * U.R(0.25f, 0.5f));
+                        CosBuild.MeshObj(CosBuild.Gem(0.6f, 0.9f), s, Vector3.zero, Vector3.zero, Vector3.one, U.Chance(0.7f) ? DB.Hex(0x9ff4ff) : DB.Hex(0xffffff), 0.03f, DB.Hex(0x206070));
+                        AddProp(s, U.R(1.6f, 2.6f), false, new Vector3(U.R(-1, 1), U.R(1f, 2f), U.R(-1, 1)) * 9f * size);
+                    }
+                    for (int i = 0; i < 25; i++) fx.Puff(at + up * size, U.Chance(0.5f) ? Color.white : DB.Hex(0xc8f8ff), 0.25f * size, 0.9f, Random.onUnitSphere * 8f * size, 0.3f);
+                    break;
             }
         }
 
@@ -239,7 +421,8 @@ namespace Dopamin
         Camera cosCam;
         RenderTexture cosRT;
         CharVisual cosVis;
-        string cosVisRace, cosVisKey, cosFlagKey, cosDrillKey;
+        string cosVisRace, cosVisKey, cosFlagKey, cosDrillKey, cosMissileKey;
+        float cosMissT; bool cosMissFired;
         float cosYaw, cosEmoteT;
         static readonly Vector3 StagePos = new Vector3(5000f, 0f, 5000f);
 
@@ -293,7 +476,7 @@ namespace Dopamin
         {
             if (cosStage != null) Destroy(cosStage.gameObject);
             if (cosRT != null) { cosRT.Release(); Destroy(cosRT); }
-            cosStage = null; cosRT = null; cosCam = null; cosVis = null; cosFlag = null; cosDrill = null; cosMissile = null;
+            cosStage = null; cosRT = null; cosCam = null; cosVis = null; cosFlag = null; cosDrill = null; cosMissile = null; cosMissileKey = null;
         }
 
         void UpdateCosStage(float dt)
@@ -370,28 +553,60 @@ namespace Dopamin
                 var bit = cosDrill.Find("in/bit");
                 if (bit != null) bit.localRotation = Quaternion.Euler(0, T * 900f, 0);
             }
-            // 미사일 궤적: 작은 미사일이 빙빙 돎
+            // 미사일 테마: 작은 미사일이 날아와서 옆에 떨어지고 터짐 (2.6초마다)
             if (slot == "trail")
             {
-                if (cosMissile == null)
+                if (cosMissile == null || cosMissileKey != L.trail)
                 {
+                    if (cosMissile != null) Destroy(cosMissile.gameObject);
+                    cosMissileKey = L.trail;
                     cosMissile = new GameObject("missile").transform;
                     cosMissile.SetParent(cosStage, false);
-                    Toon.Prim(PrimitiveType.Cylinder, cosMissile, Vector3.zero, new Vector3(0.22f, 0.3f, 0.22f), DB.Hex(0xf4f0ff), 0.02f);
-                    Toon.Prim(PrimitiveType.Sphere, cosMissile, new Vector3(0, 0.32f, 0), new Vector3(0.22f, 0.3f, 0.22f), DB.Hex(0xe8505b), 0.02f);
+                    cosMissile.localScale = Vector3.one * 0.32f;
+                    if (!CosBuild.Missile(L.trail, cosMissile))
+                    {
+                        Toon.Prim(PrimitiveType.Cylinder, cosMissile, Vector3.zero, new Vector3(1, 1.5f, 1), DB.Hex(0xf4f0ff), 0.04f);
+                        Toon.Prim(PrimitiveType.Sphere, cosMissile, new Vector3(0, 1.6f, 0), new Vector3(1, 1.4f, 1), DB.Hex(0xe8505b), 0.04f);
+                    }
+                    cosMissT = 0f;
                 }
-                float a = T * 1.6f;
-                Vector3 lp = new Vector3(Mathf.Cos(a) * 1.9f, 1.3f + Mathf.Sin(a * 2f) * 0.3f, Mathf.Sin(a) * 1.9f);
-                Vector3 dir = new Vector3(-Mathf.Sin(a), Mathf.Cos(a * 2f) * 0.3f, Mathf.Cos(a)).normalized;
-                cosMissile.localPosition = lp;
-                cosMissile.rotation = Quaternion.FromToRotation(Vector3.up, dir);
-                Vector3 wp = cosMissile.position;
-                if (U.Chance(dt * 40f) && !TrailPuff(L.trail, wp - dir * 0.3f, dir, 0.35f))
-                    fx.Puff(wp - dir * 0.3f, U.Pick(new[] { DB.Hex(0xffc04d), DB.Hex(0xdcd4e8) }), 0.22f, 0.8f, null, 2f);
+                cosMissT += dt;
+                float k = Mathf.Repeat(cosMissT, 2.6f) / 1.6f;
+                Vector3 A = new Vector3(2.6f, 0.3f, -1.5f), B = new Vector3(-1.6f, 0f, 0.6f), Cc = (A + B) / 2f + Vector3.up * 3.2f;
+                if (k <= 1f)
+                {
+                    cosMissile.gameObject.SetActive(true);
+                    Vector3 lp = Bez(A, Cc, B, k), lp2 = Bez(A, Cc, B, Mathf.Min(1f, k + 0.02f));
+                    Vector3 dir = (lp2 - lp).sqrMagnitude > 0.00001f ? (lp2 - lp).normalized : Vector3.down;
+                    cosMissile.localPosition = lp;
+                    cosMissile.rotation = Quaternion.FromToRotation(Vector3.up, dir);
+                    var fake = new Miner { look = L };
+                    Vector3 wp = cosMissile.position;
+                    if (U.Chance(dt * 45f))
+                    {
+                        if (!CosTrail(fake, wp, dir, null)) fx.Puff(wp - dir * 0.3f, U.Pick(new[] { DB.Hex(0xffc04d), DB.Hex(0xdcd4e8) }), 0.22f, 0.8f, null, 2f);
+                    }
+                    if (L.trail == "trail_plane") cosMissile.rotation *= Quaternion.Euler(0, T * 400f, 0);
+                    else if (L.trail == "trail_gift" || L.trail == "trail_gem") cosMissile.rotation *= Quaternion.Euler(T * 200f, T * 150f, 0);
+                    else if (L.trail == "trail_jackpot" || L.trail == "trail_comet") cosMissile.rotation *= Quaternion.Euler(0, T * 280f, 0);
+                    cosMissFired = false;
+                }
+                else
+                {
+                    cosMissile.gameObject.SetActive(false);
+                    if (!cosMissFired)
+                    {
+                        cosMissFired = true;
+                        Vector3 at = cosStage.TransformPoint(B);
+                        for (int i = 0; i < 10; i++) fx.Puff(at + Vector3.up * 0.2f, DB.Hex(0xfff2c0), 0.35f, 0.4f, Random.insideUnitSphere * 2f, 2f);
+                        ImpactFX(L.trail, at, 0.3f);
+                        if (L.trail == "trail_base") for (int i = 0; i < 12; i++) fx.Puff(at, U.Pick(new[] { DB.Hex(0xffc04d), DB.Hex(0xff6a1a), DB.Hex(0x5a3a4a) }), 0.3f, 0.6f, Random.insideUnitSphere * 2.5f + Vector3.up, 2f);
+                    }
+                }
             }
             if (cosMissile != null) cosMissile.gameObject.SetActive(slot == "trail");
             // 카메라
-            float dist = flagTab ? 7.6f : slot == "trail" ? 8.5f : 6f;
+            float dist = flagTab ? 7.6f : slot == "trail" ? 9f : 6f;
             Vector3 look = StagePos + new Vector3(0, flagTab ? 1.3f : 0.95f, 0);
             cosCam.transform.position = look + new Vector3(0, 0.55f + dist * 0.08f, dist);
             cosCam.transform.LookAt(look);
