@@ -50,6 +50,10 @@ namespace Dopamin
             Def("hot7", "단축칸 7", "단축칸", KeyCode.Alpha7, KeyCode.Keypad7),
             Def("hot8", "단축칸 8", "단축칸", KeyCode.Alpha8, KeyCode.Keypad8),
             Def("hot9", "단축칸 9", "단축칸", KeyCode.Alpha9, KeyCode.Keypad9),
+            Def("radio", "무전 (누르는 동안, 고른 한 명에게)", "음성", KeyCode.V),
+            Def("broadcast", "전체 방송 (누르는 동안)", "음성", KeyCode.G),
+            Def("radioTarget", "무전 상대 바꾸기", "음성", KeyCode.T),
+            Def("nearMic", "근접 마이크 켜기/끄기", "음성", KeyCode.N),
         };
 
         // 같은 키를 같이 써도 되는 짝 (창이 열렸을 때만 쓰는 키 등)
