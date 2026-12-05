@@ -43,10 +43,10 @@ namespace Dopamin
             {
                 case "drill": return "들고 광산 슬롯 → 2배 빨리 돌아감 · 드릴 충전 30% 빠름";
                 case "shovel": return "들고 탐사 → 3초가 0.8초, 광석 +1";
-                case "veh:beacon": return "F: 내 기지로 순간이동";
-                case "veh:jet": return "F: 착용/벗기 · 착용 중 Space 꾹 = 비행";
+                case "veh:beacon": return Keys.Name("use") + ": 내 기지로 순간이동";
+                case "veh:jet": return Keys.Name("use") + ": 착용/벗기 · 착용 중 " + Keys.Name("jump") + " 꾹 = 비행";
             }
-            if (id.StartsWith("veh:")) return "F: 설치 (멀리 있으면 불러오기) → E 타기 → F 내리기";
+            if (id.StartsWith("veh:")) return Keys.Name("use") + ": 설치 (멀리 있으면 불러오기) → " + Keys.Name("interact") + " 타기 → " + Keys.Name("use") + " 내리기";
             return "";
         }
         static Color ItemCol(string id)
@@ -137,15 +137,15 @@ namespace Dopamin
         void UpdateHotbar(float dt)
         {
             if (me == null) return;
-            if (!me.dead && !menuOpen)
+            if (!me.dead && !menuOpen && !keyMenuOpen)
             {
                 for (int i = 0; i < HotbarSize; i++)
-                    if (Input.GetKeyDown(KeyCode.Alpha1 + i) && !(panelOpen && panel == PanelType.Lounge))
+                    if (Keys.Down("hot" + (i + 1)) && !(panelOpen && panel == PanelType.Lounge))
                     {
                         if (i < me.hotbar.Count) { me.hotSel = i; Sfx.Tick(); } else me.hotSel = i;
                     }
-                if (!panelOpen && Input.GetKeyDown(KeyCode.B)) { bagOpen = !bagOpen; Sfx.Tick(); }
-                if (!panelOpen && me.stun <= 0f && Input.GetKeyDown(KeyCode.F))
+                if (!panelOpen && Keys.Down("bag")) { bagOpen = !bagOpen; Sfx.Tick(); }
+                if (!panelOpen && me.stun <= 0f && Keys.Down("use"))
                 {
                     string h = me.Held;
                     if (me.riding && (h == null || !h.StartsWith("veh:") || h == "veh:" + me.rideId)) Dismount(me);

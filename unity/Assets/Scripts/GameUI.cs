@@ -55,8 +55,8 @@ namespace Dopamin
 
             if (panelOpen && Time.frameCount != panelOpenedFrame)
             {
-                if (Input.GetKeyDown(KeyCode.Escape) || (Input.GetKeyDown(KeyCode.E) && panel != PanelType.Lounge)) ClosePanel();
-                else if (panel == PanelType.Slot && Input.GetKeyDown(KeyCode.Space)) DoSpin();
+                if ((Input.GetKeyDown(KeyCode.Escape) && !Keys.Capturing) || (Keys.Down("interact") && panel != PanelType.Lounge)) ClosePanel();
+                else if (panel == PanelType.Slot && Keys.Down("spin")) DoSpin();
             }
 
             // 슬롯 애니메이션
@@ -302,7 +302,7 @@ namespace Dopamin
             InitStyles();
             uiScale = Mathf.Clamp(Screen.height / 900f, 0.7f, 2.2f);
             GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(uiScale, uiScale, 1f));
-            if (!started) { if (atHome) DrawHome(); else DrawStart(); return; }
+            if (!started) { if (atHome) DrawHome(); else DrawStart(); if (keyMenuOpen) DrawKeySettings(); return; }
             DrawLabels();
             DrawHUD();
             DrawResearcherHUD();
@@ -313,8 +313,9 @@ namespace Dopamin
             if (bigMap && !panelOpen) DrawBigMap();
             if (panelOpen) DrawPanel();
             if (me.dead && !panelOpen && !gameOver) DrawSpectate();
-            if (menuOpen && !panelOpen) DrawPauseMenu();
+            if (menuOpen && !panelOpen && !keyMenuOpen) DrawPauseMenu();
             DrawJuiceOverlay();
+            if (keyMenuOpen) DrawKeySettings();
             if (fadeT > 0f)
             {
                 Fill(new Rect(0, 0, VW, VH), new Color(0, 0, 0, Mathf.Clamp01(fadeT / 0.5f)));
@@ -589,7 +590,7 @@ namespace Dopamin
             GUILayout.Space(6);
             GUILayout.Label(slotMsg, sCenter, GUILayout.Height(34));
             GUILayout.BeginHorizontal(); GUILayout.FlexibleSpace();
-            if (Btn("돌리기 (Space)", !slotSpinning, true, GUILayout.Width(170))) DoSpin();
+            if (Btn("돌리기 (" + Keys.Name("spin") + ")", !slotSpinning, true, GUILayout.Width(170))) DoSpin();
             GUILayout.Label("  드릴 충전 <b>" + me.charges + "/" + me.maxCh + "</b>   가방 <b>" + me.BagCount() + "/" + me.cap + "</b>", sLabel, GUILayout.Width(260));
             GUILayout.FlexibleSpace(); GUILayout.EndHorizontal();
             GUILayout.Space(10);
