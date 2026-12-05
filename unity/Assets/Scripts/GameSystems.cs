@@ -448,7 +448,12 @@ namespace Dopamin
                     }
                     break;
                 case "gacha":
-                    if (p.coins >= ResCfg.Cost && (p.res.Count < 2 || U.Chance(0.55f)))
+                    if (p.coins >= VehCfg.Cost && p.veh.Count < 2 && U.Chance(0.3f))
+                    {
+                        p.coins -= VehCfg.Cost; p.gachas++;
+                        PullVehicle(p);
+                    }
+                    else if (p.coins >= ResCfg.Cost && (p.res.Count < 2 || U.Chance(0.55f)))
                     {
                         // 연구원 뽑기 (채굴 연구원이 나오면 기지 옆에서 자동 채굴)
                         p.coins -= ResCfg.Cost; p.gachas++;

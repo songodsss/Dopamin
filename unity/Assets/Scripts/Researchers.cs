@@ -254,10 +254,11 @@ namespace Dopamin
         void DrawLabTabs()
         {
             GUILayout.BeginHorizontal();
-            if (Btn("연구원 뽑기 (" + ResCfg.Cost + ")", !resSpin && !gachaSpin, labTab == 0, GUILayout.Width(200))) labTab = 0;
-            if (Btn("부품 뽑기 (" + Cfg.GachaCost + ")", !resSpin && !gachaSpin, labTab == 1, GUILayout.Width(200))) labTab = 1;
+            if (Btn("연구원 뽑기 (" + ResCfg.Cost + ")", !resSpin && !gachaSpin && !vehSpin, labTab == 0, GUILayout.Width(170))) labTab = 0;
+            if (Btn("탈것 뽑기 (" + VehCfg.Cost + ")", !resSpin && !gachaSpin && !vehSpin, labTab == 2, GUILayout.Width(170))) labTab = 2;
+            if (Btn("부품 뽑기 (" + Cfg.GachaCost + ")", !resSpin && !gachaSpin && !vehSpin, labTab == 1, GUILayout.Width(170))) labTab = 1;
             GUILayout.FlexibleSpace();
-            GUILayout.Label(CoinsLine(), sLabel, GUILayout.Width(140));
+            GUILayout.Label(CoinsLine(), sLabel, GUILayout.Width(110));
             GUILayout.EndHorizontal();
             GUILayout.Space(4);
         }

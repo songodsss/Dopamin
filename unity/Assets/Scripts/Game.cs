@@ -128,6 +128,7 @@ namespace Dopamin
             for (int i = 0; i < homeChars.Count; i++) homeChars[i].Animate(T + i * 0.37f, Mathf.Repeat(T * 0.25f + i * 0.21f, 1f) < 0.35f ? 1f : 0f, false);
             HandleCameraInput();
             if (started && !paused && !menuOpen) Step(dt);
+            if (started && !paused) UpdateHotbar(dt);
             UpdatePanels(dt);
             foreach (var p in players) if (!p.dead) PlaceChar(p);
             fx.Update(dt);
@@ -235,14 +236,14 @@ namespace Dopamin
                 if (p.dead) continue;
                 if (p.stun > 0f) p.stun = Mathf.Max(0f, p.stun - dt);
                 p.boost = Mathf.Max(0f, p.boost - dt);
-                if (p.charges < p.maxCh) { p.chAcc += dt; if (p.chAcc >= p.chTime) { p.chAcc = 0f; p.charges++; } } else p.chAcc = 0f;
+                if (p.charges < p.maxCh) { p.chAcc += dt * (p == me && me.Holding("drill") ? 1.3f : 1f); if (p.chAcc >= p.chTime) { p.chAcc = 0f; p.charges++; } } else p.chAcc = 0f;
                 if (p.isBot) { UpdateBot(p, dt); UpdateO2(p, dt, p.ai != null && p.ai.s == "meteor"); }
             }
             bool atBase = !me.dead && UpdateO2(me, dt, running);
             if (atBase && me.o2 < 100f && !me.chargeMsg) { me.chargeMsg = true; Toast("기지에서 산소 충전 중"); }
             if (!atBase) me.chargeMsg = false;
 
-            UpdateTrails(dt); UpdateNodes(dt); UpdateMeteor(dt); UpdateChunks(dt); UpdateMissiles(dt); UpdateResearchers(dt);
+            UpdateTrails(dt); UpdateNodes(dt); UpdateMeteor(dt); UpdateChunks(dt); UpdateMissiles(dt); UpdateResearchers(dt); UpdateVehicles(dt);
 
             // 상호작용
             nearInter = null;
@@ -271,7 +272,7 @@ namespace Dopamin
         public void MovePlayer(Miner p, float dx, float dz, bool run, bool jump, float dt)
         {
             float len = Mathf.Sqrt(dx * dx + dz * dz);
-            float spd = 9f * (p.Is("ghost") ? 1.3f : 1f) * (run ? 1.65f : 1f) * (p.boost > 0f ? 1.45f : 1f);
+            float spd = 9f * (p.Is("ghost") ? 1.3f : 1f) * (run ? 1.65f : 1f) * (p.boost > 0f ? 1.45f : 1f) * p.RideSpeed; // 탈것
             if (len > 0.01f)
             {
                 dx /= len; dz /= len;
@@ -285,7 +286,8 @@ namespace Dopamin
             else p.moving = Mathf.Max(0f, p.moving - dt * 5f);
             PushOut(ref p.pos, 0.7f, p.room);
             float gy = Ground(p, p.pos.x, p.pos.z);
-            if (jump && p.onGround) { p.vy = p.Is("fluff") ? 19f : 11f; p.onGround = false; if (p == me) Sfx.Jump(); }
+            if (jump && p.onGround && !(p.riding && p.rideId == "rover")) { p.vy = p.Is("fluff") ? 19f : 11f; p.onGround = false; if (p == me) Sfx.Jump(); }
+            JetThrust(p, jump, dt); // 제트팩
             if (!p.onGround)
             {
                 p.vy -= 32f * dt; p.pos.y += p.vy * dt;
@@ -311,6 +313,7 @@ namespace Dopamin
             if (running) drain += Cfg.O2Run;
             if (p.Is("cactus")) drain /= 3f;
             drain *= 1f - p.O2Cut; // 산소 연구원
+            drain *= 1f - p.RideO2Cut; // 로버 안
             p.o2 = Mathf.Max(0f, p.o2 - drain * dt);
             if (p.o2 <= 0f && p.stun <= 0f) O2Out(p);
             return false;

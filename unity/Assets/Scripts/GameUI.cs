@@ -41,8 +41,8 @@ namespace Dopamin
 
         public void ClosePanel(bool force = false)
         {
-            if (!force && (slotSpinning || gachaSpin || loungeBusy || resSpin)) return;
-            if (force) { slotSpinning = false; gachaSpin = false; loungeBusy = false; resSpin = false; }
+            if (!force && (slotSpinning || gachaSpin || loungeBusy || resSpin || vehSpin)) return;
+            if (force) { slotSpinning = false; gachaSpin = false; loungeBusy = false; resSpin = false; vehSpin = false; }
             if (!force && panel == PanelType.RoundEnd) return;
             panel = PanelType.None;
         }
@@ -62,7 +62,7 @@ namespace Dopamin
             // 슬롯 애니메이션
             if (slotSpinning)
             {
-                slotT += dt;
+                slotT += dt * SpinSpeed(); // 드릴 들고 있으면 2배
                 int tick = (int)(slotT / 0.07f);
                 for (int i = reelsStopped; i < 3; i++) reelShown[i] = DB.SlotSyms[(tick + i * 2) % DB.SlotSyms.Length];
                 if (Mathf.FloorToInt((slotT - dt) / 0.07f) != tick) Sfx.Tick();
@@ -80,6 +80,7 @@ namespace Dopamin
                 }
             }
             UpdateResearcherPanel(dt);
+            UpdateVehiclePanel(dt);
             if (gachaSpin)
             {
                 gachaT += dt;
@@ -305,6 +306,8 @@ namespace Dopamin
             DrawLabels();
             DrawHUD();
             DrawResearcherHUD();
+            if (!panelOpen && !bigMap) DrawHotbar();
+            if (bagOpen && !panelOpen && !bigMap) DrawBag();
             DrawMinimap();
             if (me.room == null) DrawEdgeMarkers();
             if (bigMap && !panelOpen) DrawBigMap();
@@ -422,7 +425,7 @@ namespace Dopamin
             if (prompt != null)
             {
                 Vector2 sz = sCenter.CalcSize(new GUIContent(prompt));
-                Rect pr = new Rect(VW / 2 - sz.x / 2 - 20, VH - 120, sz.x + 40, 44);
+                Rect pr = new Rect(VW / 2 - sz.x / 2 - 20, VH - 200, sz.x + 40, 44);
                 Box(pr);
                 GUI.Label(pr, prompt, sCenter);
             }
@@ -663,6 +666,7 @@ namespace Dopamin
         {
             DrawLabTabs();
             if (labTab == 0) { DrawResearcherTab(); return; }
+            if (labTab == 2) { DrawVehicleTab(); return; }
             Header("부품 뽑기", "한 번 " + Cfg.GachaCost + "코인. 판이 끝나면 초기화. " + (me.Is("star") ? "<color=" + Hx(CAccent) + ">별족: 좋은 거 확률 UP</color>  " : "") + CoinsLine());
             Rect row = GUILayoutUtility.GetRect(10, 140);
             float jx = gachaSpin ? Mathf.Sin(T * 40f) * 8f : 0f;

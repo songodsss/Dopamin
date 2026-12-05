@@ -349,7 +349,7 @@ namespace Dopamin
                 colls.Add(new Vector3(sp.x, sp.z, sp.id == "wreck" ? 4f : 3f));
                 var spot = sp;
                 labels.Add(new Label { pos = () => U.OnGround(spot.x, spot.z, 11f), text = () => spot.name, maxD = 400f });
-                AddInter(new Vector3(sp.x, 0, sp.z), 9f, () => spot.cd > 0f ? spot.name + " — 다시 탐사 가능까지 " + Mathf.CeilToInt(spot.cd) + "초" : spot.name + " 탐사하기", () => Explore(me, spot));
+                AddInter(new Vector3(sp.x, 0, sp.z), 9f, () => spot.cd > 0f ? spot.name + " — 다시 탐사 가능까지 " + Mathf.CeilToInt(spot.cd) + "초" : spot.name + " 탐사하기", () => StartExplore(spot)); // 시간이 걸림, 탐사 삽을 들면 빠름
             }
         }
 
