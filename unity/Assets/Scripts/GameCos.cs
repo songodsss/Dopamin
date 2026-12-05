@@ -138,11 +138,76 @@ namespace Dopamin
         // SpawnMissile 에서 부름: 테마 모양으로 바꿈
         void CosMissileModel(Miner from, Transform g)
         {
-            if (from == null) return;
+            string id = from != null ? from.look.trail : "trail_base";
             var olds = new List<Transform>();
             foreach (Transform c in g) olds.Add(c);
-            if (!CosBuild.Missile(from.look.trail, g)) return;
-            foreach (var c in olds) Destroy(c.gameObject);
+            if (CosBuild.Missile(id, g)) foreach (var c in olds) Destroy(c.gameObject);
+            AddRibbon(g, id, 1f);
+            StartCoroutine(ClearSoon(g)); // 처음 자리 잡을 때 생기는 긴 선 지우기
+        }
+
+        System.Collections.IEnumerator ClearSoon(Transform g)
+        {
+            yield return null;
+            if (g != null) ClearRibbons(g);
+        }
+
+        // 매끈한 리본 꼬리 (TrailRenderer 2겹: 진한 심 + 넓고 옅은 빛)
+        static Material ribbonMat;
+        static Color[] RibbonCols(string id)
+        {
+            switch (id)
+            {
+                case "trail_plane": return new[] { Color.white, DB.Hex(0xd8e4ff) };
+                case "trail_balloon": return new[] { DB.Hex(0xbfe8ff), DB.Hex(0x5ab8ff) };
+                case "trail_duck": return new[] { DB.Hex(0xffffff), DB.Hex(0x9fe8ff), DB.Hex(0x5ab8ff) };
+                case "trail_gift": return new[] { DB.Hex(0xff4d6d), DB.Hex(0xffd23c), DB.Hex(0x5ce8b0), DB.Hex(0x5ab0ff), DB.Hex(0xb27aff) };
+                case "trail_comet": return new[] { Color.white, DB.Hex(0xfff38a), DB.Hex(0xffb03a), DB.Hex(0xff6a8a) };
+                case "trail_jackpot": return new[] { DB.Hex(0xfff2a0), DB.Hex(0xffc93c), DB.Hex(0xe8902a) };
+                case "trail_gem": return new[] { Color.white, DB.Hex(0x9ff4ff), DB.Hex(0xb89aff) };
+                case "trail_firework": return new[] { DB.Hex(0xfff38a), DB.Hex(0xff5af0), DB.Hex(0x5ce8ff) };
+                default: return new[] { DB.Hex(0xfff2c0), DB.Hex(0xffb050), DB.Hex(0xc8c0d8) };
+            }
+        }
+        static float RibbonWidth(string id)
+        {
+            switch (id) { case "trail_plane": return 0.5f; case "trail_comet": return 2.2f; case "trail_firework": return 0.8f; case "trail_balloon": return 0.9f; default: return 1.3f; }
+        }
+
+        void AddRibbon(Transform g, string id, float scale)
+        {
+            if (ribbonMat == null)
+            {
+                var sh = Shader.Find("Sprites/Default");
+                if (sh == null) return;
+                ribbonMat = new Material(sh);
+            }
+            var cols = RibbonCols(id);
+            for (int layer = 0; layer < 2; layer++)
+            {
+                var host = layer == 0 ? g.gameObject : new GameObject("cos_ribbon_glow");
+                if (layer == 1) { host.transform.SetParent(g, false); }
+                var tr = host.AddComponent<TrailRenderer>();
+                tr.sharedMaterial = ribbonMat;
+                tr.time = id == "trail_comet" ? 1.4f : 0.9f;
+                tr.minVertexDistance = 0.25f * scale;
+                tr.numCapVertices = 4; tr.numCornerVertices = 2;
+                tr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                tr.receiveShadows = false;
+                tr.widthMultiplier = RibbonWidth(id) * scale * (layer == 0 ? 1f : 2.4f);
+                tr.widthCurve = new AnimationCurve(new Keyframe(0f, 1f), new Keyframe(0.6f, 0.55f), new Keyframe(1f, 0f));
+                var grad = new Gradient();
+                var ck = new GradientColorKey[cols.Length];
+                for (int i = 0; i < cols.Length; i++) ck[i] = new GradientColorKey(cols[i], cols.Length == 1 ? 0f : i / (float)(cols.Length - 1));
+                float a0 = layer == 0 ? 0.95f : 0.28f;
+                grad.SetKeys(ck, new[] { new GradientAlphaKey(a0, 0f), new GradientAlphaKey(a0 * 0.7f, 0.5f), new GradientAlphaKey(0f, 1f) });
+                tr.colorGradient = grad;
+            }
+        }
+
+        static void ClearRibbons(Transform g)
+        {
+            foreach (var tr in g.GetComponentsInChildren<TrailRenderer>(true)) tr.Clear();
         }
 
         // true 면 기본 연기 대신 이걸로 그림. t = 미사일 (빙글빙글 돌리기)
@@ -165,6 +230,7 @@ namespace Dopamin
 
         bool TrailPuff(string id, Vector3 p, Vector3 dir, float size)
         {
+            if (id != "trail_base" && Cos.Item(id) != null && U.Chance(0.45f)) return true; // 리본 꼬리가 있으니 반짝이는 조금만
             Vector3 back = dir.sqrMagnitude > 0.0001f ? -dir.normalized : Vector3.down;
             switch (id)
             {
@@ -203,7 +269,7 @@ namespace Dopamin
         }
 
         // 터지는 연출 소품 (튀어나왔다 사라지는 것, 튀는 파편)
-        class CosProp { public Transform t; public Vector3 vel, spin, scale0; public float life, max; public bool pop, gravity; }
+        class CosProp { public Transform t; public Vector3 vel, spin, scale0; public float life, max; public bool pop, gravity, ring; }
         readonly List<CosProp> cosProps = new List<CosProp>();
 
         void AddProp(Transform t, float life, bool pop, Vector3 vel, bool gravity = true)
@@ -221,7 +287,13 @@ namespace Dopamin
                 P.life -= dt;
                 if (P.t == null || P.life <= 0f) { if (P.t != null) Destroy(P.t.gameObject); cosProps.RemoveAt(i); continue; }
                 float k = 1f - P.life / P.max;
-                if (P.pop)
+                if (P.ring)
+                {
+                    // 바닥을 따라 퍼지는 충격파: 넓어지면서 납작해짐
+                    float r = Mathf.Lerp(0.5f, 7f, Mathf.Sqrt(k));
+                    P.t.localScale = new Vector3(P.scale0.x * r, P.scale0.y * Mathf.Lerp(1.5f, 0.05f, k), P.scale0.z * r);
+                }
+                else if (P.pop)
                 {
                     // 톡 튀어나와서 출렁이다가 작아짐
                     float s = k < 0.15f ? Mathf.SmoothStep(0f, 1.25f, k / 0.15f) : k < 0.3f ? Mathf.Lerp(1.25f, 1f, (k - 0.15f) / 0.15f) : k > 0.8f ? Mathf.Lerp(1f, 0f, (k - 0.8f) / 0.2f) : 1f + Mathf.Sin(k * 30f) * 0.04f;
@@ -280,6 +352,22 @@ namespace Dopamin
         void ImpactFX(string id, Vector3 at, float size)
         {
             Vector3 up = Vector3.up;
+            if (id != "trail_base" && Cos.Item(id) != null)
+            {
+                var cols = RibbonCols(id);
+                // 충격파 고리 + 번쩍임 + 반짝 별
+                var ring = PropRoot(at + up * 0.3f * size, size);
+                CosBuild.MeshObj(CosBuild.Torus(1f, 0.12f), ring, Vector3.zero, Vector3.zero, Vector3.one, cols[cols.Length / 2], 0f, cols[cols.Length / 2] * 0.8f);
+                AddProp(ring, 0.6f, false, Vector3.zero, false);
+                cosProps[cosProps.Count - 1].ring = true;
+                if (size >= 1f) LightFlash(at + up * 2f, cols[0], 5f, 28f, 0.45f);
+                for (int i = 0; i < 8; i++)
+                {
+                    var sp = PropRoot(at + up * (1.5f * size) + Random.insideUnitSphere * 3f * size, size * U.R(0.25f, 0.45f));
+                    CosBuild.MeshObj(CosBuild.Star(4, 1f, 0.25f, 0.1f), sp, Vector3.zero, Vector3.zero, Vector3.one, Color.white, 0f, U.Pick(cols) * 0.9f);
+                    AddProp(sp, U.R(0.5f, 0.9f), true, up * 2f * size, false);
+                }
+            }
             switch (id)
             {
                 case "trail_firework":
@@ -569,12 +657,14 @@ namespace Dopamin
                         Toon.Prim(PrimitiveType.Sphere, cosMissile, new Vector3(0, 1.6f, 0), new Vector3(1, 1.4f, 1), DB.Hex(0xe8505b), 0.04f);
                     }
                     cosMissT = 0f;
+                    AddRibbon(cosMissile, L.trail, 0.32f);
                 }
                 cosMissT += dt;
                 float k = Mathf.Repeat(cosMissT, 2.6f) / 1.6f;
                 Vector3 A = new Vector3(2.6f, 0.3f, -1.5f), B = new Vector3(-1.6f, 0f, 0.6f), Cc = (A + B) / 2f + Vector3.up * 3.2f;
                 if (k <= 1f)
                 {
+                    if (cosMissFired) ClearRibbons(cosMissile);
                     cosMissile.gameObject.SetActive(true);
                     Vector3 lp = Bez(A, Cc, B, k), lp2 = Bez(A, Cc, B, Mathf.Min(1f, k + 0.02f));
                     Vector3 dir = (lp2 - lp).sqrMagnitude > 0.00001f ? (lp2 - lp).normalized : Vector3.down;

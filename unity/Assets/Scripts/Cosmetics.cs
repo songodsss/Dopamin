@@ -86,21 +86,15 @@ namespace Dopamin
             new CosItem("face", "face_stache", "콧수염", 200, "", "근엄한 콧수염", 0x4a2a1a, 0x4a2a1a),
 
             // 드릴 (손에 드는 채굴 드릴)
-            new CosItem("drill", "drill_base", "기본 드릴", 0, "free", "주황 몸통 + 은색 날", 0xffb84d, 0xe6fbff),
-            new CosItem("drill", "drill_candy", "사탕 드릴", 150, "", "빨강 하양 줄무늬", 0xff4d6d, 0xffffff),
-            new CosItem("drill", "drill_neon", "네온 드릴", 250, "", "어두운 데서 빛나는 드릴", 0x2a2a4a, 0x5cfff0),
-            new CosItem("drill", "drill_ice", "얼음 드릴", 250, "", "투명한 얼음 날", 0x9fd8ff, 0xe8fbff),
-            new CosItem("drill", "drill_rainbow", "무지개 드릴", 400, "", "알록달록 무지개 줄무늬", 0xff5a5a, 0x5ab0ff),
-            new CosItem("drill", "drill_gold", "황금 드릴", 0, "ach:jackpot10", "잭팟을 모두 10번 터뜨리면 열려요", 0xffc93c, 0xfff2a0),
+            new CosItem("drill", "drill_base", "기본 드릴", 0, "free", "주황 몸통, 은색 나선 날, 초록 램프", 0xffb84d, 0xe6fbff),
+            new CosItem("drill", "drill_candy", "사탕 드릴", 150, "", "사탕처럼 빨강 하양 줄무늬, 민트 손잡이", 0xff4d6d, 0xffffff),
+            new CosItem("drill", "drill_neon", "네온 드릴", 250, "", "검은 몸통에 하늘색 빛줄기, 날도 빛나요", 0x2a2a4a, 0x5cfff0),
+            new CosItem("drill", "drill_ice", "얼음 드릴", 250, "", "얼음 결정이 돋은 몸통과 얼음 날", 0x9fd8ff, 0xe8fbff),
+            new CosItem("drill", "drill_rainbow", "무지개 드릴", 400, "", "무지개 고리와 보라 날", 0xff5a5a, 0x5ab0ff),
+            new CosItem("drill", "drill_gold", "황금 드릴", 0, "ach:jackpot10", "루비 박힌 황금 드릴. 잭팟을 모두 10번 터뜨리면 열려요", 0xffc93c, 0xfff2a0),
 
-            // 기지 깃발 문장
+            // 기지 깃발 문장: 유저 결정(2026-12-06)으로 뺌. 기본만 남김 (목록에 안 보임)
             new CosItem("flag", "flag_base", "기본 깃발", 0, "free", "흰 줄무늬", 0xffffff, 0xffffff),
-            new CosItem("flag", "flag_star", "별 문장", 120, "", "깃발에 큰 별", 0xffe45c, 0xffffff),
-            new CosItem("flag", "flag_heart", "하트 문장", 120, "", "평화를 원해요 (진짜?)", 0xff5a8a, 0xffffff),
-            new CosItem("flag", "flag_bolt", "번개 문장", 180, "", "빠르고 강하게", 0xffe45c, 0x2a2438),
-            new CosItem("flag", "flag_gem", "보석 문장", 220, "", "다이아처럼 빛나는 문장", 0x9ff4ff, 0xffffff),
-            new CosItem("flag", "flag_ore", "광석 문장", 180, "", "광부의 자부심", 0xffb84d, 0x8a7a70),
-            new CosItem("flag", "flag_crown", "왕관 문장", 0, "ach:wins10", "10번 이기면 열려요", 0xffc93c, 0xff4d6d),
 
             // 기지 색 (띠, 지붕, 문틀, 깃발)
             new CosItem("basecol", "col_race", "종족 색", 0, "free", "그 판 종족의 색을 따라감"),
@@ -153,8 +147,8 @@ namespace Dopamin
             new CosItem("skin", "aura", "종족 반짝이", 0, "lv:2", "주변에 종족 색 반짝이가 맴돌아요. 종족 레벨 2에서 열려요"),
         };
 
-        public static readonly string[] Slots = { "hat", "face", "drill", "flag", "basecol", "trail", "emote", "title", "skin" };
-        public static readonly string[] SlotNames = { "모자", "얼굴", "드릴", "깃발", "기지 색", "미사일 테마", "승리 춤", "칭호", "종족 전용" };
+        public static readonly string[] Slots = { "hat", "face", "drill", "basecol", "trail", "emote", "title", "skin" };
+        public static readonly string[] SlotNames = { "모자", "얼굴", "드릴", "기지 색", "미사일 테마", "승리 춤", "칭호", "종족 전용" };
         public static readonly int[] LvXp = { 0, 2, 5, 9, 15 }; // Lv1~5 에 필요한 누적 경험치
 
         public static CosItem Item(string id) { foreach (var it in Items) if (it.id == id) return it; return null; }
@@ -489,6 +483,18 @@ namespace Dopamin
             return m;
         }
 
+        // 면마다 각지게 (보석처럼): 정점을 삼각형마다 따로 씀
+        public static Mesh Facet(Mesh src)
+        {
+            string key = src.name + "_facet";
+            Mesh m;
+            if (meshes.TryGetValue(key, out m) && m != null) return m;
+            var sv = src.vertices; var st = src.triangles;
+            var v = new List<Vector3>(); var t = new List<int>();
+            for (int i = 0; i < st.Length; i++) { v.Add(sv[st[i]]); t.Add(i); }
+            return Finish(key, v, t);
+        }
+
         // 2D 윤곽을 두께만큼 밀어냄 (중심에서 부채꼴로 채우기 → 별/하트처럼 중심이 보이는 모양만)
         static Mesh Extrude(string key, List<Vector2> o, float depth, bool fanFromCenter = true)
         {
@@ -719,23 +725,132 @@ namespace Dopamin
             return t;
         }
 
-        // ---------- 손에 든 드릴 ----------
+        // ---------- 손에 든 드릴 (항상 손에 들고 다니니까 제일 공들임) ----------
+        // 위: T자 손잡이, 가운데: 모터 몸통(통풍구, 배터리, 램프), 아래: 척 + 나선 날("bit", 돌아감)
         public static void Drill(string id, Transform t)
         {
             var it = Cos.Item(id) ?? Cos.Item("drill_base");
-            Color a = it.c1, b = it.c2;
-            Color? em = id == "drill_neon" ? b * 0.9f : id == "drill_gold" ? (Color?)(a * 0.25f) : null;
-            Toon.Prim(PrimitiveType.Cylinder, t, new Vector3(0, 0.15f, 0), new Vector3(0.32f, 0.2f, 0.32f), a, 0.02f, id == "drill_gold" ? em : null);
-            var bit = Toon.Prim(PrimitiveType.Capsule, t, new Vector3(0, -0.2f, 0), new Vector3(0.18f, 0.3f, 0.18f), b, 0.02f, em);
-            bit.name = "bit";
-            if (id == "drill_candy") for (int i = 0; i < 2; i++) MeshObj(Torus(0.16f, 0.03f), t, new Vector3(0, 0.08f + i * 0.14f, 0), Vector3.zero, Vector3.one, b, 0f);
-            if (id == "drill_rainbow")
+            Color body = it.c1, bitC = it.c2;
+            Color grip = DB.Hex(0x3a3448), metal = DB.Hex(0xb8bccb), dark = DB.Hex(0x2a2636), lamp = DB.Hex(0x7dff8a), acc = DB.Hex(0x4a4458);
+            Color? bitEm = null, lampEm = null, accEm = null;
+            switch (id)
             {
-                Color[] rb = { DB.Hex(0xff5a5a), DB.Hex(0xffb84d), DB.Hex(0xffe45c), DB.Hex(0x6ee36a), DB.Hex(0x5ab0ff), DB.Hex(0x9a6aff) };
-                for (int i = 0; i < rb.Length; i++) MeshObj(Torus(0.165f, 0.022f), t, new Vector3(0, 0.0f + i * 0.055f, 0), Vector3.zero, Vector3.one, rb[i], 0f);
+                case "drill_candy": body = Color.white; grip = DB.Hex(0x7fe8c8); acc = DB.Hex(0xff4d6d); bitC = DB.Hex(0xff8fb0); lamp = DB.Hex(0xff4d6d); break;
+                case "drill_neon": body = DB.Hex(0x1e1a2e); grip = DB.Hex(0x2a2440); acc = DB.Hex(0x5cfff0); accEm = acc * 0.9f; bitC = DB.Hex(0x9ffff6); bitEm = DB.Hex(0x2a8a84); lamp = DB.Hex(0xff5af0); break;
+                case "drill_ice": body = DB.Hex(0xbfe8ff); grip = DB.Hex(0x5a8ab8); acc = DB.Hex(0xffffff); bitC = DB.Hex(0xe8fbff); bitEm = DB.Hex(0x2a4a5a); lamp = DB.Hex(0x9fe8ff); metal = DB.Hex(0xd8f0ff); break;
+                case "drill_rainbow": body = DB.Hex(0xfff6fb); grip = DB.Hex(0x6a5ad6); acc = DB.Hex(0xffd23c); bitC = DB.Hex(0xb89aff); lamp = DB.Hex(0xff5a8a); break;
+                case "drill_gold": body = DB.Hex(0xffc93c); grip = DB.Hex(0x7a3a1a); acc = DB.Hex(0xfff2a0); accEm = DB.Hex(0x403010); bitC = DB.Hex(0xffe27a); bitEm = DB.Hex(0x3a2a08); metal = DB.Hex(0xffd86a); lamp = DB.Hex(0xff3a5a); break;
+                default: acc = DB.Hex(0x4a4458); break;
             }
-            if (id == "drill_neon") MeshObj(Torus(0.17f, 0.025f), t, new Vector3(0, 0.15f, 0), Vector3.zero, Vector3.one, b, 0f, b);
-            if (id == "drill_ice") MeshObj(Gem(0.08f, 0.1f), t, new Vector3(0, 0.3f, 0), Vector3.zero, Vector3.one, b, 0f, b * 0.3f);
+            lampEm = lamp * 0.9f;
+            var root = new GameObject("drill_model").transform;
+            root.SetParent(t, false);
+            root.localScale = Vector3.one * 1.25f;
+            // 손잡이
+            var g1 = Toon.Prim(PrimitiveType.Capsule, root, new Vector3(0, 0.44f, 0), new Vector3(0.09f, 0.17f, 0.09f), grip, 0.02f);
+            g1.transform.localRotation = Quaternion.Euler(0, 0, 90);
+            for (int s = -1; s <= 1; s += 2) MeshObj(Torus(0.045f, 0.012f), root, new Vector3(s * 0.08f, 0.44f, 0), new Vector3(0, 0, 90), Vector3.one, acc, 0f, accEm);
+            MeshObj(Cone(0.05f, 0.04f, 0.08f, 16), root, new Vector3(0, 0.34f, 0), Vector3.zero, Vector3.one, metal, 0.01f);
+            // 몸통 (위아래 둥근 원통)
+            MeshObj(Cone(0.15f, 0.15f, 0.22f, 28), root, new Vector3(0, 0.1f, 0), Vector3.zero, Vector3.one, body, 0.02f);
+            Toon.Prim(PrimitiveType.Sphere, root, new Vector3(0, 0.32f, 0), new Vector3(0.3f, 0.1f, 0.3f), body, 0.02f);
+            MeshObj(Torus(0.152f, 0.018f), root, new Vector3(0, 0.3f, 0), Vector3.zero, Vector3.one, acc, 0f, accEm);
+            MeshObj(Torus(0.152f, 0.018f), root, new Vector3(0, 0.12f, 0), Vector3.zero, Vector3.one, acc, 0f, accEm);
+            // 통풍구 3줄 (앞)
+            for (int i = 0; i < 3; i++)
+                Toon.Prim(PrimitiveType.Cube, root, new Vector3(-0.05f + i * 0.05f, 0.21f, 0.143f), new Vector3(0.022f, 0.09f, 0.02f), id == "drill_neon" ? acc : dark, 0f, id == "drill_neon" ? accEm : null);
+            // 상태 램프
+            Toon.Prim(PrimitiveType.Sphere, root, new Vector3(0.09f, 0.27f, 0.12f), Vector3.one * 0.04f, lamp, 0f, lampEm);
+            // 옆 배터리
+            Toon.Prim(PrimitiveType.Cube, root, new Vector3(0.16f, 0.2f, 0), new Vector3(0.06f, 0.14f, 0.12f), acc, 0.01f, accEm);
+            Toon.Prim(PrimitiveType.Cube, root, new Vector3(0.19f, 0.2f, 0), new Vector3(0.012f, 0.1f, 0.08f), lamp, 0f, lampEm);
+            // 척 (날 잡는 부분)
+            MeshObj(Cone(0.1f, 0.14f, 0.05f, 24), root, new Vector3(0, 0.05f, 0), Vector3.zero, Vector3.one, metal, 0.01f);
+            MeshObj(Cone(0.05f, 0.1f, 0.09f, 24), root, new Vector3(0, -0.04f, 0), Vector3.zero, Vector3.one, metal, 0.01f);
+            for (int i = 0; i < 6; i++)
+            {
+                float ang = i * 60f;
+                var rib = Toon.Prim(PrimitiveType.Cube, root, Quaternion.Euler(0, ang, 0) * new Vector3(0, 0.01f, 0.08f), new Vector3(0.015f, 0.08f, 0.02f), dark, 0f);
+                rib.transform.localRotation = Quaternion.Euler(0, ang, 0);
+            }
+            // 나선 날 (돌아가는 부분)
+            var bit = new GameObject("bit").transform;
+            bit.SetParent(t, false);
+            bit.localPosition = new Vector3(0, -0.05f * 1.25f, 0);
+            bit.localScale = Vector3.one * 1.25f;
+            Toon.Prim(PrimitiveType.Cylinder, bit, new Vector3(0, -0.17f, 0), new Vector3(0.05f, 0.17f, 0.05f), metal, 0f);
+            MeshObj(Helix(0.3f, 0.024f, 0.072f, 2.6f), bit, new Vector3(0, -0.34f, 0), Vector3.zero, Vector3.one, bitC, 0f, bitEm);
+            MeshObj(Cone(0.03f, 0f, 0.07f, 12), bit, new Vector3(0, -0.34f, 0), new Vector3(180, 0, 0), Vector3.one, bitC, 0f, bitEm);
+            // 스킨별 장식
+            switch (id)
+            {
+                case "drill_candy":
+                    for (int i = 0; i < 4; i++) MeshObj(Torus(0.153f, 0.02f), root, new Vector3(0, 0.15f + i * 0.045f, 0), new Vector3(18, 0, 0), Vector3.one, DB.Hex(0xff4d6d), 0f);
+                    break;
+                case "drill_rainbow":
+                    {
+                        Color[] rb = { DB.Hex(0xff5a5a), DB.Hex(0xffb84d), DB.Hex(0xffe45c), DB.Hex(0x6ee36a), DB.Hex(0x5ab0ff), DB.Hex(0x9a6aff) };
+                        for (int i = 0; i < rb.Length; i++) MeshObj(Torus(0.153f, 0.014f), root, new Vector3(0, 0.14f + i * 0.028f, 0), Vector3.zero, Vector3.one, rb[i], 0f);
+                        break;
+                    }
+                case "drill_neon":
+                    MeshObj(Torus(0.06f, 0.012f), root, new Vector3(0, 0.375f, 0), Vector3.zero, Vector3.one, acc, 0f, accEm);
+                    break;
+                case "drill_ice":
+                    for (int i = 0; i < 4; i++)
+                    {
+                        float ang = i * 90f + 30f;
+                        MeshObj(Gem(0.035f, 0.07f), root, Quaternion.Euler(0, ang, 0) * new Vector3(0, 0.33f, 0.12f), new Vector3(25, ang, 0), Vector3.one, DB.Hex(0xe8fbff), 0.01f, DB.Hex(0x2a4a5a));
+                    }
+                    MeshObj(Gem(0.05f, 0.1f), root, new Vector3(-0.08f, 0.38f, 0.04f), new Vector3(0, 0, 20), Vector3.one, DB.Hex(0xbfe8ff), 0.01f, DB.Hex(0x2a4a5a));
+                    break;
+                case "drill_gold":
+                    MeshObj(Gem(0.04f, 0.05f), root, new Vector3(0, 0.21f, 0.15f), new Vector3(90, 0, 0), new Vector3(1, 1, 0.6f), DB.Hex(0xff3a5a), 0.01f, DB.Hex(0x500a14));
+                    for (int i = 0; i < 6; i++)
+                    {
+                        float ang = i * 60f;
+                        MeshObj(Cone(0.025f, 0f, 0.06f, 6), root, Quaternion.Euler(0, ang, 0) * new Vector3(0, 0.36f, 0.12f), Vector3.zero, Vector3.one, DB.Hex(0xffc93c), 0.01f, DB.Hex(0x403010));
+                    }
+                    break;
+            }
+        }
+
+        // 나선 날: 축 둘레로 두 갈래 날개가 꼬여 내려감. 위(y=0)에서 아래(-len)로, 끝으로 갈수록 가늘어짐
+        public static Mesh Helix(float len, float r0, float r1, float turns)
+        {
+            string key = "helix" + len + "_" + r0 + "_" + r1 + "_" + turns;
+            Mesh m;
+            if (meshes.TryGetValue(key, out m) && m != null) return m;
+            var v = new List<Vector3>(); var t = new List<int>();
+            int n = 64;
+            for (int f = 0; f < 2; f++)
+            {
+                int start = v.Count;
+                for (int i = 0; i <= n; i++)
+                {
+                    float k = i / (float)n, a = k * turns * Mathf.PI * 2f + f * Mathf.PI;
+                    float taper = Mathf.Lerp(1f, 0.35f, k);
+                    float y = len * (1f - k);
+                    Vector3 dir = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
+                    float th = 0.012f; // 날 두께
+                    v.Add(dir * r0 + Vector3.up * (y + th));
+                    v.Add(dir * (r0 + (r1 - r0) * taper) + Vector3.up * (y + th * 0.4f));
+                    v.Add(dir * (r0 + (r1 - r0) * taper) + Vector3.up * (y - th * 0.4f));
+                    v.Add(dir * r0 + Vector3.up * (y - th));
+                }
+                for (int i = 0; i < n; i++)
+                {
+                    int a0 = start + i * 4, b0 = a0 + 4;
+                    for (int e = 0; e < 4; e++)
+                    {
+                        int e1 = (e + 1) % 4;
+                        t.AddRange(new[] { a0 + e, b0 + e, a0 + e1, a0 + e1, b0 + e, b0 + e1 });
+                        t.AddRange(new[] { a0 + e, a0 + e1, b0 + e, a0 + e1, b0 + e1, b0 + e }); // 양면
+                    }
+                }
+            }
+            m = Finish(key, v, t);
+            return m;
         }
 
         // ---------- 깃발 문장 ----------
@@ -793,53 +908,104 @@ namespace Dopamin
             Color a = it.c1, b = it.c2;
             var t = new GameObject("cos_missile").transform;
             t.SetParent(g, false);
+            System.Action<Transform, Vector3, float> Eyes = (par, c, sc) =>
+            {
+                // 캐릭터들과 같은 눈: 흰자 + 갈색 눈동자 + 하이라이트 + 볼터치
+                for (int s = -1; s <= 1; s += 2)
+                {
+                    Vector3 e = c + new Vector3(s * 0.22f * sc, 0, 0);
+                    Toon.Prim(PrimitiveType.Sphere, par, e, new Vector3(0.2f, 0.24f, 0.08f) * sc, Color.white, 0f);
+                    Toon.Prim(PrimitiveType.Sphere, par, e + new Vector3(0, -0.01f, 0.03f) * sc, new Vector3(0.14f, 0.18f, 0.06f) * sc, DB.Hex(0x3a2416), 0f);
+                    Toon.Prim(PrimitiveType.Sphere, par, e + new Vector3(0.03f, 0.04f, 0.06f) * sc, Vector3.one * 0.05f * sc, Color.white, 0f, Color.white * 0.6f);
+                    Toon.Prim(PrimitiveType.Sphere, par, e + new Vector3(s * 0.1f, -0.16f, -0.01f) * sc, new Vector3(0.12f, 0.07f, 0.04f) * sc, DB.Hex(0xff9aaa), 0f);
+                }
+            };
             switch (id)
             {
                 case "trail_duck":
                     {
                         var d = new GameObject("duck").transform; d.SetParent(t, false); d.localRotation = Quaternion.Euler(-90, 0, 0); d.localScale = Vector3.one * 1.2f;
                         Toon.Prim(PrimitiveType.Sphere, d, new Vector3(0, 0, -0.1f), new Vector3(1.5f, 1.1f, 1.9f), a, 0.04f);
-                        Toon.Prim(PrimitiveType.Sphere, d, new Vector3(0, 0.75f, 0.55f), Vector3.one * 1.0f, a, 0.04f);
-                        Toon.Prim(PrimitiveType.Sphere, d, new Vector3(0, 0.62f, 1.1f), new Vector3(0.55f, 0.2f, 0.5f), b, 0.03f);
-                        for (int s = -1; s <= 1; s += 2) Toon.Prim(PrimitiveType.Sphere, d, new Vector3(s * 0.24f, 0.9f, 0.98f), Vector3.one * 0.14f, new Color(0.08f, 0.06f, 0.12f), 0f);
-                        MeshObj(Cone(0.3f, 0f, 0.5f, 10), d, new Vector3(0, 0.25f, -0.95f), new Vector3(-50, 0, 0), Vector3.one, a);
+                        for (int s = -1; s <= 1; s += 2) Toon.Prim(PrimitiveType.Sphere, d, new Vector3(s * 0.68f, 0.15f, -0.2f), new Vector3(0.35f, 0.55f, 1.0f), DB.Hex(0xffc020), 0.03f).transform.localRotation = Quaternion.Euler(-15, 0, s * -20f);
+                        Toon.Prim(PrimitiveType.Sphere, d, new Vector3(0, 0.78f, 0.55f), Vector3.one * 1.0f, a, 0.04f);
+                        Toon.Prim(PrimitiveType.Sphere, d, new Vector3(0, 0.66f, 1.1f), new Vector3(0.6f, 0.16f, 0.5f), b, 0.03f);
+                        Toon.Prim(PrimitiveType.Sphere, d, new Vector3(0, 0.56f, 1.05f), new Vector3(0.5f, 0.12f, 0.4f), DB.Hex(0xe86a20), 0.02f);
+                        var eyes = new GameObject("eyes").transform; eyes.SetParent(d, false); eyes.localPosition = new Vector3(0, 0.92f, 0.98f);
+                        Eyes(eyes, Vector3.zero, 0.9f);
+                        MeshObj(Cone(0.28f, 0f, 0.5f, 12), d, new Vector3(0, 0.3f, -0.95f), new Vector3(-55, 0, 0), Vector3.one, a);
+                        Toon.Prim(PrimitiveType.Sphere, d, new Vector3(-0.25f, 0.4f, 0.25f), new Vector3(0.3f, 0.2f, 0.4f), DB.Hex(0xfff6c0), 0f, DB.Hex(0x605020));
                         break;
                     }
                 case "trail_gift":
-                    Toon.Prim(PrimitiveType.Cube, t, Vector3.zero, Vector3.one * 1.6f, a, 0.05f);
-                    Toon.Prim(PrimitiveType.Cube, t, Vector3.zero, new Vector3(1.64f, 1.64f, 0.32f), b, 0f);
-                    Toon.Prim(PrimitiveType.Cube, t, Vector3.zero, new Vector3(0.32f, 1.64f, 1.64f), b, 0f);
-                    for (int s = -1; s <= 1; s += 2) Toon.Prim(PrimitiveType.Sphere, t, new Vector3(s * 0.28f, 0.95f, 0), new Vector3(0.5f, 0.32f, 0.3f), b, 0.03f).transform.localRotation = Quaternion.Euler(0, 0, s * -30f);
+                    Toon.Prim(PrimitiveType.Cube, t, new Vector3(0, -0.1f, 0), new Vector3(1.5f, 1.4f, 1.5f), a, 0.05f);
+                    Toon.Prim(PrimitiveType.Cube, t, new Vector3(0, 0.65f, 0), new Vector3(1.68f, 0.32f, 1.68f), a, 0.05f); // 뚜껑
+                    Toon.Prim(PrimitiveType.Cube, t, new Vector3(0, 0.1f, 0), new Vector3(1.72f, 1.82f, 0.3f), b, 0f);
+                    Toon.Prim(PrimitiveType.Cube, t, new Vector3(0, 0.1f, 0), new Vector3(0.3f, 1.82f, 1.72f), b, 0f);
+                    for (int s = -1; s <= 1; s += 2)
+                    {
+                        MeshObj(Torus(0.28f, 0.09f), t, new Vector3(s * 0.3f, 1.05f, 0), new Vector3(90, s * 25f, 0), new Vector3(1f, 1f, 0.7f), b, 0.03f);
+                        Toon.Prim(PrimitiveType.Cube, t, new Vector3(s * 0.22f, 0.9f, 0.3f), new Vector3(0.14f, 0.4f, 0.04f), b, 0f).transform.localRotation = Quaternion.Euler(30, 0, s * 25f);
+                    }
+                    Toon.Prim(PrimitiveType.Sphere, t, new Vector3(0, 0.95f, 0), Vector3.one * 0.26f, b, 0.02f);
+                    for (int i = 0; i < 6; i++) Toon.Prim(PrimitiveType.Sphere, t, new Vector3(U.R(-0.6f, 0.6f), U.R(-0.6f, 0.4f), 0.76f), Vector3.one * 0.14f, Color.white, 0f).transform.localScale = new Vector3(0.14f, 0.14f, 0.02f);
                     break;
                 case "trail_jackpot":
                     Toon.Prim(PrimitiveType.Sphere, t, new Vector3(0, -0.2f, 0), new Vector3(1.7f, 1.8f, 1.7f), b, 0.05f);
-                    MeshObj(Cone(0.5f, 0.3f, 0.5f), t, new Vector3(0, 0.55f, 0), Vector3.zero, Vector3.one, b);
-                    MeshObj(Torus(0.34f, 0.07f), t, new Vector3(0, 0.75f, 0), Vector3.zero, Vector3.one, a, 0.02f, a * 0.3f);
-                    Toon.Prim(PrimitiveType.Sphere, t, new Vector3(0, 1.1f, 0), new Vector3(0.6f, 0.4f, 0.6f), b, 0.03f);
-                    for (int s = -1; s <= 1; s += 2)
-                        Toon.Prim(PrimitiveType.Cylinder, t, new Vector3(0, -0.2f, s * 0.86f), new Vector3(0.8f, 0.05f, 0.8f), a, 0.02f, a * 0.35f).transform.localRotation = Quaternion.Euler(90, 0, 0);
+                    for (int i = 0; i < 5; i++) Toon.Prim(PrimitiveType.Sphere, t, Quaternion.Euler(0, i * 72f, 0) * new Vector3(0, 0.45f, 0.42f), new Vector3(0.35f, 0.45f, 0.25f), b * 0.92f, 0.02f); // 주름
+                    MeshObj(Cone(0.5f, 0.3f, 0.5f, 24), t, new Vector3(0, 0.55f, 0), Vector3.zero, Vector3.one, b);
+                    MeshObj(Torus(0.34f, 0.08f), t, new Vector3(0, 0.75f, 0), Vector3.zero, Vector3.one, a, 0.02f, a * 0.3f);
+                    Toon.Prim(PrimitiveType.Sphere, t, new Vector3(0.36f, 0.62f, 0.12f), new Vector3(0.12f, 0.22f, 0.12f), a, 0.01f, a * 0.3f); // 매듭 끈
+                    for (int i = 0; i < 4; i++) // 입구로 삐져나온 동전
+                        Toon.Prim(PrimitiveType.Cylinder, t, new Vector3(-0.15f + i * 0.1f, 1.05f + (i % 2) * 0.06f, -0.05f + (i % 3) * 0.05f), new Vector3(0.32f, 0.03f, 0.32f), a, 0.01f, a * 0.35f).transform.localRotation = Quaternion.Euler(70 - i * 25f, i * 40f, 0);
+                    {
+                        var coin = Toon.Prim(PrimitiveType.Cylinder, t, new Vector3(0, -0.15f, 0.86f), new Vector3(0.8f, 0.05f, 0.8f), a, 0.02f, a * 0.35f);
+                        coin.transform.localRotation = Quaternion.Euler(90, 0, 0);
+                        MeshObj(Star(5, 0.22f, 0.1f, 0.05f), t, new Vector3(0, -0.15f, 0.92f), Vector3.zero, Vector3.one, DB.Hex(0xfff2a0), 0f, DB.Hex(0x605010));
+                    }
                     break;
                 case "trail_comet":
-                    MeshObj(Star(5, 1.0f, 0.45f, 0.45f), t, Vector3.zero, new Vector3(0, 90, 0), Vector3.one, a, 0.03f, a * 0.6f);
-                    Toon.Prim(PrimitiveType.Sphere, t, Vector3.zero, Vector3.one * 0.9f, Color.white, 0f, Color.white * 0.8f);
-                    break;
+                    {
+                        // 통통한 별 + 얼굴 (캐릭터 느낌)
+                        var st = MeshObj(Star(5, 1.0f, 0.55f, 0.55f), t, Vector3.zero, Vector3.zero, Vector3.one, a, 0.03f, a * 0.45f);
+                        var face = new GameObject("face").transform; face.SetParent(st.transform, false); face.localPosition = new Vector3(0, 0.05f, 0.28f);
+                        Eyes(face, Vector3.zero, 0.85f);
+                        Toon.Prim(PrimitiveType.Sphere, face, new Vector3(0, -0.2f, 0.02f), new Vector3(0.14f, 0.07f, 0.04f), DB.Hex(0x6e1a22), 0f);
+                        Toon.Prim(PrimitiveType.Sphere, t, Vector3.zero, Vector3.one * 1.5f, DB.Hex(0xfff6c0), 0f, DB.Hex(0xfff6c0) * 0.25f).name = "glow";
+                        break;
+                    }
                 case "trail_gem":
-                    MeshObj(Gem(0.9f, 1.3f), t, Vector3.zero, Vector3.zero, Vector3.one, a, 0.04f, a * 0.35f);
-                    MeshObj(Gem(0.45f, 0.7f), t, new Vector3(0, 0.2f, 0.35f), Vector3.zero, Vector3.one, b, 0f, b * 0.4f);
+                    // 브릴리언트 컷: 테이블 + 크라운(8면) + 파빌리온
+                    MeshObj(Facet(Cone(1.0f, 0.62f, 0.45f, 8)), t, new Vector3(0, 0.1f, 0), Vector3.zero, Vector3.one, a, 0.04f, a * 0.3f);
+                    MeshObj(Facet(Cone(1.0f, 0f, 1.25f, 8)), t, new Vector3(0, 0.1f, 0), new Vector3(180, 22.5f, 0), Vector3.one, a * 0.85f, 0.04f, a * 0.25f);
+                    MeshObj(Facet(Cone(0.62f, 0.62f, 0.02f, 8)), t, new Vector3(0, 0.55f, 0), Vector3.zero, Vector3.one, b, 0f, b * 0.35f);
+                    Toon.Prim(PrimitiveType.Sphere, t, new Vector3(0.35f, 0.4f, 0.5f), new Vector3(0.18f, 0.18f, 0.05f), Color.white, 0f, Color.white * 0.8f);
                     break;
                 case "trail_balloon":
                     Toon.Prim(PrimitiveType.Sphere, t, new Vector3(0, 0.2f, 0), new Vector3(1.5f, 1.8f, 1.5f), a, 0.04f);
-                    Toon.Prim(PrimitiveType.Sphere, t, new Vector3(0.35f, 0.6f, 0.45f), new Vector3(0.3f, 0.45f, 0.2f), b, 0f, b * 0.5f);
-                    MeshObj(Cone(0f, 0.18f, 0.3f, 10), t, new Vector3(0, -0.95f, 0), Vector3.zero, Vector3.one, a);
+                    Toon.Prim(PrimitiveType.Sphere, t, new Vector3(0.35f, 0.7f, 0.5f), new Vector3(0.25f, 0.42f, 0.18f), b, 0f, b * 0.5f);
+                    {
+                        var face = new GameObject("face").transform; face.SetParent(t, false); face.localPosition = new Vector3(0, 0.15f, 0.72f);
+                        Eyes(face, Vector3.zero, 0.9f);
+                        Toon.Prim(PrimitiveType.Sphere, face, new Vector3(0, -0.22f, 0), new Vector3(0.12f, 0.12f, 0.04f), DB.Hex(0x6e1a22), 0f);
+                    }
+                    MeshObj(Cone(0.05f, 0.2f, 0.25f, 12), t, new Vector3(0, -0.92f, 0), Vector3.zero, Vector3.one, a);
+                    MeshObj(Torus(0.08f, 0.04f), t, new Vector3(0, -0.95f, 0), Vector3.zero, Vector3.one, a * 0.85f);
+                    for (int i = 0; i < 3; i++) Toon.Prim(PrimitiveType.Cylinder, t, new Vector3(Mathf.Sin(i * 1.8f) * 0.06f, -1.12f - i * 0.18f, 0), new Vector3(0.02f, 0.09f, 0.02f), Color.white, 0f);
                     break;
                 case "trail_plane":
-                    MeshObj(PaperPlane(), t, Vector3.zero, Vector3.zero, Vector3.one * 1.1f, a, 0.03f);
-                    break;
+                    {
+                        var pl = MeshObj(PaperPlane(), t, Vector3.zero, Vector3.zero, Vector3.one * 1.1f, a, 0.03f);
+                        Toon.Prim(PrimitiveType.Cube, pl.transform, new Vector3(0, 0.2f, 0.06f), new Vector3(0.025f, 2.6f, 0.02f), DB.Hex(0xb8c4e8), 0f).transform.localRotation = Quaternion.identity;
+                        for (int s = -1; s <= 1; s += 2) Toon.Prim(PrimitiveType.Cube, pl.transform, new Vector3(s * 0.7f, -0.75f, 0.13f), new Vector3(0.5f, 0.08f, 0.01f), DB.Hex(0xff6a8a), 0f).transform.localRotation = Quaternion.Euler(0, 0, s * 45f);
+                        break;
+                    }
                 case "trail_firework":
                     Toon.Prim(PrimitiveType.Cylinder, t, Vector3.zero, new Vector3(0.8f, 1.2f, 0.8f), a, 0.04f);
                     for (int i = 0; i < 3; i++) MeshObj(Torus(0.41f, 0.06f), t, new Vector3(0, -0.7f + i * 0.7f, 0), Vector3.zero, Vector3.one, b, 0f);
-                    MeshObj(Cone(0.42f, 0f, 0.9f, 16), t, new Vector3(0, 1.2f, 0), Vector3.zero, Vector3.one, b, 0.03f);
+                    for (int i = 0; i < 8; i++) Toon.Prim(PrimitiveType.Sphere, t, Quaternion.Euler(0, i * 45f, 0) * new Vector3(0, -0.35f + (i % 2) * 0.7f, 0.4f), new Vector3(0.12f, 0.12f, 0.04f), Color.white, 0f).transform.localRotation = Quaternion.Euler(0, i * 45f, 0);
+                    MeshObj(Cone(0.42f, 0f, 0.9f, 20), t, new Vector3(0, 1.2f, 0), Vector3.zero, Vector3.one, b, 0.03f);
                     for (int i = 0; i < 3; i++) Toon.Prim(PrimitiveType.Cube, t, Quaternion.Euler(0, i * 120f, 0) * new Vector3(0.55f, -1.0f, 0), new Vector3(0.5f, 0.6f, 0.06f), b, 0.02f).transform.localRotation = Quaternion.Euler(0, i * 120f, 0);
+                    MeshObj(Cone(0.3f, 0f, 0.7f, 12), t, new Vector3(0, -1.2f, 0), new Vector3(180, 0, 0), Vector3.one, DB.Hex(0xffe45c), 0f, DB.Hex(0xffa020));
                     break;
             }
             return true;
