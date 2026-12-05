@@ -20,6 +20,7 @@ namespace Dopamin
         int reelsStopped;
         string slotMsg = "";
         bool[] reelWin = new bool[3];
+        float[] reelPop = { -9f, -9f, -9f }; // 릴 멈출 때 통 튀는 연출
         // 가챠
         bool gachaSpin; float gachaT; string gachaMsg = ""; string gachaId;
         // 라운지
@@ -40,8 +41,8 @@ namespace Dopamin
 
         public void ClosePanel(bool force = false)
         {
-            if (!force && (slotSpinning || gachaSpin || loungeBusy)) return;
-            if (force) { slotSpinning = false; gachaSpin = false; loungeBusy = false; }
+            if (!force && (slotSpinning || gachaSpin || loungeBusy || resSpin || vehSpin)) return;
+            if (force) { slotSpinning = false; gachaSpin = false; loungeBusy = false; resSpin = false; vehSpin = false; }
             if (!force && panel == PanelType.RoundEnd) return;
             panel = PanelType.None;
         }
@@ -61,19 +62,25 @@ namespace Dopamin
             // 슬롯 애니메이션
             if (slotSpinning)
             {
-                slotT += dt;
+                slotT += dt * SpinSpeed(); // 드릴 들고 있으면 2배
                 int tick = (int)(slotT / 0.07f);
                 for (int i = reelsStopped; i < 3; i++) reelShown[i] = DB.SlotSyms[(tick + i * 2) % DB.SlotSyms.Length];
                 if (Mathf.FloorToInt((slotT - dt) / 0.07f) != tick) Sfx.Tick();
-                float stopAt = 0.6f + reelsStopped * 0.35f;
+                // 앞의 두 개가 같으면 마지막 릴을 질질 끌어서 두근두근
+                bool tease = reelsStopped == 2 && slotRes[0] == slotRes[1];
+                float stopAt = 0.6f + reelsStopped * 0.35f + (tease ? 1.0f : 0f);
+                if (tease && Mathf.FloorToInt((slotT - dt) / 0.07f) != tick) Snd.Tone(600f + (slotT - 1.3f) * 700f, 0.04f, 1, 0.2f);
                 if (slotT >= stopAt)
                 {
                     reelShown[reelsStopped] = slotRes[reelsStopped];
+                    reelPop[reelsStopped] = T;
+                    Snd.ReelStop(reelsStopped);
                     reelsStopped++;
-                    Sfx.Stop();
                     if (reelsStopped == 3) FinishSpin();
                 }
             }
+            UpdateResearcherPanel(dt);
+            UpdateVehiclePanel(dt);
             if (gachaSpin)
             {
                 gachaT += dt;
@@ -123,8 +130,8 @@ namespace Dopamin
                 for (int j = 0; j < 3; j++) { int c = 0; foreach (var r in slotRes) if (r == slotRes[j]) c++; reelWin[j] = c == max; }
             }
             string joined = string.Join(", ", parts);
-            if (max == 3) { Sfx.Win(); slotMsg = "잭팟! " + joined; }
-            else if (max == 2) { Sfx.Coin(); slotMsg = "두 개 일치! " + joined; }
+            if (max == 3) { JackpotFX(slotRes[0]); slotMsg = "잭팟! " + joined; }
+            else if (max == 2) { string pk = slotRes[0] == slotRes[1] || slotRes[0] == slotRes[2] ? slotRes[0] : slotRes[1]; PairFX(pk); slotMsg = "두 개 일치! " + joined; }
             else { Sfx.Bad(); slotMsg = "꽝… " + (joined.Length > 0 ? joined : "돌멩이"); }
             if (win.ContainsKey("rare")) slotMsg += " · 광맥 감각: 별빛석!";
             if (lost > 0) slotMsg += " (가방 꽉 차서 " + lost + "개 버림)";
@@ -298,12 +305,16 @@ namespace Dopamin
             if (!started) { if (atHome) DrawHome(); else DrawStart(); return; }
             DrawLabels();
             DrawHUD();
+            DrawResearcherHUD();
+            if (!panelOpen && !bigMap) DrawHotbar();
+            if (bagOpen && !panelOpen && !bigMap) DrawBag();
             DrawMinimap();
             if (me.room == null) DrawEdgeMarkers();
             if (bigMap && !panelOpen) DrawBigMap();
             if (panelOpen) DrawPanel();
             if (me.dead && !panelOpen && !gameOver) DrawSpectate();
             if (menuOpen && !panelOpen) DrawPauseMenu();
+            DrawJuiceOverlay();
             if (fadeT > 0f)
             {
                 Fill(new Rect(0, 0, VW, VH), new Color(0, 0, 0, Mathf.Clamp01(fadeT / 0.5f)));
@@ -414,7 +425,7 @@ namespace Dopamin
             if (prompt != null)
             {
                 Vector2 sz = sCenter.CalcSize(new GUIContent(prompt));
-                Rect pr = new Rect(VW / 2 - sz.x / 2 - 20, VH - 120, sz.x + 40, 44);
+                Rect pr = new Rect(VW / 2 - sz.x / 2 - 20, VH - 200, sz.x + 40, 44);
                 Box(pr);
                 GUI.Label(pr, prompt, sCenter);
             }
@@ -528,7 +539,7 @@ namespace Dopamin
         void DrawPanel()
         {
             Fill(new Rect(0, 0, VW, VH), new Color(0, 0, 0, 0.35f));
-            float w = Mathf.Min(660f, VW - 32f), h = Mathf.Min(panel == PanelType.Merchant ? 680f : 560f, VH - 40f);
+            float w = Mathf.Min(660f, VW - 32f), h = Mathf.Min(panel == PanelType.Merchant ? 680f : panel == PanelType.Gacha ? 640f : 560f, VH - 40f);
             Rect r = new Rect((VW - w) / 2f, (VH - h) / 2f, w, h);
             Box(r);
             GUILayout.BeginArea(new Rect(r.x + 22, r.y + 16, r.width - 44, r.height - 28));
@@ -566,6 +577,9 @@ namespace Dopamin
                 Fill(new Rect(rr.x + 3, rr.y + 3, rr.width - 6, rr.height - 6), DB.Hex(0x0b0918), 12f);
                 var o = DB.Ore(reelShown[i]);
                 float jit = slotSpinning && i >= reelsStopped ? Mathf.Sin(T * 60f) * 4f : 0f;
+                float pk = T - reelPop[i];
+                if (pk >= 0f && pk < 0.3f) jit -= Mathf.Sin(pk / 0.3f * Mathf.PI) * 10f;
+                if (reelWin[i] && !slotSpinning) jit += Mathf.Sin(T * 8f + i) * 3f;
                 Vector2 piv = new Vector2(rr.center.x, rr.y + 48 + jit);
                 Fill(new Rect(piv.x - 25, piv.y - 25, 50, 50), new Color(0, 0, 0, 0.5f), 16f);
                 Fill(new Rect(piv.x - 22, piv.y - 22, 44, 44), o.col, 14f);
@@ -582,7 +596,7 @@ namespace Dopamin
             float tot = 0; foreach (var kv in me.slotW) tot += kv.Value;
             var ps = new List<string>();
             foreach (var k in DB.SlotSyms) ps.Add(DB.Ore(k).name + " " + Mathf.RoundToInt(me.slotW[k] / tot * 100f) + "%");
-            GUILayout.Label("내 슬롯 확률: " + string.Join(" · ", ps) + " (연구소 가챠로 바꿀 수 있음)", sSmall);
+            GUILayout.Label("내 슬롯 확률: " + string.Join(" · ", ps) + " (연구소 부품 뽑기로 바꿀 수 있음)", sSmall);
         }
 
         void DrawMerchant()
@@ -650,7 +664,10 @@ namespace Dopamin
 
         void DrawGacha()
         {
-            Header("연구소 가챠", "한 번 " + Cfg.GachaCost + "코인. 판이 끝나면 초기화. " + (me.Is("star") ? "<color=" + Hx(CAccent) + ">별족: 좋은 거 확률 UP</color>  " : "") + CoinsLine());
+            DrawLabTabs();
+            if (labTab == 0) { DrawResearcherTab(); return; }
+            if (labTab == 2) { DrawVehicleTab(); return; }
+            Header("부품 뽑기", "한 번 " + Cfg.GachaCost + "코인. 판이 끝나면 초기화. " + (me.Is("star") ? "<color=" + Hx(CAccent) + ">별족: 좋은 거 확률 UP</color>  " : "") + CoinsLine());
             Rect row = GUILayoutUtility.GetRect(10, 140);
             float jx = gachaSpin ? Mathf.Sin(T * 40f) * 8f : 0f;
             Vector2 piv = new Vector2(row.center.x + jx, row.y + 70);

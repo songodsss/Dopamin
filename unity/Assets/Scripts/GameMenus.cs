@@ -5,7 +5,7 @@ namespace Dopamin
     // 홈 화면, 큰 지도, 일시정지 메뉴
     public partial class Game
     {
-        const string Controls = "W/S 앞뒤 · A/D 시점 돌리기 · 마우스 드래그 시점 · 휠 줌 · Shift 달리기 · Space 점프 · E 상호작용/들어가기 · M 지도 · Esc 메뉴";
+        const string Controls = "W/S 앞뒤 · A/D 시점 돌리기 · 마우스 드래그 시점 · 휠 줌 · Shift 달리기 · Space 점프 · E 상호작용/타기 · 1~9 손에 들기 · F 사용/설치/내리기 · B 가방 · M 지도 · Esc 메뉴";
         bool homeHelp;
 
         // 건물 안이면 그 건물 위치를 지도에 찍음
@@ -57,7 +57,7 @@ namespace Dopamin
                     "기지 체력 " + Cfg.BaseHP + ", 0이 되면 탈락 (관전하면서 베팅 가능)\n\n" +
                     "1. <b>광산</b>에 들어가 슬롯 드릴로 광석 캐기\n" +
                     "2. <b>상인 가게</b>에서 팔기 (많이 팔리면 시세가 내려가요)\n" +
-                    "3. 코인으로 <b>발사 관제실</b> 미사일, <b>내 기지</b> 수리, <b>연구소</b> 가챠, <b>베팅 라운지</b> 도박\n" +
+                    "3. 코인으로 <b>발사 관제실</b> 미사일, <b>내 기지</b> 수리, <b>연구소</b> 연구원 뽑기(채굴 연구원은 기지에서 자동 채굴), <b>베팅 라운지</b> 도박\n" +
                     "4. 산소는 계속 닳아요. <b>내 기지</b>에서 충전\n" +
                     "5. 유성이 떨어지면 먼저 줍는 사람이 임자\n\n" +
                     "<color=" + Hx(CDim) + ">" + Controls + "</color>", sLabel);

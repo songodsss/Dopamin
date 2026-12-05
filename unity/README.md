@@ -16,6 +16,10 @@
 - GameSystems.cs: 시장 판매 연동, 유성, 미사일, 봇, 라운드
 - GameUI.cs: 화면 UI (IMGUI) + 슬롯/가챠/룰렛/주사위
 - Miner.cs: 플레이어 데이터, 시세(Market)
+- Researchers.cs: 연구소 연구원 뽑기 (채굴/탐사/산소/방어/상인 연구원, 등급·중복 강화, 기지 자동 채굴·창고)
+- Vehicles.cs: 연구소 탈것 뽑기 (호버보드/로버/제트팩/귀환 비콘), 설치·탑승
+- Hotbar.cs: 단축칸 1~9(손에 든 도구: 드릴·삽), 가방 화면(B), 시간이 걸리는 탐사
+- Juice.cs: 연출과 효과음 (잭팟, 미사일 경보·요격·폭발, 기지 파괴, 승리 불꽃놀이, 합성 효과음)
 - Visual.cs: 툰 재질, 모델 불러오기, 캐릭터 코드 애니메이션, 효과음, 파티클
 - Assets/Resources/Models/*.glb: Blender로 만든 건물/기지/12종족 모델 (glTFast로 임포트). 없으면 기본 도형으로 대체
 - Assets/Resources/DopaminToon.shader: 3단 툰 + 외곽선 (Built-in 렌더 파이프라인)
