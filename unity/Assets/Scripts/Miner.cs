@@ -20,7 +20,7 @@ namespace Dopamin
     }
 
     // 플레이어 / 봇 공용 데이터
-    public class Miner
+    public partial class Miner
     {
         public RaceDef race;
         public bool isBot;
@@ -159,7 +159,7 @@ namespace Dopamin
         {
             n = Mathf.Min(n, p.Get(k));
             if (n <= 0) return 0;
-            int got = Mathf.RoundToInt(n * m[k].price);
+            int got = Mathf.RoundToInt(n * m[k].price * (1f + p.SellBonus)); // 상인 연구원 보너스
             p.Remove(k, n);
             p.coins += got;
             p.roundEarn += got;

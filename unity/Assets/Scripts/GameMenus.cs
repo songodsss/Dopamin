@@ -5,7 +5,6 @@ namespace Dopamin
     // 홈 화면, 큰 지도, 일시정지 메뉴
     public partial class Game
     {
-        const string Controls = "W/S 앞뒤 · A/D 시점 돌리기 · 마우스 드래그 시점 · 휠 줌 · Shift 달리기 · Space 점프 · E 상호작용/들어가기 · M 지도 · Esc 메뉴";
         bool homeHelp;
 
         // 건물 안이면 그 건물 위치를 지도에 찍음
@@ -45,7 +44,8 @@ namespace Dopamin
             if (GUI.Button(new Rect(bx, by, bw, 62), "게임 시작", big)) { Sfx.Tick(); atHome = false; homeHelp = false; }
             if (GUI.Button(new Rect(bx, by + 76, bw, 50), "친구와 온라인", nrm)) { Sfx.Tick(); netLobby = true; homeHelp = false; }
             if (GUI.Button(new Rect(bx, by + 136, bw, 50), homeHelp ? "게임 방법 닫기" : "게임 방법", nrm)) { Sfx.Tick(); homeHelp = !homeHelp; }
-            if (GUI.Button(new Rect(bx, by + 196, bw, 50), "나가기", nrm)) QuitGame();
+            if (GUI.Button(new Rect(bx, by + 196, bw, 50), "키 설정", nrm)) { Sfx.Tick(); keyMenuOpen = true; homeHelp = false; }
+            if (GUI.Button(new Rect(bx, by + 256, bw, 50), "나가기", nrm)) QuitGame();
 
             if (homeHelp)
             {
@@ -57,7 +57,7 @@ namespace Dopamin
                     "기지 체력 " + Cfg.BaseHP + ", 0이 되면 탈락 (관전하면서 베팅 가능)\n\n" +
                     "1. <b>광산</b>에 들어가 슬롯 드릴로 광석 캐기\n" +
                     "2. <b>상인 가게</b>에서 팔기 (많이 팔리면 시세가 내려가요)\n" +
-                    "3. 코인으로 <b>발사 관제실</b> 미사일, <b>내 기지</b> 수리, <b>연구소</b> 가챠, <b>베팅 라운지</b> 도박\n" +
+                    "3. 코인으로 <b>발사 관제실</b> 미사일, <b>내 기지</b> 수리, <b>연구소</b> 연구원 뽑기(채굴 연구원은 기지에서 자동 채굴), <b>베팅 라운지</b> 도박\n" +
                     "4. 산소는 계속 닳아요. <b>내 기지</b>에서 충전\n" +
                     "5. 유성이 떨어지면 먼저 줍는 사람이 임자\n\n" +
                     "<color=" + Hx(CDim) + ">" + Controls + "</color>", sLabel);
@@ -145,13 +145,14 @@ namespace Dopamin
         {
             Fill(new Rect(0, 0, VW, VH), new Color(0.04f, 0.03f, 0.1f, 0.7f));
             float w = 320f;
-            Rect r = new Rect(VW / 2 - w / 2, VH / 2 - 150, w, 300);
+            Rect r = new Rect(VW / 2 - w / 2, VH / 2 - 182, w, 364);
             Box(r);
             GUI.Label(new Rect(r.x, r.y + 18, w, 40), Net.Online ? "메뉴 (게임은 계속돼요)" : "일시정지", new GUIStyle(sTitle) { alignment = TextAnchor.MiddleCenter, fontSize = Net.Online ? 22 : 30 });
             var nrm = new GUIStyle(sBtn) { fontSize = 19, padding = new RectOffset(14, 14, 10, 10) };
             if (GUI.Button(new Rect(r.x + 30, r.y + 80, w - 60, 52), "계속하기", sBtnPri)) { Sfx.Tick(); menuOpen = false; }
-            if (GUI.Button(new Rect(r.x + 30, r.y + 144, w - 60, 52), "홈 화면으로", nrm)) { Sfx.Tick(); Restart(); }
-            if (GUI.Button(new Rect(r.x + 30, r.y + 208, w - 60, 52), "게임 끄기", nrm)) QuitGame();
+            if (GUI.Button(new Rect(r.x + 30, r.y + 144, w - 60, 52), "키 설정", nrm)) { Sfx.Tick(); keyMenuOpen = true; }
+            if (GUI.Button(new Rect(r.x + 30, r.y + 208, w - 60, 52), "홈 화면으로", nrm)) { Sfx.Tick(); Restart(); }
+            if (GUI.Button(new Rect(r.x + 30, r.y + 272, w - 60, 52), "게임 끄기", nrm)) QuitGame();
         }
     }
 }

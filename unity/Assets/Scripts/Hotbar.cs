@@ -1,0 +1,258 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Dopamin
+{
+    // ---------- 단축칸 1~9 + 가방 ----------
+    // 숫자키로 손에 들 것을 고름. 맞는 도구를 들고 상호작용하면 더 빠름.
+    //  드릴: 광산 슬롯이 2배 빨리 돌고, 들고 있는 동안 드릴 충전 30% 빠름
+    //  삽: 탐사가 3초 → 0.8초, 광석 +1
+    //  탈것(뽑기): F 설치 → E 타기 → F 내리기 · 귀환 비콘: F 사용
+    // B: 가방 열기
+    public partial class Miner
+    {
+        public readonly List<string> hotbar = new List<string> { "drill", "shovel" };
+        public int hotSel;
+        public string Held { get { return hotSel >= 0 && hotSel < hotbar.Count ? hotbar[hotSel] : null; } }
+        public bool Holding(string id) { return Held == id; }
+    }
+
+    public partial class Game
+    {
+        public const int HotbarSize = 9;
+
+        void AddHotbar(Miner p, string id)
+        {
+            if (p.hotbar.Contains(id) || p.hotbar.Count >= HotbarSize) return;
+            p.hotbar.Add(id);
+        }
+
+        static string ItemName(Miner p, string id)
+        {
+            switch (id)
+            {
+                case "drill": return "채굴 드릴";
+                case "shovel": return "탐사 삽";
+            }
+            if (id.StartsWith("veh:")) { var v = p.V(id.Substring(4)); return v != null ? v.def.name : id; }
+            return id;
+        }
+        static string ItemHint(Miner p, string id)
+        {
+            switch (id)
+            {
+                case "drill": return "들고 광산 슬롯 → 2배 빨리 돌아감 · 드릴 충전 30% 빠름";
+                case "shovel": return "들고 탐사 → 3초가 0.8초, 광석 +1";
+                case "veh:beacon": return Keys.Name("use") + ": 내 기지로 순간이동";
+                case "veh:jet": return Keys.Name("use") + ": 착용/벗기 · 착용 중 " + Keys.Name("jump") + " 꾹 = 비행";
+            }
+            if (id.StartsWith("veh:")) return Keys.Name("use") + ": 설치 (멀리 있으면 불러오기) → " + Keys.Name("interact") + " 타기 → " + Keys.Name("use") + " 내리기";
+            return "";
+        }
+        static Color ItemCol(string id)
+        {
+            switch (id)
+            {
+                case "drill": return DB.Hex(0xffb84d);
+                case "shovel": return DB.Hex(0xb07a5a);
+            }
+            if (id.StartsWith("veh:")) { Color c; return VehCol.TryGetValue(id.Substring(4), out c) ? c : Color.white; }
+            return Color.white;
+        }
+        static string ItemGlyph(string id)
+        {
+            switch (id)
+            {
+                case "drill": return "▼";
+                case "shovel": return "♠";
+            }
+            if (id.StartsWith("veh:")) { string g; return VehIcon.TryGetValue(id.Substring(4), out g) ? g : "?"; }
+            return "?";
+        }
+
+        // ---------- 손에 든 물건 (캐릭터 옆에 둥둥) ----------
+        Transform heldObj; string heldId;
+        void RefreshHeld()
+        {
+            string id = me.Held;
+            if (id == heldId && heldObj != null) return;
+            heldId = id;
+            if (heldObj != null) Destroy(heldObj.gameObject);
+            heldObj = null;
+            if (id != "drill" && id != "shovel") return;
+            var t = new GameObject("held_" + id).transform;
+            t.SetParent(me.tr, false);
+            t.localPosition = new Vector3(0.95f, 1.0f, 0.35f);
+            if (id == "drill")
+            {
+                Toon.Prim(PrimitiveType.Cylinder, t, new Vector3(0, 0.15f, 0), new Vector3(0.32f, 0.2f, 0.32f), DB.Hex(0xffb84d), 0.02f);
+                var bit = Toon.Prim(PrimitiveType.Capsule, t, new Vector3(0, -0.2f, 0), new Vector3(0.18f, 0.3f, 0.18f), DB.Hex(0xe6fbff), 0.02f);
+                bit.name = "bit";
+            }
+            else
+            {
+                Toon.Prim(PrimitiveType.Cylinder, t, new Vector3(0, 0.25f, 0), new Vector3(0.07f, 0.4f, 0.07f), DB.Hex(0x8a5a3a), 0.01f);
+                Toon.Prim(PrimitiveType.Cube, t, new Vector3(0, -0.25f, 0), new Vector3(0.32f, 0.36f, 0.06f), DB.Hex(0xa4adbb), 0.02f);
+            }
+            t.localRotation = Quaternion.Euler(0, 0, -20f);
+            heldObj = t;
+        }
+
+        // ---------- 탐사 (시간이 걸림, 삽이면 빠름) ----------
+        Spot exploring; float exploreT, exploreDur;
+        void StartExplore(Spot sp)
+        {
+            if (sp.cd > 0f || exploring != null) { if (exploring == null) Explore(me, sp); return; }
+            exploring = sp; exploreT = 0f;
+            exploreDur = me.Holding("shovel") ? 0.8f : 3f;
+            if (!me.Holding("shovel")) Toast("탐사 중… (탐사 삽을 들면 훨씬 빨라요)");
+        }
+
+        void UpdateExplore(float dt)
+        {
+            if (exploring == null) return;
+            if (me.dead || me.stun > 0f || U.DistXZ(me.pos, new Vector3(exploring.x, 0, exploring.z)) > 10f || exploring.cd > 0f)
+            {
+                if (exploring.cd > 0f && exploreT < exploreDur) Toast(exploring.name + ": 누가 먼저 뒤졌어요!", 1);
+                exploring = null; return;
+            }
+            exploreT += dt;
+            if (U.Chance(dt * 14f)) fx.Puff(me.pos + me.tr.forward * 1.2f + Vector3.up * 0.3f, DB.Hex(0xb07a6a), 0.35f, 0.5f, new Vector3(U.R(-1.5f, 1.5f), U.R(1.5f, 3f), U.R(-1.5f, 1.5f)), 1f);
+            if (Mathf.Repeat(exploreT, 0.25f) < dt) Snd.Tone(240f + exploreT * 60f, 0.05f, 3, 0.4f, -60f);
+            if (exploreT >= exploreDur)
+            {
+                var sp = exploring; exploring = null;
+                bool shovel = me.Holding("shovel");
+                Explore(me, sp);
+                if (shovel)
+                {
+                    string k = U.Pick(new[] { "ag", "au", "sap" });
+                    if (me.AddOre(k, 1) > 0) Toast("삽 보너스: " + DB.Ore(k).name + " +1", 2);
+                }
+            }
+        }
+
+        // ---------- 입력 ----------
+        public bool bagOpen;
+        void UpdateHotbar(float dt)
+        {
+            if (me == null) return;
+            if (!me.dead && !menuOpen && !keyMenuOpen)
+            {
+                for (int i = 0; i < HotbarSize; i++)
+                    if (Keys.Down("hot" + (i + 1)) && !(panelOpen && panel == PanelType.Lounge))
+                    {
+                        if (i < me.hotbar.Count) { me.hotSel = i; Sfx.Tick(); } else me.hotSel = i;
+                    }
+                if (!panelOpen && Keys.Down("bag")) { bagOpen = !bagOpen; Sfx.Tick(); }
+                if (!panelOpen && me.stun <= 0f && Keys.Down("use"))
+                {
+                    string h = me.Held;
+                    if (me.riding && (h == null || !h.StartsWith("veh:") || h == "veh:" + me.rideId)) Dismount(me);
+                    else if (h != null && h.StartsWith("veh:")) UseVehicleItem(h.Substring(4));
+                    else if (me.riding) Dismount(me);
+                }
+            }
+            RefreshHeld();
+            if (heldObj != null)
+            {
+                heldObj.localPosition = new Vector3(0.95f, 1.0f + Mathf.Sin(T * 3f) * 0.08f + (me.riding ? RideLift(me.rideId) : 0f), 0.35f);
+                var bit = heldObj.Find("bit");
+                if (bit != null) bit.localRotation = Quaternion.Euler(0, (slotSpinning ? T * 1500f : T * 90f), 0);
+            }
+            UpdateExplore(dt);
+        }
+
+        // 드릴 들고 있으면 슬롯이 빨리 돌아감
+        float SpinSpeed() { return me != null && me.Holding("drill") ? 2f : 1f; }
+
+        // ---------- 그리기 ----------
+        void DrawHotbar()
+        {
+            int n = HotbarSize;
+            float s = 54f, gap = 6f, w = n * s + (n - 1) * gap;
+            float x0 = VW / 2 - w / 2, y0 = VH - s - 40f;
+            Fill(new Rect(x0 - 8, y0 - 8, w + 16, s + 16), new Color(0.08f, 0.07f, 0.16f, 0.75f), 14f);
+            for (int i = 0; i < n; i++)
+            {
+                Rect r = new Rect(x0 + i * (s + gap), y0, s, s);
+                bool sel = me.hotSel == i;
+                Fill(r, sel ? CAccent : CEdge, 12f);
+                Fill(new Rect(r.x + 3, r.y + 3, r.width - 6, r.height - 6), DB.Hex(0x14112a), 10f);
+                GUI.Label(new Rect(r.x + 5, r.y + 2, 20, 16), "<size=11>" + (i + 1) + "</size>", sSmall);
+                if (i >= me.hotbar.Count) continue;
+                string id = me.hotbar[i];
+                Color c = ItemCol(id);
+                float bob = sel ? Mathf.Sin(T * 6f) * 2f : 0f;
+                Fill(new Rect(r.center.x - 16, r.center.y - 14 + bob, 32, 32), c, 10f);
+                GUI.Label(new Rect(r.center.x - 16, r.center.y - 14 + bob, 32, 32), "<color=#2a1700><b>" + ItemGlyph(id) + "</b></color>", new GUIStyle(sCenter) { fontSize = 18 });
+                if (id.StartsWith("veh:"))
+                {
+                    var v = me.V(id.Substring(4));
+                    if (v != null) GUI.Label(new Rect(r.x, r.yMax - 16, r.width - 4, 14), "<size=10><color=" + Hx(ResCfg.GradeCol[v.grade]) + ">" + new string('★', v.grade + 1) + "</color></size>", new GUIStyle(sSmall) { alignment = TextAnchor.LowerRight });
+                    if (me.riding && me.rideId == v.def.id) Fill(new Rect(r.x + 6, r.yMax - 8, r.width - 12, 3), CGood, 1.5f);
+                    if (v != null && v.def.id == "beacon" && me.beaconCd > 0f)
+                    {
+                        float k = me.beaconCd / Miner.BeaconCd(v.grade, v.lv);
+                        Fill(new Rect(r.x + 3, r.y + 3, r.width - 6, (r.height - 6) * k), new Color(0, 0, 0, 0.6f), 10f);
+                    }
+                    if (v != null && v.def.id == "jet" && me.riding && me.rideId == "jet")
+                        Bar(new Rect(r.x + 6, r.yMax - 8, r.width - 12, 4), me.jetFuel, DB.Hex(0xffc04d));
+                }
+            }
+            // 손에 든 것 이름 + 설명
+            string held = me.Held;
+            string line = held == null ? "<color=" + Hx(CDim) + ">빈 손</color>" : "<b>" + ItemName(me, held) + "</b>  <color=" + Hx(CDim) + ">" + ItemHint(me, held) + "</color>";
+            GUI.Label(new Rect(VW / 2 - 400, y0 - 30, 800, 22), line, new GUIStyle(sLabel) { fontSize = 14, alignment = TextAnchor.MiddleCenter, wordWrap = false });
+
+            // 탐사 진행 막대
+            if (exploring != null)
+            {
+                Rect pr = new Rect(VW / 2 - 150, y0 - 66, 300, 26);
+                Fill(pr, new Color(0.08f, 0.07f, 0.16f, 0.9f), 13f);
+                Bar(new Rect(pr.x + 8, pr.y + 17, pr.width - 16, 5), exploreT / exploreDur, CAccent);
+                GUI.Label(new Rect(pr.x, pr.y - 1, pr.width, 20), exploring.name + " 탐사 중…", new GUIStyle(sLabel) { fontSize = 13, alignment = TextAnchor.UpperCenter });
+            }
+        }
+
+        void DrawBag()
+        {
+            int cols = 8, cap = me.cap;
+            int rows = Mathf.CeilToInt(cap / (float)cols);
+            float s = 46f, gap = 5f;
+            float w = cols * s + (cols - 1) * gap + 36f, h = rows * (s + gap) + 150f;
+            Rect r = new Rect(VW / 2 - w / 2, VH / 2 - h / 2 - 40f, w, h);
+            Box(r);
+            GUI.Label(new Rect(r.x + 18, r.y + 12, w - 36, 30), "가방 " + me.BagCount() + "/" + cap, sBig);
+            GUI.Label(new Rect(r.x + 18, r.y + 14, w - 36, 30), "<color=" + Hx(CDim) + ">B 닫기</color>", new GUIStyle(sSmall) { alignment = TextAnchor.UpperRight });
+            // 광석 하나 = 한 칸
+            var cells = new List<string>();
+            foreach (var o in DB.Ores) for (int i = 0; i < me.Get(o.id); i++) cells.Add(o.id);
+            float gx = r.x + 18, gy = r.y + 52;
+            for (int i = 0; i < rows * cols; i++)
+            {
+                Rect c = new Rect(gx + (i % cols) * (s + gap), gy + (i / cols) * (s + gap), s, s);
+                if (i >= cap) break;
+                Fill(c, CEdge, 9f);
+                Fill(new Rect(c.x + 2, c.y + 2, c.width - 4, c.height - 4), DB.Hex(0x14112a), 8f);
+                if (i < cells.Count)
+                {
+                    var o = DB.Ore(cells[i]);
+                    Fill(new Rect(c.center.x - 13, c.center.y - 13, 26, 26), o.col, 7f);
+                    Fill(new Rect(c.center.x - 9, c.center.y - 10, 8, 5), new Color(1, 1, 1, 0.55f), 2.5f);
+                }
+            }
+            // 요약: 종류별 개수와 지금 팔면 얼마
+            float value = 0f; var parts = new List<string>();
+            foreach (var o in DB.Ores)
+            {
+                int n = me.Get(o.id); if (n <= 0) continue;
+                parts.Add("<color=" + Hx(o.col) + ">◆</color>" + o.name + " " + n);
+                value += n * market.m[o.id].price * (1f + me.SellBonus);
+            }
+            float yy = gy + rows * (s + gap) + 4;
+            GUI.Label(new Rect(r.x + 18, yy, w - 36, 40), parts.Count > 0 ? string.Join("  ", parts) : "비어 있음", new GUIStyle(sLabel) { fontSize = 13 });
+            GUI.Label(new Rect(r.x + 18, yy + 40, w - 36, 22), "지금 다 팔면 약 <b>" + Mathf.RoundToInt(value) + "</b> 코인" + (me.StoreCount() > 0 ? " · 기지 창고 " + me.StoreCount() + "개" : ""), sSmall);
+        }
+    }
+}

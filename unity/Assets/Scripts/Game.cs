@@ -72,6 +72,7 @@ namespace Dopamin
             market = new Market(); // Random 은 생성자(필드 초기화)에서 못 씀 → 여기서 만듦
             Application.targetFrameRate = 120;
             Sfx.Init(gameObject);
+            Snd.Init(gameObject);
             fx = new FX(transform);
             SetupCameraAndLights();
             BuildWorld();
@@ -125,18 +126,23 @@ namespace Dopamin
             float dt = Mathf.Min(0.05f, Time.deltaTime);
             T += dt;
             foreach (var a in anim) a(T);
-            if (started && !panelOpen && Input.GetKeyDown(KeyCode.Escape))
+            bool wasCapturing = Keys.Capturing;
+            Keys.CaptureUpdate(); // 키 설정에서 새 키를 기다리는 중이면 여기서 받음
+            if (keyMenuOpen && !wasCapturing && Input.GetKeyDown(KeyCode.Escape)) keyMenuOpen = false;
+            else if (started && !panelOpen && !keyMenuOpen && !wasCapturing && Input.GetKeyDown(KeyCode.Escape))
             {
                 if (bigMap) bigMap = false; else menuOpen = !menuOpen;
             }
-            if (started && !menuOpen && Input.GetKeyDown(KeyCode.M)) bigMap = !bigMap;
-            if (started && me != null && me.dead && Input.GetKeyDown(KeyCode.Tab)) specIdx++;
+            if (started && !menuOpen && Keys.Down("map")) bigMap = !bigMap;
+            if (started && me != null && me.dead && Keys.Down("spectate")) specIdx++;
             for (int i = 0; i < homeChars.Count; i++) homeChars[i].Animate(T + i * 0.37f, Mathf.Repeat(T * 0.25f + i * 0.21f, 1f) < 0.35f ? 1f : 0f, false);
             HandleCameraInput();
-            if (started && !paused && (!menuOpen || Net.Online)) Step(dt); // 온라인은 메뉴를 열어도 게임이 계속 돎
+            if (started && !paused && ((!menuOpen && !keyMenuOpen) || Net.Online)) Step(dt); // 온라인은 메뉴를 열어도 게임이 계속 돎
+            if (started && !paused) UpdateHotbar(dt);
             UpdatePanels(dt);
             foreach (var p in players) if (!p.dead) PlaceChar(p);
             fx.Update(dt);
+            UpdateJuice(dt);
         }
 
         void LateUpdate()
@@ -195,7 +201,7 @@ namespace Dopamin
 
         void HandleCameraInput()
         {
-            if (!started || panelOpen || menuOpen) { dragging = false; return; }
+            if (!started || panelOpen || menuOpen || keyMenuOpen) { dragging = false; return; }
             if (Input.GetMouseButtonDown(0) || Input.GetMouseButtonDown(1)) { dragging = true; lastMouse = Input.mousePosition; }
             if (!Input.GetMouseButton(0) && !Input.GetMouseButton(1)) dragging = false;
             if (dragging)
@@ -223,16 +229,16 @@ namespace Dopamin
             bool canMove = !panelOpen && !menuOpen && me.stun <= 0f && !me.dead;
             if (canMove)
             {
-                float f = (Input.GetKey(KeyCode.W) || Input.GetKey(KeyCode.UpArrow) ? 1f : 0f) - (Input.GetKey(KeyCode.S) || Input.GetKey(KeyCode.DownArrow) ? 1f : 0f);
-                float r = (Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow) ? 1f : 0f) - (Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow) ? 1f : 0f);
+                float f = (Keys.Held("forward") ? 1f : 0f) - (Keys.Held("back") ? 1f : 0f);
+                float r = (Keys.Held("turnRight") ? 1f : 0f) - (Keys.Held("turnLeft") ? 1f : 0f);
                 // A/D = 시점(과 캐릭터) 돌리기. 마우스 없이 키보드만으로 편하게
                 camYaw -= r * 2.3f * dt;
                 float fx_ = -Mathf.Sin(camYaw), fz = -Mathf.Cos(camYaw);
                 dx = fx_ * f; dz = fz * f;
                 if (f == 0f && r != 0f) me.yaw = Mathf.LerpAngle(me.yaw, Mathf.Atan2(fx_, fz) * Mathf.Rad2Deg, Mathf.Min(1f, dt * 12f));
             }
-            bool running = canMove && (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)) && (dx != 0f || dz != 0f);
-            bool jump = canMove && Input.GetKey(KeyCode.Space);
+            bool running = canMove && Keys.Held("run") && (dx != 0f || dz != 0f);
+            bool jump = canMove && Keys.Held("jump");
             if (!me.dead) MovePlayer(me, dx, dz, running, jump, dt);
 
             foreach (var p in players)
@@ -240,14 +246,14 @@ namespace Dopamin
                 if (p.dead) continue;
                 if (p.stun > 0f) p.stun = Mathf.Max(0f, p.stun - dt);
                 p.boost = Mathf.Max(0f, p.boost - dt);
-                if (p.charges < p.maxCh) { p.chAcc += dt; if (p.chAcc >= p.chTime) { p.chAcc = 0f; p.charges++; } } else p.chAcc = 0f;
+                if (p.charges < p.maxCh) { p.chAcc += dt * (p == me && me.Holding("drill") ? 1.3f : 1f); if (p.chAcc >= p.chTime) { p.chAcc = 0f; p.charges++; } } else p.chAcc = 0f;
                 if (p.isBot && !p.remote) { UpdateBot(p, dt); UpdateO2(p, dt, p.ai != null && p.ai.s == "meteor"); }
             }
             bool atBase = !me.dead && UpdateO2(me, dt, running);
             if (atBase && me.o2 < 100f && !me.chargeMsg) { me.chargeMsg = true; Toast("기지에서 산소 충전 중"); }
             if (!atBase) me.chargeMsg = false;
 
-            UpdateTrails(dt); UpdateNodes(dt); UpdateMeteor(dt); UpdateChunks(dt); UpdateMissiles(dt);
+            UpdateTrails(dt); UpdateNodes(dt); UpdateMeteor(dt); UpdateChunks(dt); UpdateMissiles(dt); UpdateResearchers(dt); UpdateVehicles(dt);
 
             // 상호작용
             nearInter = null;
@@ -257,7 +263,7 @@ namespace Dopamin
                 float d = U.DistXZ(me.pos, it.p);
                 if (d < it.r && d < bd) { bd = d; nearInter = it; }
             }
-            if (!panelOpen && !menuOpen && me.stun <= 0f && nearInter != null && Input.GetKeyDown(KeyCode.E)) nearInter.act();
+            if (!panelOpen && !menuOpen && me.stun <= 0f && nearInter != null && Keys.Down("interact")) nearInter.act();
         }
 
         // ---------- 이동 ----------
@@ -276,7 +282,7 @@ namespace Dopamin
         public void MovePlayer(Miner p, float dx, float dz, bool run, bool jump, float dt)
         {
             float len = Mathf.Sqrt(dx * dx + dz * dz);
-            float spd = 9f * (p.Is("ghost") ? 1.3f : 1f) * (run ? 1.65f : 1f) * (p.boost > 0f ? 1.45f : 1f);
+            float spd = 9f * (p.Is("ghost") ? 1.3f : 1f) * (run ? 1.65f : 1f) * (p.boost > 0f ? 1.45f : 1f) * p.RideSpeed; // 탈것
             if (len > 0.01f)
             {
                 dx /= len; dz /= len;
@@ -290,7 +296,8 @@ namespace Dopamin
             else p.moving = Mathf.Max(0f, p.moving - dt * 5f);
             PushOut(ref p.pos, 0.7f, p.room);
             float gy = Ground(p, p.pos.x, p.pos.z);
-            if (jump && p.onGround) { p.vy = p.Is("fluff") ? 19f : 11f; p.onGround = false; if (p == me) Sfx.Jump(); }
+            if (jump && p.onGround && !(p.riding && p.rideId == "rover")) { p.vy = p.Is("fluff") ? 19f : 11f; p.onGround = false; if (p == me) Sfx.Jump(); }
+            JetThrust(p, jump, dt); // 제트팩
             if (!p.onGround)
             {
                 p.vy -= 32f * dt; p.pos.y += p.vy * dt;
@@ -315,6 +322,8 @@ namespace Dopamin
             float drain = p.room == null && U.IsWaste(p.pos.x, p.pos.z) ? Cfg.O2Waste : Cfg.O2Village;
             if (running) drain += Cfg.O2Run;
             if (p.Is("cactus")) drain /= 3f;
+            drain *= 1f - p.O2Cut; // 산소 연구원
+            drain *= 1f - p.RideO2Cut; // 로버 안
             p.o2 = Mathf.Max(0f, p.o2 - drain * dt);
             if (p.o2 <= 0f && p.stun <= 0f) O2Out(p);
             return false;
