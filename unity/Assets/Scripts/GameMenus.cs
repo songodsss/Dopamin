@@ -5,7 +5,6 @@ namespace Dopamin
     // 홈 화면, 큰 지도, 일시정지 메뉴
     public partial class Game
     {
-        const string Controls = "W/S 앞뒤 · A/D 시점 돌리기 · 마우스 드래그 시점 · 휠 줌 · Shift 달리기 · Space 점프 · E 상호작용/타기 · 1~9 손에 들기 · F 사용/설치/내리기 · B 가방 · M 지도 · Esc 메뉴";
         bool homeHelp;
 
         // 건물 안이면 그 건물 위치를 지도에 찍음
@@ -39,13 +38,14 @@ namespace Dopamin
             GUI.Label(new Rect(0, VH * 0.12f + 112, VW, 30), "<color=" + Hx(CDim) + ">우주 광부 파티 게임 · 슬롯은 운, 승부는 말빨</color>", new GUIStyle(sLabel) { alignment = TextAnchor.MiddleCenter, fontSize = 20 });
 
             if (netLobby) { DrawNetLobby(); return; }
-            float bw = 300f, bx = VW / 2 - bw / 2, by = VH * 0.54f;
+            float bw = 300f, bx = VW / 2 - bw / 2, by = VH * 0.48f;
             var big = new GUIStyle(sBtnPri) { fontSize = 24, padding = new RectOffset(14, 14, 14, 14) };
             var nrm = new GUIStyle(sBtn) { fontSize = 20, padding = new RectOffset(14, 14, 10, 10) };
             if (GUI.Button(new Rect(bx, by, bw, 62), "게임 시작", big)) { Sfx.Tick(); atHome = false; homeHelp = false; }
             if (GUI.Button(new Rect(bx, by + 76, bw, 50), "친구와 온라인", nrm)) { Sfx.Tick(); netLobby = true; homeHelp = false; }
             if (GUI.Button(new Rect(bx, by + 136, bw, 50), homeHelp ? "게임 방법 닫기" : "게임 방법", nrm)) { Sfx.Tick(); homeHelp = !homeHelp; }
-            if (GUI.Button(new Rect(bx, by + 196, bw, 50), "나가기", nrm)) QuitGame();
+            if (GUI.Button(new Rect(bx, by + 196, bw, 50), "키 설정", nrm)) { Sfx.Tick(); keyMenuOpen = true; homeHelp = false; }
+            if (GUI.Button(new Rect(bx, by + 256, bw, 50), "나가기", nrm)) QuitGame();
 
             if (homeHelp)
             {
@@ -147,13 +147,14 @@ namespace Dopamin
         {
             Fill(new Rect(0, 0, VW, VH), new Color(0.04f, 0.03f, 0.1f, 0.7f));
             float w = 320f;
-            Rect r = new Rect(VW / 2 - w / 2, VH / 2 - 150, w, 300);
+            Rect r = new Rect(VW / 2 - w / 2, VH / 2 - 182, w, 364);
             Box(r);
             GUI.Label(new Rect(r.x, r.y + 18, w, 40), Net.Online ? "메뉴 (게임은 계속돼요)" : "일시정지", new GUIStyle(sTitle) { alignment = TextAnchor.MiddleCenter, fontSize = Net.Online ? 22 : 30 });
             var nrm = new GUIStyle(sBtn) { fontSize = 19, padding = new RectOffset(14, 14, 10, 10) };
             if (GUI.Button(new Rect(r.x + 30, r.y + 80, w - 60, 52), "계속하기", sBtnPri)) { Sfx.Tick(); menuOpen = false; }
-            if (GUI.Button(new Rect(r.x + 30, r.y + 144, w - 60, 52), "홈 화면으로", nrm)) { Sfx.Tick(); Restart(); }
-            if (GUI.Button(new Rect(r.x + 30, r.y + 208, w - 60, 52), "게임 끄기", nrm)) QuitGame();
+            if (GUI.Button(new Rect(r.x + 30, r.y + 144, w - 60, 52), "키 설정", nrm)) { Sfx.Tick(); keyMenuOpen = true; }
+            if (GUI.Button(new Rect(r.x + 30, r.y + 208, w - 60, 52), "홈 화면으로", nrm)) { Sfx.Tick(); Restart(); }
+            if (GUI.Button(new Rect(r.x + 30, r.y + 272, w - 60, 52), "게임 끄기", nrm)) QuitGame();
         }
     }
 }

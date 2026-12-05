@@ -64,8 +64,8 @@ namespace Dopamin
         {
             new VehDef("hover", "호버보드", 34, "빠르고 점프도 됨. 무난한 기본기"),
             new VehDef("rover", "로버", 24, "제일 빠르고 안에서는 산소가 덜 닳음. 대신 점프 못 함"),
-            new VehDef("jet", "제트팩", 24, "Space 꾹 누르면 날아오름. 언덕·지름길"),
-            new VehDef("beacon", "귀환 비콘", 18, "T 누르면 어디서든 내 기지로 순간이동 (대기시간 있음)"),
+            new VehDef("jet", "제트팩", 24, "점프 키 꾹 누르면 날아오름. 언덕·지름길"),
+            new VehDef("beacon", "귀환 비콘", 18, "들고 사용하면 어디서든 내 기지로 순간이동 (대기시간 있음)"),
         };
 
         public static string VehEffect(string id, int g, int lv)
@@ -210,14 +210,14 @@ namespace Dopamin
             }
             if (me.room != null) { Toast("건물 밖에서 써요", 1); return; }
             if (me.riding) { bool same = me.rideId == id; Dismount(me); if (same) return; }
-            if (id == "jet") { Mount(me, id); Toast("제트팩 착용! Space 꾹 = 비행 · F 벗기", 2); return; }
+            if (id == "jet") { Mount(me, id); Toast("제트팩 착용! " + Keys.Name("jump") + " 꾹 = 비행 · " + Keys.Name("use") + " 벗기", 2); return; }
             Vector3 front = me.pos + Quaternion.Euler(0, me.yaw, 0) * Vector3.forward * 2.6f;
             if (!v.placed || v.model == null || U.DistXZ(v.model.position, me.pos) > 8f)
             {
                 PlaceVehicle(me, v, front);
                 Snd.Tone(660f, 0.1f, 3, 0.6f, 200f);
                 for (int i = 0; i < 10; i++) fx.Puff(front + Vector3.up * 0.5f, VehCol[id], 0.3f, 0.5f, new Vector3(U.R(-2, 2), U.R(1, 3), U.R(-2, 2)), 1f);
-                Toast(v.def.name + " 설치! 가까이 가서 E 또는 F로 타요", 2);
+                Toast(v.def.name + " 설치! 가까이 가서 " + Keys.Name("interact") + " 또는 " + Keys.Name("use") + "로 타요", 2);
             }
             else Mount(me, id);
         }
@@ -251,7 +251,7 @@ namespace Dopamin
                 v.model.gameObject.SetActive(true);
             }
             if (p.vis != null && p.vis.root != null) p.vis.root.localPosition = new Vector3(0, RideLift(id), 0);
-            if (p == me) { Snd.Tone(880f, 0.08f, 0, 0.5f, 300f); Toast(v.def.name + " 탑승! (F 내리기)"); }
+            if (p == me) { Snd.Tone(880f, 0.08f, 0, 0.5f, 300f); Toast(v.def.name + " 탑승! (" + Keys.Name("use") + " 내리기)"); }
         }
 
         void Dismount(Miner p)
@@ -327,7 +327,7 @@ namespace Dopamin
                 Snd.Reveal(vehLast.grade);
                 if (vehLast.grade == 2) { Flash(ResCfg.GradeCol[2], 0.9f); shake = Mathf.Max(shake, 0.5f); CoinRain(40, ResCfg.GradeCol[2]); }
                 else if (vehLast.grade == 1) Flash(ResCfg.GradeCol[1], 0.45f);
-                if (vehLast.kind == "new") Toast(vehLast.def.name + " → 단축칸에 넣었어요. 숫자키로 들고 F", 2);
+                if (vehLast.kind == "new") Toast(vehLast.def.name + " → 단축칸에 넣었어요. 숫자키로 들고 " + Keys.Name("use"), 2);
             }
         }
 
