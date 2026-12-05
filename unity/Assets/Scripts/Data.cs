@@ -161,15 +161,7 @@ namespace Dopamin
                  + 0.7f * Mathf.Sin(x * 0.15f + z * 0.12f);
         }
 
-        public static float H(float x, float z)
-        {
-            float r = Mathf.Sqrt(x * x + z * z);
-            float t = Sstep(Cfg.VillageR - 6f, Cfg.VillageR + 28f, r);
-            float h = (Hills(x, z) * (0.9f + r / 140f) + 4f) * t;
-            h += (1f - t) * 0.35f * Mathf.Sin(x * 0.07f) * Mathf.Cos(z * 0.06f);
-            h += Sstep(Cfg.WorldR - 15f, Cfg.WorldR + 25f, r) * 35f;
-            return h;
-        }
+        public static float H(float x, float z) { return Land.H(x, z); } // 공식은 Land.cs
 
         public static bool IsWaste(float x, float z) { return Mathf.Sqrt(x * x + z * z) > Cfg.VillageR + 6f; }
 
