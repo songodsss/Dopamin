@@ -22,6 +22,7 @@ namespace Dopamin
         // ---------- 홈 화면 ----------
         void DrawHome()
         {
+            if (cosOpen) { DrawCosRoom(); return; } // 꾸미기 방 (GameCos.cs)
             // 아래쪽만 살짝 어둡게 (뒤에 광장의 종족들이 보이게)
             for (int i = 0; i < 12; i++)
                 Fill(new Rect(0, VH * (0.45f + i * 0.05f), VW, VH * 0.05f + 1), new Color(0.06f, 0.05f, 0.13f, 0.06f * i));
@@ -38,14 +39,15 @@ namespace Dopamin
             GUI.Label(new Rect(0, VH * 0.12f + 112, VW, 30), "<color=" + Hx(CDim) + ">우주 광부 파티 게임 · 슬롯은 운, 승부는 말빨</color>", new GUIStyle(sLabel) { alignment = TextAnchor.MiddleCenter, fontSize = 20 });
 
             if (netLobby) { DrawNetLobby(); return; }
-            float bw = 300f, bx = VW / 2 - bw / 2, by = VH * 0.48f;
+            float bw = 300f, bx = VW / 2 - bw / 2, by = VH * 0.45f;
             var big = new GUIStyle(sBtnPri) { fontSize = 24, padding = new RectOffset(14, 14, 14, 14) };
             var nrm = new GUIStyle(sBtn) { fontSize = 20, padding = new RectOffset(14, 14, 10, 10) };
             if (GUI.Button(new Rect(bx, by, bw, 62), "게임 시작", big)) { Sfx.Tick(); OpenSoloPick(); }
             if (GUI.Button(new Rect(bx, by + 76, bw, 50), "친구와 온라인", nrm)) { Sfx.Tick(); netLobby = true; homeHelp = false; }
-            if (GUI.Button(new Rect(bx, by + 136, bw, 50), homeHelp ? "게임 방법 닫기" : "게임 방법", nrm)) { Sfx.Tick(); homeHelp = !homeHelp; }
-            if (GUI.Button(new Rect(bx, by + 196, bw, 50), "키 설정", nrm)) { Sfx.Tick(); keyMenuOpen = true; homeHelp = false; }
-            if (GUI.Button(new Rect(bx, by + 256, bw, 50), "나가기", nrm)) QuitGame();
+            if (GUI.Button(new Rect(bx, by + 136, bw, 50), "꾸미기  <color=#fff38a>★ " + Cos.Shards + "</color>", new GUIStyle(nrm) { richText = true })) { Sfx.Tick(); OpenCos(); }
+            if (GUI.Button(new Rect(bx, by + 196, bw, 50), homeHelp ? "게임 방법 닫기" : "게임 방법", nrm)) { Sfx.Tick(); homeHelp = !homeHelp; }
+            if (GUI.Button(new Rect(bx, by + 256, bw, 50), "키 설정", nrm)) { Sfx.Tick(); keyMenuOpen = true; homeHelp = false; }
+            if (GUI.Button(new Rect(bx, by + 316, bw, 50), "나가기", nrm)) QuitGame();
 
             if (homeHelp)
             {

@@ -85,9 +85,7 @@ namespace Dopamin
             t.localPosition = new Vector3(0.95f, 1.0f, 0.35f);
             if (id == "drill")
             {
-                Toon.Prim(PrimitiveType.Cylinder, t, new Vector3(0, 0.15f, 0), new Vector3(0.32f, 0.2f, 0.32f), DB.Hex(0xffb84d), 0.02f);
-                var bit = Toon.Prim(PrimitiveType.Capsule, t, new Vector3(0, -0.2f, 0), new Vector3(0.18f, 0.3f, 0.18f), DB.Hex(0xe6fbff), 0.02f);
-                bit.name = "bit";
+                CosBuild.Drill(me.look.drill, t); // 꾸미기: 드릴 스킨 (날 이름은 "bit")
             }
             else
             {

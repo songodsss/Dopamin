@@ -1,0 +1,906 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Dopamin
+{
+    // ---------- 꾸미기 (판이 끝나도 남는 것) ----------
+    // 능력에는 영향 없음, 겉모습만.
+    // 판이 끝나면 별조각을 받고, 홈 화면의 "꾸미기"에서 사서 미리 장착해 둠.
+    // 판에서 어떤 종족이 걸려도 모자/얼굴/드릴/깃발/기지 색/미사일 궤적/승리 춤/칭호가 그대로 적용됨.
+    // 종족 레벨(그 종족으로 한 판 수)로 종족 전용 스킨과 반짝이가 열림.
+    //
+    // 다른 기능에서 쓰는 법 (업적 등):
+    //   Cos.Unlock("hat_crown", "첫 승리");   // 아이템 해금
+    //   Cos.AddShards(50, "업적 달성");        // 별조각 주기
+    public class CosItem
+    {
+        public string id, slot, name, desc, unlock; // unlock: "" = 상점, "free", "ach:키", "lv:숫자"
+        public int price;
+        public Color c1, c2;
+        public CosItem(string slot, string id, string name, int price, string unlock, string desc, uint c1 = 0xffffff, uint c2 = 0xffffff)
+        {
+            this.slot = slot; this.id = id; this.name = name; this.price = price; this.unlock = unlock; this.desc = desc;
+            this.c1 = DB.Hex(c1); this.c2 = DB.Hex(c2);
+        }
+    }
+
+    // 한 사람의 겉모습 (온라인으로 보내는 것도 이것)
+    public class CosLook
+    {
+        public string hat = "hat_none", face = "face_none", drill = "drill_base", flag = "flag_base", basecol = "col_race",
+            trail = "trail_base", emote = "emote_hop", title = "title_none", skin = "skin_base";
+        public bool aura;
+        public int emoteSeq;
+
+        public string ToNet()
+        {
+            return string.Join(",", new[] { hat, face, drill, flag, basecol, trail, emote, title, skin, aura ? "1" : "0", emoteSeq.ToString() });
+        }
+        public static CosLook FromNet(string s)
+        {
+            var f = s.Split(',');
+            if (f.Length < 11) return null;
+            var L = new CosLook { hat = f[0], face = f[1], drill = f[2], flag = f[3], basecol = f[4], trail = f[5], emote = f[6], title = f[7], skin = f[8], aura = f[9] == "1" };
+            int.TryParse(f[10], out L.emoteSeq);
+            return L;
+        }
+        public string VisKey() { return hat + face + basecol + flag + skin; }
+    }
+
+    [System.Serializable]
+    public class CosSave
+    {
+        public int shards, games, wins, jackpots, hits;
+        public List<string> owned = new List<string>(), played = new List<string>(), auraOn = new List<string>();
+        public List<string> raceIds = new List<string>(), raceSkin = new List<string>();
+        public List<int> raceXp = new List<int>();
+        public string hat, face, drill, flag, basecol, trail, emote, title;
+    }
+
+    public static class Cos
+    {
+        public static readonly CosItem[] Items =
+        {
+            // 모자: 종족마다 머리 높이/크기에 맞춰 자동으로 씌움
+            new CosItem("hat", "hat_none", "없음", 0, "free", "맨머리"),
+            new CosItem("hat", "hat_helmet", "광부 헬멧", 0, "free", "이마에 램프가 달린 기본 헬멧", 0xffc93c, 0xfff6c0),
+            new CosItem("hat", "hat_party", "파티 고깔", 120, "", "판마다 생일 기분", 0xff6fae, 0x7ff0ff),
+            new CosItem("hat", "hat_beanie", "털모자", 120, "", "방울 달린 포근한 털모자", 0x5ab0ff, 0xffffff),
+            new CosItem("hat", "hat_sprout", "새싹", 150, "", "머리에서 새싹이 쏙", 0x6ee36a, 0x3f9a45),
+            new CosItem("hat", "hat_cat", "고양이 귀", 200, "", "쫑긋한 고양이 귀", 0xffb38a, 0xff8fb0),
+            new CosItem("hat", "hat_bow", "리본", 200, "", "커다란 리본", 0xff5a8a, 0xffd0e0),
+            new CosItem("hat", "hat_top", "신사 모자", 300, "", "협상할 때 믿음직해 보임", 0x2a2438, 0xe8505b),
+            new CosItem("hat", "hat_cowboy", "카우보이 모자", 300, "", "황무지의 무법자", 0xa86a3a, 0x5a3a2a),
+            new CosItem("hat", "hat_antenna", "더듬이", 250, "", "통통 튀는 빛나는 더듬이", 0x7ff9ff, 0x3a3a5a),
+            new CosItem("hat", "hat_wizard", "마법사 모자", 450, "", "슬롯 운이 좋아질 것 같은 기분 (기분만)", 0x6a4ad6, 0xffe45c),
+            new CosItem("hat", "hat_crown", "왕관", 0, "ach:firstwin", "처음으로 이기면 열려요", 0xffc93c, 0xff4d6d),
+            new CosItem("hat", "hat_halo", "천사 고리", 0, "ach:allraces", "12종족으로 한 판씩 하면 열려요", 0xfff38a, 0xffffff),
+
+            // 얼굴
+            new CosItem("face", "face_none", "없음", 0, "free", "맨얼굴"),
+            new CosItem("face", "face_round", "동그란 안경", 100, "", "똑똑해 보이는 안경", 0x3a2a2a, 0xdff6ff),
+            new CosItem("face", "face_sun", "선글라스", 180, "", "베팅할 때 표정 숨기기", 0x1a1626, 0x2a2440),
+            new CosItem("face", "face_star", "별 안경", 220, "", "파티용 반짝 별 안경", 0xffd23c, 0xff6fae),
+            new CosItem("face", "face_goggle", "광부 고글", 160, "", "먼지 막는 고글", 0x8a6a4a, 0x9fe8ff),
+            new CosItem("face", "face_mono", "외눈 안경", 260, "", "시세를 꿰뚫어 보는 척", 0xffc93c, 0xdff6ff),
+            new CosItem("face", "face_stache", "콧수염", 200, "", "근엄한 콧수염", 0x4a2a1a, 0x4a2a1a),
+
+            // 드릴 (손에 드는 채굴 드릴)
+            new CosItem("drill", "drill_base", "기본 드릴", 0, "free", "주황 몸통 + 은색 날", 0xffb84d, 0xe6fbff),
+            new CosItem("drill", "drill_candy", "사탕 드릴", 150, "", "빨강 하양 줄무늬", 0xff4d6d, 0xffffff),
+            new CosItem("drill", "drill_neon", "네온 드릴", 250, "", "어두운 데서 빛나는 드릴", 0x2a2a4a, 0x5cfff0),
+            new CosItem("drill", "drill_ice", "얼음 드릴", 250, "", "투명한 얼음 날", 0x9fd8ff, 0xe8fbff),
+            new CosItem("drill", "drill_rainbow", "무지개 드릴", 400, "", "알록달록 무지개 줄무늬", 0xff5a5a, 0x5ab0ff),
+            new CosItem("drill", "drill_gold", "황금 드릴", 0, "ach:jackpot10", "잭팟을 모두 10번 터뜨리면 열려요", 0xffc93c, 0xfff2a0),
+
+            // 기지 깃발 문장
+            new CosItem("flag", "flag_base", "기본 깃발", 0, "free", "흰 줄무늬", 0xffffff, 0xffffff),
+            new CosItem("flag", "flag_star", "별 문장", 120, "", "깃발에 큰 별", 0xffe45c, 0xffffff),
+            new CosItem("flag", "flag_heart", "하트 문장", 120, "", "평화를 원해요 (진짜?)", 0xff5a8a, 0xffffff),
+            new CosItem("flag", "flag_bolt", "번개 문장", 180, "", "빠르고 강하게", 0xffe45c, 0x2a2438),
+            new CosItem("flag", "flag_gem", "보석 문장", 220, "", "다이아처럼 빛나는 문장", 0x9ff4ff, 0xffffff),
+            new CosItem("flag", "flag_ore", "광석 문장", 180, "", "광부의 자부심", 0xffb84d, 0x8a7a70),
+            new CosItem("flag", "flag_crown", "왕관 문장", 0, "ach:wins10", "10번 이기면 열려요", 0xffc93c, 0xff4d6d),
+
+            // 기지 색 (띠, 지붕, 문틀, 깃발)
+            new CosItem("basecol", "col_race", "종족 색", 0, "free", "그 판 종족의 색을 따라감"),
+            new CosItem("basecol", "col_red", "빨강", 80, "", "", 0xff4d5a),
+            new CosItem("basecol", "col_orange", "주황", 80, "", "", 0xff9a3a),
+            new CosItem("basecol", "col_yellow", "노랑", 80, "", "", 0xffd23c),
+            new CosItem("basecol", "col_mint", "민트", 80, "", "", 0x5ce8b0),
+            new CosItem("basecol", "col_sky", "하늘", 80, "", "", 0x5ab8ff),
+            new CosItem("basecol", "col_purple", "보라", 80, "", "", 0x9a6aff),
+            new CosItem("basecol", "col_pink", "분홍", 80, "", "", 0xff7ac0),
+            new CosItem("basecol", "col_white", "눈꽃 하양", 120, "", "", 0xf4f2ff),
+            new CosItem("basecol", "col_obsidian", "흑요석", 200, "", "", 0x2a2438),
+            new CosItem("basecol", "col_gold", "황금", 500, "", "번쩍번쩍", 0xffc93c),
+
+            // 미사일 궤적
+            new CosItem("trail", "trail_base", "기본 연기", 0, "free", "주황 불꽃 + 회색 연기", 0xffc04d, 0xdcd4e8),
+            new CosItem("trail", "trail_rainbow", "무지개", 300, "", "하늘에 무지개를 그리며 날아감", 0xff5a5a, 0x5ab0ff),
+            new CosItem("trail", "trail_heart", "하트", 250, "", "사랑을 담아 쾅", 0xff5a8a, 0xffb0d0),
+            new CosItem("trail", "trail_star", "별가루", 250, "", "반짝이는 별가루", 0xfff38a, 0xffffff),
+            new CosItem("trail", "trail_ice", "얼음", 200, "", "차가운 하늘색 꼬리", 0x9fe8ff, 0xffffff),
+            new CosItem("trail", "trail_toxic", "독가스", 200, "", "초록 거품 꼬리", 0x7dff5a, 0x3a8a2a),
+            new CosItem("trail", "trail_firework", "불꽃놀이", 0, "ach:hits30", "미사일을 모두 30번 맞히면 열려요. 맞으면 폭죽이 터져요", 0xff5af0, 0xffe45c),
+
+            // 승리 춤 (판 끝나면 우승자가 춤, 판 중에도 H 키)
+            new CosItem("emote", "emote_hop", "방방", 0, "free", "제자리에서 통통"),
+            new CosItem("emote", "emote_spin", "빙글빙글", 150, "", "제자리 회전"),
+            new CosItem("emote", "emote_wiggle", "흔들흔들", 150, "", "좌우로 씰룩씰룩"),
+            new CosItem("emote", "emote_squash", "꿀렁꿀렁", 200, "", "납작해졌다 길쭉해졌다"),
+            new CosItem("emote", "emote_flip", "공중제비", 300, "", "점프해서 한 바퀴"),
+            new CosItem("emote", "emote_float", "둥실둥실", 350, "", "반짝이며 떠오름"),
+
+            // 칭호 (이름 앞에 붙음)
+            new CosItem("title", "title_none", "없음", 0, "free", "이름만"),
+            new CosItem("title", "title_rookie", "신입 광부", 0, "free", ""),
+            new CosItem("title", "title_talker", "말빨왕", 300, "", ""),
+            new CosItem("title", "title_gambler", "도박꾼", 200, "", ""),
+            new CosItem("title", "title_peace", "평화주의자", 200, "", "미사일은 쏘지만"),
+            new CosItem("title", "title_jackpot", "잭팟 장인", 0, "ach:jackpot10", "잭팟을 모두 10번"),
+            new CosItem("title", "title_sniper", "명사수", 0, "ach:hits30", "미사일 명중 모두 30번"),
+            new CosItem("title", "title_survivor", "마지막 생존자", 0, "ach:firstwin", "첫 승리"),
+            new CosItem("title", "title_king", "광산왕", 0, "ach:wins10", "10번 승리"),
+            new CosItem("title", "title_traveler", "우주 여행자", 0, "ach:allraces", "12종족 전부 한 판씩"),
+
+            // 종족 전용 (종족마다 따로 저장)
+            new CosItem("skin", "skin_base", "기본 색", 0, "free", "원래 모습"),
+            new CosItem("skin", "skin_pastel", "파스텔 스킨", 0, "lv:3", "종족 레벨 3에서 열려요"),
+            new CosItem("skin", "skin_gold", "황금 스킨", 0, "lv:5", "종족 레벨 5에서 열려요"),
+            new CosItem("skin", "aura", "종족 반짝이", 0, "lv:2", "주변에 종족 색 반짝이가 맴돌아요. 종족 레벨 2에서 열려요"),
+        };
+
+        public static readonly string[] Slots = { "hat", "face", "drill", "flag", "basecol", "trail", "emote", "title", "skin" };
+        public static readonly string[] SlotNames = { "모자", "얼굴", "드릴", "깃발", "기지 색", "미사일 궤적", "승리 춤", "칭호", "종족 전용" };
+        public static readonly int[] LvXp = { 0, 2, 5, 9, 15 }; // Lv1~5 에 필요한 누적 경험치
+
+        public static CosItem Item(string id) { foreach (var it in Items) if (it.id == id) return it; return null; }
+        public static string SlotName(string slot) { int i = System.Array.IndexOf(Slots, slot); return i < 0 ? slot : SlotNames[i]; }
+
+        // ---------- 저장 데이터 ----------
+        static CosSave S;
+        const string Key = "dopamin_cos_v1";
+        static readonly CosLook look = new CosLook();
+        public static CosLook Look { get { Load(); return look; } }
+        public static int Shards { get { Load(); return S.shards; } }
+        public static CosSave Data { get { Load(); return S; } }
+
+        static void Load()
+        {
+            if (S != null) return;
+            string js = PlayerPrefs.GetString(Key, "");
+            try { if (js.Length > 0) S = JsonUtility.FromJson<CosSave>(js); } catch { S = null; }
+            if (S == null) S = new CosSave();
+            if (S.owned == null) S.owned = new List<string>();
+            if (S.played == null) S.played = new List<string>();
+            if (S.auraOn == null) S.auraOn = new List<string>();
+            if (S.raceIds == null) { S.raceIds = new List<string>(); S.raceXp = new List<int>(); S.raceSkin = new List<string>(); }
+            look.hat = Valid(S.hat, "hat", "hat_helmet");
+            look.face = Valid(S.face, "face", "face_none");
+            look.drill = Valid(S.drill, "drill", "drill_base");
+            look.flag = Valid(S.flag, "flag", "flag_base");
+            look.basecol = Valid(S.basecol, "basecol", "col_race");
+            look.trail = Valid(S.trail, "trail", "trail_base");
+            look.emote = Valid(S.emote, "emote", "emote_hop");
+            look.title = Valid(S.title, "title", "title_none");
+        }
+        static string Valid(string id, string slot, string def)
+        {
+            var it = id == null ? null : Item(id);
+            return it != null && it.slot == slot && Owns(id) ? id : def;
+        }
+
+        public static void Save()
+        {
+            Load();
+            S.hat = look.hat; S.face = look.face; S.drill = look.drill; S.flag = look.flag; S.basecol = look.basecol;
+            S.trail = look.trail; S.emote = look.emote; S.title = look.title;
+            PlayerPrefs.SetString(Key, JsonUtility.ToJson(S));
+            PlayerPrefs.Save();
+        }
+
+        public static bool Owns(string id)
+        {
+            Load();
+            var it = Item(id);
+            if (it == null) return false;
+            if (it.unlock == "free") return true;
+            if (it.unlock.StartsWith("lv:")) return false; // 종족마다 다름 → OwnsFor
+            return S.owned.Contains(id);
+        }
+
+        // 종족 전용은 그 종족 레벨로 판단
+        public static bool OwnsFor(string id, string race)
+        {
+            var it = Item(id);
+            if (it == null) return false;
+            if (it.unlock.StartsWith("lv:")) return Level(race) >= int.Parse(it.unlock.Substring(3));
+            return Owns(id);
+        }
+
+        public static void Unlock(string id, string why = null)
+        {
+            Load();
+            if (Item(id) == null || S.owned.Contains(id)) return;
+            S.owned.Add(id);
+            Save();
+        }
+
+        public static void AddShards(int n, string why = null)
+        {
+            Load();
+            S.shards = Mathf.Max(0, S.shards + n);
+            Save();
+        }
+
+        public static bool Buy(CosItem it)
+        {
+            Load();
+            if (it.unlock != "" || Owns(it.id) || S.shards < it.price) return false;
+            S.shards -= it.price;
+            S.owned.Add(it.id);
+            Save();
+            return true;
+        }
+
+        // ---------- 종족 레벨 ----------
+        static int RaceIdx(string race)
+        {
+            Load();
+            int i = S.raceIds.IndexOf(race);
+            if (i < 0) { S.raceIds.Add(race); S.raceXp.Add(0); S.raceSkin.Add("skin_base"); i = S.raceIds.Count - 1; }
+            return i;
+        }
+        public static int Xp(string race) { return Data.raceXp[RaceIdx(race)]; }
+        public static int Level(string race)
+        {
+            int xp = Xp(race), lv = 1;
+            for (int i = 0; i < LvXp.Length; i++) if (xp >= LvXp[i]) lv = i + 1;
+            return lv;
+        }
+        public static string Skin(string race) { string s = Data.raceSkin[RaceIdx(race)]; return OwnsFor(s, race) ? s : "skin_base"; }
+        public static void SetSkin(string race, string skin) { Data.raceSkin[RaceIdx(race)] = skin; Save(); }
+        public static bool Aura(string race) { return Data.auraOn.Contains(race) && Level(race) >= 2; }
+        public static void SetAura(string race, bool on) { Data.auraOn.Remove(race); if (on) Data.auraOn.Add(race); Save(); }
+
+        // 그 종족으로 판에 나갈 때의 내 겉모습
+        public static CosLook LookFor(string race)
+        {
+            Load();
+            return new CosLook
+            {
+                hat = look.hat, face = look.face, drill = look.drill, flag = look.flag, basecol = look.basecol,
+                trail = look.trail, emote = look.emote, title = look.title, skin = Skin(race), aura = Aura(race)
+            };
+        }
+
+        // ---------- 판 끝 정산 ----------
+        public class Reward
+        {
+            public int total, rankPts, jackPts, hitPts, timePts, rank, xpGain, lvBefore, lvAfter;
+            public string race;
+            public List<string> unlocked = new List<string>();
+        }
+
+        public static Reward Finish(string race, int rank, int jackpots, int hits, float minutes, bool won)
+        {
+            Load();
+            var R = new Reward { rank = rank, race = race };
+            R.rankPts = rank == 1 ? 60 : rank == 2 ? 40 : rank == 3 ? 30 : 20;
+            R.jackPts = Mathf.Min(jackpots, 5) * 8;
+            R.hitPts = Mathf.Min(hits, 10) * 4;
+            R.timePts = Mathf.Min(20, Mathf.FloorToInt(minutes));
+            R.total = R.rankPts + R.jackPts + R.hitPts + R.timePts;
+            S.shards += R.total;
+            S.games++; if (won) S.wins++;
+            S.jackpots += jackpots; S.hits += hits;
+            if (!S.played.Contains(race)) S.played.Add(race);
+            // 종족 경험치: 한 판 +1, 3등 안 +1, 우승 +1
+            R.lvBefore = Level(race);
+            R.xpGain = 1 + (rank <= 3 ? 1 : 0) + (won ? 1 : 0);
+            S.raceXp[RaceIdx(race)] += R.xpGain;
+            R.lvAfter = Level(race);
+            for (int lv = R.lvBefore + 1; lv <= R.lvAfter; lv++)
+            {
+                if (lv == 2) R.unlocked.Add(DB.Race(race).name + " 전용 반짝이");
+                if (lv == 3) R.unlocked.Add(DB.Race(race).name + " 파스텔 스킨");
+                if (lv == 4) { S.shards += 100; R.total += 100; R.unlocked.Add("종족 레벨 4 보너스 별조각 100"); }
+                if (lv == 5) R.unlocked.Add(DB.Race(race).name + " 황금 스킨");
+            }
+            // 업적형 해금
+            System.Action<bool, string> Ach = (ok, key) =>
+            {
+                if (!ok) return;
+                foreach (var it in Items)
+                    if (it.unlock == "ach:" + key && !S.owned.Contains(it.id)) { S.owned.Add(it.id); R.unlocked.Add(SlotName(it.slot) + " · " + it.name); }
+            };
+            Ach(S.wins >= 1, "firstwin");
+            Ach(S.wins >= 10, "wins10");
+            Ach(S.jackpots >= 10, "jackpot10");
+            Ach(S.hits >= 30, "hits30");
+            Ach(S.played.Count >= DB.Races.Length, "allraces");
+            Save();
+            return R;
+        }
+    }
+
+    // 꾸미기 관련 캐릭터 상태
+    public partial class Miner
+    {
+        public CosLook look = new CosLook();
+        public string lookKey;      // 지금 몸에 붙어 있는 겉모습 (바뀌면 다시 만듦)
+        public int cosJack, cosHits; // 이번 판 잭팟/미사일 명중
+        public float emoteT = -1f;
+        public string emoteId;
+        public int emoteSeqSeen;
+        public bool netLookSeen;
+    }
+
+    // ---------- 모양 만들기 (코드로 만든 메쉬) ----------
+    public static class CosBuild
+    {
+        // 종족마다 모자/안경 위치 (glb 모델을 재서 맞춤. 단위: 모델 원래 좌표)
+        // minY: 모델 바닥(ModelLib 이 이만큼 올려서 세움), head: 모자 놓을 높이, w: 머리 폭, hz: 머리 앞뒤 중심,
+        // eyeY/eyeZ/eyeX: 눈 높이/앞면/좌우 간격, eyes: 눈 개수, mouthY/mouthZ: 입
+        public struct Fit { public float minY, head, w, hz, eyeY, eyeZ, eyeX, mouthY, mouthZ; public int eyes; }
+        static Fit F(float minY, float head, float w, float hz, float eyeY, float eyeZ, float eyeX, int eyes, float mouthY, float mouthZ)
+        { return new Fit { minY = minY, head = head, w = w, hz = hz, eyeY = eyeY, eyeZ = eyeZ, eyeX = eyeX, eyes = eyes, mouthY = mouthY, mouthZ = mouthZ }; }
+        static readonly Dictionary<string, Fit> Fits = new Dictionary<string, Fit>
+        {
+            { "rock",   F(-0.01f, 1.40f, 0.95f, 0.00f, 0.72f, 0.78f, 0.22f, 2, 0.48f, 0.72f) },
+            { "cactus", F( 0.00f, 1.40f, 0.80f, 0.00f, 0.74f, 0.66f, 0.20f, 2, 0.52f, 0.59f) },
+            { "flame",  F( 0.16f, 1.50f, 0.90f,-0.10f, 0.76f, 0.66f, 0.19f, 2, 0.57f, 0.59f) },
+            { "fluff",  F(-0.08f, 1.47f, 0.90f, 0.00f, 0.76f, 0.79f, 0.18f, 2, 0.55f, 0.72f) },
+            { "ghost",  F( 0.17f, 1.50f, 0.95f, 0.00f, 1.17f, 0.76f, 0.00f, 1, 0.78f, 0.64f) },
+            { "jelly",  F(-0.02f, 1.17f, 1.15f, 0.00f, 0.72f, 0.83f, 0.28f, 2, 0.46f, 0.77f) },
+            { "owl",    F( 0.00f, 1.42f, 0.85f, 0.00f, 0.97f, 0.78f, 0.25f, 2, 0.74f, 0.70f) },
+            { "planet", F( 0.44f, 1.56f, 0.85f, 0.00f, 1.10f, 0.68f, 0.18f, 2, 0.90f, 0.61f) },
+            { "robot",  F( 0.26f, 1.44f, 0.95f, 0.00f, 1.04f, 0.54f, 0.17f, 2, 0.86f, 0.52f) },
+            { "shell",  F( 0.00f, 0.95f, 0.75f, 0.20f, 0.60f, 0.82f, 0.19f, 2, 0.36f, 0.74f) },
+            { "shroom", F( 0.00f, 1.42f, 1.05f, 0.00f, 0.50f, 0.68f, 0.20f, 2, 0.28f, 0.61f) },
+            { "star",   F(-0.04f, 1.62f, 0.55f, 0.00f, 0.92f, 0.58f, 0.16f, 2, 0.72f, 0.53f) },
+        };
+        public static Fit FitOf(string race) { Fit f; return Fits.TryGetValue(race, out f) ? f : F(0f, 1.4f, 1f, 0f, 0.95f, 0.7f, 0.25f, 2, 0.7f, 0.65f); }
+
+        static readonly Dictionary<string, Mesh> meshes = new Dictionary<string, Mesh>();
+
+        // 원뿔/원뿔대 (r0 아래, r1 위). 바닥 y=0
+        public static Mesh Cone(float r0, float r1, float h, int seg = 20, bool caps = true)
+        {
+            string key = "cone" + r0 + "_" + r1 + "_" + h + "_" + seg + caps;
+            Mesh m;
+            if (meshes.TryGetValue(key, out m) && m != null) return m;
+            var v = new List<Vector3>(); var t = new List<int>();
+            for (int i = 0; i <= seg; i++)
+            {
+                float a = i / (float)seg * Mathf.PI * 2f, c = Mathf.Cos(a), s = Mathf.Sin(a);
+                v.Add(new Vector3(c * r0, 0, s * r0)); v.Add(new Vector3(c * r1, h, s * r1));
+            }
+            for (int i = 0; i < seg; i++) { int a = i * 2; t.AddRange(new[] { a, a + 1, a + 2, a + 2, a + 1, a + 3 }); }
+            if (caps)
+            {
+                int cb = v.Count; v.Add(Vector3.zero);
+                for (int i = 0; i <= seg; i++) { float a = i / (float)seg * Mathf.PI * 2f; v.Add(new Vector3(Mathf.Cos(a) * r0, 0, Mathf.Sin(a) * r0)); }
+                for (int i = 0; i < seg; i++) t.AddRange(new[] { cb, cb + 1 + i, cb + 2 + i });
+                if (r1 > 0.001f)
+                {
+                    int ct = v.Count; v.Add(new Vector3(0, h, 0));
+                    for (int i = 0; i <= seg; i++) { float a = i / (float)seg * Mathf.PI * 2f; v.Add(new Vector3(Mathf.Cos(a) * r1, h, Mathf.Sin(a) * r1)); }
+                    for (int i = 0; i < seg; i++) t.AddRange(new[] { ct, ct + 2 + i, ct + 1 + i });
+                }
+            }
+            m = Finish(key, v, t);
+            return m;
+        }
+
+        // 도넛 (XZ 평면에 누움)
+        public static Mesh Torus(float R, float r, int seg = 24, int side = 10)
+        {
+            string key = "torus" + R + "_" + r;
+            Mesh m;
+            if (meshes.TryGetValue(key, out m) && m != null) return m;
+            var v = new List<Vector3>(); var t = new List<int>();
+            for (int i = 0; i <= seg; i++)
+            {
+                float a = i / (float)seg * Mathf.PI * 2f;
+                for (int j = 0; j <= side; j++)
+                {
+                    float b = j / (float)side * Mathf.PI * 2f;
+                    float rr = R + Mathf.Cos(b) * r;
+                    v.Add(new Vector3(Mathf.Cos(a) * rr, Mathf.Sin(b) * r, Mathf.Sin(a) * rr));
+                }
+            }
+            for (int i = 0; i < seg; i++)
+                for (int j = 0; j < side; j++)
+                {
+                    int a = i * (side + 1) + j, b = a + side + 1;
+                    t.AddRange(new[] { a, a + 1, b, b, a + 1, b + 1 });
+                }
+            m = Finish(key, v, t);
+            return m;
+        }
+
+        // 납작한 별 (XY 평면, 두께는 Z)
+        public static Mesh Star(int pts, float ro, float ri, float depth)
+        {
+            string key = "star" + pts + "_" + ro + "_" + ri + "_" + depth;
+            Mesh m;
+            if (meshes.TryGetValue(key, out m) && m != null) return m;
+            var outline = new List<Vector2>();
+            for (int i = 0; i < pts * 2; i++)
+            {
+                float a = Mathf.PI / 2f + i * Mathf.PI / pts, r = i % 2 == 0 ? ro : ri;
+                outline.Add(new Vector2(Mathf.Cos(a) * r, Mathf.Sin(a) * r));
+            }
+            m = Extrude(key, outline, depth);
+            return m;
+        }
+
+        // 하트 (XY 평면)
+        public static Mesh Heart(float size, float depth)
+        {
+            string key = "heart" + size + "_" + depth;
+            Mesh m;
+            if (meshes.TryGetValue(key, out m) && m != null) return m;
+            var outline = new List<Vector2>();
+            for (int i = 0; i < 32; i++)
+            {
+                float a = i / 32f * Mathf.PI * 2f;
+                float x = 16f * Mathf.Pow(Mathf.Sin(a), 3f);
+                float y = 13f * Mathf.Cos(a) - 5f * Mathf.Cos(2 * a) - 2f * Mathf.Cos(3 * a) - Mathf.Cos(4 * a);
+                outline.Add(new Vector2(x, y + 2f) * (size / 34f));
+            }
+            m = Extrude(key, outline, depth);
+            return m;
+        }
+
+        // 번개 (XY 평면)
+        public static Mesh Bolt(float size, float depth)
+        {
+            string key = "bolt" + size + "_" + depth;
+            Mesh m;
+            if (meshes.TryGetValue(key, out m) && m != null) return m;
+            var o = new List<Vector2> { new Vector2(0.1f, 0.5f), new Vector2(-0.25f, -0.05f), new Vector2(0.0f, -0.05f), new Vector2(-0.12f, -0.5f), new Vector2(0.27f, 0.08f), new Vector2(0.02f, 0.08f) };
+            for (int i = 0; i < o.Count; i++) o[i] *= size;
+            m = Extrude(key, o, depth, false);
+            return m;
+        }
+
+        // 정팔면체 (보석)
+        public static Mesh Gem(float r, float h)
+        {
+            string key = "gem" + r + "_" + h;
+            Mesh m;
+            if (meshes.TryGetValue(key, out m) && m != null) return m;
+            var v = new List<Vector3>(); var t = new List<int>();
+            Vector3 top = new Vector3(0, h, 0), bot = new Vector3(0, -h, 0);
+            int n = 6;
+            for (int i = 0; i < n; i++)
+            {
+                float a0 = i / (float)n * Mathf.PI * 2f, a1 = (i + 1) / (float)n * Mathf.PI * 2f;
+                Vector3 p0 = new Vector3(Mathf.Cos(a0) * r, 0, Mathf.Sin(a0) * r), p1 = new Vector3(Mathf.Cos(a1) * r, 0, Mathf.Sin(a1) * r);
+                int b = v.Count; v.AddRange(new[] { top, p1, p0 }); t.AddRange(new[] { b, b + 1, b + 2 });
+                b = v.Count; v.AddRange(new[] { bot, p0, p1 }); t.AddRange(new[] { b, b + 1, b + 2 });
+            }
+            m = Finish(key, v, t);
+            return m;
+        }
+
+        // 2D 윤곽을 두께만큼 밀어냄 (중심에서 부채꼴로 채우기 → 별/하트처럼 중심이 보이는 모양만)
+        static Mesh Extrude(string key, List<Vector2> o, float depth, bool fanFromCenter = true)
+        {
+            var v = new List<Vector3>(); var t = new List<int>();
+            float hz = depth / 2f;
+            int n = o.Count;
+            Vector2 c = Vector2.zero; foreach (var p in o) c += p; c /= n;
+            for (int side = 0; side < 2; side++)
+            {
+                float z = side == 0 ? hz : -hz;
+                int cb = v.Count;
+                v.Add(new Vector3(c.x, c.y, z));
+                foreach (var p in o) v.Add(new Vector3(p.x, p.y, z));
+                for (int i = 0; i < n; i++)
+                {
+                    int a = cb + 1 + i, b = cb + 1 + (i + 1) % n;
+                    if (side == 0) t.AddRange(new[] { cb, b, a }); else t.AddRange(new[] { cb, a, b });
+                }
+            }
+            for (int i = 0; i < n; i++)
+            {
+                Vector2 p0 = o[i], p1 = o[(i + 1) % n];
+                int b = v.Count;
+                v.AddRange(new[] { new Vector3(p0.x, p0.y, hz), new Vector3(p1.x, p1.y, hz), new Vector3(p0.x, p0.y, -hz), new Vector3(p1.x, p1.y, -hz) });
+                t.AddRange(new[] { b, b + 1, b + 2, b + 2, b + 1, b + 3, b, b + 2, b + 1, b + 1, b + 2, b + 3 }); // 양면 (감김 방향 걱정 없이)
+            }
+            return Finish(key, v, t);
+        }
+
+        static Mesh Finish(string key, List<Vector3> v, List<int> t)
+        {
+            var m = new Mesh { name = key };
+            m.SetVertices(v);
+            m.SetTriangles(t, 0);
+            m.RecalculateNormals();
+            m.RecalculateBounds();
+            meshes[key] = m;
+            return m;
+        }
+
+        public static GameObject MeshObj(Mesh mesh, Transform parent, Vector3 pos, Vector3 euler, Vector3 scale, Color c, float outline = 0.02f, Color? emission = null)
+        {
+            var g = new GameObject(mesh.name);
+            g.transform.SetParent(parent, false);
+            g.transform.localPosition = pos;
+            g.transform.localRotation = Quaternion.Euler(euler);
+            g.transform.localScale = scale;
+            g.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var r = g.AddComponent<MeshRenderer>();
+            r.sharedMaterial = Toon.Mat(c, outline, emission);
+            return g;
+        }
+
+        static GameObject P(PrimitiveType t, Transform parent, Vector3 pos, Vector3 scale, Color c, Color? em = null, float outline = 0.03f)
+        {
+            return Toon.Prim(t, parent, pos, scale, c, outline, em);
+        }
+
+        // ---------- 모자: 단위 크기(머리 폭 1)로 만들고 머리 폭만큼 키움 ----------
+        public static Transform Hat(string id, Transform body, string race)
+        {
+            var it = Cos.Item(id);
+            if (it == null || id == "hat_none") return null;
+            var f = FitOf(race);
+            var t = new GameObject("cos_hat").transform;
+            t.SetParent(body, false);
+            t.localPosition = new Vector3(0f, f.head - f.minY - 0.06f * f.w, f.hz);
+            t.localScale = Vector3.one * f.w;
+            Color a = it.c1, b = it.c2;
+            switch (id)
+            {
+                case "hat_helmet":
+                    P(PrimitiveType.Sphere, t, new Vector3(0, 0.02f, 0), new Vector3(0.78f, 0.56f, 0.78f), a);
+                    MeshObj(Cone(0.5f, 0.5f, 0.04f), t, new Vector3(0, 0f, 0.03f), Vector3.zero, Vector3.one, a);
+                    P(PrimitiveType.Cylinder, t, new Vector3(0, 0.16f, 0.38f), new Vector3(0.16f, 0.04f, 0.16f), DB.Hex(0x6a5a4a)).transform.localRotation = Quaternion.Euler(90, 0, 0);
+                    P(PrimitiveType.Sphere, t, new Vector3(0, 0.16f, 0.42f), new Vector3(0.12f, 0.12f, 0.06f), b, b * 0.9f, 0f);
+                    break;
+                case "hat_party":
+                    {
+                        var c = MeshObj(Cone(0.26f, 0f, 0.62f), t, Vector3.zero, new Vector3(0, 0, -10f), Vector3.one, a);
+                        MeshObj(Torus(0.17f, 0.03f), c.transform, new Vector3(0, 0.2f, 0), Vector3.zero, Vector3.one, b);
+                        MeshObj(Torus(0.09f, 0.025f), c.transform, new Vector3(0, 0.41f, 0), Vector3.zero, Vector3.one, b);
+                        P(PrimitiveType.Sphere, c.transform, new Vector3(0, 0.64f, 0), Vector3.one * 0.13f, DB.Hex(0xfff38a));
+                        break;
+                    }
+                case "hat_beanie":
+                    P(PrimitiveType.Sphere, t, new Vector3(0, 0.02f, 0), new Vector3(0.72f, 0.6f, 0.72f), a);
+                    MeshObj(Torus(0.34f, 0.07f), t, new Vector3(0, 0.03f, 0), Vector3.zero, Vector3.one, b);
+                    P(PrimitiveType.Sphere, t, new Vector3(0, 0.34f, 0), Vector3.one * 0.2f, b);
+                    break;
+                case "hat_sprout":
+                    P(PrimitiveType.Cylinder, t, new Vector3(0, 0.12f, 0), new Vector3(0.04f, 0.12f, 0.04f), b);
+                    P(PrimitiveType.Sphere, t, new Vector3(-0.12f, 0.25f, 0), new Vector3(0.24f, 0.07f, 0.14f), a).transform.localRotation = Quaternion.Euler(0, 0, 25);
+                    P(PrimitiveType.Sphere, t, new Vector3(0.12f, 0.27f, 0), new Vector3(0.24f, 0.07f, 0.14f), a).transform.localRotation = Quaternion.Euler(0, 0, -30);
+                    break;
+                case "hat_cat":
+                    for (int s = -1; s <= 1; s += 2)
+                    {
+                        var ear = MeshObj(Cone(0.15f, 0f, 0.3f, 4), t, new Vector3(s * 0.24f, -0.02f, 0), new Vector3(0, 45, s * -18f), Vector3.one, a);
+                        MeshObj(Cone(0.09f, 0f, 0.2f, 4), ear.transform, new Vector3(0, 0.02f, 0.035f), Vector3.zero, Vector3.one, b, 0f);
+                    }
+                    break;
+                case "hat_bow":
+                    {
+                        var bow = new GameObject("bow").transform;
+                        bow.SetParent(t, false);
+                        bow.localPosition = new Vector3(0.22f, 0.06f, 0.05f);
+                        bow.localRotation = Quaternion.Euler(0, 0, -15);
+                        for (int s = -1; s <= 1; s += 2)
+                            MeshObj(Cone(0.02f, 0.13f, 0.2f, 12), bow, new Vector3(0, 0, 0), new Vector3(0, 0, s * 90f), new Vector3(1f, 1f, 0.6f), a);
+                        P(PrimitiveType.Sphere, bow, Vector3.zero, Vector3.one * 0.1f, b);
+                        break;
+                    }
+                case "hat_top":
+                    MeshObj(Cone(0.5f, 0.5f, 0.04f), t, Vector3.zero, Vector3.zero, Vector3.one, a);
+                    MeshObj(Cone(0.3f, 0.32f, 0.5f), t, new Vector3(0, 0.02f, 0), Vector3.zero, Vector3.one, a);
+                    MeshObj(Cone(0.305f, 0.31f, 0.09f, 20, false), t, new Vector3(0, 0.06f, 0), Vector3.zero, Vector3.one * 1.01f, b, 0f);
+                    break;
+                case "hat_cowboy":
+                    P(PrimitiveType.Sphere, t, new Vector3(0, 0.02f, 0), new Vector3(1.25f, 0.08f, 1.05f), a);
+                    MeshObj(Cone(0.3f, 0.24f, 0.32f), t, new Vector3(0, 0.02f, 0), Vector3.zero, Vector3.one, a);
+                    MeshObj(Cone(0.295f, 0.27f, 0.07f, 20, false), t, new Vector3(0, 0.05f, 0), Vector3.zero, Vector3.one * 1.02f, b, 0f);
+                    P(PrimitiveType.Sphere, t, new Vector3(0, 0.33f, 0), new Vector3(0.36f, 0.08f, 0.4f), a);
+                    break;
+                case "hat_antenna":
+                    for (int s = -1; s <= 1; s += 2)
+                    {
+                        var st = P(PrimitiveType.Cylinder, t, new Vector3(s * 0.14f, 0.18f, 0), new Vector3(0.035f, 0.2f, 0.035f), b);
+                        st.transform.localRotation = Quaternion.Euler(0, 0, s * -18f);
+                        var ball = P(PrimitiveType.Sphere, t, new Vector3(s * 0.27f, 0.4f, 0), Vector3.one * 0.13f, a, a * 0.7f, 0f);
+                        ball.name = "bob";
+                    }
+                    break;
+                case "hat_wizard":
+                    {
+                        MeshObj(Cone(0.55f, 0.55f, 0.03f, 24), t, Vector3.zero, Vector3.zero, Vector3.one, a);
+                        var c = MeshObj(Cone(0.32f, 0f, 0.85f, 24), t, new Vector3(0, 0.02f, 0), new Vector3(-8f, 0, 6f), Vector3.one, a);
+                        MeshObj(Star(5, 0.11f, 0.05f, 0.03f), c.transform, new Vector3(0, 0.25f, 0.24f), new Vector3(-20f, 0, 0), Vector3.one, b, 0.01f, b * 0.4f);
+                        break;
+                    }
+                case "hat_crown":
+                    MeshObj(Cone(0.3f, 0.34f, 0.2f, 24, false), t, Vector3.zero, Vector3.zero, Vector3.one, a);
+                    for (int i = 0; i < 6; i++)
+                    {
+                        float ang = i / 6f * Mathf.PI * 2f;
+                        Vector3 rp = new Vector3(Mathf.Cos(ang) * 0.32f, 0.2f, Mathf.Sin(ang) * 0.32f);
+                        MeshObj(Cone(0.07f, 0f, 0.16f, 6), t, rp, Vector3.zero, Vector3.one, a);
+                        P(PrimitiveType.Sphere, t, rp + Vector3.up * 0.17f, Vector3.one * 0.06f, a);
+                    }
+                    P(PrimitiveType.Sphere, t, new Vector3(0, 0.1f, 0.33f), Vector3.one * 0.09f, b, b * 0.4f, 0f);
+                    break;
+                case "hat_halo":
+                    {
+                        var h = MeshObj(Torus(0.32f, 0.045f), t, new Vector3(0, 0.32f, 0), new Vector3(8f, 0, 0), Vector3.one, a, 0f, a * 0.9f);
+                        h.name = "bob";
+                        break;
+                    }
+            }
+            return t;
+        }
+
+        // ---------- 얼굴 (눈 위치에 맞춤) ----------
+        public static Transform Face(string id, Transform body, string race)
+        {
+            var it = Cos.Item(id);
+            if (it == null || id == "face_none") return null;
+            var f = FitOf(race);
+            var t = new GameObject("cos_face").transform;
+            t.SetParent(body, false);
+            t.localPosition = new Vector3(0f, f.eyeY - f.minY, f.eyeZ);
+            Color a = it.c1, b = it.c2;
+            float lr = f.eyes == 1 ? 0.2f : Mathf.Clamp(f.eyeX * 0.62f, 0.1f, 0.16f);
+            var eyesX = f.eyes == 1 ? new[] { 0f } : new[] { -f.eyeX, f.eyeX };
+            System.Action<float, Color, Color?> Ring = (x, col, lens) =>
+            {
+                MeshObj(Torus(lr, 0.022f), t, new Vector3(x, 0, 0), new Vector3(90, 0, 0), Vector3.one, col, 0f);
+                if (lens.HasValue) MeshObj(Cone(lr, lr, 0.01f), t, new Vector3(x, 0, -0.005f), new Vector3(90, 0, 0), Vector3.one, lens.Value, 0f);
+            };
+            System.Action<Color> Bridge = col =>
+            {
+                if (f.eyes == 2) P(PrimitiveType.Cube, t, new Vector3(0, 0.02f, 0), new Vector3(f.eyeX * 2f - lr * 2f + 0.02f, 0.03f, 0.03f), col, null, 0f);
+            };
+            switch (id)
+            {
+                case "face_round":
+                    foreach (var x in eyesX) Ring(x, a, null);
+                    Bridge(a);
+                    break;
+                case "face_sun":
+                    foreach (var x in eyesX) Ring(x, a, b);
+                    Bridge(a);
+                    break;
+                case "face_star":
+                    foreach (var x in eyesX)
+                    {
+                        MeshObj(Star(5, lr * 1.45f, lr * 0.75f, 0.03f), t, new Vector3(x, 0, 0), Vector3.zero, Vector3.one, a, 0f);
+                        MeshObj(Star(5, lr * 1.0f, lr * 0.5f, 0.035f), t, new Vector3(x, 0, 0.005f), Vector3.zero, Vector3.one, b, 0f, b * 0.2f);
+                    }
+                    Bridge(a);
+                    break;
+                case "face_goggle":
+                    foreach (var x in eyesX)
+                    {
+                        MeshObj(Cone(lr * 1.15f, lr * 1.05f, 0.08f), t, new Vector3(x, 0, -0.06f), new Vector3(90, 0, 0), Vector3.one, a, 0f);
+                        MeshObj(Cone(lr * 0.9f, lr * 0.9f, 0.01f), t, new Vector3(x, 0, 0.025f), new Vector3(90, 0, 0), Vector3.one, b, 0f, b * 0.25f);
+                    }
+                    Bridge(a);
+                    break;
+                case "face_mono":
+                    {
+                        float x = eyesX[eyesX.Length - 1];
+                        Ring(x, a, null);
+                        var chain = P(PrimitiveType.Cylinder, t, new Vector3(x + lr * 0.6f, -lr - 0.12f, -0.02f), new Vector3(0.012f, 0.13f, 0.012f), a, null, 0f);
+                        chain.transform.localRotation = Quaternion.Euler(0, 0, 15f);
+                        break;
+                    }
+                case "face_stache":
+                    {
+                        var m = new GameObject("stache").transform;
+                        m.SetParent(t, false);
+                        m.localPosition = new Vector3(0, (f.mouthY - f.eyeY) + 0.07f, f.mouthZ - f.eyeZ + 0.03f);
+                        float sc = Mathf.Clamp(f.w, 0.7f, 1.1f);
+                        for (int s = -1; s <= 1; s += 2)
+                            P(PrimitiveType.Capsule, m, new Vector3(s * 0.085f * sc, 0, 0), new Vector3(0.06f, 0.1f, 0.05f) * sc, a, null, 0f).transform.localRotation = Quaternion.Euler(0, 0, s * 70f);
+                        break;
+                    }
+            }
+            return t;
+        }
+
+        // ---------- 손에 든 드릴 ----------
+        public static void Drill(string id, Transform t)
+        {
+            var it = Cos.Item(id) ?? Cos.Item("drill_base");
+            Color a = it.c1, b = it.c2;
+            Color? em = id == "drill_neon" ? b * 0.9f : id == "drill_gold" ? (Color?)(a * 0.25f) : null;
+            Toon.Prim(PrimitiveType.Cylinder, t, new Vector3(0, 0.15f, 0), new Vector3(0.32f, 0.2f, 0.32f), a, 0.02f, id == "drill_gold" ? em : null);
+            var bit = Toon.Prim(PrimitiveType.Capsule, t, new Vector3(0, -0.2f, 0), new Vector3(0.18f, 0.3f, 0.18f), b, 0.02f, em);
+            bit.name = "bit";
+            if (id == "drill_candy") for (int i = 0; i < 2; i++) MeshObj(Torus(0.16f, 0.03f), t, new Vector3(0, 0.08f + i * 0.14f, 0), Vector3.zero, Vector3.one, b, 0f);
+            if (id == "drill_rainbow")
+            {
+                Color[] rb = { DB.Hex(0xff5a5a), DB.Hex(0xffb84d), DB.Hex(0xffe45c), DB.Hex(0x6ee36a), DB.Hex(0x5ab0ff), DB.Hex(0x9a6aff) };
+                for (int i = 0; i < rb.Length; i++) MeshObj(Torus(0.165f, 0.022f), t, new Vector3(0, 0.0f + i * 0.055f, 0), Vector3.zero, Vector3.one, rb[i], 0f);
+            }
+            if (id == "drill_neon") MeshObj(Torus(0.17f, 0.025f), t, new Vector3(0, 0.15f, 0), Vector3.zero, Vector3.one, b, 0f, b);
+            if (id == "drill_ice") MeshObj(Gem(0.08f, 0.1f), t, new Vector3(0, 0.3f, 0), Vector3.zero, Vector3.one, b, 0f, b * 0.3f);
+        }
+
+        // ---------- 깃발 문장 ----------
+        public static GameObject Emblem(string id, Transform parent, Vector3 pos, Quaternion rot, float size)
+        {
+            var it = Cos.Item(id);
+            if (it == null || id == "flag_base") return null;
+            var g = new GameObject("cos_emblem").transform;
+            g.SetParent(parent, true);
+            g.position = pos; g.rotation = rot;
+            g.localScale = Vector3.one; // 부모 크기 영향 상쇄
+            Vector3 ls = parent.lossyScale;
+            g.localScale = new Vector3(size / Mathf.Max(0.001f, ls.x), size / Mathf.Max(0.001f, ls.y), size / Mathf.Max(0.001f, ls.z));
+            Color a = it.c1, b = it.c2;
+            switch (id)
+            {
+                case "flag_star": MeshObj(Star(5, 0.5f, 0.22f, 0.12f), g, Vector3.zero, Vector3.zero, Vector3.one, a, 0.02f); break;
+                case "flag_heart": MeshObj(Heart(0.9f, 0.12f), g, Vector3.zero, Vector3.zero, Vector3.one, a, 0.02f); break;
+                case "flag_bolt": MeshObj(Bolt(1f, 0.12f), g, Vector3.zero, Vector3.zero, Vector3.one, a, 0.02f); break;
+                case "flag_gem": MeshObj(Gem(0.32f, 0.45f), g, Vector3.zero, Vector3.zero, new Vector3(1f, 1f, 0.35f), a, 0.02f, a * 0.25f); break;
+                case "flag_ore":
+                    Toon.Prim(PrimitiveType.Sphere, g, new Vector3(-0.12f, -0.08f, 0), new Vector3(0.45f, 0.4f, 0.15f), b, 0f);
+                    MeshObj(Gem(0.14f, 0.2f), g, new Vector3(0.05f, 0.08f, 0), Vector3.zero, new Vector3(1, 1, 0.5f), a, 0.02f);
+                    MeshObj(Gem(0.1f, 0.15f), g, new Vector3(0.2f, -0.06f, 0), Vector3.zero, new Vector3(1, 1, 0.5f), a, 0.02f);
+                    break;
+                case "flag_crown":
+                    {
+                        Toon.Prim(PrimitiveType.Cube, g, new Vector3(0, -0.15f, 0), new Vector3(0.7f, 0.22f, 0.1f), a, 0f);
+                        for (int i = -1; i <= 1; i++) MeshObj(Cone(0.12f, 0f, 0.3f, 4), g, new Vector3(i * 0.25f, -0.05f, 0), new Vector3(0, 45, 0), new Vector3(1, 1, 0.4f), a, 0.02f);
+                        Toon.Prim(PrimitiveType.Sphere, g, new Vector3(0, -0.15f, 0.05f), Vector3.one * 0.1f, b, 0f);
+                        break;
+                    }
+            }
+            return g.gameObject;
+        }
+
+        // ---------- 종족 스킨: 모델 색을 바꿈 (눈/하이라이트 같은 흑백은 그대로) ----------
+        class Mem : MonoBehaviour { public Renderer[] rs; public Material[][] orig; }
+
+        public static void Skin(Transform body, string skin)
+        {
+            var mem = body.GetComponent<Mem>();
+            if (mem == null)
+            {
+                var list = new List<Renderer>();
+                foreach (var r in body.GetComponentsInChildren<Renderer>(true)) if (!IsCos(r.transform, body)) list.Add(r);
+                mem = body.gameObject.AddComponent<Mem>();
+                mem.rs = list.ToArray();
+                mem.orig = new Material[mem.rs.Length][];
+                for (int i = 0; i < mem.rs.Length; i++) mem.orig[i] = mem.rs[i].sharedMaterials;
+            }
+            for (int i = 0; i < mem.rs.Length; i++)
+            {
+                var r = mem.rs[i];
+                if (r == null) continue;
+                var src = mem.orig[i];
+                if (skin == "skin_base") { r.sharedMaterials = src; continue; }
+                var ms = new Material[src.Length];
+                for (int k = 0; k < src.Length; k++)
+                {
+                    var m = src[k];
+                    if (m == null || !m.HasProperty("_Color")) { ms[k] = m; continue; }
+                    Color c = m.GetColor("_Color");
+                    Color e = m.HasProperty("_Emission") ? m.GetColor("_Emission") : Color.black;
+                    float ol = m.HasProperty("_Outline") ? m.GetFloat("_Outline") : 0f;
+                    float h, s, v; Color.RGBToHSV(c, out h, out s, out v);
+                    if (s < 0.12f && (v < 0.25f || v > 0.9f)) { ms[k] = m; continue; } // 눈, 흰자, 하이라이트
+                    if (skin == "skin_pastel") c = Color.Lerp(c, Color.white, 0.45f);
+                    else if (skin == "skin_gold")
+                    {
+                        float lum = c.r * 0.3f + c.g * 0.59f + c.b * 0.11f;
+                        c = new Color(1f, 0.78f, 0.25f) * Mathf.Clamp(0.55f + lum * 0.7f, 0.5f, 1.15f);
+                        e = new Color(0.25f, 0.17f, 0.02f);
+                    }
+                    c.a = 1f;
+                    ms[k] = Toon.Mat(c, ol, e);
+                }
+                r.sharedMaterials = ms;
+            }
+        }
+
+        static bool IsCos(Transform t, Transform stop)
+        {
+            for (var x = t; x != null && x != stop; x = x.parent) if (x.name.StartsWith("cos_")) return true;
+            return false;
+        }
+
+        // ---------- 몸에 겉모습 입히기 ----------
+        public static void Dress(CharVisual vis, CosLook L)
+        {
+            if (vis == null || vis.body == null) return;
+            for (int i = vis.body.childCount - 1; i >= 0; i--)
+            {
+                var c = vis.body.GetChild(i);
+                if (c.name.StartsWith("cos_")) Object.Destroy(c.gameObject);
+            }
+            Skin(vis.body, L.skin);
+            Hat(L.hat, vis.body, vis.race);
+            Face(L.face, vis.body, vis.race);
+        }
+
+        // ---------- 춤 (몸통 움직임만 덮어씀) ----------
+        public static void Emote(CharVisual vis, string id, float t)
+        {
+            if (vis == null || t < 0f) return;
+            Vector3 pivot = Vector3.up * 0.75f;
+            Quaternion R = Quaternion.identity;
+            float y = 0f, sq = 1f;
+            switch (id)
+            {
+                case "emote_spin":
+                    R = Quaternion.Euler(0f, t * 540f, 0f);
+                    y = Mathf.Abs(Mathf.Sin(t * 5f)) * 0.25f;
+                    break;
+                case "emote_wiggle":
+                    R = Quaternion.Euler(0f, Mathf.Sin(t * 5f) * 25f, Mathf.Sin(t * 10f) * 22f);
+                    y = Mathf.Abs(Mathf.Sin(t * 10f)) * 0.12f;
+                    break;
+                case "emote_squash":
+                    sq = 1f + Mathf.Sin(t * 8f) * 0.32f;
+                    y = Mathf.Max(0f, Mathf.Sin(t * 8f)) * 0.15f;
+                    break;
+                case "emote_flip":
+                    {
+                        float p = Mathf.Repeat(t, 1.3f) / 1.3f;
+                        if (p < 0.6f)
+                        {
+                            float k = p / 0.6f;
+                            y = Mathf.Sin(k * Mathf.PI) * 1.6f;
+                            R = Quaternion.Euler(-360f * Mathf.SmoothStep(0f, 1f, k), 0f, 0f);
+                        }
+                        else sq = 1f - Mathf.Sin((p - 0.6f) / 0.4f * Mathf.PI) * 0.2f;
+                        break;
+                    }
+                case "emote_float":
+                    y = 0.5f + Mathf.Sin(t * 2.4f) * 0.2f;
+                    R = Quaternion.Euler(0f, t * 90f, Mathf.Sin(t * 2.4f) * 8f);
+                    break;
+                default: // 방방
+                    {
+                        float p = Mathf.Repeat(t * 1.6f, 1f);
+                        y = Mathf.Sin(p * Mathf.PI) * 0.9f;
+                        sq = p < 0.1f ? 0.8f : 1f + Mathf.Sin(p * Mathf.PI) * 0.12f;
+                        break;
+                    }
+            }
+            float inv = 1f / Mathf.Sqrt(sq);
+            vis.body.localScale = new Vector3(inv, sq, inv);
+            vis.body.localRotation = R;
+            vis.body.localPosition = Vector3.up * y + pivot - R * pivot;
+        }
+
+        // 모자 장식 통통 (더듬이 공, 천사 고리)
+        public static void Bob(CharVisual vis, float t)
+        {
+            if (vis == null || vis.body == null) return;
+            foreach (Transform c in vis.body)
+            {
+                if (c.name != "cos_hat") continue;
+                foreach (Transform b in c)
+                    if (b.name == "bob")
+                    {
+                        var lp = b.localPosition;
+                        lp.y = (lp.x == 0f ? 0.32f : 0.4f) + Mathf.Sin(t * 4f + lp.x * 5f) * 0.035f;
+                        b.localPosition = lp;
+                    }
+            }
+        }
+    }
+}
