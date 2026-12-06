@@ -143,6 +143,7 @@ namespace Dopamin
             UpdateRacePick(Time.unscaledDeltaTime);
             if (started && !paused && ((!menuOpen && !keyMenuOpen) || Net.Online)) Step(dt); // 온라인은 메뉴를 열어도 게임이 계속 돎
             if (started && !paused) UpdateHotbar(dt);
+            if (started && !paused) UpdateTrade(dt); // 플레이어끼리 거래 (Trade.cs)
             TutUpdate(dt); // 첫 판 튜토리얼 (Tutorial.cs)
             UpdatePanels(dt);
             foreach (var p in players) if (!p.dead) PlaceChar(p);
@@ -267,7 +268,7 @@ namespace Dopamin
                 if (p.stun > 0f) p.stun = Mathf.Max(0f, p.stun - dt);
                 p.boost = Mathf.Max(0f, p.boost - dt);
                 if (p.charges < p.maxCh) { p.chAcc += dt; if (p.chAcc >= p.chTime) { p.chAcc = 0f; p.charges++; } } else p.chAcc = 0f;
-                if (p.isBot && !p.remote) { UpdateBot(p, dt); UpdateO2(p, dt, p.ai != null && p.ai.s == "meteor"); }
+                if (p.isBot && !p.remote) { if (BotTrading(p)) MovePlayer(p, 0f, 0f, false, false, dt); else UpdateBot(p, dt); UpdateO2(p, dt, p.ai != null && p.ai.s == "meteor"); }
             }
             bool atBase = !me.dead && UpdateO2(me, dt, running);
             if (atBase && me.o2 < 100f && !me.chargeMsg) { me.chargeMsg = true; Toast("기지에서 산소 충전 중"); }

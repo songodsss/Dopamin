@@ -67,6 +67,12 @@ namespace Dopamin
             new AchDef("ACH_BROADCAST", "소통", "전체 방송", "전체 방송으로 모두에게 말하기"),
             new AchDef("ACH_ONLINE_WIN", "소통", "친구를 이겼다", "온라인 판에서 이기기"),
             new AchDef("ACH_INVITE", "소통", "같이 하자", "스팀 친구 초대 창 열기"),
+            // 거래 (Trade.cs)
+            new AchDef("ACH_FIRST_TRADE", "거래", "첫 거래", "다른 광부와 거래 성사시키기"),
+            new AchDef("ACH_TRADES_20", "거래", "단골 거래처", "거래 누적 20번", 20),
+            new AchDef("ACH_BIG_TRADE", "거래", "큰손", "한 번 거래로 시세 3,000코인어치 이상 받기"),
+            new AchDef("ACH_SHARP_DEAL", "거래", "말빨의 달인", "준 것의 두 배 이상 값어치를 받아 내기 (300코인어치 이상 줬을 때)"),
+            new AchDef("ACH_GIFT", "거래", "산타 광부", "아무것도 안 받고 선물만 주기", 1, true),
         };
 
         public static AchDef Def(string id) { foreach (var d in Defs) if (d.id == id) return d; return null; }
@@ -158,6 +164,16 @@ namespace Dopamin
         }
 
         public static void InviteOpened() { Unlock("ACH_INVITE"); }
+
+        // 거래 성사 (Trade.cs): gave/got = 시세로 친 값어치
+        public static void Traded(int gave, int got)
+        {
+            Unlock("ACH_FIRST_TRADE");
+            AddProg("ACH_TRADES_20", 1);
+            if (got >= 3000) Unlock("ACH_BIG_TRADE");
+            if (gave >= 300 && got >= gave * 2) Unlock("ACH_SHARP_DEAL");
+            if (gave > 0 && got == 0) Unlock("ACH_GIFT");
+        }
 
         // ---------- 자동 시작 ----------
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]

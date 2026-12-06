@@ -55,6 +55,7 @@ namespace Dopamin
             Def("broadcast", "전체 방송 (누르는 동안)", "음성", KeyCode.G),
             Def("radioTarget", "무전 상대 바꾸기", "음성", KeyCode.T),
             Def("nearMic", "근접 마이크 켜기/끄기", "음성", KeyCode.N),
+            Def("trade", "거래 신청 / 수락 (가까운 광부와)", "행동", KeyCode.Y),
             Def("emote", "감정 표현 (꾸미기에서 고른 승리 춤)", "행동", KeyCode.H),
         };
 

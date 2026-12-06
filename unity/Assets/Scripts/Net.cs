@@ -25,8 +25,8 @@ namespace Dopamin
         const float SendRate = 1f / 15f;
 
         // 메시지 종류
-        const byte C_HELLO = 1, C_STATE = 2, C_MISSILE = 3, C_REPAIR = 4, C_SELL = 5, C_CLAIM = 6, C_PICK = 7, C_EXPLORE = 8, C_PROFILE = 9, C_RACE = 10, C_REJOIN = 11;
-        const byte H_LOBBY = 20, H_START = 21, H_SNAP = 22, H_MISSILE = 23, H_METEOR = 24, H_GRANT = 25, H_REJECT = 26, H_PICK = 27, H_GIVE = 28, H_PROFILE = 29, H_TOLOBBY = 30, H_PICKS = 31, H_MIGINFO = 32;
+        const byte C_HELLO = 1, C_STATE = 2, C_MISSILE = 3, C_REPAIR = 4, C_SELL = 5, C_CLAIM = 6, C_PICK = 7, C_EXPLORE = 8, C_PROFILE = 9, C_RACE = 10, C_REJOIN = 11, C_TRADE = 12;
+        const byte H_LOBBY = 20, H_START = 21, H_SNAP = 22, H_MISSILE = 23, H_METEOR = 24, H_GRANT = 25, H_REJECT = 26, H_PICK = 27, H_GIVE = 28, H_PROFILE = 29, H_TOLOBBY = 30, H_PICKS = 31, H_MIGINFO = 32, H_TRADE = 33;
 
         // 게임 안에서 쓰는 상태
         public static bool Online { get { return I != null && I.inGame; } }
@@ -610,6 +610,24 @@ namespace Dopamin
             finally { w.Dispose(); }
         }
 
+        // 거래 (Trade.cs): 참가자 → 방장
+        public void SendTrade(string msg)
+        {
+            if (!CanSend) return;
+            var w = W(512);
+            try { w.WriteByteSafe(C_TRADE); w.WriteValueSafe(msg, false); ToHost(ref w, NetworkDelivery.ReliableSequenced); }
+            finally { w.Dispose(); }
+        }
+
+        // 거래: 방장 → 한 참가자
+        public void SendTradeTo(int slot, string msg)
+        {
+            if (!CanSend || slot < 0 || slot >= roster.Count || roster[slot].bot) return;
+            var w = W(512);
+            try { w.WriteByteSafe(H_TRADE); w.WriteValueSafe(msg, false); ToClients(ref w, NetworkDelivery.ReliableSequenced, roster[slot].owner); }
+            finally { w.Dispose(); }
+        }
+
         // ---------- 받기 ----------
         int SlotOf(ulong clientId) { return roster.FindIndex(r => !r.bot && r.owner == clientId); }
 
@@ -671,6 +689,7 @@ namespace Dopamin
                     case C_PICK: { byte t; int idx; r.ReadByteSafe(out t); r.ReadValueSafe(out idx); g.NetClaimPick(slot, t, idx); break; }
                     case C_EXPLORE: { int idx; r.ReadValueSafe(out idx); g.NetExplored(idx); break; }
                     case C_PROFILE: { string s; r.ReadValueSafe(out s, false); knownProfile[slot] = s; g.NetApplyProfile(slot, s); SendProfile(slot, s, sender); break; }
+                    case C_TRADE: { string s; r.ReadValueSafe(out s, false); g.TradeHandle(slot, s); break; } // 거래 (Trade.cs)
                 }
                 return;
             }
@@ -738,6 +757,7 @@ namespace Dopamin
                 case H_MIGINFO: ReadMigInfo(ref r); break;
                 case H_METEOR: { Vector3 a, b; r.ReadValueSafe(out a); r.ReadValueSafe(out b); if (g != null && g.started) g.StartMeteorAt(a, b); break; }
                 case H_GRANT: { int got; r.ReadValueSafe(out got); if (g != null && g.started) g.NetGranted(got); break; }
+                case H_TRADE: { string s; r.ReadValueSafe(out s, false); if (g != null && g.started) g.TradeOnEvent(s); break; }
             }
         }
     }

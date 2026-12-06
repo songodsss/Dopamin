@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Dopamin
 {
-    public enum PanelType { None, Slot, Merchant, Gacha, Launch, Lounge, RoundEnd }
+    public enum PanelType { None, Slot, Merchant, Gacha, Launch, Lounge, RoundEnd, Trade }
 
     // 화면 UI 전부 (IMGUI: 씬 설정 없이 코드만으로 그려짐)
     public partial class Game
@@ -316,6 +316,7 @@ namespace Dopamin
             if (me.room == null) DrawEdgeMarkers();
             if (bigMap && !panelOpen) DrawBigMap();
             if (panelOpen) DrawPanel();
+            DrawTradeHUD(); // 거래 안내/신청 알림 (Trade.cs)
             DrawTutorial(); // 첫 판 튜토리얼 (Tutorial.cs)
             if (me.dead && !panelOpen && !gameOver) DrawSpectate();
             if (menuOpen && !panelOpen && !keyMenuOpen && !settingsOpen) DrawPauseMenu();
@@ -508,7 +509,7 @@ namespace Dopamin
         void DrawPanel()
         {
             Fill(new Rect(0, 0, VW, VH), new Color(0, 0, 0, 0.35f));
-            float w = Mathf.Min(660f, VW - 32f), h = Mathf.Min(panel == PanelType.Merchant ? 680f : panel == PanelType.Gacha ? 640f : 560f, VH - 40f);
+            float w = Mathf.Min(panel == PanelType.Trade ? 780f : 660f, VW - 32f), h = Mathf.Min(panel == PanelType.Merchant ? 680f : panel == PanelType.Gacha ? 640f : 560f, VH - 40f);
             Rect r = new Rect((VW - w) / 2f, (VH - h) / 2f, w, h);
             Box(r);
             GUILayout.BeginArea(new Rect(r.x + 22, r.y + 16, r.width - 44, r.height - 28));
@@ -520,6 +521,7 @@ namespace Dopamin
                 case PanelType.Launch: DrawLaunch(); break;
                 case PanelType.Lounge: DrawLounge(); break;
                 case PanelType.RoundEnd: DrawRoundEnd(); break;
+                case PanelType.Trade: DrawTrade(); break; // Trade.cs
             }
             GUILayout.EndArea();
             if (panel != PanelType.RoundEnd && GUI.Button(new Rect(r.xMax - 44, r.y + 10, 32, 32), "×", new GUIStyle(sBig) { alignment = TextAnchor.MiddleCenter })) ClosePanel();
