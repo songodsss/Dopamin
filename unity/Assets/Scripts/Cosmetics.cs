@@ -65,16 +65,16 @@ namespace Dopamin
             // 모자: 종족마다 머리 높이/크기에 맞춰 자동으로 씌움
             new CosItem("hat", "hat_none", "없음", 0, "free", "맨머리"),
             new CosItem("hat", "hat_helmet", "광부 헬멧", 0, "free", "이마에 램프가 달린 기본 헬멧", 0xffc93c, 0xfff6c0),
-            new CosItem("hat", "hat_party", "파티 고깔", 120, "", "판마다 생일 기분", 0xff6fae, 0x7ff0ff),
-            new CosItem("hat", "hat_beanie", "털모자", 120, "", "방울 달린 포근한 털모자", 0x5ab0ff, 0xffffff),
-            new CosItem("hat", "hat_sprout", "새싹", 150, "", "머리에서 새싹이 쏙", 0x6ee36a, 0x3f9a45),
-            new CosItem("hat", "hat_cat", "고양이 귀", 200, "", "쫑긋한 고양이 귀", 0xffb38a, 0xff8fb0),
-            new CosItem("hat", "hat_bow", "리본", 200, "", "커다란 리본", 0xff5a8a, 0xffd0e0),
-            new CosItem("hat", "hat_top", "신사 모자", 300, "", "협상할 때 믿음직해 보임", 0x2a2438, 0xe8505b),
-            new CosItem("hat", "hat_cowboy", "카우보이 모자", 300, "", "황무지의 무법자", 0xa86a3a, 0x5a3a2a),
-            new CosItem("hat", "hat_antenna", "더듬이", 250, "", "통통 튀는 빛나는 더듬이", 0x7ff9ff, 0x3a3a5a),
-            new CosItem("hat", "hat_wizard", "마법사 모자", 450, "", "슬롯 운이 좋아질 것 같은 기분 (기분만)", 0x6a4ad6, 0xffe45c),
-            new CosItem("hat", "hat_crown", "왕관", 0, "ach:firstwin", "루비가 박힌 반짝 왕관", 0xffc93c, 0xff4d6d),
+            new CosItem("hat", "hat_party", "파티 고깔", 120, "", "판마다 생일 기분", 0xf47aa8, 0xffffff),
+            new CosItem("hat", "hat_beanie", "털모자", 120, "", "방울 달린 포근한 털모자", 0x4a7cb4, 0xffffff),
+            new CosItem("hat", "hat_sprout", "새싹", 150, "", "머리에서 새싹이 쏙", 0x8ccf4e, 0x5a9a34),
+            new CosItem("hat", "hat_cat", "고양이 귀", 200, "", "쫑긋한 고양이 귀", 0xf4a88a, 0xffb8c8),
+            new CosItem("hat", "hat_bow", "리본", 200, "", "커다란 리본", 0xf598b4, 0xffd0e0),
+            new CosItem("hat", "hat_top", "신사 모자", 300, "", "협상할 때 믿음직해 보임", 0x2e2c34, 0xc8343e),
+            new CosItem("hat", "hat_cowboy", "카우보이 모자", 300, "", "황무지의 무법자", 0x8e5a36, 0x5a3622),
+            new CosItem("hat", "hat_antenna", "더듬이", 250, "", "통통 튀는 빛나는 더듬이", 0x6ff0f0, 0x9a9eac),
+            new CosItem("hat", "hat_wizard", "마법사 모자", 450, "", "슬롯 운이 좋아질 것 같은 기분 (기분만)", 0x7a58b0, 0xffd84a),
+            new CosItem("hat", "hat_crown", "왕관", 0, "ach:firstwin", "루비가 박힌 반짝 왕관", 0xf2b638, 0xd8243e),
             new CosItem("hat", "hat_halo", "천사 고리", 0, "ach:allraces", "머리 위에 둥실 떠 있는 빛나는 고리", 0xfff38a, 0xffffff),
             new CosItem("hat", "hat_chick", "병아리", 0, "ach:games5", "머리 위에 앉은 노란 병아리가 삐약", 0xffe04a, 0xff9a3a),
             new CosItem("hat", "hat_propeller", "프로펠러 모자", 0, "ach:played4", "꼭대기 프로펠러가 뱅글뱅글", 0x5ab0ff, 0xff4d6d),
@@ -88,12 +88,12 @@ namespace Dopamin
 
             // 얼굴
             new CosItem("face", "face_none", "없음", 0, "free", "맨얼굴"),
-            new CosItem("face", "face_round", "동그란 안경", 100, "", "똑똑해 보이는 안경", 0x3a2a2a, 0xdff6ff),
-            new CosItem("face", "face_sun", "선글라스", 180, "", "베팅할 때 표정 숨기기", 0x1a1626, 0x2a2440),
-            new CosItem("face", "face_star", "별 안경", 220, "", "파티용 반짝 별 안경", 0xffd23c, 0xff6fae),
-            new CosItem("face", "face_goggle", "광부 고글", 160, "", "먼지 막는 고글", 0x8a6a4a, 0x9fe8ff),
-            new CosItem("face", "face_mono", "외눈 안경", 260, "", "시세를 꿰뚫어 보는 척", 0xffc93c, 0xdff6ff),
-            new CosItem("face", "face_stache", "콧수염", 200, "", "근엄한 콧수염", 0x4a2a1a, 0x4a2a1a),
+            new CosItem("face", "face_round", "동그란 안경", 100, "", "똑똑해 보이는 안경", 0x6a5a4a, 0xdff6ff),
+            new CosItem("face", "face_sun", "선글라스", 180, "", "베팅할 때 표정 숨기기", 0x9a9ea8, 0x22222a),
+            new CosItem("face", "face_star", "별 안경", 220, "", "파티용 반짝 별 안경", 0xf06ad2, 0xffd6f4),
+            new CosItem("face", "face_goggle", "광부 고글", 160, "", "이마에 올려 쓴 먼지 막는 고글", 0x8a5a34, 0x8ff0f0),
+            new CosItem("face", "face_mono", "외눈 안경", 260, "", "시세를 꿰뚫어 보는 척", 0xe0b048, 0xdff6ff),
+            new CosItem("face", "face_stache", "콧수염", 200, "", "끝이 말려 올라간 근엄한 콧수염", 0x8a5630, 0x6a3e22),
             new CosItem("face", "face_heart", "하트 안경", 0, "ach:hits10", "분홍 하트 렌즈", 0xff4d8a, 0xffb0d0),
             new CosItem("face", "face_3d", "3D 안경", 0, "ach:games25", "빨강 파랑 렌즈, 세상이 입체로", 0xf4f2ff, 0xff4d5a),
             new CosItem("face", "face_visor", "사이버 바이저", 0, "ach:kills3", "하늘색 빛줄기가 흐르는 바이저", 0x2a2440, 0x5cfff0),
@@ -417,7 +417,7 @@ namespace Dopamin
             { "cactus", F( 0.00f, 1.40f, 0.80f, 0.00f, 0.74f, 0.66f, 0.20f, 2, 0.52f, 0.59f) },
             { "flame",  F( 0.16f, 1.50f, 0.90f,-0.10f, 0.76f, 0.66f, 0.19f, 2, 0.57f, 0.59f) },
             { "fluff",  F(-0.08f, 1.55f, 0.90f, 0.00f, 0.76f, 0.79f, 0.18f, 2, 0.55f, 0.72f) },
-            { "ghost",  F( 0.17f, 1.50f, 0.95f, 0.00f, 1.17f, 0.76f, 0.00f, 1, 0.78f, 0.64f) },
+            { "ghost",  F( 0.17f, 1.50f, 0.95f, 0.00f, 1.21f, 0.70f, 0.20f, 2, 1.00f, 0.63f) },
             { "jelly",  F(-0.02f, 1.17f, 1.15f, 0.00f, 0.72f, 0.83f, 0.28f, 2, 0.46f, 0.77f) },
             { "owl",    F( 0.00f, 1.42f, 0.85f, 0.00f, 0.97f, 0.78f, 0.25f, 2, 0.74f, 0.70f) },
             { "planet", F( 0.44f, 1.56f, 0.85f, 0.00f, 1.10f, 0.68f, 0.18f, 2, 0.90f, 0.61f) },
@@ -637,94 +637,9 @@ namespace Dopamin
             t.localPosition = new Vector3(0f, f.head - f.minY - 0.06f * f.w, f.hz);
             t.localScale = Vector3.one * f.w;
             Color a = it.c1, b = it.c2;
+            if (CosRef.Hat(id, t, a, b)) { TierSparkle(t, it); return t; }
             switch (id)
             {
-                case "hat_helmet":
-                    P(PrimitiveType.Sphere, t, new Vector3(0, 0.02f, 0), new Vector3(0.78f, 0.56f, 0.78f), a);
-                    MeshObj(Cone(0.5f, 0.5f, 0.04f), t, new Vector3(0, 0f, 0.03f), Vector3.zero, Vector3.one, a);
-                    P(PrimitiveType.Cylinder, t, new Vector3(0, 0.16f, 0.38f), new Vector3(0.16f, 0.04f, 0.16f), DB.Hex(0x6a5a4a)).transform.localRotation = Quaternion.Euler(90, 0, 0);
-                    P(PrimitiveType.Sphere, t, new Vector3(0, 0.16f, 0.42f), new Vector3(0.12f, 0.12f, 0.06f), b, b * 0.9f, 0f);
-                    break;
-                case "hat_party":
-                    {
-                        var c = MeshObj(Cone(0.26f, 0f, 0.62f), t, Vector3.zero, new Vector3(0, 0, -10f), Vector3.one, a);
-                        MeshObj(Torus(0.17f, 0.03f), c.transform, new Vector3(0, 0.2f, 0), Vector3.zero, Vector3.one, b);
-                        MeshObj(Torus(0.09f, 0.025f), c.transform, new Vector3(0, 0.41f, 0), Vector3.zero, Vector3.one, b);
-                        P(PrimitiveType.Sphere, c.transform, new Vector3(0, 0.64f, 0), Vector3.one * 0.13f, DB.Hex(0xfff38a));
-                        break;
-                    }
-                case "hat_beanie":
-                    P(PrimitiveType.Sphere, t, new Vector3(0, 0.02f, 0), new Vector3(0.72f, 0.6f, 0.72f), a);
-                    MeshObj(Torus(0.34f, 0.07f), t, new Vector3(0, 0.03f, 0), Vector3.zero, Vector3.one, b);
-                    P(PrimitiveType.Sphere, t, new Vector3(0, 0.34f, 0), Vector3.one * 0.2f, b);
-                    break;
-                case "hat_sprout":
-                    P(PrimitiveType.Cylinder, t, new Vector3(0, 0.12f, 0), new Vector3(0.04f, 0.12f, 0.04f), b);
-                    P(PrimitiveType.Sphere, t, new Vector3(-0.12f, 0.25f, 0), new Vector3(0.24f, 0.07f, 0.14f), a).transform.localRotation = Quaternion.Euler(0, 0, 25);
-                    P(PrimitiveType.Sphere, t, new Vector3(0.12f, 0.27f, 0), new Vector3(0.24f, 0.07f, 0.14f), a).transform.localRotation = Quaternion.Euler(0, 0, -30);
-                    break;
-                case "hat_cat":
-                    for (int s = -1; s <= 1; s += 2)
-                    {
-                        var ear = MeshObj(Cone(0.15f, 0f, 0.3f, 4), t, new Vector3(s * 0.24f, -0.02f, 0), new Vector3(0, 45, s * -18f), Vector3.one, a);
-                        MeshObj(Cone(0.09f, 0f, 0.2f, 4), ear.transform, new Vector3(0, 0.02f, 0.035f), Vector3.zero, Vector3.one, b, 0f);
-                    }
-                    break;
-                case "hat_bow":
-                    {
-                        var bow = new GameObject("bow").transform;
-                        bow.SetParent(t, false);
-                        bow.localPosition = new Vector3(0.22f, 0.06f, 0.05f);
-                        bow.localRotation = Quaternion.Euler(0, 0, -15);
-                        for (int s = -1; s <= 1; s += 2)
-                            MeshObj(Cone(0.02f, 0.13f, 0.2f, 12), bow, new Vector3(0, 0, 0), new Vector3(0, 0, s * 90f), new Vector3(1f, 1f, 0.6f), a);
-                        P(PrimitiveType.Sphere, bow, Vector3.zero, Vector3.one * 0.1f, b);
-                        break;
-                    }
-                case "hat_top":
-                    MeshObj(Cone(0.5f, 0.5f, 0.04f), t, Vector3.zero, Vector3.zero, Vector3.one, a);
-                    MeshObj(Cone(0.3f, 0.32f, 0.5f), t, new Vector3(0, 0.02f, 0), Vector3.zero, Vector3.one, a);
-                    MeshObj(Cone(0.305f, 0.31f, 0.09f, 20, false), t, new Vector3(0, 0.06f, 0), Vector3.zero, Vector3.one * 1.01f, b, 0f);
-                    break;
-                case "hat_cowboy":
-                    P(PrimitiveType.Sphere, t, new Vector3(0, 0.02f, 0), new Vector3(1.25f, 0.08f, 1.05f), a);
-                    MeshObj(Cone(0.3f, 0.24f, 0.32f), t, new Vector3(0, 0.02f, 0), Vector3.zero, Vector3.one, a);
-                    MeshObj(Cone(0.295f, 0.27f, 0.07f, 20, false), t, new Vector3(0, 0.05f, 0), Vector3.zero, Vector3.one * 1.02f, b, 0f);
-                    P(PrimitiveType.Sphere, t, new Vector3(0, 0.33f, 0), new Vector3(0.36f, 0.08f, 0.4f), a);
-                    break;
-                case "hat_antenna":
-                    for (int s = -1; s <= 1; s += 2)
-                    {
-                        var st = P(PrimitiveType.Cylinder, t, new Vector3(s * 0.14f, 0.18f, 0), new Vector3(0.035f, 0.2f, 0.035f), b);
-                        st.transform.localRotation = Quaternion.Euler(0, 0, s * -18f);
-                        var ball = P(PrimitiveType.Sphere, t, new Vector3(s * 0.27f, 0.4f, 0), Vector3.one * 0.13f, a, a * 0.7f, 0f);
-                        ball.name = "bob";
-                    }
-                    break;
-                case "hat_wizard":
-                    {
-                        MeshObj(Cone(0.55f, 0.55f, 0.03f, 24), t, Vector3.zero, Vector3.zero, Vector3.one, a);
-                        var c = MeshObj(Cone(0.32f, 0f, 0.85f, 24), t, new Vector3(0, 0.02f, 0), new Vector3(-8f, 0, 6f), Vector3.one, a);
-                        MeshObj(Star(5, 0.11f, 0.05f, 0.03f), c.transform, new Vector3(0, 0.25f, 0.24f), new Vector3(-20f, 0, 0), Vector3.one, b, 0.01f, b * 0.4f);
-                        break;
-                    }
-                case "hat_crown":
-                    MeshObj(Cone(0.3f, 0.34f, 0.2f, 24, false), t, Vector3.zero, Vector3.zero, Vector3.one, a);
-                    for (int i = 0; i < 6; i++)
-                    {
-                        float ang = i / 6f * Mathf.PI * 2f;
-                        Vector3 rp = new Vector3(Mathf.Cos(ang) * 0.32f, 0.2f, Mathf.Sin(ang) * 0.32f);
-                        MeshObj(Cone(0.07f, 0f, 0.16f, 6), t, rp, Vector3.zero, Vector3.one, a);
-                        P(PrimitiveType.Sphere, t, rp + Vector3.up * 0.17f, Vector3.one * 0.06f, a);
-                    }
-                    P(PrimitiveType.Sphere, t, new Vector3(0, 0.1f, 0.33f), Vector3.one * 0.09f, b, b * 0.4f, 0f);
-                    break;
-                case "hat_halo":
-                    {
-                        var h = MeshObj(Torus(0.32f, 0.045f), t, new Vector3(0, 0.32f, 0), new Vector3(8f, 0, 0), Vector3.one, a, 0f, a * 0.9f);
-                        h.name = "bob";
-                        break;
-                    }
                 default: HatX(id, t, a, b); break;
             }
             TierSparkle(t, it);
@@ -752,50 +667,9 @@ namespace Dopamin
             {
                 if (f.eyes == 2) P(PrimitiveType.Cube, t, new Vector3(0, 0.02f, 0), new Vector3(f.eyeX * 2f - lr * 2f + 0.02f, 0.03f, 0.03f), col, null, 0f);
             };
+            if (CosRef.Face(id, t, a, b, eyesX, lr, f.eyes, f.eyeX, f.eyeZ - f.hz, new Vector3(0f, f.mouthY - f.eyeY, f.mouthZ - f.eyeZ), f.w)) { TierSparkle(t, it); return t; }
             switch (id)
             {
-                case "face_round":
-                    foreach (var x in eyesX) Ring(x, a, null);
-                    Bridge(a);
-                    break;
-                case "face_sun":
-                    foreach (var x in eyesX) Ring(x, a, b);
-                    Bridge(a);
-                    break;
-                case "face_star":
-                    foreach (var x in eyesX)
-                    {
-                        MeshObj(Star(5, lr * 1.45f, lr * 0.75f, 0.03f), t, new Vector3(x, 0, 0), Vector3.zero, Vector3.one, a, 0f);
-                        MeshObj(Star(5, lr * 1.0f, lr * 0.5f, 0.035f), t, new Vector3(x, 0, 0.005f), Vector3.zero, Vector3.one, b, 0f, b * 0.2f);
-                    }
-                    Bridge(a);
-                    break;
-                case "face_goggle":
-                    foreach (var x in eyesX)
-                    {
-                        MeshObj(Cone(lr * 1.15f, lr * 1.05f, 0.08f), t, new Vector3(x, 0, -0.06f), new Vector3(90, 0, 0), Vector3.one, a, 0f);
-                        MeshObj(Cone(lr * 0.9f, lr * 0.9f, 0.01f), t, new Vector3(x, 0, 0.025f), new Vector3(90, 0, 0), Vector3.one, b, 0f, b * 0.25f);
-                    }
-                    Bridge(a);
-                    break;
-                case "face_mono":
-                    {
-                        float x = eyesX[eyesX.Length - 1];
-                        Ring(x, a, null);
-                        var chain = P(PrimitiveType.Cylinder, t, new Vector3(x + lr * 0.6f, -lr - 0.12f, -0.02f), new Vector3(0.012f, 0.13f, 0.012f), a, null, 0f);
-                        chain.transform.localRotation = Quaternion.Euler(0, 0, 15f);
-                        break;
-                    }
-                case "face_stache":
-                    {
-                        var m = new GameObject("stache").transform;
-                        m.SetParent(t, false);
-                        m.localPosition = new Vector3(0, (f.mouthY - f.eyeY) + 0.07f, f.mouthZ - f.eyeZ + 0.03f);
-                        float sc = Mathf.Clamp(f.w, 0.7f, 1.1f);
-                        for (int s = -1; s <= 1; s += 2)
-                            P(PrimitiveType.Capsule, m, new Vector3(s * 0.085f * sc, 0, 0), new Vector3(0.06f, 0.1f, 0.05f) * sc, a, null, 0f).transform.localRotation = Quaternion.Euler(0, 0, s * 70f);
-                        break;
-                    }
                 default: FaceX(id, t, a, b, eyesX, lr, f.eyes, f.eyeX); break;
             }
             TierSparkle(t, it);
