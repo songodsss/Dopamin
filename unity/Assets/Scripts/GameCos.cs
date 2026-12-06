@@ -639,17 +639,17 @@ namespace Dopamin
         {
             cosStage = new GameObject("CosStage").transform;
             cosStage.position = StagePos;
-            Toon.Prim(PrimitiveType.Cylinder, cosStage, new Vector3(0, -0.15f, 0), new Vector3(7f, 0.15f, 7f), DB.Hex(0x6a3a5a), 0.02f);
-            cosRing = Toon.Prim(PrimitiveType.Cylinder, cosStage, new Vector3(0, -0.04f, 0), new Vector3(2.2f, 0.06f, 2.2f), Color.white, 0.02f).transform;
+            BuildPedestal(cosStage);
+            cosRing = Toon.Prim(PrimitiveType.Cylinder, cosStage, new Vector3(0, 0.005f, 0), new Vector3(2.3f, 0.02f, 2.3f), Color.white, 0f).transform;
             var cg = new GameObject("CosCam");
             cg.transform.SetParent(cosStage, false);
             cosCam = cg.AddComponent<Camera>();
             cosCam.clearFlags = CameraClearFlags.SolidColor;
-            cosCam.backgroundColor = DB.Hex(0x2a2050);
+            cosCam.backgroundColor = new Color(0f, 0f, 0f, 0f); // 투명: 화면의 별빛 패널이 비쳐 보이게
             cosCam.fieldOfView = 32f;
             cosCam.nearClipPlane = 0.1f; cosCam.farClipPlane = 40f;
             cosCam.depth = -5;
-            cosRT = new RenderTexture(900, 900, 24);
+            cosRT = new RenderTexture(900, 1100, 24, RenderTextureFormat.ARGB32);
             cosRT.antiAliasing = 4;
             cosCam.targetTexture = cosRT;
             cosVisRace = null; cosVisKey = null; cosFlagKey = null; cosDrillKey = null;
@@ -792,10 +792,11 @@ namespace Dopamin
             }
             if (cosMissile != null) cosMissile.gameObject.SetActive(slot == "trail");
             // 카메라
-            float dist = flagTab ? 7.6f : slot == "trail" ? 9f : 6f;
-            Vector3 look = StagePos + new Vector3(0, flagTab ? 1.3f : 0.95f, 0);
-            cosCam.transform.position = look + new Vector3(0, 0.55f + dist * 0.08f, dist);
+            float dist = flagTab ? 8.4f : slot == "trail" ? 10f : 7.2f;
+            Vector3 look = StagePos + new Vector3(0, flagTab ? 1.2f : 0.85f, 0);
+            cosCam.transform.position = look + new Vector3(0, 0.9f + dist * 0.1f, dist);
             cosCam.transform.LookAt(look);
+            UpdateThumbs();
         }
 
         // ---------- 꾸미기 방: 화면 ----------
@@ -804,142 +805,6 @@ namespace Dopamin
             cosOpen = true; homeHelp = false;
             cosSelId = null;
             cosRaceIdx = 0;
-        }
-
-        void DrawCosRoom()
-        {
-            Fill(new Rect(0, 0, VW, VH), new Color(0.06f, 0.05f, 0.13f, 0.88f));
-            // 위쪽
-            GUI.Label(new Rect(30, 18, 400, 44), "꾸미기", sTitle);
-            GUI.Label(new Rect(140, 30, 600, 24), "<color=" + Hx(CDim) + ">여기서 미리 골라두면 판에서 어떤 종족이 걸려도 자동으로 적용돼요. 능력에는 영향 없어요.</color>", sSmall);
-            var shardSt = new GUIStyle(sBig) { alignment = TextAnchor.MiddleRight };
-            GUI.Label(new Rect(VW - 470, 20, 300, 40), "<color=#fff38a>★ " + Cos.Shards + "</color> <size=15>별조각</size>", shardSt);
-            int achDone = 0; foreach (var ac in Cos.Achs) if (Cos.Done(ac)) achDone++;
-            GUI.Label(new Rect(VW - 770, 20, 280, 40), "<size=15><color=" + Hx(CDim) + ">업적</color> <b>" + achDone + "/" + Cos.Achs.Length + "</b>  <color=" + Hx(Cos.TierCols[1]) + ">동</color> <color=" + Hx(Cos.TierCols[2]) + ">은</color> <color=" + Hx(Cos.TierCols[3]) + ">금</color> <color=" + Hx(Cos.TierCols[4]) + ">전설</color></size>", shardSt);
-            if (GUI.Button(new Rect(VW - 150, 20, 120, 40), "홈으로", sBtn) || (Event.current.type == EventType.KeyDown && Event.current.keyCode == KeyCode.Escape))
-            {
-                Sfx.Tick(); cosOpen = false; return;
-            }
-
-            // 왼쪽: 미리보기
-            float L = Mathf.Min(VH - 210f, VW * 0.42f);
-            Rect pv = new Rect(30, 80, L, L);
-            Fill(new Rect(pv.x - 3, pv.y - 3, pv.width + 6, pv.height + 6), CEdge, 16f);
-            if (cosRT != null) GUI.DrawTexture(pv, cosRT, ScaleMode.ScaleAndCrop, false, 0f, Color.white, 0f, 14f);
-            var e = Event.current;
-            if (e.type == EventType.MouseDrag && pv.Contains(e.mousePosition)) { cosYaw += e.delta.x * 0.6f; e.Use(); }
-            var look = PreviewLook();
-            var title = Cos.Item(look.title);
-            string nameTag = (title != null && look.title != "title_none" ? "「" + title.name + "」 " : "") + "나";
-            GUI.Label(new Rect(pv.x, pv.y + 10, pv.width, 26), nameTag, new GUIStyle(sBig) { alignment = TextAnchor.MiddleCenter, fontSize = 18 });
-            GUI.Label(new Rect(pv.x, pv.yMax - 26, pv.width, 22), "<color=" + Hx(CDim) + ">드래그해서 돌려보기</color>", new GUIStyle(sSmall) { alignment = TextAnchor.MiddleCenter });
-
-            string race = CosRace;
-            float ry = pv.yMax + 14;
-            if (GUI.Button(new Rect(pv.x, ry, 54, 44), "◀", sBtn)) { Sfx.Tick(); cosRaceIdx--; if (CurSlot == "skin") cosSelId = null; }
-            if (GUI.Button(new Rect(pv.xMax - 54, ry, 54, 44), "▶", sBtn)) { Sfx.Tick(); cosRaceIdx++; if (CurSlot == "skin") cosSelId = null; }
-            int lv = Cos.Level(race), xp = Cos.Xp(race);
-            GUI.Label(new Rect(pv.x + 60, ry, pv.width - 120, 26), "<b>" + DB.Race(race).name + "</b>  종족 레벨 " + lv, new GUIStyle(sLabel) { alignment = TextAnchor.MiddleCenter, fontSize = 18 });
-            if (lv < Cos.LvXp.Length)
-            {
-                int a = Cos.LvXp[lv - 1], b = Cos.LvXp[lv];
-                Bar(new Rect(pv.x + 80, ry + 30, pv.width - 160, 8), (xp - a) / (float)(b - a), CAccent);
-                GUI.Label(new Rect(pv.x, ry + 40, pv.width, 20), "<color=" + Hx(CDim) + ">다음 레벨까지 " + (b - xp) + "판 정도 · 이 종족으로 하면 올라요</color>", new GUIStyle(sSmall) { alignment = TextAnchor.MiddleCenter });
-            }
-            else GUI.Label(new Rect(pv.x, ry + 30, pv.width, 20), "<color=" + Hx(CGood) + ">최고 레벨!</color>", new GUIStyle(sSmall) { alignment = TextAnchor.MiddleCenter });
-
-            // 오른쪽: 탭
-            float x = pv.xMax + 26, w = VW - x - 30;
-            int perRow = 5;
-            float tw = (w - (perRow - 1) * 6) / perRow;
-            for (int i = 0; i < Cos.Slots.Length; i++)
-            {
-                Rect tr = new Rect(x + (i % perRow) * (tw + 6), 80 + (i / perRow) * 46, tw, 40);
-                if (GUI.Button(tr, Cos.SlotNames[i], i == cosTab ? sBtnPri : sBtn)) { Sfx.Tick(); cosTab = i; cosSelId = null; cosScroll = Vector2.zero; }
-            }
-
-            // 아이템 목록
-            string slot = CurSlot;
-            var items = new List<CosItem>();
-            foreach (var it in Cos.Items) if (it.slot == slot && !(it.slot == "flag" && it.id != "flag_base")) items.Add(it);
-            // 상점/기본 먼저, 그다음 업적 동 → 은 → 금 → 전설 (같은 단계는 원래 순서)
-            var order = new List<CosItem>(items);
-            items.Sort((p, q) => p.Tier != q.Tier ? p.Tier.CompareTo(q.Tier) : order.IndexOf(p).CompareTo(order.IndexOf(q)));
-            float gy = 80 + 2 * 46 + 8, detailH = 120f;
-            Rect list = new Rect(x, gy, w, VH - gy - detailH - 30);
-            int cols = w > 720 ? 3 : 2;
-            float cw = (w - 24 - (cols - 1) * 8) / cols, ch = 62f;
-            int rows = (items.Count + cols - 1) / cols;
-            cosScroll = GUI.BeginScrollView(list, cosScroll, new Rect(0, 0, w - 20, rows * (ch + 8)));
-            for (int i = 0; i < items.Count; i++)
-            {
-                var it = items[i];
-                Rect cr = new Rect((i % cols) * (cw + 8), (i / cols) * (ch + 8), cw, ch);
-                bool sel = cosSelId == it.id, eq = IsEquipped(it, race), own = Cos.OwnsFor(it.id, race);
-                Fill(cr, sel ? CAccent : eq ? CGood : CEdge, 12f);
-                Fill(new Rect(cr.x + 2, cr.y + 2, cr.width - 4, cr.height - 4), sel ? DB.Hex(0x3a2a5a) : CPanel, 11f);
-                if (it.slot == "basecol" && it.id != "col_race") Fill(new Rect(cr.x + 10, cr.y + 14, 34, 34), it.c1, 17f);
-                float tx = it.slot == "basecol" && it.id != "col_race" ? 52 : 12;
-                int tier = it.Tier;
-                if (tier > 0)
-                {
-                    // 단계 배지 + 테두리 색
-                    Color tc = Cos.TierCols[tier];
-                    if (!sel && !eq) { Fill(cr, new Color(tc.r, tc.g, tc.b, tier >= 3 ? 0.9f : 0.55f), 12f); Fill(new Rect(cr.x + 2, cr.y + 2, cr.width - 4, cr.height - 4), CPanel, 11f); }
-                    if (tier >= 4) Fill(new Rect(cr.x + 2, cr.y + 2, cr.width - 4, cr.height - 4), new Color(tc.r, tc.g, tc.b, 0.08f + 0.05f * Mathf.Sin(T * 3f)), 11f);
-                    Rect bdg = new Rect(cr.xMax - 50, cr.y + 7, 42, 20);
-                    Fill(bdg, tc, 10f);
-                    GUI.Label(bdg, "<b><color=#2a1a3a>" + Cos.TierNames[tier] + "</color></b>", new GUIStyle(sSmall) { alignment = TextAnchor.MiddleCenter });
-                }
-                GUI.Label(new Rect(cr.x + tx, cr.y + 8, cr.width - tx - (tier > 0 ? 58 : 8), 24), "<b>" + it.name + "</b>", sLabel);
-                GUI.Label(new Rect(cr.x + tx, cr.y + 34, cr.width - tx - 8, 20), StatusText(it, race, own, eq), sSmall);
-                var ach = Cos.AchOf(it);
-                if (ach != null && !own) Bar(new Rect(cr.x + 12, cr.yMax - 7, cr.width - 24, 3), Cos.Progress(ach) / (float)ach.target, Cos.TierCols[ach.tier]);
-                if (GUI.Button(cr, GUIContent.none, GUIStyle.none)) { Sfx.Tick(); cosSelId = it.id; cosEmoteT = 0f; }
-            }
-            GUI.EndScrollView();
-
-            // 고른 아이템 설명 + 버튼
-            Rect dr = new Rect(x, VH - detailH - 20, w, detailH);
-            Box(dr);
-            var si = cosSelId == null ? null : Cos.Item(cosSelId);
-            if (si == null)
-            {
-                GUI.Label(new Rect(dr.x + 18, dr.y + 16, dr.width - 36, dr.height - 30),
-                    slot == "skin" ? "종족 전용은 <b>" + DB.Race(race).name + "</b>에만 적용돼요. 왼쪽 ◀ ▶ 로 종족을 바꿔서 종족마다 따로 골라둘 수 있어요.\n종족 레벨은 그 종족으로 판을 하면 올라요 (판에서 종족은 고르는 시간 안에 정하니까 미리 다 골라두면 편해요)."
-                    : "아이템을 누르면 왼쪽에서 미리 볼 수 있어요. 별조각은 판이 끝나면 순위, 잭팟, 미사일 명중, 버틴 시간만큼 받아요.", sLabel);
-            }
-            else
-            {
-                bool own = Cos.OwnsFor(si.id, race), eq = IsEquipped(si, race);
-                GUI.Label(new Rect(dr.x + 18, dr.y + 14, dr.width - 240, 30), "<b>" + si.name + "</b>  <size=13><color=" + Hx(CDim) + ">" + Cos.SlotName(si.slot) + "</color></size>", new GUIStyle(sBig) { richText = true });
-                var sa = Cos.AchOf(si);
-                string desc = si.desc.Length > 0 ? si.desc : (si.slot == "title" ? "이름 앞에 붙는 칭호" : " ");
-                if (sa != null)
-                    desc += "\n<color=" + Hx(Cos.TierCols[sa.tier]) + "><b>[" + Cos.TierNames[sa.tier] + " 업적]</b> " + sa.name + "</color>  <color=" + Hx(CDim) + ">" + Cos.Progress(sa) + "/" + sa.target + " " + sa.unit + "</color>";
-                GUI.Label(new Rect(dr.x + 18, dr.y + 48, dr.width - 240, 66), desc, sLabel);
-                Rect br = new Rect(dr.xMax - 210, dr.y + 30, 190, 56);
-                if (si.id == "aura")
-                {
-                    if (own && GUI.Button(br, eq ? "끄기" : "켜기", sBtnPri)) { Sfx.Tick(); Cos.SetAura(race, !eq); }
-                    else if (!own) GUI.Label(br, "<color=" + Hx(CBad) + ">종족 레벨 2 필요</color>", new GUIStyle(sLabel) { alignment = TextAnchor.MiddleCenter });
-                }
-                else if (eq) GUI.Label(br, "<color=" + Hx(CGood) + "><b>장착 중</b></color>", new GUIStyle(sBig) { alignment = TextAnchor.MiddleCenter });
-                else if (own) { if (GUI.Button(br, "장착하기", sBtnPri)) { Sfx.Coin(); Equip(si, race); } }
-                else if (si.unlock == "")
-                {
-                    bool can = Cos.Shards >= si.price;
-                    bool old = GUI.enabled; GUI.enabled = can;
-                    if (GUI.Button(br, "★ " + si.price + " 사기", sBtnPri)) { if (Cos.Buy(si)) { Sfx.Coin(); Equip(si, race); } }
-                    GUI.enabled = old;
-                    if (!can) GUI.Label(new Rect(br.x, br.yMax + 2, br.width, 20), "<color=" + Hx(CBad) + ">별조각 " + (si.price - Cos.Shards) + " 모자라요</color>", new GUIStyle(sSmall) { alignment = TextAnchor.MiddleCenter });
-                }
-                else
-                {
-                    GUI.Label(br, "<color=" + Hx(CBad) + ">잠김</color>", new GUIStyle(sBig) { alignment = TextAnchor.MiddleCenter });
-                    if (sa != null) Bar(new Rect(br.x + 10, br.yMax + 2, br.width - 20, 6), Cos.Progress(sa) / (float)sa.target, Cos.TierCols[sa.tier]);
-                }
-            }
         }
 
         string StatusText(CosItem it, string race, bool own, bool eq)

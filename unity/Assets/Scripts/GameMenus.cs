@@ -20,13 +20,19 @@ namespace Dopamin
         }
 
         // ---------- 홈 화면 ----------
+        Texture2D homeBg;
+
         void DrawHome()
         {
             if (cosOpen) { DrawCosRoom(); return; } // 꾸미기 방 (GameCos.cs)
-            // 아래쪽만 살짝 어둡게 (뒤에 광장의 종족들이 보이게)
-            for (int i = 0; i < 12; i++)
-                Fill(new Rect(0, VH * (0.45f + i * 0.05f), VW, VH * 0.05f + 1), new Color(0.06f, 0.05f, 0.13f, 0.06f * i));
-            Fill(new Rect(0, 0, VW, VH * 0.08f), new Color(0.06f, 0.05f, 0.13f, 0.35f));
+            // 배경: 유저가 뽑은 제미나이 광장 그림 (12종족 + 별하늘). 없으면 3D 광장이 보임
+            if (homeBg == null) homeBg = Resources.Load<Texture2D>("home_bg");
+            if (homeBg != null) GUI.DrawTexture(new Rect(0, 0, VW, VH), homeBg, ScaleMode.ScaleAndCrop, false);
+            // 아래쪽만 어둡게 (버튼 잘 보이게, 종족들은 가리지 않게)
+            for (int i = 0; i < 10; i++)
+                Fill(new Rect(0, VH * (0.72f + i * 0.028f), VW, VH * 0.028f + 1), new Color(0.06f, 0.05f, 0.13f, 0.07f * i));
+            Fill(new Rect(0, VH * 0.995f, VW, VH * 0.01f), new Color(0.06f, 0.05f, 0.13f, 0.7f));
+            Fill(new Rect(0, 0, VW, VH * 0.08f), new Color(0.06f, 0.05f, 0.13f, 0.2f));
 
             float bob = Mathf.Sin(T * 2f) * 4f;
             var title = new GUIStyle(sHuge) { fontSize = 92 };
@@ -39,16 +45,27 @@ namespace Dopamin
             GUI.Label(new Rect(0, VH * 0.12f + 112, VW, 30), "<color=" + Hx(CDim) + ">우주 광부 파티 게임 · 슬롯은 운, 승부는 말빨</color>", new GUIStyle(sLabel) { alignment = TextAnchor.MiddleCenter, fontSize = 20 });
 
             if (netLobby) { DrawNetLobby(); return; }
-            float bw = 300f, bx = VW / 2 - bw / 2, by = VH * 0.45f;
-            var big = new GUIStyle(sBtnPri) { fontSize = 24, padding = new RectOffset(14, 14, 14, 14) };
-            var nrm = new GUIStyle(sBtn) { fontSize = 20, padding = new RectOffset(14, 14, 10, 10) };
-            if (GUI.Button(new Rect(bx, by, bw, 62), "게임 시작", big)) { Sfx.Tick(); tutForce = false; OpenSoloPick(); }
-            if (GUI.Button(new Rect(bx, by + 76, bw, 50), "친구와 온라인", nrm)) { Sfx.Tick(); netLobby = true; homeHelp = false; }
-            if (GUI.Button(new Rect(bx, by + 136, bw, 50), "꾸미기  <color=#fff38a>★ " + Cos.Shards + "</color>", new GUIStyle(nrm) { richText = true })) { Sfx.Tick(); OpenCos(); }
-            if (GUI.Button(new Rect(bx, by + 196, bw, 50), homeHelp ? "게임 방법 닫기" : "게임 방법", nrm)) { Sfx.Tick(); homeHelp = !homeHelp; }
-            if (GUI.Button(new Rect(bx, by + 256, bw, 50), "설정", nrm)) { Sfx.Tick(); OpenSettings(); homeHelp = false; }
-            if (GUI.Button(new Rect(bx, by + 316, bw, 50), "튜토리얼" + (TutDone ? "" : "  <color=#fff38a>NEW</color>"), new GUIStyle(nrm) { richText = true })) { Sfx.Tick(); tutForce = true; OpenSoloPick(); } // Tutorial.cs
-            if (GUI.Button(new Rect(bx, by + 376, bw, 50), "나가기", nrm)) QuitGame();
+            // 버튼: 종족들이 서 있는 가운데를 가리지 않게 아래쪽에 (큰 시작 버튼 + 한 줄)
+            var big = new GUIStyle(sBtnPri) { fontSize = 26, padding = new RectOffset(14, 14, 14, 14) };
+            var nrm = new GUIStyle(sBtn) { fontSize = 18, padding = new RectOffset(10, 10, 8, 8), richText = true };
+            float bw = 320f, by = VH - 158f;
+            if (GUI.Button(new Rect(VW / 2 - bw / 2, by, bw, 64), "게임 시작", big)) { Sfx.Tick(); tutForce = false; OpenSoloPick(); }
+            string[] labels = { "친구와 온라인", "꾸미기  <color=#fff38a>★ " + Cos.Shards + "</color>", homeHelp ? "게임 방법 닫기" : "게임 방법", "설정", "튜토리얼" + (TutDone ? "" : "  <color=#fff38a>NEW</color>"), "나가기" };
+            float sw = Mathf.Min(200f, (VW - 60f - 5 * 10f) / 6f), rowX = VW / 2 - (sw * 6 + 50f) / 2, ry = by + 76;
+            for (int i = 0; i < labels.Length; i++)
+            {
+                if (!GUI.Button(new Rect(rowX + i * (sw + 10f), ry, sw, 50), labels[i], nrm)) continue;
+                Sfx.Tick();
+                switch (i)
+                {
+                    case 0: netLobby = true; homeHelp = false; break;
+                    case 1: OpenCos(); break;
+                    case 2: homeHelp = !homeHelp; break;
+                    case 3: OpenSettings(); homeHelp = false; break;
+                    case 4: tutForce = true; OpenSoloPick(); break; // Tutorial.cs
+                    case 5: QuitGame(); break;
+                }
+            }
 
             if (homeHelp)
             {

@@ -66,6 +66,62 @@ Shader "Dopamin/Toon"
             ENDCG
         }
 
+        // 점 조명 (건물 안 등불/네온): 툰 느낌으로 2단계만
+        Pass
+        {
+            Tags { "LightMode"="ForwardAdd" }
+            Blend One One
+            ZWrite Off
+            CGPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            #pragma multi_compile_fwdadd
+            #pragma multi_compile_fog
+            #include "UnityCG.cginc"
+            #include "Lighting.cginc"
+            #include "AutoLight.cginc"
+
+            fixed4 _Color;
+            float _VCol;
+
+            struct v2f
+            {
+                float4 pos : SV_POSITION;
+                float3 n : TEXCOORD0;
+                float3 wp : TEXCOORD1;
+                fixed4 col : COLOR;
+                UNITY_FOG_COORDS(2)
+                LIGHTING_COORDS(3, 4)
+            };
+
+            v2f vert (appdata_full v)
+            {
+                v2f o;
+                o.pos = UnityObjectToClipPos(v.vertex);
+                o.n = UnityObjectToWorldNormal(v.normal);
+                o.wp = mul(unity_ObjectToWorld, v.vertex).xyz;
+                o.col = lerp(fixed4(1,1,1,1), v.color, _VCol);
+                UNITY_TRANSFER_FOG(o, o.pos);
+                TRANSFER_VERTEX_TO_FRAGMENT(o);
+                return o;
+            }
+
+            fixed4 frag (v2f i) : SV_Target
+            {
+                float3 n = normalize(i.n);
+                float3 l = normalize(UnityWorldSpaceLightDir(i.wp));
+                float d = dot(n, l);
+                UNITY_LIGHT_ATTENUATION(atten, i, i.wp);
+                float band = d > 0.1 ? 1.0 : (d > -0.3 ? 0.45 : 0.0);
+                float a = atten > 0.55 ? 1.0 : (atten > 0.2 ? 0.6 : atten * 2.0);
+                fixed3 c = _Color.rgb * i.col.rgb * _LightColor0.rgb * band * a * 0.9;
+                fixed4 outc = fixed4(c, 1);
+                UNITY_APPLY_FOG_COLOR(i.fogCoord, outc, fixed4(0,0,0,0));
+                return outc;
+            }
+            ENDCG
+        }
+
         Pass
         {
             Name "OUTLINE"
