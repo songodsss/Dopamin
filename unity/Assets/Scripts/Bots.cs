@@ -27,6 +27,7 @@ namespace Dopamin
         public static readonly float[] MeteorChance = { 0.3f, 0.55f, 0.85f }; // 유성 떨어지면 주우러 갈 확률
         public static readonly float[] SellRatio = { 0.75f, 0.93f, 1.0f };  // 시세가 기본값의 이 배 이상이면 "팔 만함"
         public static readonly float[] Revenge = { 0f, 0.4f, 0.5f };        // 나를 친 사람에게 되갚을 확률
+        public static readonly float[] DrillSpeed = { 0.7f, 0.9f, 1f };      // 봇 드릴 캐는 속도 (DrillMine.cs)
         public const float TutorialHold = 480f; // 튜토리얼 중엔 봇이 이 시간(초) 전엔 미사일 안 쏨
     }
 
