@@ -245,11 +245,11 @@ namespace Dopamin
         }
 
         // 참가자: 유성 파편 근처에 가면 방장에게 "내가 주울게"
-        void ClaimChunk(Chunk ck)
+        void ClaimChunk(Chunk ck, int want = 999) // want: 드릴 한 번에 캐는 개수
         {
             if (Time.time < claimCd || ck.id == 0) return;
             claimCd = Time.time + 0.5f;
-            int space = me.cap - me.BagCount();
+            int space = Mathf.Min(want, me.cap - me.BagCount());
             if (space <= 0) { if (ck.warnT <= 0f) { ck.warnT = 4f; Toast("가방 꽉 참! 운석을 못 담아요", 1); } return; }
             Net.I.SendClaim(ck.id, space);
         }
@@ -301,6 +301,7 @@ namespace Dopamin
                 p.room = rm.room >= 0 && rm.room < rooms.Count ? rooms[rm.room] : null;
                 p.stun = rm.stunned ? Mathf.Max(p.stun, 0.2f) : 0f;
                 p.onGround = true;
+                p.drilling = rm.drilling && p.room == null; // 드릴 캐는 모습 (DrillMine.cs)
                 // 불꽃족 질주 자국 (밟으면 누구나 잠깐 빨라짐)
                 if (p.Is("flame") && rm.running && rm.moving > 0.3f && p.room == null) { p.trailAcc += dt; if (p.trailAcc > 0.12f) { p.trailAcc = 0f; AddTrail(p.pos); } }
             }
@@ -319,7 +320,8 @@ namespace Dopamin
                 w.WriteByteSafe((byte)(p.room == null ? 255 : rooms.IndexOf(p.room)));
                 w.WriteValueSafe((short)p.baseHP);
                 bool run = p.remote ? Net.I.remote[players.IndexOf(p)].running : p.running;
-                w.WriteByteSafe((byte)((p.dead ? 1 : 0) | (p.stun > 0f ? 2 : 0) | (run ? 4 : 0)));
+                bool drl = p.remote ? Net.I.remote[players.IndexOf(p)].drilling : p.drilling;
+                w.WriteByteSafe((byte)((p.dead ? 1 : 0) | (p.stun > 0f ? 2 : 0) | (run ? 4 : 0) | (drl ? 8 : 0)));
                 w.WriteByteSafe((byte)(p.killer == null ? 255 : players.IndexOf(p.killer)));
             }
             w.WriteByteSafe((byte)DB.Ores.Length);
@@ -362,7 +364,7 @@ namespace Dopamin
                 if (i != net.mySlot)
                 {
                     var rm = net.remote[i];
-                    rm.pos = pos; rm.yaw = yaw; rm.moving = mv / 255f; rm.room = room == 255 ? -1 : room; rm.stunned = (fl & 2) != 0; rm.running = (fl & 4) != 0; rm.has = true;
+                    rm.pos = pos; rm.yaw = yaw; rm.moving = mv / 255f; rm.room = room == 255 ? -1 : room; rm.stunned = (fl & 2) != 0; rm.running = (fl & 4) != 0; rm.drilling = (fl & 8) != 0; rm.has = true;
                 }
                 p.baseHP = hp;
                 if ((fl & 1) != 0 && !p.dead)

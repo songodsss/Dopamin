@@ -396,24 +396,13 @@ namespace Dopamin
             wasErupting = er;
             if (!er) meLaunched = false;
 
-            // 노천 광맥 광석 줍기
+            // 노천 광맥 광석 (드릴로 캠)
             foreach (var g in gems)
             {
                 if (!g.alive) { if (Net.IsClientOnly) continue; g.respawn -= dt; if (g.respawn <= 0f) { RespawnGem(g); NetPickSync(1, gems.IndexOf(g)); } continue; } // 온라인: 방장이 되살리고 알려 줌
                 g.t.rotation = Quaternion.Euler(45, T * 90f, 45);
                 g.t.position = g.p + Vector3.up * Mathf.Sin(T * 2f + g.p.x) * 0.15f;
-                foreach (var p in players)
-                {
-                    if (p.remote || p.dead || p.room != null || U.DistXZ(p.pos, g.p) > 1.7f) continue;
-                    if (Net.IsClientOnly) { if (p == me) { float w = 0f; ClaimPick(1, gems.IndexOf(g), g.k, ref w); } continue; }
-                    if (p.AddOre(g.k, 1) > 0)
-                    {
-                        g.alive = false; g.respawn = 50f; g.t.gameObject.SetActive(false);
-                        NetPickSync(1, gems.IndexOf(g));
-                        if (p == me) { Sfx.Pick(); Toast("+1 " + DB.Ore(g.k).name + " (노천 광맥)"); }
-                        break;
-                    }
-                }
+                // 캐기는 드릴로 (DrillMine.cs)
             }
 
             // 트램펄린 버섯

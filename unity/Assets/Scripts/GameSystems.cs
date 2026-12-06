@@ -43,24 +43,14 @@ namespace Dopamin
                 n.warnT -= dt;
                 Vector3 np = n.t.position;
                 n.t.rotation = Quaternion.Euler(45, T * 90f, 45);
-                foreach (var p in players)
-                {
-                    if (p.remote) continue; // 다른 컴퓨터 사람은 그 사람이 "주울게" 요청
-                    float dx = p.pos.x - np.x, dz = p.pos.z - np.z, d = Mathf.Sqrt(dx * dx + dz * dz);
-                    if (Net.IsClientOnly) { if (p == me && d < 1.6f) ClaimPick(0, nodes.IndexOf(n), n.k, ref n.warnT); continue; }
-                    if (p.Is("planet") && d < Abil.PlanetR && d > 0.5f) { np.x += dx / d * 6f * dt; np.z += dz / d * 6f * dt; }
-                    if (d < 1.6f)
+                // 줍기는 이제 드릴로 직접 캐야 함 (DrillMine.cs). 여기선 행성족 끌어당김만
+                if (!Net.IsClientOnly)
+                    foreach (var p in players)
                     {
-                        if (p.AddOre(n.k, 1) > 0)
-                        {
-                            n.alive = false; n.respawn = 60f; n.t.gameObject.SetActive(false);
-                            NetPickSync(0, nodes.IndexOf(n));
-                            if (p == me) { Sfx.Pick(); Toast("+1 " + DB.Ore(n.k).name); }
-                            break;
-                        }
-                        else if (p == me && n.warnT <= 0f) { n.warnT = 4f; Toast("가방이 꽉 찼어요. 상인에게 팔고 오세요", 1); }
+                        if (p.remote || p.dead) continue;
+                        float dx = p.pos.x - np.x, dz = p.pos.z - np.z, d = Mathf.Sqrt(dx * dx + dz * dz);
+                        if (p.Is("planet") && d < Abil.PlanetR && d > 1.6f) { np.x += dx / d * 6f * dt; np.z += dz / d * 6f * dt; }
                     }
-                }
                 np.y = U.H(np.x, np.z) + 0.8f + Mathf.Sin(T * 2f + np.x) * 0.15f;
                 if (n.alive) n.t.position = np;
             }
@@ -164,27 +154,15 @@ namespace Dopamin
                 Vector3 cp = ck.t.position;
                 cp.y = U.H(cp.x, cp.z) + (ck.big ? 1f : 0.5f) + Mathf.Sin(T * 3f + i) * 0.1f;
                 if (U.Chance(dt * 2f)) fx.Puff(cp, DB.Hex(0xffa060), 0.2f, 1.2f, Vector3.up * 2f);
-                bool removed = false;
-                foreach (var p in players)
-                {
-                    if (p.remote) continue; // 다른 컴퓨터 사람은 그 사람이 "주울게" 요청
-                    float dx = p.pos.x - cp.x, dz = p.pos.z - cp.z, d = Mathf.Sqrt(dx * dx + dz * dz);
-                    if (Net.IsClientOnly) { if (p == me && d < (ck.big ? 2.4f : 1.7f)) ClaimChunk(ck); continue; }
-                    if (p.Is("planet") && !ck.big && d < Abil.PlanetR && d > 0.5f) { cp.x += dx / d * 7f * dt; cp.z += dz / d * 7f * dt; }
-                    if (d < (ck.big ? 2.4f : 1.7f))
+                // 캐기는 드릴로 (DrillMine.cs). 여기선 행성족이 작은 덩이 끌어당김만
+                if (!Net.IsClientOnly && !ck.big)
+                    foreach (var p in players)
                     {
-                        int got = p.AddOre("met", ck.n);
-                        if (got > 0)
-                        {
-                            ck.n -= got;
-                            if (p == me) { Sfx.Coin(); Toast("운석 " + got + "개 획득!", 2); }
-                            else if (U.DistXZ(me.pos, p.pos) < 60f) Toast(p.name + "이(가) 운석을 주웠어요");
-                            if (ck.n <= 0) { Destroy(ck.t.gameObject); chunks.RemoveAt(i); removed = true; break; }
-                        }
-                        else if (p == me && ck.warnT <= 0f) { ck.warnT = 4f; Toast("가방 꽉 참! 운석을 못 담아요", 1); }
+                        if (p.remote || p.dead) continue;
+                        float dx = p.pos.x - cp.x, dz = p.pos.z - cp.z, d = Mathf.Sqrt(dx * dx + dz * dz);
+                        if (p.Is("planet") && d < Abil.PlanetR && d > 1.7f) { cp.x += dx / d * 7f * dt; cp.z += dz / d * 7f * dt; }
                     }
-                }
-                if (!removed) ck.t.position = cp;
+                ck.t.position = cp;
             }
         }
 
@@ -429,8 +407,15 @@ namespace Dopamin
                     if (p.charges > 0 && p.BagCount() < p.cap) BotSlot(p);
                     if (p.charges <= 0 || p.BagCount() >= p.cap * 0.8f) p.ai = null;
                     return;
-                case "meteor":
-                case "node": p.ai = null; return;
+                case "node": // 도착하면 드릴로 캘 때까지 서 있기 (DrillMine.cs 가 캠)
+                    {
+                        var nd2 = (Node)ai.node;
+                        if (nd2 == null || !nd2.alive || p.BagCount() >= p.cap || ai.wait > 5f) p.ai = null;
+                        return;
+                    }
+                case "meteor": // 덩이 옆에서 드릴로 다 캘 때까지
+                    if (p.BagCount() >= p.cap || ai.wait > 9f || DrillTargetFor(p) == null) p.ai = null;
+                    return;
                 case "meteorWait": return; // 도착 후 파편 기다림 (위에서 처리)
             }
             if (ai.wait < 1.5f) return;

@@ -62,7 +62,7 @@ namespace Dopamin
             // 슬롯 애니메이션
             if (slotSpinning)
             {
-                slotT += dt * SpinSpeed(); // 드릴 들고 있으면 2배
+                slotT += dt; // 슬롯은 드릴과 상관없음 (슬롯은 운)
                 int tick = (int)(slotT / 0.07f);
                 for (int i = reelsStopped; i < 3; i++) reelShown[i] = DB.SlotSyms[(tick + i * 2) % DB.SlotSyms.Length];
                 if (Mathf.FloorToInt((slotT - dt) / 0.07f) != tick) Sfx.Tick();

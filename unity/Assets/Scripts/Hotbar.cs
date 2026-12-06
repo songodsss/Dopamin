@@ -5,7 +5,7 @@ namespace Dopamin
 {
     // ---------- 단축칸 1~9 + 가방 ----------
     // 숫자키로 손에 들 것을 고름. 맞는 도구를 들고 상호작용하면 더 빠름.
-    //  드릴: 광산 슬롯이 2배 빨리 돌고, 들고 있는 동안 드릴 충전 30% 빠름
+    //  드릴: 황무지 광석·노천 광맥·유성 덩이를 드릴 키(R) 꾹 눌러 직접 캠 (DrillMine.cs). 슬롯엔 영향 없음
     //  삽: 탐사가 3초 → 0.8초, 광석 +1
     //  탈것(뽑기): F 설치 → E 타기 → F 내리기 · 귀환 비콘: F 사용
     // B: 가방 열기
@@ -41,7 +41,7 @@ namespace Dopamin
         {
             switch (id)
             {
-                case "drill": return "들고 광산 슬롯 → 2배 빨리 돌아감 · 드릴 충전 30% 빠름";
+                case "drill": return Keys.Name("drill") + " 꾹: 황무지 광석 · 노천 광맥 · 유성 덩이 캐기";
                 case "shovel": return "들고 탐사 → 3초가 0.8초, 광석 +1";
                 case "veh:beacon": return Keys.Name("use") + ": 내 기지로 순간이동";
                 case "veh:jet": return Keys.Name("use") + ": 착용/벗기 · 착용 중 " + Keys.Name("jump") + " 꾹 = 비행";
@@ -154,15 +154,17 @@ namespace Dopamin
             RefreshHeld();
             if (heldObj != null)
             {
-                heldObj.localPosition = new Vector3(0.95f, 1.0f + Mathf.Sin(T * 3f) * 0.08f + (me.riding ? RideLift(me.rideId) : 0f), 0.35f);
-                var bit = heldObj.Find("bit");
-                if (bit != null) bit.localRotation = Quaternion.Euler(0, (slotSpinning ? T * 1500f : T * 90f), 0);
+                if (heldId == "drill" && me.drilling) PoseDrilling(heldObj, me, dt); // 캐는 중: 앞으로 겨누고 덜덜
+                else
+                {
+                    heldObj.localPosition = new Vector3(0.95f, 1.0f + Mathf.Sin(T * 3f) * 0.08f + (me.riding ? RideLift(me.rideId) : 0f), 0.35f);
+                    heldObj.localRotation = Quaternion.Slerp(heldObj.localRotation, Quaternion.Euler(0, 0, -20f), Mathf.Min(1f, dt * 10f));
+                    var bit = heldObj.Find("bit");
+                    if (bit != null) bit.localRotation = Quaternion.Euler(0, T * 90f, 0);
+                }
             }
             UpdateExplore(dt);
         }
-
-        // 드릴 들고 있으면 슬롯이 빨리 돌아감
-        float SpinSpeed() { return me != null && me.Holding("drill") ? 2f : 1f; }
 
         // ---------- 그리기 ----------
         void DrawHotbar()
@@ -202,6 +204,8 @@ namespace Dopamin
             string held = me.Held;
             string line = held == null ? "<color=" + Hx(CDim) + ">빈 손</color>" : "<b>" + ItemName(me, held) + "</b>  <color=" + Hx(CDim) + ">" + ItemHint(me, held) + "</color>";
             GUI.Label(new Rect(VW / 2 - 400, y0 - 30, 800, 22), line, new GUIStyle(sLabel) { fontSize = 14, alignment = TextAnchor.MiddleCenter, wordWrap = false });
+
+            DrawDrillHud(y0); // 드릴 캐기 안내 + 진행 막대 (DrillMine.cs)
 
             // 탐사 진행 막대
             if (exploring != null)
