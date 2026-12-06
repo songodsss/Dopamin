@@ -33,8 +33,11 @@ namespace Dopamin
         {
             Color e = emission ?? Color.black;
             string key = ColorUtility.ToHtmlStringRGB(c) + "_" + outline.ToString("0.000") + "_" + ColorUtility.ToHtmlStringRGB(e) + (vcol ? "v" : "");
+            var uts = vcol ? null : Gfx.UtsTemplate; // 설정에서 "Unity 툰 셰이더"를 켰을 때 (Extras/Gfx.cs)
+            if (uts != null) key += "_uts";
             Material m;
             if (cache.TryGetValue(key, out m) && m != null) return m;
+            if (uts != null) { m = Gfx.MakeUts(c, outline, e); cache[key] = m; return m; }
             m = new Material(Shader);
             m.SetColor("_Color", c);
             m.SetColor("_Emission", e);
@@ -228,17 +231,26 @@ namespace Dopamin
         static void Play(float f, float dur, int type, float slide = 0f, float vol = 1f)
         {
             if (src == null) return;
-            src.PlayOneShot(Make(f, dur, type, slide), vol);
+            Opt.PlaySfx(src, Make(f, dur, type, slide), vol); // 효과음 볼륨 + 겹침 정리 (Extras/Opt.cs)
+        }
+
+        // Kenney 효과음(CC0)이 있으면 그걸로, 없거나 설정에서 끄면 코드 삑삑 (Extras/Gfx.cs)
+        static bool K(string name, float vol)
+        {
+            var c = Gfx.Kenney(name);
+            if (c == null || src == null) return false;
+            Opt.PlaySfx(src, c, vol);
+            return true;
         }
 
         public static void Tick() { Play(660, 0.03f, 1, 0, 0.4f); }
         public static void Stop() { Play(330, 0.08f, 3, 0, 1f); }
-        public static void Coin() { Play(988, 0.07f, 1, 0, 0.5f); Play(1319, 0.14f, 1, 0, 0.4f); }
+        public static void Coin() { if (K("coin", 0.7f)) return; Play(988, 0.07f, 1, 0, 0.5f); Play(1319, 0.14f, 1, 0, 0.4f); }
         public static void Win() { Play(523, 0.12f, 1); Play(784, 0.25f, 1, 300, 0.6f); }
         public static void Bad() { Play(200, 0.25f, 2, -80, 0.6f); }
         public static void Boom() { Play(90, 0.5f, 2, -60, 1f); }
-        public static void Pick() { Play(880, 0.06f, 0, 300, 0.7f); }
-        public static void Jump() { Play(520, 0.08f, 0, 300, 0.4f); }
+        public static void Pick() { if (K("placement-a", 0.8f)) return; Play(880, 0.06f, 0, 300, 0.7f); }
+        public static void Jump() { if (K("jump", 0.5f)) return; Play(520, 0.08f, 0, 300, 0.4f); }
         public static void Launch() { Play(150, 0.6f, 2, 400, 0.6f); }
     }
 

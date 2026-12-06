@@ -20,7 +20,7 @@ namespace Dopamin
     }
 
     // 플레이어 / 봇 공용 데이터
-    public class Miner
+    public partial class Miner
     {
         public RaceDef race;
         public bool isBot;
@@ -34,6 +34,9 @@ namespace Dopamin
         public string betOn; public int betAmt, betMul; // 우승자 베팅
         public BaseSite site;
         public Room room; // 건물 안에 있으면 그 방
+        public bool remote;  // 온라인: 다른 컴퓨터가 움직이는 캐릭터
+        public bool running; // 달리는 중 (온라인 불꽃 자국용)
+        public Miner killer; // 내 기지를 부순 사람
 
         public Transform tr;
         public CharVisual vis;
@@ -82,6 +85,18 @@ namespace Dopamin
 
         public int Score { get { return coins + baseHP * Cfg.ScoreHpMul; } }
         public bool SeesMeteor { get { return scanner || Is("shroom"); } }
+        public bool gliding; // 솜털족 활공 중
+
+        // 종족 능력이 반영된 걷기 속도 배수 (유령 빠름, 젤리는 짐 많으면 느림)
+        public float RaceSpeed
+        {
+            get
+            {
+                float k = Is("ghost") ? Abil.GhostSpeed : 1f;
+                if (Is("jelly") && cap > 0) k *= 1f - Abil.JellySlowMax * Mathf.Clamp01((BagCount() / (float)cap - 0.5f) / 0.5f);
+                return k;
+            }
+        }
     }
 
     public class Spot
@@ -105,6 +120,8 @@ namespace Dopamin
 
         public readonly Dictionary<string, Entry> m = new Dictionary<string, Entry>();
         float acc, histAcc;
+        public bool remote; // 온라인 참가자: 시세는 방장이 정해서 보내 줌
+        public static System.Action<Miner, string, int> OnSold; // 온라인: 판 양을 방장에게 알림
 
         public Market()
         {
@@ -120,6 +137,7 @@ namespace Dopamin
         public void Update(float dt)
         {
             acc += dt; histAcc += dt;
+            if (remote) acc = 0f;
             while (acc >= 1f)
             {
                 acc -= 1f;
@@ -154,11 +172,13 @@ namespace Dopamin
         {
             n = Mathf.Min(n, p.Get(k));
             if (n <= 0) return 0;
-            int got = Mathf.RoundToInt(n * m[k].price);
+            int got = Mathf.RoundToInt(n * m[k].price * (1f + p.SellBonus)); // 상인 연구원 보너스
             p.Remove(k, n);
             p.coins += got;
             p.roundEarn += got;
             m[k].pressure += n * 0.025f * (p.Is("shell") ? 0.5f : 1f);
+            if (OnSold != null) OnSold(p, k, n);
+            Ach.Sold(p, got);
             return got;
         }
     }

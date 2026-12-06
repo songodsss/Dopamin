@@ -5,7 +5,6 @@ namespace Dopamin
     // 홈 화면, 큰 지도, 일시정지 메뉴
     public partial class Game
     {
-        const string Controls = "W/S 앞뒤 · A/D 시점 돌리기 · 마우스 드래그 시점 · 휠 줌 · Shift 달리기 · Space 점프 · E 상호작용/들어가기 · M 지도 · Esc 메뉴";
         bool homeHelp;
 
         // 건물 안이면 그 건물 위치를 지도에 찍음
@@ -23,6 +22,7 @@ namespace Dopamin
         // ---------- 홈 화면 ----------
         void DrawHome()
         {
+            if (cosOpen) { DrawCosRoom(); return; } // 꾸미기 방 (GameCos.cs)
             // 아래쪽만 살짝 어둡게 (뒤에 광장의 종족들이 보이게)
             for (int i = 0; i < 12; i++)
                 Fill(new Rect(0, VH * (0.45f + i * 0.05f), VW, VH * 0.05f + 1), new Color(0.06f, 0.05f, 0.13f, 0.06f * i));
@@ -38,12 +38,17 @@ namespace Dopamin
             GUI.color = old;
             GUI.Label(new Rect(0, VH * 0.12f + 112, VW, 30), "<color=" + Hx(CDim) + ">우주 광부 파티 게임 · 슬롯은 운, 승부는 말빨</color>", new GUIStyle(sLabel) { alignment = TextAnchor.MiddleCenter, fontSize = 20 });
 
-            float bw = 300f, bx = VW / 2 - bw / 2, by = VH * 0.58f;
+            if (netLobby) { DrawNetLobby(); return; }
+            float bw = 300f, bx = VW / 2 - bw / 2, by = VH * 0.45f;
             var big = new GUIStyle(sBtnPri) { fontSize = 24, padding = new RectOffset(14, 14, 14, 14) };
             var nrm = new GUIStyle(sBtn) { fontSize = 20, padding = new RectOffset(14, 14, 10, 10) };
-            if (GUI.Button(new Rect(bx, by, bw, 62), "게임 시작", big)) { Sfx.Tick(); atHome = false; homeHelp = false; }
-            if (GUI.Button(new Rect(bx, by + 76, bw, 50), homeHelp ? "게임 방법 닫기" : "게임 방법", nrm)) { Sfx.Tick(); homeHelp = !homeHelp; }
-            if (GUI.Button(new Rect(bx, by + 136, bw, 50), "나가기", nrm)) QuitGame();
+            if (GUI.Button(new Rect(bx, by, bw, 62), "게임 시작", big)) { Sfx.Tick(); tutForce = false; OpenSoloPick(); }
+            if (GUI.Button(new Rect(bx, by + 76, bw, 50), "친구와 온라인", nrm)) { Sfx.Tick(); netLobby = true; homeHelp = false; }
+            if (GUI.Button(new Rect(bx, by + 136, bw, 50), "꾸미기  <color=#fff38a>★ " + Cos.Shards + "</color>", new GUIStyle(nrm) { richText = true })) { Sfx.Tick(); OpenCos(); }
+            if (GUI.Button(new Rect(bx, by + 196, bw, 50), homeHelp ? "게임 방법 닫기" : "게임 방법", nrm)) { Sfx.Tick(); homeHelp = !homeHelp; }
+            if (GUI.Button(new Rect(bx, by + 256, bw, 50), "설정", nrm)) { Sfx.Tick(); OpenSettings(); homeHelp = false; }
+            if (GUI.Button(new Rect(bx, by + 316, bw, 50), "튜토리얼" + (TutDone ? "" : "  <color=#fff38a>NEW</color>"), new GUIStyle(nrm) { richText = true })) { Sfx.Tick(); tutForce = true; OpenSoloPick(); } // Tutorial.cs
+            if (GUI.Button(new Rect(bx, by + 376, bw, 50), "나가기", nrm)) QuitGame();
 
             if (homeHelp)
             {
@@ -55,9 +60,9 @@ namespace Dopamin
                     "기지 체력 " + Cfg.BaseHP + ", 0이 되면 탈락 (관전하면서 베팅 가능)\n\n" +
                     "1. <b>광산</b>에 들어가 슬롯 드릴로 광석 캐기\n" +
                     "2. <b>상인 가게</b>에서 팔기 (많이 팔리면 시세가 내려가요)\n" +
-                    "3. 코인으로 <b>발사 관제실</b> 미사일, <b>내 기지</b> 수리, <b>연구소</b> 가챠, <b>베팅 라운지</b> 도박\n" +
+                    "3. 코인으로 <b>발사 관제실</b> 미사일, <b>내 기지</b> 수리, <b>연구소</b> 연구원 뽑기(채굴 연구원은 기지에서 자동 채굴), <b>베팅 라운지</b> 도박\n" +
                     "4. 산소는 계속 닳아요. <b>내 기지</b>에서 충전\n" +
-                    "5. 유성이 떨어지면 먼저 줍는 사람이 임자\n\n" +
+                    "5. 유성이 떨어지면 드릴(" + Keys.Name("drill") + " 꾹)로 먼저 캐는 사람이 임자\n\n" +
                     "<color=" + Hx(CDim) + ">" + Controls + "</color>", sLabel);
             }
             GUI.Label(new Rect(14, VH - 28, 400, 22), "프로토타입", sSmall);
@@ -96,8 +101,11 @@ namespace Dopamin
                 var p = P(s.x, s.z);
                 Dot(p, 6f, s.cd > 0f ? new Color(1, 1, 1, 0.35f) : Color.white);
                 Tag(p, s.name + (s.cd > 0f ? " (" + Mathf.CeilToInt(s.cd) + "초)" : ""), s.cd > 0f ? CDim : Color.white);
+                GUI.Label(new Rect(p.x - 110, p.y + 27, 220, 18), "<color=" + Hx(CDim) + ">" + SpotHint(s.id) + "</color>", new GUIStyle(sSmall) { alignment = TextAnchor.MiddleCenter, richText = true, fontSize = 11, wordWrap = false });
             }
             if (me.SeesMeteor) foreach (var ck in chunks) Dot(P(ck.t.position.x, ck.t.position.z), ck.big ? 6f : 4f, DB.Hex(0xff5a2a));
+            if (meteorIntel) { Vector2 mi = PeekMeteor(); var mp_ = P(mi.x, mi.y); Dot(mp_, 9f, DB.Hex(0xff8cf0)); Dot(mp_, 5f, DB.Hex(0x2a0a2a)); Tag(mp_, "예언된 유성", DB.Hex(0xff8cf0)); }
+            RaceMapMarks((x, z) => P(x, z), (pt, rad, col) => Dot(pt, rad, col), 1.6f);
             foreach (var p in players)
             {
                 Vector2 bp = P(p.site.pos.x, p.site.pos.z);
@@ -132,7 +140,7 @@ namespace Dopamin
             if (Btn("◀", true, false, GUILayout.Width(44))) specIdx--;
             if (Btn("▶", true, false, GUILayout.Width(44))) specIdx++;
             if (Btn("베팅하기", true, true, GUILayout.Width(110))) { OpenPanel(PanelType.Lounge, true); loungeTab = me.betOn == null ? 2 : 0; }
-            if (Btn(Time.timeScale > 1f ? "보통 속도" : "빨리 감기 ×3", true, false, GUILayout.Width(130))) Time.timeScale = Time.timeScale > 1f ? 1f : 3f;
+            if (!Net.Online && Btn(Time.timeScale > 1f ? "보통 속도" : "빨리 감기 ×3", true, false, GUILayout.Width(130))) Time.timeScale = Time.timeScale > 1f ? 1f : 3f;
             if (Btn("홈으로", true, false, GUILayout.Width(90))) Restart();
             GUILayout.EndHorizontal();
             GUILayout.EndArea();
@@ -143,13 +151,14 @@ namespace Dopamin
         {
             Fill(new Rect(0, 0, VW, VH), new Color(0.04f, 0.03f, 0.1f, 0.7f));
             float w = 320f;
-            Rect r = new Rect(VW / 2 - w / 2, VH / 2 - 150, w, 300);
+            Rect r = new Rect(VW / 2 - w / 2, VH / 2 - 182, w, 364);
             Box(r);
-            GUI.Label(new Rect(r.x, r.y + 18, w, 40), "일시정지", new GUIStyle(sTitle) { alignment = TextAnchor.MiddleCenter });
+            GUI.Label(new Rect(r.x, r.y + 18, w, 40), Net.Online ? "메뉴 (게임은 계속돼요)" : "일시정지", new GUIStyle(sTitle) { alignment = TextAnchor.MiddleCenter, fontSize = Net.Online ? 22 : 30 });
             var nrm = new GUIStyle(sBtn) { fontSize = 19, padding = new RectOffset(14, 14, 10, 10) };
             if (GUI.Button(new Rect(r.x + 30, r.y + 80, w - 60, 52), "계속하기", sBtnPri)) { Sfx.Tick(); menuOpen = false; }
-            if (GUI.Button(new Rect(r.x + 30, r.y + 144, w - 60, 52), "홈 화면으로", nrm)) { Sfx.Tick(); Restart(); }
-            if (GUI.Button(new Rect(r.x + 30, r.y + 208, w - 60, 52), "게임 끄기", nrm)) QuitGame();
+            if (GUI.Button(new Rect(r.x + 30, r.y + 144, w - 60, 52), "설정", nrm)) { Sfx.Tick(); OpenSettings(); }
+            if (GUI.Button(new Rect(r.x + 30, r.y + 208, w - 60, 52), "홈 화면으로", nrm)) { Sfx.Tick(); Restart(); }
+            if (GUI.Button(new Rect(r.x + 30, r.y + 272, w - 60, 52), "게임 끄기", nrm)) QuitGame();
         }
     }
 }

@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Dopamin
 {
-    public enum PanelType { None, Slot, Merchant, Gacha, Launch, Lounge, RoundEnd }
+    public enum PanelType { None, Slot, Merchant, Gacha, Launch, Lounge, RoundEnd, Trade }
 
     // 화면 UI 전부 (IMGUI: 씬 설정 없이 코드만으로 그려짐)
     public partial class Game
@@ -20,6 +20,7 @@ namespace Dopamin
         int reelsStopped;
         string slotMsg = "";
         bool[] reelWin = new bool[3];
+        float[] reelPop = { -9f, -9f, -9f }; // 릴 멈출 때 통 튀는 연출
         // 가챠
         bool gachaSpin; float gachaT; string gachaMsg = ""; string gachaId;
         // 라운지
@@ -40,8 +41,8 @@ namespace Dopamin
 
         public void ClosePanel(bool force = false)
         {
-            if (!force && (slotSpinning || gachaSpin || loungeBusy)) return;
-            if (force) { slotSpinning = false; gachaSpin = false; loungeBusy = false; }
+            if (!force && (slotSpinning || gachaSpin || loungeBusy || resSpin || vehSpin)) return;
+            if (force) { slotSpinning = false; gachaSpin = false; loungeBusy = false; resSpin = false; vehSpin = false; }
             if (!force && panel == PanelType.RoundEnd) return;
             panel = PanelType.None;
         }
@@ -54,26 +55,32 @@ namespace Dopamin
 
             if (panelOpen && Time.frameCount != panelOpenedFrame)
             {
-                if (Input.GetKeyDown(KeyCode.Escape) || (Input.GetKeyDown(KeyCode.E) && panel != PanelType.Lounge)) ClosePanel();
-                else if (panel == PanelType.Slot && Input.GetKeyDown(KeyCode.Space)) DoSpin();
+                if ((Input.GetKeyDown(KeyCode.Escape) && !Keys.Capturing) || (Keys.Down("interact") && panel != PanelType.Lounge)) ClosePanel();
+                else if (panel == PanelType.Slot && Keys.Down("spin")) DoSpin();
             }
 
             // 슬롯 애니메이션
             if (slotSpinning)
             {
-                slotT += dt;
+                slotT += dt; // 슬롯은 드릴과 상관없음 (슬롯은 운)
                 int tick = (int)(slotT / 0.07f);
                 for (int i = reelsStopped; i < 3; i++) reelShown[i] = DB.SlotSyms[(tick + i * 2) % DB.SlotSyms.Length];
                 if (Mathf.FloorToInt((slotT - dt) / 0.07f) != tick) Sfx.Tick();
-                float stopAt = 0.6f + reelsStopped * 0.35f;
+                // 앞의 두 개가 같으면 마지막 릴을 질질 끌어서 두근두근
+                bool tease = reelsStopped == 2 && slotRes[0] == slotRes[1];
+                float stopAt = 0.6f + reelsStopped * 0.35f + (tease ? 1.0f : 0f);
+                if (tease && Mathf.FloorToInt((slotT - dt) / 0.07f) != tick) Snd.Tone(600f + (slotT - 1.3f) * 700f, 0.04f, 1, 0.2f);
                 if (slotT >= stopAt)
                 {
                     reelShown[reelsStopped] = slotRes[reelsStopped];
+                    reelPop[reelsStopped] = T;
+                    Snd.ReelStop(reelsStopped);
                     reelsStopped++;
-                    Sfx.Stop();
                     if (reelsStopped == 3) FinishSpin();
                 }
             }
+            UpdateResearcherPanel(dt);
+            UpdateVehiclePanel(dt);
             if (gachaSpin)
             {
                 gachaT += dt;
@@ -109,7 +116,7 @@ namespace Dopamin
             slotSpinning = false;
             int max;
             var win = SlotPayout(slotRes, out max);
-            if (me.Is("rock") && U.Chance(0.15f)) win["rare"] = 1;
+            if (me.Is("rock") && U.Chance(Abil.RockRare)) win["rare"] = 1;
             int lost = 0;
             var parts = new List<string>();
             foreach (var kv in win)
@@ -123,11 +130,12 @@ namespace Dopamin
                 for (int j = 0; j < 3; j++) { int c = 0; foreach (var r in slotRes) if (r == slotRes[j]) c++; reelWin[j] = c == max; }
             }
             string joined = string.Join(", ", parts);
-            if (max == 3) { Sfx.Win(); slotMsg = "잭팟! " + joined; }
-            else if (max == 2) { Sfx.Coin(); slotMsg = "두 개 일치! " + joined; }
+            if (max == 3) { me.cosJack++; JackpotFX(slotRes[0]); slotMsg = "잭팟! " + joined; }
+            else if (max == 2) { string pk = slotRes[0] == slotRes[1] || slotRes[0] == slotRes[2] ? slotRes[0] : slotRes[1]; PairFX(pk); slotMsg = "두 개 일치! " + joined; }
             else { Sfx.Bad(); slotMsg = "꽝… " + (joined.Length > 0 ? joined : "돌멩이"); }
             if (win.ContainsKey("rare")) slotMsg += " · 광맥 감각: 별빛석!";
             if (lost > 0) slotMsg += " (가방 꽉 차서 " + lost + "개 버림)";
+            Ach.Slot(max, slotRes[0]);
         }
 
         // ---------- 가챠 ----------
@@ -202,6 +210,7 @@ namespace Dopamin
                 loungeMsg = n + " " + nm + "! +" + w + " 코인";
             }
             else { Sfx.Bad(); loungeMsg = n + " " + nm + "… -" + pendingBet; }
+            Ach.Roulette(col == rouPick, rouPick);
         }
         void DoDice(string pick)
         {
@@ -222,6 +231,7 @@ namespace Dopamin
                 loungeMsg = "합 " + s + "! +" + w + " 코인";
             }
             else { Sfx.Bad(); loungeMsg = "합 " + s + "… -" + pendingBet; }
+            Ach.Dice(ok, dicePick);
         }
 
         // =====================================================================
@@ -293,67 +303,31 @@ namespace Dopamin
         void OnGUI()
         {
             InitStyles();
-            uiScale = Mathf.Clamp(Screen.height / 900f, 0.7f, 2.2f);
+            uiScale = Mathf.Clamp(Screen.height / 900f, 0.7f, 2.2f) * Opt.UiSize; // 설정: UI 크기
             GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(uiScale, uiScale, 1f));
-            if (!started) { if (atHome) DrawHome(); else DrawStart(); return; }
+            if (!started) { if (OnlinePicking) DrawOnlinePick(); else if (atHome) { if (!settingsOpen || cosOpen) DrawHome(); } else DrawSoloPick(); if (keyMenuOpen) DrawKeySettings(); else if (settingsOpen) DrawSettings(); return; }
             DrawLabels();
             DrawHUD();
+            DrawResearcherHUD();
+            DrawRaceHUD();
+            if (!panelOpen && !bigMap) DrawHotbar();
+            if (bagOpen && !panelOpen && !bigMap) DrawBag();
             DrawMinimap();
             if (me.room == null) DrawEdgeMarkers();
             if (bigMap && !panelOpen) DrawBigMap();
             if (panelOpen) DrawPanel();
+            DrawTradeHUD(); // 거래 안내/신청 알림 (Trade.cs)
+            DrawTutorial(); // 첫 판 튜토리얼 (Tutorial.cs)
             if (me.dead && !panelOpen && !gameOver) DrawSpectate();
-            if (menuOpen && !panelOpen) DrawPauseMenu();
+            if (menuOpen && !panelOpen && !keyMenuOpen && !settingsOpen) DrawPauseMenu();
+            DrawJuiceOverlay();
+            if (keyMenuOpen) DrawKeySettings();
+            else if (settingsOpen) DrawSettings(); // 설정 창 (GameSettings.cs)
             if (fadeT > 0f)
             {
                 Fill(new Rect(0, 0, VW, VH), new Color(0, 0, 0, Mathf.Clamp01(fadeT / 0.5f)));
                 GUI.Label(new Rect(0, VH / 2 - 30, VW, 60), fadeText, sCenter);
             }
-        }
-
-        // ---------- 시작 화면 ----------
-        void DrawStart()
-        {
-            Fill(new Rect(0, 0, VW, VH), new Color(0.08f, 0.07f, 0.16f, 0.55f));
-            float w = Mathf.Min(780f, VW - 32f), x = (VW - w) / 2f;
-            GUILayout.BeginArea(new Rect(x, 40, w, VH - 60));
-            GUILayout.Label("도파민게임", sHuge, GUILayout.Height(80));
-            GUILayout.Label("<color=" + Hx(CDim) + ">Unity 프로토타입 · 슬롯은 운, 승부는 말빨</color>", new GUIStyle(sLabel) { alignment = TextAnchor.MiddleCenter });
-            GUILayout.Space(10);
-            GUILayout.Label("이번 판 종족 후보 2개. 하나 골라요.", new GUIStyle(sLabel) { alignment = TextAnchor.MiddleCenter });
-            GUILayout.Space(8);
-            GUILayout.BeginHorizontal();
-            foreach (var id in pickIds)
-            {
-                var r = DB.Race(id);
-                GUILayout.BeginVertical(GUILayout.Width(w / 2f - 8f));
-                Rect rr = GUILayoutUtility.GetRect(w / 2f - 8f, 130f);
-                Box(rr);
-                Fill(new Rect(rr.x + 16, rr.y + 20, 22, 22), r.col, 11f);
-                GUI.Label(new Rect(rr.x + 48, rr.y + 12, rr.width - 60, 40), r.name, sTitle);
-                GUI.Label(new Rect(rr.x + 16, rr.y + 56, rr.width - 32, 70), "<b>" + r.abil + "</b>: " + r.desc, sLabel);
-                if (GUI.Button(rr, GUIContent.none, GUIStyle.none)) { StartGame(id); GUILayout.EndVertical(); GUILayout.EndHorizontal(); GUILayout.EndArea(); return; }
-                GUILayout.EndVertical();
-            }
-            GUILayout.EndHorizontal();
-            GUILayout.Space(8);
-            GUILayout.BeginHorizontal(); GUILayout.FlexibleSpace();
-            if (Btn(rerolled ? "다시 뽑기 다 씀" : "다시 뽑기 (1회)", !rerolled, false, GUILayout.Width(200))) Reroll();
-            GUILayout.FlexibleSpace(); GUILayout.EndHorizontal();
-            GUILayout.Space(6);
-            GUILayout.BeginHorizontal(); GUILayout.FlexibleSpace();
-            GUILayout.Label("봇 수", sLabel, GUILayout.Width(50));
-            for (int n = 1; n <= 5; n++) if (Btn(n.ToString(), true, botCount == n, GUILayout.Width(48))) botCount = n;
-            GUILayout.FlexibleSpace(); GUILayout.EndHorizontal();
-            GUILayout.Space(14);
-            GUILayout.Label("광산 슬롯으로 광석 캐기 → 상인에게 팔기(시세 변동) → 코인으로 가챠·미사일·도박.\n산소는 계속 닳고 내 기지에서 충전. 다 떨어지면 기지로 텔레포트 + " + (int)Cfg.O2Penalty + "초 못 움직임.\n유성이 떨어지면 먼저 줍는 사람이 임자. 미사일로 상대 기지를 전부 부수면 승리 (시간제한 없음).", new GUIStyle(sLabel) { alignment = TextAnchor.MiddleCenter });
-            GUILayout.Space(8);
-            GUILayout.Label("<color=" + Hx(CDim) + ">" + Controls + "</color>", new GUIStyle(sSmall) { alignment = TextAnchor.MiddleCenter });
-            GUILayout.Space(10);
-            GUILayout.BeginHorizontal(); GUILayout.FlexibleSpace();
-            if (Btn("← 홈으로", true, false, GUILayout.Width(160))) atHome = true;
-            GUILayout.FlexibleSpace(); GUILayout.EndHorizontal();
-            GUILayout.EndArea();
         }
 
         // ---------- HUD ----------
@@ -394,7 +368,9 @@ namespace Dopamin
             // 기지 체력판
             var list = new List<Miner>(players);
             list.Sort((a, b) => a.dead != b.dead ? (a.dead ? 1 : -1) : b.baseHP != a.baseHP ? b.baseHP.CompareTo(a.baseHP) : b.coins.CompareTo(a.coins));
-            Rect br = new Rect(VW - 284, 14, 270, 30 + list.Count * 40);
+            bool intel = me.HasIntel; // 정보 연구원: 상대 코인 보임
+            float rowH = intel ? 52f : 40f;
+            Rect br = new Rect(VW - 284, 14, 270, 30 + list.Count * rowH);
             Box(br);
             float by = br.y + 10;
             foreach (var p in list)
@@ -403,7 +379,9 @@ namespace Dopamin
                 GUI.Label(new Rect(br.x + 34, by, 170, 22), p.name + (p.isBot ? "" : " ★") + " <size=12><color=" + Hx(CDim) + ">" + p.race.abil + "</color></size>", sLabel);
                 GUI.Label(new Rect(br.x + 150, by, 106, 22), p.dead ? "<color=" + Hx(CBad) + ">탈락</color>" : "<b>" + p.baseHP + "</b>", new GUIStyle(sLabel) { alignment = TextAnchor.UpperRight });
                 Bar(new Rect(br.x + 34, by + 25, 222, 4), p.baseHP / (float)Cfg.BaseHP, p.baseHP < Cfg.BaseHP * 0.4f ? CBad : CGood);
-                by += 40;
+                if (intel && p != me && !p.dead)
+                    GUI.Label(new Rect(br.x + 34, by + 30, 222, 18), "<color=" + Hx(CAccent) + ">" + p.coins + " 코인</color>" + (p.coins >= p.MissileCost ? "  <color=" + Hx(CBad) + ">미사일 살 돈 있음</color>" : ""), sSmall);
+                by += rowH;
             }
             GUI.Label(new Rect(br.x + 14, by - 4, 250, 20), "숫자·막대 = 기지 체력 (0이면 탈락)", sSmall);
 
@@ -414,7 +392,7 @@ namespace Dopamin
             if (prompt != null)
             {
                 Vector2 sz = sCenter.CalcSize(new GUIContent(prompt));
-                Rect pr = new Rect(VW / 2 - sz.x / 2 - 20, VH - 120, sz.x + 40, 44);
+                Rect pr = new Rect(VW / 2 - sz.x / 2 - 20, VH - 200, sz.x + 40, 44);
                 Box(pr);
                 GUI.Label(pr, prompt, sCenter);
             }
@@ -483,6 +461,8 @@ namespace Dopamin
             foreach (var s in Sites) Dot(P(s.x, s.z), 3.5f, DB.Hex(0xffe0a8));
             foreach (var s in spots) Dot(P(s.x, s.z), 3.5f, s.cd > 0f ? new Color(1, 1, 1, 0.35f) : Color.white);
             if (me.SeesMeteor) foreach (var ck in chunks) Dot(P(ck.t.position.x, ck.t.position.z), ck.big ? 4f : 2.5f, DB.Hex(0xff5a2a));
+            if (meteorIntel) { Vector2 mi = PeekMeteor(); Dot(P(mi.x, mi.y), 4.5f, DB.Hex(0xff8cf0)); }
+            RaceMapMarks((x, z) => P(x, z), Dot, 1f); // 부엉이 광석 / 버섯 착지 지점
             foreach (var p in players)
             {
                 Vector2 bp = P(p.site.pos.x, p.site.pos.z);
@@ -500,6 +480,7 @@ namespace Dopamin
 
         void DrawEdgeMarkers()
         {
+            if (ShroomSeesFall) EdgeMarker(meteorTo + Vector3.up * 2f, "포자 감지: 유성 착지 " + Mathf.RoundToInt(U.DistXZ(meteorTo, me.pos)) + "m", DB.Hex(0xe8505b), Color.white);
             if (me.SeesMeteor && chunks.Count > 0)
             {
                 Chunk best = null; float bd = 1e9f;
@@ -528,7 +509,7 @@ namespace Dopamin
         void DrawPanel()
         {
             Fill(new Rect(0, 0, VW, VH), new Color(0, 0, 0, 0.35f));
-            float w = Mathf.Min(660f, VW - 32f), h = Mathf.Min(panel == PanelType.Merchant ? 680f : 560f, VH - 40f);
+            float w = Mathf.Min(panel == PanelType.Trade ? 780f : 660f, VW - 32f), h = Mathf.Min(panel == PanelType.Merchant ? 680f : panel == PanelType.Gacha ? 640f : 560f, VH - 40f);
             Rect r = new Rect((VW - w) / 2f, (VH - h) / 2f, w, h);
             Box(r);
             GUILayout.BeginArea(new Rect(r.x + 22, r.y + 16, r.width - 44, r.height - 28));
@@ -540,6 +521,7 @@ namespace Dopamin
                 case PanelType.Launch: DrawLaunch(); break;
                 case PanelType.Lounge: DrawLounge(); break;
                 case PanelType.RoundEnd: DrawRoundEnd(); break;
+                case PanelType.Trade: DrawTrade(); break; // Trade.cs
             }
             GUILayout.EndArea();
             if (panel != PanelType.RoundEnd && GUI.Button(new Rect(r.xMax - 44, r.y + 10, 32, 32), "×", new GUIStyle(sBig) { alignment = TextAnchor.MiddleCenter })) ClosePanel();
@@ -566,6 +548,9 @@ namespace Dopamin
                 Fill(new Rect(rr.x + 3, rr.y + 3, rr.width - 6, rr.height - 6), DB.Hex(0x0b0918), 12f);
                 var o = DB.Ore(reelShown[i]);
                 float jit = slotSpinning && i >= reelsStopped ? Mathf.Sin(T * 60f) * 4f : 0f;
+                float pk = T - reelPop[i];
+                if (pk >= 0f && pk < 0.3f) jit -= Mathf.Sin(pk / 0.3f * Mathf.PI) * 10f;
+                if (reelWin[i] && !slotSpinning) jit += Mathf.Sin(T * 8f + i) * 3f;
                 Vector2 piv = new Vector2(rr.center.x, rr.y + 48 + jit);
                 Fill(new Rect(piv.x - 25, piv.y - 25, 50, 50), new Color(0, 0, 0, 0.5f), 16f);
                 Fill(new Rect(piv.x - 22, piv.y - 22, 44, 44), o.col, 14f);
@@ -575,14 +560,14 @@ namespace Dopamin
             GUILayout.Space(6);
             GUILayout.Label(slotMsg, sCenter, GUILayout.Height(34));
             GUILayout.BeginHorizontal(); GUILayout.FlexibleSpace();
-            if (Btn("돌리기 (Space)", !slotSpinning, true, GUILayout.Width(170))) DoSpin();
+            if (Btn("돌리기 (" + Keys.Name("spin") + ")", !slotSpinning, true, GUILayout.Width(170))) DoSpin();
             GUILayout.Label("  드릴 충전 <b>" + me.charges + "/" + me.maxCh + "</b>   가방 <b>" + me.BagCount() + "/" + me.cap + "</b>", sLabel, GUILayout.Width(260));
             GUILayout.FlexibleSpace(); GUILayout.EndHorizontal();
             GUILayout.Space(10);
             float tot = 0; foreach (var kv in me.slotW) tot += kv.Value;
             var ps = new List<string>();
             foreach (var k in DB.SlotSyms) ps.Add(DB.Ore(k).name + " " + Mathf.RoundToInt(me.slotW[k] / tot * 100f) + "%");
-            GUILayout.Label("내 슬롯 확률: " + string.Join(" · ", ps) + " (연구소 가챠로 바꿀 수 있음)", sSmall);
+            GUILayout.Label("내 슬롯 확률: " + string.Join(" · ", ps) + " (연구소 부품 뽑기로 바꿀 수 있음)", sSmall);
         }
 
         void DrawMerchant()
@@ -650,7 +635,10 @@ namespace Dopamin
 
         void DrawGacha()
         {
-            Header("연구소 가챠", "한 번 " + Cfg.GachaCost + "코인. 판이 끝나면 초기화. " + (me.Is("star") ? "<color=" + Hx(CAccent) + ">별족: 좋은 거 확률 UP</color>  " : "") + CoinsLine());
+            DrawLabTabs();
+            if (labTab == 0) { DrawResearcherTab(); return; }
+            if (labTab == 2) { DrawVehicleTab(); return; }
+            Header("부품 뽑기", "한 번 " + Cfg.GachaCost + "코인. 판이 끝나면 초기화. " + (me.Is("star") ? "<color=" + Hx(CAccent) + ">별족: 좋은 거 확률 UP</color>  " : "") + CoinsLine());
             Rect row = GUILayoutUtility.GetRect(10, 140);
             float jx = gachaSpin ? Mathf.Sin(T * 40f) * 8f : 0f;
             Vector2 piv = new Vector2(row.center.x + jx, row.y + 70);
@@ -669,23 +657,23 @@ namespace Dopamin
 
         void DrawLaunch()
         {
-            Header("발사대", "미사일 " + Cfg.MissileCost + "코인. 상대 기지 체력 -" + Cfg.Dmg(gameT) + ". 기본은 랜덤 상대, 타겟 심볼이 있으면 지정 가능.  " + CoinsLine() + " · 타겟 심볼 " + me.targets + "개");
+            Header("발사대", "미사일 " + me.MissileCost + "코인" + (me.MissileCost < Cfg.MissileCost ? " <color=" + Hx(CGood) + ">(포병 연구원 할인)</color>" : "") + ". 상대 기지 체력 -" + Cfg.Dmg(gameT) + ". 기본은 랜덤 상대, 타겟 심볼이 있으면 지정 가능.  " + CoinsLine() + " · 타겟 심볼 " + me.targets + "개");
             var opp = Alive(me);
             float cool = Cfg.MissileCool - (gameT - me.lastMissile);
             bool ready = cool <= 0f && opp.Count > 0;
             if (!ready && opp.Count > 0) GUILayout.Label("<color=" + Hx(CBad) + ">재장전 중… " + Mathf.CeilToInt(cool) + "초</color>", sLabel);
-            if (Btn("랜덤 발사", me.coins >= Cfg.MissileCost && ready, true, GUILayout.Width(180)))
+            if (Btn("랜덤 발사", me.coins >= me.MissileCost && ready, true, GUILayout.Width(180)))
             {
-                me.coins -= Cfg.MissileCost; me.lastMissile = gameT; LaunchMissile(me, U.Pick(opp)); ClosePanel(); return;
+                me.coins -= me.MissileCost; me.lastMissile = gameT; LaunchMissile(me, U.Pick(opp)); ClosePanel(); return;
             }
             GUILayout.Space(14);
             GUILayout.Label("지정 공격 (타겟 심볼 1개 사용)", sSmall);
             GUILayout.BeginHorizontal();
             foreach (var q in opp)
             {
-                if (Btn(q.name + " (체력 " + q.baseHP + ")", me.coins >= Cfg.MissileCost && me.targets > 0 && ready))
+                if (Btn(q.name + " (체력 " + q.baseHP + ")", me.coins >= me.MissileCost && me.targets > 0 && ready))
                 {
-                    me.coins -= Cfg.MissileCost; me.targets--; me.lastMissile = gameT; LaunchMissile(me, q); ClosePanel();
+                    me.coins -= me.MissileCost; me.targets--; me.lastMissile = gameT; LaunchMissile(me, q); ClosePanel();
                     GUILayout.EndHorizontal(); return;
                 }
             }
@@ -775,9 +763,12 @@ namespace Dopamin
                 GUILayout.Label("우승자 베팅", sSmall);
                 foreach (var l in betLines) GUILayout.Label("· " + l, sLabel);
             }
+            DrawCosReward(); // 별조각
             GUILayout.Space(14);
             GUILayout.BeginHorizontal(); GUILayout.FlexibleSpace();
-            if (Btn("다시 하기", true, true, GUILayout.Width(200))) Restart();
+            if (!Net.Online) { if (Btn("다시 하기", true, true, GUILayout.Width(200))) Restart(); }
+            else if (Net.IsHost) { if (Btn("같은 방에서 다시", true, true, GUILayout.Width(220))) Net.I.BackToLobby(); if (Btn("방 닫고 홈으로", true, false, GUILayout.Width(170))) Restart(); }
+            else { GUILayout.Label("방장이 '같은 방에서 다시'를 누르면 같이 돌아가요", sSmall, GUILayout.Width(330)); if (Btn("방 나가기", true, false, GUILayout.Width(130))) Restart(); }
             GUILayout.FlexibleSpace(); GUILayout.EndHorizontal();
         }
     }

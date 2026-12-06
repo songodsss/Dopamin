@@ -83,6 +83,7 @@ namespace Dopamin
         void BuildWorld()
         {
             world = new GameObject("World").transform;
+            Land.Setup(spots);
             BuildSky();
             BuildTerrain();
             BuildBuildings();
@@ -124,20 +125,32 @@ namespace Dopamin
         void BuildTerrain()
         {
             const float SZ = 460f;
-            const int N = 230;
+            const int N = 300;
             var verts = new Vector3[(N + 1) * (N + 1)];
             var cols = new Color[verts.Length];
             var tris = new int[N * N * 6];
             Color lo = DB.Hex(0x6e3a3e), hi = DB.Hex(0xd98f5c), plaza = DB.Hex(0x9c6a62);
+            Color rock = DB.Hex(0x5a3036), sand = DB.Hex(0xe8a86c), pit = DB.Hex(0x4e2a34);
+            const float cell = SZ / N;
+            var hs = new float[verts.Length];
+            for (int j = 0; j <= N; j++)
+                for (int i = 0; i <= N; i++)
+                    hs[j * (N + 1) + i] = U.H(-SZ / 2 + cell * i, -SZ / 2 + cell * j);
             for (int j = 0; j <= N; j++)
                 for (int i = 0; i <= N; i++)
                 {
-                    float x = -SZ / 2 + SZ * i / N, z = -SZ / 2 + SZ * j / N;
-                    float h = U.H(x, z), r = Mathf.Sqrt(x * x + z * z);
+                    float x = -SZ / 2 + cell * i, z = -SZ / 2 + cell * j;
                     int idx = j * (N + 1) + i;
+                    float h = hs[idx], r = Mathf.Sqrt(x * x + z * z);
+                    float gx = hs[j * (N + 1) + Mathf.Min(N, i + 1)] - hs[j * (N + 1) + Mathf.Max(0, i - 1)];
+                    float gz = hs[Mathf.Min(N, j + 1) * (N + 1) + i] - hs[Mathf.Max(0, j - 1) * (N + 1) + i];
+                    float sl = Mathf.Sqrt(gx * gx + gz * gz) / (2f * cell); // 경사
                     verts[idx] = new Vector3(x, h, z);
-                    Color c = Color.Lerp(lo, hi, Mathf.Clamp01((h + 6f) / 22f));
+                    Color c = Color.Lerp(lo, hi, Mathf.Clamp01((h + 8f) / 38f));
+                    c = Color.Lerp(c, sand, (1f - U.Sstep(0.08f, 0.3f, sl)) * U.Sstep(8f, 22f, h) * 0.5f); // 평평한 언덕 꼭대기는 모래빛
+                    c = Color.Lerp(c, rock, U.Sstep(0.5f, 1.25f, sl) * 0.85f);                            // 가파른 비탈은 바위색
                     c *= 1f + Mathf.Sin(x * 0.9f) * Mathf.Sin(z * 0.8f) * 0.04f;
+                    c = TerrainTint(x, z, c, pit);
                     c = Color.Lerp(c, plaza, 1f - U.Sstep(Cfg.VillageR - 10f, Cfg.VillageR + 4f, r));
                     c.a = 1f;
                     cols[idx] = c;
@@ -160,6 +173,55 @@ namespace Dopamin
             var mr = g.AddComponent<MeshRenderer>();
             mr.sharedMaterial = Toon.Mat(Color.white, 0f, null, true);
             mr.receiveShadows = true;
+        }
+
+        // 운석 구덩이 바닥은 어둡게, 탐사지점 주변은 그 장소 느낌의 색으로
+        Color TerrainTint(float x, float z, Color c, Color pit)
+        {
+            foreach (var f in Land.Features)
+            {
+                if (f.kind != Land.Kind.Crater) continue;
+                float d = Mathf.Sqrt((x - f.x) * (x - f.x) + (z - f.z) * (z - f.z)) / f.r;
+                if (d < 1.3f) c = Color.Lerp(c, pit, (1f - U.Sstep(0.3f, 0.95f, d)) * 0.7f);
+            }
+            foreach (var sp in spots)
+            {
+                float d = Mathf.Sqrt((x - sp.x) * (x - sp.x) + (z - sp.z) * (z - sp.z));
+                if (d > 40f) continue;
+                switch (sp.id)
+                {
+                    case "ice":
+                        {
+                            float ox = sp.x + Mathf.Cos(sp.a) * 16f, oz = sp.z + Mathf.Sin(sp.a) * 16f;
+                            float dm = Mathf.Sqrt((x - ox) * (x - ox) + (z - oz) * (z - oz));
+                            c = Color.Lerp(c, DB.Hex(0xd8f3ff), (1f - U.Sstep(8f, 26f, dm)) * 0.9f);
+                            c = Color.Lerp(c, DB.Hex(0x9fd6ea), (1f - U.Sstep(4f, 12f, d)) * 0.6f);
+                            break;
+                        }
+                    case "geyser":
+                        {
+                            float ring = 0.5f + 0.5f * Mathf.Sin(d * 1.3f);
+                            c = Color.Lerp(c, Color.Lerp(DB.Hex(0x8fd3c8), DB.Hex(0xf2efe0), ring), (1f - U.Sstep(5f, 17f, d)) * 0.8f);
+                            break;
+                        }
+                    case "ruin":
+                        c = Color.Lerp(c, DB.Hex(0xc9a77f), (1f - U.Sstep(12f, 20f, d)) * 0.7f);
+                        break;
+                    case "shroomf":
+                        c = Color.Lerp(c, DB.Hex(0x6e4a86), (1f - U.Sstep(10f, 30f, d)) * 0.75f);
+                        break;
+                    case "wreck":
+                        c = Color.Lerp(c, DB.Hex(0x3c2a30), (1f - U.Sstep(3f, 12f, d)) * 0.6f);
+                        break;
+                    case "vein":
+                        {
+                            float sp2 = Mathf.Sin(x * 2.3f) * Mathf.Sin(z * 2.7f);
+                            if (sp2 > 0.8f) c = Color.Lerp(c, DB.Hex(0xffcf3a), (1f - U.Sstep(10f, 30f, d)) * 0.7f); // 금빛 반점
+                            break;
+                        }
+                }
+            }
+            return c;
         }
 
         // ---------- 건물: glb가 있으면 쓰고, 없으면 기본 도형 ----------
@@ -185,9 +247,9 @@ namespace Dopamin
                     Toon.Prim(PrimitiveType.Cylinder, t, new Vector3(-6, 4, 3), new Vector3(1, 4, 1), DB.Hex(0x9aa0b5));
                 }, "Mine");
                 Place(g, s.x, s.z, 0);
-                colls.Add(new Vector3(s.x, s.z - 3, 9.5f));
-                doors[0] = new Vector3(s.x, 0, s.z + 11f);
-                AddLabel("광산", U.OnGround(s.x, s.z, 13f));
+                colls.Add(new Vector3(s.x, s.z, 11.5f));
+                doors[0] = new Vector3(s.x, 0, s.z + 13f);
+                AddLabel("광산", U.OnGround(s.x, s.z, 12f));
             }
             // 상인
             {
@@ -201,7 +263,7 @@ namespace Dopamin
                 Place(g, s.x, s.z, rot);
                 colls.Add(new Vector3(s.x, s.z, 4f));
                 doors[1] = Front(s, rot, 5f);
-                AddLabel("상인", U.OnGround(s.x, s.z, 7f));
+                AddLabel("상인", U.OnGround(s.x, s.z, 12.5f));
             }
             // 연구소 (가챠)
             {
@@ -214,7 +276,7 @@ namespace Dopamin
                 Place(g, s.x, s.z, rot);
                 colls.Add(new Vector3(s.x, s.z, 6.2f));
                 doors[2] = Front(s, rot, 8.5f);
-                AddLabel("연구소", U.OnGround(s.x, s.z, 12f));
+                AddLabel("연구소", U.OnGround(s.x, s.z, 14f));
             }
             // 발사대
             {
@@ -228,7 +290,7 @@ namespace Dopamin
                 padPos = U.OnGround(s.x, s.z, 2f);
                 colls.Add(new Vector3(s.x, s.z, 5.6f));
                 doors[3] = Front(s, rot, 8.5f);
-                AddLabel("발사대", U.OnGround(s.x, s.z, 12f));
+                AddLabel("발사대", U.OnGround(s.x, s.z, 14.5f));
             }
             // 베팅 라운지
             {
@@ -241,7 +303,7 @@ namespace Dopamin
                 Place(g, s.x, s.z, rot);
                 colls.Add(new Vector3(s.x, s.z, 5.8f));
                 doors[4] = Front(s, rot, 6.5f);
-                AddLabel("베팅 라운지", U.OnGround(s.x, s.z, 9f));
+                AddLabel("베팅 라운지", U.OnGround(s.x, s.z, 12f));
             }
             // 장식: 광장, 통신탑
             var plaza = ModelLib.Spawn("spawn_plaza");
@@ -262,75 +324,32 @@ namespace Dopamin
                 Toon.Prim(PrimitiveType.Capsule, t, new Vector3(3.8f, 1.3f, 1f), new Vector3(1.6f, 1.6f, 1.6f), DB.Hex(0x6fd6ff));
             }, "Base" + i);
             var tr = Place(g, bp.x, bp.y, rot);
-            // 내 색 깃발 (모델과 상관없이 누구 기지인지 보이게)
-            Toon.Prim(PrimitiveType.Cylinder, tr, new Vector3(-2.8f, 2.6f, -1.5f), new Vector3(0.14f, 2.6f, 0.14f), DB.Hex(0xcccccc), 0.02f);
-            var flag = Toon.Prim(PrimitiveType.Cube, tr, new Vector3(-2f, 4.6f, -1.5f), new Vector3(1.6f, 1f, 0.05f), color, 0.02f);
-            anim.Add(tt => flag.transform.localRotation = Quaternion.Euler(0, Mathf.Sin(tt * 3f + i) * 18f, 0));
+            // 모델의 "pc_" 부분(띠, 지붕, 문틀, 깃발)을 이 플레이어 색으로 칠함
+            Transform flagPivot = null;
+            foreach (var t in g.GetComponentsInChildren<Transform>(true))
+            {
+                if (t.name.StartsWith("pc_"))
+                {
+                    var r = t.GetComponent<Renderer>();
+                    if (r != null) r.sharedMaterial = Toon.Mat(color, 0f, null);
+                }
+                if (t.name == "flag_pivot") flagPivot = t;
+            }
+            if (flagPivot != null)
+            {
+                var fp = flagPivot;
+                var baseRot = fp.localRotation;
+                anim.Add(tt => fp.localRotation = baseRot * Quaternion.Euler(0, Mathf.Sin(tt * 3f + i) * 18f, 0));
+            }
+            else
+            {
+                // 모델이 없을 때: 내 색 깃발
+                Toon.Prim(PrimitiveType.Cylinder, tr, new Vector3(-2.8f, 2.6f, -1.5f), new Vector3(0.14f, 2.6f, 0.14f), DB.Hex(0xcccccc), 0.02f);
+                var flag = Toon.Prim(PrimitiveType.Cube, tr, new Vector3(-2f, 4.6f, -1.5f), new Vector3(1.6f, 1f, 0.05f), color, 0.02f);
+                anim.Add(tt => flag.transform.localRotation = Quaternion.Euler(0, Mathf.Sin(tt * 3f + i) * 18f, 0));
+            }
             colls.Add(new Vector3(bp.x, bp.y, 3.6f));
             return new BaseSite { idx = i, pos = tr.position, tr = tr };
-        }
-
-        void BuildSpots()
-        {
-            foreach (var sp in spots)
-            {
-                var t = NewGroup("Spot_" + sp.id);
-                switch (sp.id)
-                {
-                    case "wreck":
-                        { var h = Toon.Prim(PrimitiveType.Cylinder, t, new Vector3(0, 2, 0), new Vector3(5, 7, 5), DB.Hex(0x9aa0b5)); h.transform.localRotation = Quaternion.Euler(10, 0, 75); }
-                        Toon.Prim(PrimitiveType.Sphere, t, new Vector3(7.5f, 3.2f, 0), new Vector3(4, 4, 4), DB.Hex(0xe8505b));
-                        break;
-                    case "ice":
-                        for (int i = 0; i < 9; i++)
-                        {
-                            float a = i / 9f * Mathf.PI * 2f, hh = U.R(4, 10);
-                            var c = Toon.Prim(PrimitiveType.Cube, t, new Vector3(Mathf.Cos(a) * 5f, hh / 2f, Mathf.Sin(a) * 5f), new Vector3(U.R(1, 2), hh, U.R(1, 2)), DB.Hex(0xbff6ff), 0.05f, DB.Hex(0x1a4a5a));
-                            c.transform.localRotation = Quaternion.Euler(U.R(-15, 15), U.R(0, 90), U.R(-15, 15));
-                        }
-                        break;
-                    case "ruin":
-                        for (int i = 0; i < 7; i++)
-                        {
-                            float a = i / 7f * Mathf.PI * 2f, hh = U.R(3, 8);
-                            Toon.Prim(PrimitiveType.Cube, t, new Vector3(Mathf.Cos(a) * 6f, hh / 2f, Mathf.Sin(a) * 6f), new Vector3(1.4f, hh, 1.4f), DB.Hex(0xb8a48a));
-                        }
-                        {
-                            var core = Toon.Prim(PrimitiveType.Cube, t, new Vector3(0, 3, 0), Vector3.one * 1.6f, DB.Hex(0xff8cf0), 0.03f, DB.Hex(0x6a1a5a));
-                            anim.Add(tt => { core.transform.localRotation = Quaternion.Euler(45, tt * 60f, 45); core.transform.localPosition = new Vector3(0, 3 + Mathf.Sin(tt * 2f) * 0.4f, 0); });
-                        }
-                        break;
-                    case "geyser":
-                        {
-                            Toon.Prim(PrimitiveType.Cylinder, t, new Vector3(0, 0.1f, 0), new Vector3(8, 0.1f, 8), DB.Hex(0x6fd6ff), 0f, DB.Hex(0x205060));
-                            var jet = Toon.Prim(PrimitiveType.Cylinder, t, Vector3.zero, new Vector3(1.4f, 1, 1.4f), DB.Hex(0xe6fbff), 0f, DB.Hex(0x8090a0));
-                            anim.Add(tt => { float k = Mathf.Max(0f, Mathf.Sin(tt * 0.8f)); float hgt = 0.1f + k * 7f; jet.transform.localScale = new Vector3(1.4f, hgt, 1.4f); jet.transform.localPosition = new Vector3(0, hgt, 0); });
-                        }
-                        break;
-                    case "vein":
-                        Toon.Prim(PrimitiveType.Sphere, t, new Vector3(0, 0, -5), new Vector3(8, 6, 7), DB.Hex(0x7a4a3a));
-                        for (int i = 0; i < 10; i++)
-                        {
-                            var o = Toon.Prim(PrimitiveType.Cube, t, new Vector3(U.R(-5, 5), U.R(0.3f, 2), U.R(-5, 5)), Vector3.one * U.R(0.7f, 1.6f), U.Pick(new[] { DB.Hex(0xffcf3a), DB.Hex(0x2ee07a), DB.Hex(0x3a6bff) }), 0.04f, DB.Hex(0x332200));
-                            o.transform.localRotation = Quaternion.Euler(U.R(0, 90), U.R(0, 90), 45);
-                        }
-                        break;
-                    default:
-                        for (int i = 0; i < 8; i++)
-                        {
-                            float a = i / 8f * Mathf.PI * 2f, hh = U.R(2, 6), d = U.R(3, 7), cr = U.R(3, 6);
-                            Toon.Prim(PrimitiveType.Cylinder, t, new Vector3(Mathf.Cos(a) * d, hh / 2f, Mathf.Sin(a) * d), new Vector3(0.9f, hh / 2f, 0.9f), DB.Hex(0xf3e3c3));
-                            Toon.Prim(PrimitiveType.Sphere, t, new Vector3(Mathf.Cos(a) * d, hh, Mathf.Sin(a) * d), new Vector3(cr, cr * 0.5f, cr), U.Pick(new[] { DB.Hex(0xe8505b), DB.Hex(0x9b6bff), DB.Hex(0x3fb8a8) }));
-                        }
-                        break;
-                }
-                t.position = U.OnGround(sp.x, sp.z);
-                t.rotation = Quaternion.Euler(0, U.R(0, 360), 0);
-                colls.Add(new Vector3(sp.x, sp.z, sp.id == "wreck" ? 4f : 3f));
-                var spot = sp;
-                labels.Add(new Label { pos = () => U.OnGround(spot.x, spot.z, 11f), text = () => spot.name, maxD = 400f });
-                AddInter(new Vector3(sp.x, 0, sp.z), 9f, () => spot.cd > 0f ? spot.name + " — 다시 탐사 가능까지 " + Mathf.CeilToInt(spot.cd) + "초" : spot.name + " 탐사하기", () => Explore(me, spot));
-            }
         }
 
         void BuildRocks()
@@ -380,14 +399,14 @@ namespace Dopamin
             var race = DB.Race(raceId);
             var p = new Miner { race = race, isBot = isBot, name = isBot ? race.name : "나" };
             p.cap = Cfg.BagCap;
-            if (raceId == "jelly") p.cap = Mathf.RoundToInt(p.cap * 1.5f);
-            if (raceId == "ghost") p.cap = Mathf.RoundToInt(p.cap * 0.7f);
+            if (raceId == "jelly") p.cap = Mathf.RoundToInt(p.cap * Abil.JellyBag);
+            if (raceId == "ghost") p.cap = Mathf.RoundToInt(p.cap * Abil.GhostBag);
             p.site = BuildBase(baseIdx, race.col);
             p.tr = new GameObject(p.name).transform;
             p.vis = new CharVisual(race, p.tr);
             p.pos = HomeSpot(p, 16f);
             var pp = p;
-            labels.Add(new Label { pos = () => pp.pos + Vector3.up * 2.6f, text = () => pp.dead ? null : pp.name, maxD = 160f, me = !isBot });
+            labels.Add(new Label { pos = () => pp.pos + Vector3.up * 2.6f, text = () => pp.dead ? null : CosName(pp), maxD = 160f, me = !isBot });
             labels.Add(new Label { pos = () => pp.site.pos + Vector3.up * 6f, text = () => (pp == me ? "내 기지" : pp.name + " 기지") + (pp.dead ? " (파괴됨)" : " " + pp.baseHP), maxD = 140f, hp = () => pp.baseHP * 100f / Cfg.BaseHP });
             players.Add(p);
             return p;
@@ -401,9 +420,16 @@ namespace Dopamin
             foreach (var r in DB.Races) if (r.id != raceId) others.Add(r.id);
             U.Shuffle(others);
             for (int i = 0; i < botCount; i++) MakePlayer(others[i], true, i + 1);
+            BeginMatch();
+        }
+
+        // 혼자/온라인 공통: 판 시작
+        void BeginMatch()
+        {
             camYaw = Mathf.Atan2(me.pos.x, me.pos.z);
             started = true; paused = false;
             meteorAt = U.R(30f, 60f);
+            CosSetupMatch(); // 꾸미기: 모자/얼굴/스킨/기지 색/깃발
             // 내 기지 수리
             AddInter(HomeSpot(me, 5f), 4f, () => me.baseHP >= Cfg.BaseHP ? "기지 체력 가득 (" + me.baseHP + ")" : gameT - me.lastRepair < Cfg.RepairCool ? "수리 준비 중… " + Mathf.CeilToInt(Cfg.RepairCool - (gameT - me.lastRepair)) + "초" : "기지 수리 (" + Cfg.RepairCost + "코인, 체력 +" + Cfg.RepairHP + ")", () => { if (!TryRepair(me) && me.coins < Cfg.RepairCost) Toast("코인이 모자라요", 1); });
             Toast("상대 기지를 미사일로 전부 부수면 승리! 시간제한 없음", 2);
