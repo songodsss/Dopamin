@@ -60,7 +60,7 @@ namespace Dopamin
         public bool AmHost { get { return nm != null && nm.IsHost; } }
 
         // 다른 사람 캐릭터 위치 (부드럽게 따라가게)
-        public class Remote { public Vector3 pos; public float yaw, moving; public int room = -1; public bool stunned, running, has; }
+        public class Remote { public Vector3 pos; public float yaw, moving; public int room = -1; public bool stunned, running, drilling, has; }
         public Remote[] remote = new Remote[MaxPlayers];
 
         public static Net Ensure()
@@ -342,7 +342,7 @@ namespace Dopamin
                     w.WriteValueSafe(p.yaw);
                     w.WriteByteSafe((byte)Mathf.RoundToInt(Mathf.Clamp01(p.moving) * 255f));
                     w.WriteByteSafe((byte)(p.room == null ? 255 : g.rooms.IndexOf(p.room)));
-                    w.WriteByteSafe((byte)((p.stun > 0f ? 1 : 0) | (p.running ? 2 : 0)));
+                    w.WriteByteSafe((byte)((p.stun > 0f ? 1 : 0) | (p.running ? 2 : 0) | (p.drilling ? 4 : 0)));
                     ToHost(ref w, NetworkDelivery.UnreliableSequenced);
                 }
                 finally { w.Dispose(); }
@@ -661,7 +661,7 @@ namespace Dopamin
                             var rm = remote[slot];
                             Vector3 pos; float yaw; byte mv, room, fl;
                             r.ReadValueSafe(out pos); r.ReadValueSafe(out yaw); r.ReadByteSafe(out mv); r.ReadByteSafe(out room); r.ReadByteSafe(out fl);
-                            rm.pos = pos; rm.yaw = yaw; rm.moving = mv / 255f; rm.room = room == 255 ? -1 : room; rm.stunned = (fl & 1) != 0; rm.running = (fl & 2) != 0; rm.has = true;
+                            rm.pos = pos; rm.yaw = yaw; rm.moving = mv / 255f; rm.room = room == 255 ? -1 : room; rm.stunned = (fl & 1) != 0; rm.running = (fl & 2) != 0; rm.drilling = (fl & 4) != 0; rm.has = true;
                             break;
                         }
                     case C_MISSILE: { int t; r.ReadValueSafe(out t); g.NetMissileRequest(slot, t); break; }

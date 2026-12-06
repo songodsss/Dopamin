@@ -264,14 +264,14 @@ namespace Dopamin
                 if (p.dead) continue;
                 if (p.stun > 0f) p.stun = Mathf.Max(0f, p.stun - dt);
                 p.boost = Mathf.Max(0f, p.boost - dt);
-                if (p.charges < p.maxCh) { p.chAcc += dt * (p == me && me.Holding("drill") ? 1.3f : 1f); if (p.chAcc >= p.chTime) { p.chAcc = 0f; p.charges++; } } else p.chAcc = 0f;
+                if (p.charges < p.maxCh) { p.chAcc += dt; if (p.chAcc >= p.chTime) { p.chAcc = 0f; p.charges++; } } else p.chAcc = 0f;
                 if (p.isBot && !p.remote) { UpdateBot(p, dt); UpdateO2(p, dt, p.ai != null && p.ai.s == "meteor"); }
             }
             bool atBase = !me.dead && UpdateO2(me, dt, running);
             if (atBase && me.o2 < 100f && !me.chargeMsg) { me.chargeMsg = true; Toast("기지에서 산소 충전 중"); }
             if (!atBase) me.chargeMsg = false;
 
-            UpdateTrails(dt); UpdateNodes(dt); UpdateSpots(dt); UpdateMeteor(dt); UpdateChunks(dt); UpdateMissiles(dt); UpdateResearchers(dt); UpdateVehicles(dt);
+            UpdateTrails(dt); UpdateNodes(dt); UpdateSpots(dt); UpdateMeteor(dt); UpdateChunks(dt); UpdateDrilling(dt); UpdateMissiles(dt); UpdateResearchers(dt); UpdateVehicles(dt);
 
             // 상호작용
             nearInter = null;

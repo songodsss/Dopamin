@@ -99,6 +99,20 @@ namespace Dopamin
             }
         }
 
+        // 물 튀는 왕관 (물풍선/상어/고무오리): 둥글게 솟는 물기둥
+        void FxCrown(Vector3 at, float size, Color c, int n, float h)
+        {
+            for (int i = 0; i < n; i++)
+            {
+                float ag = i / (float)n * 360f;
+                var r = PropRoot(at, size);
+                r.rotation = Quaternion.Euler(0, ag, 0) * Quaternion.Euler(28f, 0, 0);
+                Toon.Prim(PrimitiveType.Capsule, r, new Vector3(0, h * 0.5f, 1.6f), new Vector3(0.45f, h * 0.5f, 0.45f), c, 0.02f, c * 0.35f);
+                Toon.Prim(PrimitiveType.Sphere, r, new Vector3(0, h * 1.05f, 1.6f), Vector3.one * 0.55f, Color.Lerp(c, Color.white, 0.5f), 0.02f, c * 0.35f);
+                AddProp(r, U.R(0.9f, 1.2f), true, Vector3.zero, false);
+            }
+        }
+
         void FxPop(string missileId, Vector3 at, float scale, float life, Vector3 vel)
         {
             var m = PropRoot(at, scale);
@@ -178,8 +192,10 @@ namespace Dopamin
                         if (k == 0) Toon.Prim(PrimitiveType.Cube, d, Vector3.zero, Vector3.one * 0.4f, c, 0.02f);
                         else if (k == 1) CosBuild.MeshObj(CosBuild.Torus(0.25f, 0.08f), d, Vector3.zero, Vector3.zero, Vector3.one, c, 0.01f);
                         else Toon.Prim(PrimitiveType.Cylinder, d, Vector3.zero, new Vector3(0.15f, 0.3f, 0.15f), c, 0.01f);
-                    });
-                    FxPop("trail_toy", at + up * 2.5f * size, size * 0.8f, 1.3f, up * 3f * size);
+                    }, 2.2f);
+                    { var tx = PopText("POP!", at + up * 6.5f * size, DB.Hex(0xff4d5a), size * 2f); AddProp(tx, 1.4f, true, up * 1.5f * size, false); }
+                    for (int i = 0; i < 12; i++) fx.Puff(at + up * size, DB.Hex(0xe8e0f0), U.R(0.6f, 1.1f) * size, U.R(0.6f, 1f), new Vector3(U.R(-5, 5), U.R(2, 6), U.R(-5, 5)) * size, 1f);
+                    FxPop("trail_toy", at + up * 3f * size, size * 1.5f, 1.3f, up * 3f * size);
                     if (real) Snd.Tone(1200f, 0.18f, 2, 0.4f, -900f);
                     break;
                 case "trail_banana":
@@ -187,7 +203,10 @@ namespace Dopamin
                     {
                         Toon.Prim(PrimitiveType.Sphere, d, Vector3.zero, new Vector3(0.9f, 0.12f, 0.35f), DB.Hex(0xffe04a), 0.02f);
                         Toon.Prim(PrimitiveType.Sphere, d, new Vector3(0.4f, 0, 0), new Vector3(0.15f, 0.12f, 0.15f), DB.Hex(0x6a4a2a), 0f);
-                    });
+                    }, 2.2f);
+                    FxDisc(at, size, DB.Hex(0xfff3a0), 2.6f, 2.5f); // 미끌미끌 바닥
+                    FxPop("trail_banana", at + up * 3f * size, size * 1.4f, 1.4f, up * 2.5f * size);
+                    { var tx = PopText("SLIP!", at + up * 6.5f * size, DB.Hex(0xffe04a), size * 1.8f); AddProp(tx, 1.4f, true, up * 1.2f * size, false); }
                     FxBurst(at + up * size, size, new[] { DB.Hex(0xfff6a0), DB.Hex(0xffe04a) }, 20, 6f, 0.3f, 0.8f);
                     if (real) Snd.Tone(300f, 0.3f, 1, 0.4f, 900f);
                     break;
@@ -195,9 +214,10 @@ namespace Dopamin
                     FxDebris(at + up * 1.5f * size, size, 16, 6f, 2.6f, d =>
                     {
                         CosBuild.MeshObj(CosBuild.Heart(0.7f, 0.05f), d, Vector3.zero, Vector3.zero, Vector3.one, U.Chance(0.5f) ? DB.Hex(0x5ce86a) : DB.Hex(0x8affa0), 0.01f);
-                    }, 1f, false);
+                    }, 2f, false);
                     for (int i = cosProps.Count - 16; i < cosProps.Count; i++) if (i >= 0) { cosProps[i].vel *= 0.4f; cosProps[i].vel += Vector3.down * 1.5f * size; cosProps[i].spin *= 0.3f; }
-                    FxPop("trail_clover", at + up * 3f * size, size * 1.3f, 1.6f, up * 2f * size);
+                    FxPop("trail_clover", at + up * 3.5f * size, size * 2f, 1.6f, up * 2f * size);
+                    FxRing(at + up * 0.3f * size, size, DB.Hex(0x5ce86a), 1f, 0f, 6f, 0.2f);
                     FxBurst(at + up * size, size, new[] { DB.Hex(0xfff38a), Color.white }, 20, 5f, 0.25f, 1f);
                     break;
                 case "trail_ufo":
@@ -221,10 +241,12 @@ namespace Dopamin
                         cosProps[cosProps.Count - 1].delay = k * 0.12f; b.gameObject.SetActive(false);
                     }
                     FxBurst(at + up * size, size, new[] { Color.white, DB.Hex(0xc8cce8), DB.Hex(0x9a9ab8) }, 30, 5f, 0.7f, 1.4f, 0.3f);
+                    FxPop("trail_storm", at + up * 8.5f * size, size * 2.2f, 1.5f, Vector3.zero);
+                    FxDisc(at, size, DB.Hex(0xfff38a), 2.2f, 0.8f);
                     if (real) { Snd.Zap(1f); LightFlash(at + up * 5f, DB.Hex(0xfff8c0), 8f, 40f, 0.25f); }
                     break;
                 case "trail_dice":
-                    FxDebris(at + up * size, size, 6, 9f, 2.4f, d => CosBuild.Missile("trail_dice", d), 0.3f);
+                    FxDebris(at + up * size, size, 7, 9f, 2.4f, d => CosBuild.Missile("trail_dice", d), 0.6f);
                     {
                         var tx = PopText("6", at + up * 6f * size, DB.Hex(0xe8304a), size * 2.6f); AddProp(tx, 1.8f, true, up * 1.5f * size, false);
                     }
@@ -233,17 +255,19 @@ namespace Dopamin
                 case "trail_shark":
                     for (int i = 0; i < 50; i++) fx.Puff(at + up * size, U.Chance(0.6f) ? DB.Hex(0x5ab8ff) : DB.Hex(0xe8fbff), U.R(0.3f, 0.8f) * size, U.R(0.8f, 1.5f), new Vector3(U.R(-4, 4), U.R(6, 16), U.R(-4, 4)) * size, 0.5f);
                     FxRing(at + up * 0.2f * size, size, DB.Hex(0x9fe8ff), 1.1f, 0f, 8f, 0.2f);
-                    FxPop("trail_shark", at + up * 3.5f * size, size * 1.6f, 1.4f, up * 3f * size);
+                    FxCrown(at, size, DB.Hex(0x5ab8ff), 12, 3.2f);
+                    FxDisc(at, size, DB.Hex(0x5ab8ff), 3f, 1.6f);
+                    FxPop("trail_shark", at + up * 4f * size, size * 2.2f, 1.4f, up * 3f * size);
                     if (real) Snd.Tone(150f, 0.4f, 3, 0.6f, -80f);
                     break;
                 case "trail_cat":
-                    FxDebris(at + up * 1.5f * size, size, 24, 8f, 2.6f, d => Toon.Prim(PrimitiveType.Cylinder, d, Vector3.zero, new Vector3(0.7f, 0.05f, 0.7f), DB.Hex(0xffc93c), 0.02f, DB.Hex(0x604010)), 0.6f);
+                    FxDebris(at + up * 1.5f * size, size, 24, 8f, 2.6f, d => Toon.Prim(PrimitiveType.Cylinder, d, Vector3.zero, new Vector3(0.7f, 0.05f, 0.7f), DB.Hex(0xffc93c), 0.02f, DB.Hex(0x604010)), 1f);
                     FxDebris(at + up * 1.5f * size, size, 4, 6f, 2.6f, d =>
                     {
                         Toon.Prim(PrimitiveType.Sphere, d, Vector3.zero, new Vector3(0.8f, 0.9f, 0.8f), DB.Hex(0xe8304a), 0.03f);
                         CosBuild.MeshObj(CosBuild.Torus(0.18f, 0.06f), d, new Vector3(0, 0.45f, 0), Vector3.zero, Vector3.one, DB.Hex(0xffc93c), 0f);
                     });
-                    FxPop("trail_cat", at + up * 3f * size, size * 1.4f, 1.8f, up * 2f * size);
+                    FxPop("trail_cat", at + up * 3.5f * size, size * 2f, 1.8f, up * 2f * size);
                     if (real) Snd.Jackpot();
                     break;
                 case "trail_dragon":
@@ -269,7 +293,7 @@ namespace Dopamin
                         break;
                     }
                 case "trail_angel":
-                    FxDebris(at + up * 6f * size, size, 22, 4f, 3.2f, d => Toon.Prim(PrimitiveType.Capsule, d, Vector3.zero, new Vector3(0.18f, 0.35f, 0.08f), Color.white, 0.02f, DB.Hex(0x302820)), 1f, false);
+                    FxDebris(at + up * 6f * size, size, 22, 4f, 3.2f, d => Toon.Prim(PrimitiveType.Capsule, d, Vector3.zero, new Vector3(0.18f, 0.35f, 0.08f), Color.white, 0.02f, DB.Hex(0x302820)), 2f, false);
                     for (int i = cosProps.Count - 22; i < cosProps.Count; i++) if (i >= 0) { cosProps[i].vel = new Vector3(U.R(-2, 2), U.R(-2.5f, -1f), U.R(-2, 2)) * size; cosProps[i].spin *= 0.25f; }
                     FxPop("trail_angel", at + up * 4f * size, size * 1.4f, 2f, up * 2f * size);
                     FxBurst(at + up * 2f * size, size, new[] { Color.white, DB.Hex(0xfff6c0), DB.Hex(0xffe27a) }, 30, 6f, 0.35f, 1.4f);
