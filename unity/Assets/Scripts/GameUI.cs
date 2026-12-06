@@ -303,9 +303,9 @@ namespace Dopamin
         void OnGUI()
         {
             InitStyles();
-            uiScale = Mathf.Clamp(Screen.height / 900f, 0.7f, 2.2f);
+            uiScale = Mathf.Clamp(Screen.height / 900f, 0.7f, 2.2f) * Opt.UiSize; // 설정: UI 크기
             GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(uiScale, uiScale, 1f));
-            if (!started) { if (OnlinePicking) DrawOnlinePick(); else if (atHome) DrawHome(); else DrawSoloPick(); if (keyMenuOpen) DrawKeySettings(); return; }
+            if (!started) { if (OnlinePicking) DrawOnlinePick(); else if (atHome) { if (!settingsOpen || cosOpen) DrawHome(); } else DrawSoloPick(); if (keyMenuOpen) DrawKeySettings(); else if (settingsOpen) DrawSettings(); return; }
             DrawLabels();
             DrawHUD();
             DrawResearcherHUD();
@@ -318,9 +318,10 @@ namespace Dopamin
             if (panelOpen) DrawPanel();
             DrawTutorial(); // 첫 판 튜토리얼 (Tutorial.cs)
             if (me.dead && !panelOpen && !gameOver) DrawSpectate();
-            if (menuOpen && !panelOpen && !keyMenuOpen) DrawPauseMenu();
+            if (menuOpen && !panelOpen && !keyMenuOpen && !settingsOpen) DrawPauseMenu();
             DrawJuiceOverlay();
             if (keyMenuOpen) DrawKeySettings();
+            else if (settingsOpen) DrawSettings(); // 설정 창 (GameSettings.cs)
             if (fadeT > 0f)
             {
                 Fill(new Rect(0, 0, VW, VH), new Color(0, 0, 0, Mathf.Clamp01(fadeT / 0.5f)));

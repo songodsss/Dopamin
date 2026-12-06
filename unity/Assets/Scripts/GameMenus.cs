@@ -46,7 +46,7 @@ namespace Dopamin
             if (GUI.Button(new Rect(bx, by + 76, bw, 50), "친구와 온라인", nrm)) { Sfx.Tick(); netLobby = true; homeHelp = false; }
             if (GUI.Button(new Rect(bx, by + 136, bw, 50), "꾸미기  <color=#fff38a>★ " + Cos.Shards + "</color>", new GUIStyle(nrm) { richText = true })) { Sfx.Tick(); OpenCos(); }
             if (GUI.Button(new Rect(bx, by + 196, bw, 50), homeHelp ? "게임 방법 닫기" : "게임 방법", nrm)) { Sfx.Tick(); homeHelp = !homeHelp; }
-            if (GUI.Button(new Rect(bx, by + 256, bw, 50), "키 설정", nrm)) { Sfx.Tick(); keyMenuOpen = true; homeHelp = false; }
+            if (GUI.Button(new Rect(bx, by + 256, bw, 50), "설정", nrm)) { Sfx.Tick(); OpenSettings(); homeHelp = false; }
             if (GUI.Button(new Rect(bx, by + 316, bw, 50), "튜토리얼" + (TutDone ? "" : "  <color=#fff38a>NEW</color>"), new GUIStyle(nrm) { richText = true })) { Sfx.Tick(); tutForce = true; OpenSoloPick(); } // Tutorial.cs
             if (GUI.Button(new Rect(bx, by + 376, bw, 50), "나가기", nrm)) QuitGame();
 
@@ -156,7 +156,7 @@ namespace Dopamin
             GUI.Label(new Rect(r.x, r.y + 18, w, 40), Net.Online ? "메뉴 (게임은 계속돼요)" : "일시정지", new GUIStyle(sTitle) { alignment = TextAnchor.MiddleCenter, fontSize = Net.Online ? 22 : 30 });
             var nrm = new GUIStyle(sBtn) { fontSize = 19, padding = new RectOffset(14, 14, 10, 10) };
             if (GUI.Button(new Rect(r.x + 30, r.y + 80, w - 60, 52), "계속하기", sBtnPri)) { Sfx.Tick(); menuOpen = false; }
-            if (GUI.Button(new Rect(r.x + 30, r.y + 144, w - 60, 52), "키 설정", nrm)) { Sfx.Tick(); keyMenuOpen = true; }
+            if (GUI.Button(new Rect(r.x + 30, r.y + 144, w - 60, 52), "설정", nrm)) { Sfx.Tick(); OpenSettings(); }
             if (GUI.Button(new Rect(r.x + 30, r.y + 208, w - 60, 52), "홈 화면으로", nrm)) { Sfx.Tick(); Restart(); }
             if (GUI.Button(new Rect(r.x + 30, r.y + 272, w - 60, 52), "게임 끄기", nrm)) QuitGame();
         }

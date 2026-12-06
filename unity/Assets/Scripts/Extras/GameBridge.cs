@@ -10,8 +10,8 @@ namespace Dopamin
         public float ShakeAmt { get { return shake; } set { shake = value; } }
         public Camera Cam { get { return cam; } }
         public Transform WorldRoot { get { return world; } }
-        public bool HomeMenuVisible { get { return !started && atHome && !netLobby && !keyMenuOpen && !homeHelp; } }
-        public bool PauseMenuVisible { get { return started && menuOpen && !keyMenuOpen; } }
+        public bool HomeMenuVisible { get { return !started && atHome && !netLobby && !keyMenuOpen && !settingsOpen && !homeHelp; } }
+        public bool PauseMenuVisible { get { return started && menuOpen && !keyMenuOpen && !settingsOpen; } }
         public bool NetLobbyVisible { get { return !started && netLobby; } }
         public float UiScale { get { return uiScale; } }
         public GUIStyle UiLabel { get { return sLabel; } }

@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Dopamin
 {
     // ---------- 그래픽 · 소리 설정 + 무료(CC0) 에셋 연결 ----------
-    // 홈 화면/일시정지 메뉴 오른쪽 위 "설정" 버튼으로 켜고 끔 (내 컴퓨터에 저장).
+    // 설정 창(GameSettings.cs) "효과" 탭에서 켜고 끔 (내 컴퓨터에 저장).
     //   - 카메라 연출 (Cinemachine)           : 기본 켬
     //   - Unity 툰 셰이더 (Unity Toon Shader) : 기본 끔 (시험용, 다음 판부터 적용)
     //   - Kenney 효과음 (CC0)                 : 기본 켬. 동전/점프/줍기/발소리
@@ -100,6 +100,7 @@ namespace Dopamin
                 if (walk && !steps.isPlaying) steps.Play();
                 else if (!walk && steps.isPlaying) steps.Pause();
                 if (walk) steps.pitch = 0.9f + me.moving * 0.25f;
+                steps.volume = 0.22f * Opt.SfxVol;
             }
             ScatterProps(g);
         }
@@ -149,38 +150,8 @@ namespace Dopamin
         }
 
         // ---------- 설정 창 ----------
-        public bool open;
-        void OnGUI()
-        {
-            var g = Game.I;
-            if (g == null || g.UiBtn == null) return;
-            if (!g.HomeMenuVisible && !g.PauseMenuVisible) { open = false; return; }
-            GUI.depth = -10;
-            float sc = g.UiScale;
-            GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(sc, sc, 1f));
-            float VW = Screen.width / sc;
-            if (GUI.Button(new Rect(VW - 300, 16, 120, 44), "설정", g.UiBtn)) { Sfx.Tick(); open = !open; if (open && Ach.I != null) Ach.I.listOpen = false; }
-            if (!open) return;
-            float w = 400f, h = 330f;
-            Rect r = new Rect(VW - w - 20, 70, w, h);
-            Game.UiBox(r);
-            GUI.Label(new Rect(r.x + 20, r.y + 12, w - 40, 30), "<b>그래픽 · 소리</b>", g.UiBig);
-            float y = r.y + 54;
-            CinemachineOn = Toggle(new Rect(r.x + 20, y, w - 40, 30), CinemachineOn, "카메라 연출 (흔들림, 화면 전환)", g); y += 34;
-            bool uts = Toggle(new Rect(r.x + 20, y, w - 40, 30), UtsOn, "Unity 툰 셰이더 (시험용)", g); y += 26;
-            if (uts != UtsOn) { UtsOn = uts; utsChecked = false; }
-            GUI.Label(new Rect(r.x + 48, y, w - 68, 22), "<color=#" + ColorUtility.ToHtmlStringRGB(Game.UiDim) + ">다음 판(홈 화면으로 → 새 게임)부터 적용돼요</color>", g.UiSmall); y += 30;
-            KenneyOn = Toggle(new Rect(r.x + 20, y, w - 40, 30), KenneyOn, "Kenney 효과음 (동전, 점프, 줍기)", g); y += 34;
-            StepsOn = Toggle(new Rect(r.x + 20, y, w - 40, 30), StepsOn, "발소리", g); y += 34;
-            PropsOn = Toggle(new Rect(r.x + 20, y, w - 40, 30), PropsOn, "황무지 소품 (Props 폴더 모델)", g); y += 40;
-            GUI.Label(new Rect(r.x + 20, y, w - 40, 40), "<color=#" + ColorUtility.ToHtmlStringRGB(Game.UiDim) + ">트윈: " + (Tw.UsingDOTween ? "DOTween 사용 중" : "기본 (DOTween 설치하면 자동 사용)") + " · 스팀: " + (SteamHub.Ready ? "연결됨" : "연결 안 됨") + "</color>", g.UiSmall);
-        }
-
-        static bool Toggle(Rect r, bool v, string label, Game g)
-        {
-            string box = v ? "<color=#7dffa8>■</color>" : "<color=#666080>□</color>";
-            if (GUI.Button(r, box + "  " + label, new GUIStyle(g.UiLabel) { alignment = TextAnchor.MiddleLeft })) { Sfx.Tick(); return !v; }
-            return v;
-        }
+        // 예전엔 홈/일시정지 오른쪽 위 "설정" 버튼이 여기 있었는데, 이제 큰 설정 창(GameSettings.cs)의 "효과" 탭으로 옮김
+        public bool open; // (업적 목록 코드가 아직 이 값을 꺼서 남겨 둠)
+        public static void SetUts(bool v) { UtsOn = v; utsChecked = false; }
     }
 }
