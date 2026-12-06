@@ -359,6 +359,99 @@ namespace Dopamin
             }
         }
 
+        // ================= 드릴 날 모양 (스킨마다 다름) =================
+        // bit 은 돌아가는 부분. y=0 이 척, 아래(-y)로 뻗음. 끝은 대략 y=-0.4
+        // 만들었으면 true (기본 나선 날 대신 씀)
+        public static bool DrillBitX(string id, Transform bit, Color bitC, Color? bitEm, Color metal)
+        {
+            switch (id)
+            {
+                case "drill_candy": // 빨강 하양 줄무늬 사탕 지팡이 날 + 막대사탕 끝
+                    Cy(bit, new Vector3(0, -0.17f, 0), new Vector3(0.07f, 0.17f, 0.07f), Color.white, null, 0.01f);
+                    MeshObj(Helix(0.32f, 0.034f, 0.05f, 3f), bit, new Vector3(0, -0.34f, 0), Vector3.zero, Vector3.one, H(0xff4d6d), 0f);
+                    Sp(bit, new Vector3(0, -0.38f, 0), Vector3.one * 0.12f, H(0xff8fb0), H(0x502030), 0.01f);
+                    MeshObj(Torus(0.045f, 0.012f), bit, new Vector3(0, -0.38f, 0), new Vector3(90, 0, 0), Vector3.one, Color.white, 0f);
+                    return true;
+                case "drill_neon": // 빛나는 세 갈래 레이저 갈퀴 + 끝 링
+                    Cy(bit, new Vector3(0, -0.1f, 0), new Vector3(0.05f, 0.1f, 0.05f), metal, null, 0f);
+                    for (int i = 0; i < 3; i++)
+                    {
+                        float a = i * 120f;
+                        var pr = Cy(bit, Quaternion.Euler(0, a, 0) * new Vector3(0, -0.24f, 0.045f), new Vector3(0.022f, 0.16f, 0.022f), bitC, bitEm ?? bitC, 0f);
+                        pr.transform.localRotation = Quaternion.Euler(0, a, 0) * Quaternion.Euler(-8f, 0, 0);
+                    }
+                    MeshObj(Torus(0.06f, 0.012f), bit, new Vector3(0, -0.36f, 0), new Vector3(90, 0, 0), Vector3.one, H(0xff5af0), 0f, H(0xff5af0));
+                    Sp(bit, new Vector3(0, -0.4f, 0), Vector3.one * 0.05f, Color.white, Color.white, 0f);
+                    return true;
+                case "drill_ice": // 커다란 고드름 + 작은 고드름들
+                    MeshObj(Gem(0.075f, 0.22f), bit, new Vector3(0, -0.2f, 0), Vector3.zero, new Vector3(1f, 1f, 1f), bitC, 0.01f, bitEm);
+                    for (int i = 0; i < 3; i++) { float a = i * 120f + 30f; MeshObj(Gem(0.03f, 0.09f), bit, Quaternion.Euler(0, a, 0) * new Vector3(0, -0.1f, 0.07f), new Vector3(0, a, 15f), Vector3.one, H(0xbfe8ff), 0.01f, H(0x2a4a5a)); }
+                    return true;
+                case "drill_rainbow": // 무지개 팽이: 색 원뿔이 층층이
+                    {
+                        uint[] rb = { 0xff5a5a, 0xffb84d, 0xffe45c, 0x6ee36a, 0x5ab0ff, 0x9a6aff };
+                        for (int i = 0; i < rb.Length; i++)
+                        {
+                            float y = -0.04f - i * 0.058f, r0 = 0.1f - i * 0.014f;
+                            MeshObj(Cone(r0, r0 * 0.55f, 0.06f, 16), bit, new Vector3(0, y, 0), new Vector3(180, 0, 0), Vector3.one, H(rb[i]), 0.01f);
+                        }
+                        MeshObj(Cone(0.025f, 0f, 0.06f, 10), bit, new Vector3(0, -0.39f, 0), new Vector3(180, 0, 0), Vector3.one, Color.white, 0f);
+                        return true;
+                    }
+                case "drill_bee": // 줄무늬 벌침
+                    MeshObj(Cone(0.07f, 0.02f, 0.32f, 16), bit, new Vector3(0, -0.02f, 0), new Vector3(180, 0, 0), Vector3.one, H(0xffd23c), 0.01f);
+                    for (int i = 0; i < 3; i++) MeshObj(Torus(0.06f - i * 0.013f, 0.012f), bit, new Vector3(0, -0.08f - i * 0.08f, 0), new Vector3(90, 0, 0), Vector3.one, H(0x2a2438), 0f);
+                    MeshObj(Cone(0.02f, 0f, 0.09f, 8), bit, new Vector3(0, -0.33f, 0), new Vector3(180, 0, 0), Vector3.one, H(0x2a2438), 0f);
+                    return true;
+                case "drill_gold": // 굵은 황금 나선 + 루비 끝
+                    Cy(bit, new Vector3(0, -0.15f, 0), new Vector3(0.05f, 0.15f, 0.05f), metal, null, 0f);
+                    MeshObj(Helix(0.28f, 0.03f, 0.09f, 2f), bit, new Vector3(0, -0.32f, 0), Vector3.zero, Vector3.one, bitC, 0f, bitEm);
+                    MeshObj(Gem(0.045f, 0.06f), bit, new Vector3(0, -0.36f, 0), Vector3.zero, Vector3.one, H(0xff3a5a), 0.01f, H(0x500a14));
+                    return true;
+                case "drill_shark": // 이빨이 줄줄이 박힌 원뿔
+                    MeshObj(Cone(0.08f, 0.015f, 0.34f, 16), bit, new Vector3(0, -0.02f, 0), new Vector3(180, 0, 0), Vector3.one, H(0x6a8ab8), 0.01f);
+                    for (int i = 0; i < 12; i++)
+                    {
+                        float k = i / 12f, a = i * 95f, r = 0.075f - k * 0.055f;
+                        MeshObj(Cone(0.022f, 0f, 0.05f, 4), bit, Quaternion.Euler(0, a, 0) * new Vector3(0, -0.05f - k * 0.28f, r), new Vector3(90, a, 0), Vector3.one, Color.white, 0f);
+                    }
+                    return true;
+                case "drill_steam": // 황동 피스톤 + 십자 날
+                    Cy(bit, new Vector3(0, -0.12f, 0), new Vector3(0.08f, 0.12f, 0.08f), metal, null, 0.01f);
+                    for (int i = 0; i < 3; i++) MeshObj(Torus(0.042f, 0.01f), bit, new Vector3(0, -0.05f - i * 0.07f, 0), new Vector3(90, 0, 0), Vector3.one, H(0x8a5a2a), 0f);
+                    for (int i = 0; i < 2; i++) { var bl = Cu(bit, new Vector3(0, -0.32f, 0), new Vector3(0.16f, 0.12f, 0.025f), H(0xd8b070), null, 0.01f); bl.transform.localRotation = Quaternion.Euler(0, i * 90f, 0); }
+                    MeshObj(Cone(0.04f, 0f, 0.06f, 4), bit, new Vector3(0, -0.38f, 0), new Vector3(180, 0, 0), Vector3.one, H(0xd8b070), 0f);
+                    return true;
+                case "drill_plasma": // 짧은 막대 끝의 에너지 구슬 + 도는 고리
+                    Cy(bit, new Vector3(0, -0.12f, 0), new Vector3(0.035f, 0.12f, 0.035f), metal, null, 0f);
+                    Sp(bit, new Vector3(0, -0.32f, 0), Vector3.one * 0.15f, H(0xe8c0ff), H(0xc06aff), 0f);
+                    Sp(bit, new Vector3(0, -0.32f, 0), Vector3.one * 0.08f, Color.white, Color.white, 0f);
+                    MeshObj(Torus(0.11f, 0.008f), bit, new Vector3(0, -0.32f, 0), new Vector3(60, 0, 0), Vector3.one, H(0x5cfff0), 0f, H(0x5cfff0));
+                    MeshObj(Torus(0.11f, 0.008f), bit, new Vector3(0, -0.32f, 0), new Vector3(-60, 0, 0), Vector3.one, H(0xc06aff), 0f, H(0xc06aff));
+                    return true;
+                case "drill_crystal": // 길쭉한 결정 다발
+                    MeshObj(Gem(0.06f, 0.2f), bit, new Vector3(0, -0.2f, 0), Vector3.zero, Vector3.one, bitC, 0.01f, bitEm);
+                    for (int i = 0; i < 4; i++) { float a = i * 90f + 45f; MeshObj(Gem(0.035f, 0.12f), bit, Quaternion.Euler(0, a, 0) * new Vector3(0, -0.16f, 0.05f), new Vector3(-14f, a, 0), Vector3.one, i % 2 == 0 ? H(0x9ff4ff) : H(0xff9ae8), 0.01f, i % 2 == 0 ? H(0x205060) : H(0x602050)); }
+                    return true;
+                case "drill_dragon": // 세 갈래 용 발톱 + 가운데 불꽃
+                    Cy(bit, new Vector3(0, -0.08f, 0), new Vector3(0.06f, 0.08f, 0.06f), metal, null, 0.01f);
+                    for (int i = 0; i < 3; i++)
+                    {
+                        float a = i * 120f;
+                        MeshObj(Cone(0.035f, 0f, 0.26f, 10), bit, Quaternion.Euler(0, a, 0) * new Vector3(0, -0.12f, 0.05f), new Vector3(0, a, 0) + new Vector3(160f, 0, 0), Vector3.one, H(0xfff2d8), 0.01f);
+                    }
+                    MeshObj(Cone(0.045f, 0f, 0.2f, 10), bit, new Vector3(0, -0.14f, 0), new Vector3(180, 0, 0), Vector3.one, H(0xffb03a), 0f, H(0xff5a1a));
+                    return true;
+                case "drill_galaxy": // 별이 달린 지팡이 + 작은 고리
+                    Cy(bit, new Vector3(0, -0.16f, 0), new Vector3(0.03f, 0.16f, 0.03f), metal, null, 0f);
+                    MeshObj(Star(5, 0.1f, 0.045f, 0.03f), bit, new Vector3(0, -0.36f, 0), Vector3.zero, Vector3.one, bitC, 0.01f, bitEm);
+                    MeshObj(Star(5, 0.1f, 0.045f, 0.03f), bit, new Vector3(0, -0.36f, 0), new Vector3(0, 90, 0), Vector3.one, bitC, 0.01f, bitEm);
+                    MeshObj(Torus(0.14f, 0.006f), bit, new Vector3(0, -0.36f, 0), new Vector3(70, 0, 0), Vector3.one, H(0xd8c8ff), 0f, H(0x6a5aa0));
+                    return true;
+            }
+            return false;
+        }
+
         // ================= 드릴 장식 (업적) =================
         static void DrillX(string id, Transform root, Transform bit, Color acc)
         {

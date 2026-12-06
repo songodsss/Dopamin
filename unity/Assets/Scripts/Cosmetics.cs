@@ -851,9 +851,12 @@ namespace Dopamin
             bit.SetParent(t, false);
             bit.localPosition = new Vector3(0, -0.05f * 1.25f, 0);
             bit.localScale = Vector3.one * 1.25f;
-            Toon.Prim(PrimitiveType.Cylinder, bit, new Vector3(0, -0.17f, 0), new Vector3(0.05f, 0.17f, 0.05f), metal, 0f);
-            MeshObj(Helix(0.3f, 0.024f, 0.072f, 2.6f), bit, new Vector3(0, -0.34f, 0), Vector3.zero, Vector3.one, bitC, 0f, bitEm);
-            MeshObj(Cone(0.03f, 0f, 0.07f, 12), bit, new Vector3(0, -0.34f, 0), new Vector3(180, 0, 0), Vector3.one, bitC, 0f, bitEm);
+            if (!DrillBitX(id, bit, bitC, bitEm, metal)) // 스킨마다 날 모양이 다름 (CosModels.cs)
+            {
+                Toon.Prim(PrimitiveType.Cylinder, bit, new Vector3(0, -0.17f, 0), new Vector3(0.05f, 0.17f, 0.05f), metal, 0f);
+                MeshObj(Helix(0.3f, 0.024f, 0.072f, 2.6f), bit, new Vector3(0, -0.34f, 0), Vector3.zero, Vector3.one, bitC, 0f, bitEm);
+                MeshObj(Cone(0.03f, 0f, 0.07f, 12), bit, new Vector3(0, -0.34f, 0), new Vector3(180, 0, 0), Vector3.one, bitC, 0f, bitEm);
+            }
             // 스킨별 장식
             switch (id)
             {
