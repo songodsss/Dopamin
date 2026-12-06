@@ -160,14 +160,14 @@ namespace Dopamin
         {
             switch (id)
             {
-                case "trail_plane": return new[] { Color.white, DB.Hex(0xd8e4ff) };
+                case "trail_plane": return new[] { DB.Hex(0xff5a5a), DB.Hex(0xffb84d), DB.Hex(0xffe45c), DB.Hex(0x6ee36a), DB.Hex(0x5ab0ff), DB.Hex(0x9a6aff) };
                 case "trail_balloon": return new[] { DB.Hex(0xbfe8ff), DB.Hex(0x5ab8ff) };
                 case "trail_duck": return new[] { DB.Hex(0xffffff), DB.Hex(0x9fe8ff), DB.Hex(0x5ab8ff) };
-                case "trail_gift": return new[] { DB.Hex(0xff4d6d), DB.Hex(0xffd23c), DB.Hex(0x5ce8b0), DB.Hex(0x5ab0ff), DB.Hex(0xb27aff) };
-                case "trail_comet": return new[] { Color.white, DB.Hex(0xfff38a), DB.Hex(0xffb03a), DB.Hex(0xff6a8a) };
+                case "trail_gift": return new[] { DB.Hex(0xe8303a), Color.white, DB.Hex(0xe8303a), Color.white, DB.Hex(0xe8303a), Color.white, DB.Hex(0xe8303a), Color.white };
+                case "trail_comet": return new[] { DB.Hex(0xfff6c0), DB.Hex(0xffd84a), DB.Hex(0xe8a020) };
                 case "trail_jackpot": return new[] { DB.Hex(0xfff2a0), DB.Hex(0xffc93c), DB.Hex(0xe8902a) };
-                case "trail_gem": return new[] { Color.white, DB.Hex(0x9ff4ff), DB.Hex(0xb89aff) };
-                case "trail_firework": return new[] { DB.Hex(0xfff38a), DB.Hex(0xff5af0), DB.Hex(0x5ce8ff) };
+                case "trail_gem": return new[] { Color.white, DB.Hex(0x9ff4ff), DB.Hex(0x5ce8f0) };
+                case "trail_firework": return new[] { DB.Hex(0xfff38a), DB.Hex(0xffb03a), DB.Hex(0xff5a3a), DB.Hex(0x8a6a7a) };
                 case "trail_toy": return new[] { DB.Hex(0xfff38a), DB.Hex(0xff8a3a), DB.Hex(0xc8c0d8) };
                 case "trail_banana": return new[] { DB.Hex(0xfff6a0), DB.Hex(0xffe04a) };
                 case "trail_clover": return new[] { DB.Hex(0xfff38a), DB.Hex(0x8affa0), DB.Hex(0x3fb04a) };
@@ -191,7 +191,8 @@ namespace Dopamin
         {
             switch (id)
             {
-                case "trail_plane": case "trail_banana": return 0.5f;
+                case "trail_banana": return 0.5f;
+                case "trail_plane": return 1.1f;
                 case "trail_comet": return 2.2f;
                 case "trail_firework": case "trail_toy": return 0.8f;
                 case "trail_balloon": case "trail_clover": return 0.9f;
@@ -229,6 +230,7 @@ namespace Dopamin
                 for (int i = 0; i < cols.Length; i++) ck[i] = new GradientColorKey(cols[i], cols.Length == 1 ? 0f : i / (float)(cols.Length - 1));
                 float a0 = layer == 0 ? 0.95f : tier >= 3 ? 0.4f : 0.28f;
                 grad.SetKeys(ck, new[] { new GradientAlphaKey(a0, 0f), new GradientAlphaKey(a0 * 0.7f, 0.5f), new GradientAlphaKey(0f, 1f) });
+                if (id == "trail_gift" && layer == 0) grad.mode = GradientMode.Fixed; // 사탕 줄무늬
                 tr.colorGradient = grad;
             }
         }
@@ -264,20 +266,25 @@ namespace Dopamin
             switch (id)
             {
                 case "trail_plane":
-                    fx.Puff(p + back * 1.2f * size, Color.white, 0.25f * size, 0.9f, null, 1.2f);
-                    if (U.Chance(0.3f)) fx.Puff(p + Random.insideUnitSphere * 1.5f * size, DB.Hex(0xd8e4ff), 0.15f * size, 0.6f, null, 1f);
+                    if (U.Chance(0.5f)) fx.Puff(p + back * 1.6f * size + Random.insideUnitSphere * 0.8f * size, U.Chance(0.5f) ? Color.white : U.Pick(Confetti), 0.2f * size, 0.9f, Random.insideUnitSphere * 2f * size, 0.1f);
                     return true;
                 case "trail_balloon":
                     if (U.Chance(0.6f)) fx.Puff(p + back * 1.2f * size + Random.insideUnitSphere * 0.5f * size, U.Chance(0.5f) ? DB.Hex(0x5ab8ff) : DB.Hex(0xbfe8ff), 0.2f * size, 0.8f, new Vector3(0, -6f, 0) * size, 0.3f);
                     return true;
                 case "trail_duck":
-                    for (int i = 0; i < 2; i++) fx.Puff(p + back * 1.3f * size + Random.insideUnitSphere * 0.8f * size, U.Chance(0.6f) ? DB.Hex(0xe8fbff) : DB.Hex(0x9fe8ff), U.R(0.15f, 0.4f) * size, U.R(0.8f, 1.5f), Random.insideUnitSphere * 0.8f * size, 0.6f);
+                    for (int i = 0; i < 2; i++) fx.Puff(p + back * 1.3f * size + Random.insideUnitSphere * 0.9f * size, U.Chance(0.6f) ? DB.Hex(0xe8fbff) : DB.Hex(0x9fe8ff), U.R(0.2f, 0.5f) * size, U.R(0.8f, 1.5f), Random.insideUnitSphere * 0.8f * size + Vector3.up * 0.6f * size, 0.4f);
                     return true;
                 case "trail_gift":
                     for (int i = 0; i < 2; i++) fx.Puff(p + back * 1.2f * size + Random.insideUnitSphere * 0.7f * size, U.Pick(Confetti), 0.18f * size, U.R(0.8f, 1.6f), Random.insideUnitSphere * 2f * size + Vector3.down * 2f * size, 0.2f);
                     return true;
                 case "trail_comet":
-                    fx.Puff(p + back * 0.8f * size, DB.Hex(0xfff6c0), 0.9f * size, 1.6f, null, 0.8f);
+                    if (U.Chance(0.25f) && cosProps.Count < 300)
+                    {
+                        var st = PropRoot(p + back * 1.5f * size + Random.insideUnitSphere * 1.2f * size, size * U.R(0.25f, 0.45f));
+                        CosBuild.MeshObj(CosBuild.Star(5, 1f, 0.45f, 0.25f), st, Vector3.zero, Vector3.zero, Vector3.one, DB.Hex(0xffd84a), 0.02f, DB.Hex(0x806010));
+                        AddProp(st, U.R(0.8f, 1.3f), true, Random.insideUnitSphere * size, false);
+                    }
+                    fx.Puff(p + back * 0.8f * size, DB.Hex(0xfff6c0), 0.6f * size, 1.2f, null, 0.8f);
                     fx.Puff(p + back * 1.5f * size, DB.Hex(0xffd23c), 0.6f * size, 1.2f, null, 1f);
                     if (U.Chance(0.5f)) fx.Puff(p + Random.insideUnitSphere * 1.6f * size, Color.white, 0.15f * size, 1f, Random.insideUnitSphere * size, 0.2f);
                     return true;
@@ -286,7 +293,13 @@ namespace Dopamin
                     if (U.Chance(0.4f)) fx.Puff(p + Random.insideUnitSphere * 1.2f * size, Color.white, 0.12f * size, 0.5f, null, 0.5f);
                     return true;
                 case "trail_gem":
-                    fx.Puff(p + back * 1.4f * size, DB.Hex(0x9ff4ff), 0.5f * size, 1f, null, 1.2f);
+                    if (U.Chance(0.25f) && cosProps.Count < 300)
+                    {
+                        var sh = PropRoot(p + back * 1.4f * size + Random.insideUnitSphere * size, size * U.R(0.2f, 0.4f));
+                        CosBuild.MeshObj(CosBuild.Gem(0.6f, 0.9f), sh, Vector3.zero, Vector3.zero, Vector3.one, U.Chance(0.6f) ? DB.Hex(0x9ff4ff) : Color.white, 0.02f, DB.Hex(0x206070));
+                        AddProp(sh, U.R(0.8f, 1.2f), false, back * 3f * size + Random.insideUnitSphere * 2f * size);
+                    }
+                    fx.Puff(p + back * 1.4f * size, DB.Hex(0x9ff4ff), 0.4f * size, 1f, null, 1.2f);
                     for (int i = 0; i < 2; i++) fx.Puff(p + Random.insideUnitSphere * 1.5f * size, U.Chance(0.5f) ? Color.white : DB.Hex(0xc8f8ff), 0.14f * size, U.R(0.6f, 1.2f), Random.insideUnitSphere * size, 0.2f);
                     return true;
                 case "trail_firework":
@@ -423,6 +436,16 @@ namespace Dopamin
                         Vector3 c = at + new Vector3(U.R(-5, 5), U.R(6, 11), U.R(-3, 3)) * size;
                         Color col = Color.HSVToRGB(Random.value, 0.65f, 1f);
                         for (int i = 0; i < 30; i++) fx.Puff(c, col, 0.5f * size, 1.3f, Random.onUnitSphere * 9f * size, 0.3f);
+                        // 무지개 빛줄기 (제미나이 시트처럼 사방으로 뻗는 선)
+                        var rays = PropRoot(c, size);
+                        for (int i = 0; i < 16; i++)
+                        {
+                            Color rc = Color.HSVToRGB(i / 16f, 0.7f, 1f);
+                            var ray = Toon.Prim(PrimitiveType.Capsule, rays, Quaternion.Euler(0, 0, i * 22.5f) * new Vector3(0, 2.2f, 0), new Vector3(0.22f, 1.1f, 0.22f), rc, 0f, rc * 0.8f);
+                            ray.transform.localRotation = Quaternion.Euler(0, 0, i * 22.5f);
+                        }
+                        if (cam != null) rays.rotation = Quaternion.LookRotation(cam.transform.position - c);
+                        AddProp(rays, 1.0f, true, Vector3.zero, false);
                         var fs = PropRoot(c, size * 1.2f);
                         CosBuild.MeshObj(CosBuild.Star(5, 1f, 0.45f, 0.2f), fs, Vector3.zero, Vector3.zero, Vector3.one, col, 0f, col);
                         AddProp(fs, 0.9f, true, Vector3.zero, false);
@@ -432,7 +455,7 @@ namespace Dopamin
                     for (int i = 0; i < 24; i++)
                     {
                         var p = PropRoot(at + up * 2f * size, size);
-                        Toon.Prim(PrimitiveType.Cube, p, Vector3.zero, new Vector3(0.9f, 0.03f, 0.7f), U.Chance(0.8f) ? Color.white : DB.Hex(0xd8e4ff), 0.01f);
+                        Toon.Prim(PrimitiveType.Cube, p, Vector3.zero, new Vector3(0.9f, 0.03f, 0.7f), U.Chance(0.5f) ? Color.white : U.Pick(Confetti), 0.01f);
                         var v = new Vector3(U.R(-1, 1), U.R(0.5f, 1.5f), U.R(-1, 1)) * 9f * size;
                         AddProp(p, U.R(1.5f, 2.5f), false, v);
                         cosProps[cosProps.Count - 1].spin *= 0.5f;
@@ -496,6 +519,15 @@ namespace Dopamin
                         AddProp(c, U.R(1.8f, 2.6f), false, new Vector3(U.R(-0.6f, 0.6f), U.R(1.5f, 2.6f), U.R(-0.6f, 0.6f)) * 8f * size);
                     }
                     { var tx = PopText("777", at + up * 6f * size, DB.Hex(0xffd23c), size * 2.2f); AddProp(tx, 2.2f, true, up * 1.5f * size, false); }
+                    { // 바닥에 쌓이는 동전 더미
+                        var pile = PropRoot(at, size);
+                        for (int i = 0; i < 22; i++)
+                        {
+                            float ag = i * 2.4f, r = Mathf.Sqrt(i / 22f) * 1.8f;
+                            Toon.Prim(PrimitiveType.Cylinder, pile, new Vector3(Mathf.Cos(ag) * r, 0.06f + (1.8f - r) * 0.25f, Mathf.Sin(ag) * r), new Vector3(0.6f, 0.04f, 0.6f), DB.Hex(0xffc93c), 0.02f, DB.Hex(0x604010)).transform.localRotation = Quaternion.Euler(U.R(-20, 20), 0, U.R(-20, 20));
+                        }
+                        AddProp(pile, 3f, true, Vector3.zero, false);
+                    }
                     for (int i = 0; i < 20; i++) fx.Puff(at + up * 6f * size + Random.insideUnitSphere * 3f * size, Color.white, 0.2f * size, 0.8f, null, 0.5f);
                     if (size >= 1f) Snd.Jackpot();
                     break;
