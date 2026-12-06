@@ -48,7 +48,7 @@ namespace Dopamin
     {
         public static readonly Dictionary<string, DrillFxDef> Defs = new Dictionary<string, DrillFxDef>
         {
-            { "drill_base",    new DrillFxDef("spark",   170f, 2, "주황 불티",                 0xffc04d, 0xff8a2a, 0xfff2c0) },
+            { "drill_base",    new DrillFxDef("spark",   170f, 2, "주황 불티 + 돌 조각 + 먼지", 0xffc04d, 0xff8a2a, 0xfff2c0) },
             { "drill_candy",   new DrillFxDef("candy",   300f, 3, "사탕 가루와 하트",           0xff4d6d, 0xffffff, 0x7fe8c8, 0xff9ac0) },
             { "drill_neon",    new DrillFxDef("neon",    260f, 1, "빛줄기 불티 (하늘·분홍)",    0x5cfff0, 0xff5af0, 0xffffff) },
             { "drill_ice",     new DrillFxDef("frost",   340f, 3, "눈송이와 서리 김",           0xe8fbff, 0x9fd8ff, 0xffffff) },
@@ -57,10 +57,10 @@ namespace Dopamin
             { "drill_gold",    new DrillFxDef("gold",    240f, 0, "금가루 + 튀는 동전",         0xffc93c, 0xfff2a0, 0xff3a5a) },
             { "drill_shark",   new DrillFxDef("bubble",  150f, 0, "물보라 거품",                0x5ab8ff, 0xe6fbff, 0x6a8ab8, 0xffffff) },
             { "drill_steam",   new DrillFxDef("steam",   120f, 2, "칙칙 증기 + 황동 불티",      0xf0f0f0, 0xc8c0d8, 0xe0b870, 0xff6a3a) },
-            { "drill_plasma",  new DrillFxDef("zap",     200f, 2, "보라 번개 + 전기 고리",      0xc06aff, 0xe8c0ff, 0x5cfff0, 0xffffff) },
+            { "drill_plasma",  new DrillFxDef("zap",     200f, 2, "하늘색 번개 줄기 + 전기 고리", 0x5cfff0, 0x9ffcff, 0xc06aff, 0xffffff) },
             { "drill_crystal", new DrillFxDef("prism",   420f, 3, "보석 조각 + 무지개빛",       0xff9ae8, 0x9ff4ff, 0xffffff, 0xffd0f4) },
             { "drill_dragon",  new DrillFxDef("fire",    110f, 2, "불길 + 불티 회오리",         0xff5a1a, 0xffb03a, 0xffe45c, 0xc02a3a) },
-            { "drill_galaxy",  new DrillFxDef("star",    330f, 0, "별가루 + 도는 작은 행성",    0xfff38a, 0xff8ad8, 0x8a7ad0, 0xffffff) },
+            { "drill_galaxy",  new DrillFxDef("star",    330f, 0, "소용돌이 성운 + 도는 행성",  0xfff38a, 0xff8ad8, 0x8a7ad0, 0xffffff) },
         };
         public static DrillFxDef Of(string id) { DrillFxDef d; return id != null && Defs.TryGetValue(id, out d) ? d : Defs["drill_base"]; }
         public static int TierOf(string id) { var it = Cos.Item(id); return it == null ? 0 : it.Tier; }
@@ -321,8 +321,50 @@ namespace Dopamin
             dparts.Add(d); return d;
         }
 
+        // ---------- 번개 줄기 (LineRenderer, 지글지글 다시 그려짐) ----------
+        class ArcL { public LineRenderer lr, core; public Vector3 a, b; public float life; }
+        readonly List<ArcL> arcs = new List<ArcL>();
+        void Arc(Vector3 c, float r, Color col)
+        {
+            if (arcs.Count > 40 || GlowMat() == null) return;
+            var A = new ArcL { a = c + Random.onUnitSphere * r * 0.3f, b = c + Random.onUnitSphere * r, life = U.R(0.08f, 0.16f) };
+            for (int k = 0; k < 2; k++)
+            {
+                var go = new GameObject("dfx_arc"); go.transform.SetParent(world, false);
+                var lr = go.AddComponent<LineRenderer>();
+                lr.sharedMaterial = GlowMat(); lr.positionCount = 8; lr.useWorldSpace = true;
+                lr.widthMultiplier = k == 0 ? 0.09f : 0.035f;
+                Color cc = k == 0 ? new Color(col.r, col.g, col.b, 0.75f) : Color.white;
+                lr.startColor = cc; lr.endColor = cc;
+                lr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; lr.receiveShadows = false;
+                if (k == 0) A.lr = lr; else A.core = lr;
+            }
+            ArcPoints(A);
+            arcs.Add(A);
+        }
+        void ArcPoints(ArcL A)
+        {
+            float len = Vector3.Distance(A.a, A.b);
+            for (int i = 0; i < 8; i++)
+            {
+                float k = i / 7f;
+                Vector3 p = Vector3.Lerp(A.a, A.b, k) + (i == 0 || i == 7 ? Vector3.zero : Random.insideUnitSphere * len * 0.18f);
+                A.lr.SetPosition(i, p); A.core.SetPosition(i, p);
+            }
+        }
+        void UpdateArcs(float dt)
+        {
+            for (int i = arcs.Count - 1; i >= 0; i--)
+            {
+                var A = arcs[i]; A.life -= dt;
+                if (A.life <= 0f || A.lr == null) { if (A.lr != null) Destroy(A.lr.gameObject); if (A.core != null) Destroy(A.core.gameObject); arcs.RemoveAt(i); continue; }
+                ArcPoints(A);
+            }
+        }
+
         void UpdateDParts(float dt)
         {
+            UpdateArcs(dt);
             for (int i = dparts.Count - 1; i >= 0; i--)
             {
                 var d = dparts[i];
@@ -427,6 +469,7 @@ namespace Dopamin
                     CosBuild.MeshObj(CosBuild.Torus(0.55f, 0.05f), t, Vector3.zero, new Vector3(70, 0, 20), Vector3.one, c2, 0f, c2 * 0.7f);
                     break;
                 case "drop": Toon.Prim(PrimitiveType.Sphere, t, Vector3.zero, new Vector3(0.7f, 1f, 0.7f), c, 0.01f, c * 0.5f); break;
+                case "rock": CosBuild.MeshObj(CosBuild.Gem(0.55f, 0.45f), t, Vector3.zero, Vector3.zero, Vector3.one, c, 0.03f); break;
                 default: Toon.Prim(PrimitiveType.Sphere, t, Vector3.zero, Vector3.one, c, 0f, c * 0.6f); break;
             }
             return t;
@@ -461,10 +504,6 @@ namespace Dopamin
             {
                 p.glowT = new GameObject("drill_glow").transform;
                 p.glowT.SetParent(world, false);
-                var core = Toon.Prim(PrimitiveType.Sphere, p.glowT, Vector3.zero, Vector3.one, d.cols[0], 0f, d.cols[0]);
-                core.name = "core";
-                var m = GlowMat(); var rr = core.GetComponent<Renderer>(); rr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                if (m != null) rr.material = m;
                 var l = p.glowT.gameObject.AddComponent<Light>();
                 l.type = LightType.Point; l.shadows = LightShadows.None;
                 p.glowL = l;
@@ -473,10 +512,7 @@ namespace Dopamin
             Color c = d.style == "rainbow" || d.style == "prism" ? Hue12(Mathf.Repeat(T * 0.6f, 1f), 0.6f) : d.cols[0];
             float pulse = 0.75f + 0.25f * Mathf.Sin(T * (hit ? 30f : 12f)) + (d.style == "zap" && U.Chance(0.2f) ? 0.6f : 0f);
             p.glowT.position = tip;
-            var cr = p.glowT.Find("core").GetComponent<Renderer>();
-            cr.material.color = new Color(c.r, c.g, c.b, (hit ? 0.32f : 0.18f) + tier * 0.04f);
-            p.glowT.localScale = Vector3.one * (hit ? 0.55f + tier * 0.12f : 0.35f) * pulse;
-            if (p.glowL != null) { p.glowL.color = c; p.glowL.range = 3.5f + tier * 1.2f; p.glowL.intensity = (hit ? 2.2f + tier * 0.9f : 0.8f) * pulse; }
+            if (p.glowL != null) { p.glowL.color = c; p.glowL.range = 3.5f + tier * 0.8f; p.glowL.intensity = (hit ? 1.6f + tier * 0.5f : 0.7f) * pulse; }
         }
 
         void DrillFxStep(Miner p, Vector3 tip, bool hit, Color oreCol, float dt)
@@ -521,70 +557,92 @@ namespace Dopamin
         {
             Color A = d.cols[0], B = d.cols[1], C = d.cols.Length > 2 ? d.cols[2] : Color.white;
             float s = 0.16f + tier * 0.03f;
+            bool rb = d.style == "rainbow" || d.style == "prism";
+            // 공통: 드릴 끝 빛 번짐 + 별빛 반짝 + 광석 가루 연기
+            Color gc = rb ? Hue12(T * 0.6f, 0.6f) : A;
+            Vfx("glow", tip, Vector3.zero, new Color(gc.r, gc.g, gc.b, hit ? 0.7f : 0.4f), (hit ? 0.8f : 0.5f) + tier * 0.15f, 0.14f);
+            if (hit && U.Chance(0.35f + tier * 0.1f)) Vfx("star", tip + Random.insideUnitSphere * 0.25f, Vector3.zero, Color.Lerp(gc, Color.white, 0.5f), U.R(0.4f, 0.8f) + tier * 0.1f, 0.18f, U.R(0, 360));
             switch (d.style)
             {
-                case "spark": // 주황 불티 줄기가 사방으로, 떨어짐
-                    for (int i = 0; i < N(3f * mul); i++) DSpawn(Shape("streak", U.Pick(d.cols), A), tip, Spray(dir, 5f, 6f) * 1.3f, U.R(0.25f, 0.45f), 0.07f + tier * 0.01f, 1, 14f);
+                case "spark": // 주황 불티가 사방으로 튀고 떨어짐 (용접 불꽃 같은 느낌)
+                    for (int i = 0; i < N(6f * mul); i++) Vfx("spark", tip, Spray(dir, 5f, 6f) * 1.4f, U.Pick(d.cols), U.R(0.08f, 0.14f), U.R(0.3f, 0.6f));
+                    if (hit && U.Chance(0.6f)) Vfx("smoke", tip - dir * 0.2f, new Vector3(U.R(-1f, 1f), U.R(0.3f, 1f), U.R(-1f, 1f)) - dir * 1.2f, new Color(0.62f, 0.6f, 0.62f, 0.6f), U.R(1f, 1.6f), U.R(1f, 1.4f), U.R(0, 360), U.R(-40, 40)); // 회색 먼지 구름
+                    if (hit) for (int i = 0; i < N(0.8f * mul); i++) DSpawn(Shape("rock", DB.Hex(0x8a6a58), DB.Hex(0x6e5244)), tip, Spray(dir, 5f, 4f), U.R(0.6f, 0.9f), U.R(0.1f, 0.18f), 0, 14f); // 돌 조각
                     break;
-                case "candy": // 하트가 둥실 떠오르고, 사탕이 톡톡 튐
-                    for (int i = 0; i < N(0.6f * mul); i++) DSpawn(Shape("heart", U.Chance(0.6f) ? A : DB.Hex(0xff9ac0), Color.white), tip + Vector3.up * 0.3f, new Vector3(U.R(-0.6f, 0.6f), U.R(1.5f, 2.5f), U.R(-0.6f, 0.6f)), U.R(0.9f, 1.3f), s * 1.6f, 2);
-                    for (int i = 0; i < N(0.9f * mul); i++) DSpawn(Shape("candy", U.Pick(d.cols), C), tip, Spray(dir, 5f, 3f), U.R(0.6f, 0.9f), s * 1.1f, 0, 14f);
-                    for (int i = 0; i < N(1.5f * mul); i++) DSpawn(Shape("streak", U.Pick(d.cols), A), tip, Spray(dir, 4f, 5f), 0.35f, 0.05f, 1, 10f);
+                case "candy": // 하트가 둥실 + 사탕이 톡톡 + 분홍 별빛
+                    for (int i = 0; i < N(1f * mul); i++) Vfx("heart", tip + Vector3.up * 0.3f, new Vector3(U.R(-0.7f, 0.7f), U.R(1.4f, 2.4f), U.R(-0.7f, 0.7f)), U.Chance(0.6f) ? A : DB.Hex(0xff9ac0), U.R(0.35f, 0.6f), U.R(0.9f, 1.3f), U.R(-20, 20), U.R(-40, 40));
+                    for (int i = 0; i < N(0.5f * mul); i++) DSpawn(Shape("candy", U.Pick(d.cols), C), tip, Spray(dir, 5f, 3f), U.R(0.6f, 0.9f), s * 1.1f, 0, 14f);
+                    for (int i = 0; i < N(4f * mul); i++) Vfx("spark", tip, Spray(dir, 4f, 5f), U.Pick(d.cols), 0.1f, U.R(0.3f, 0.5f));
+                    for (int i = 0; i < N(1.5f * mul); i++) Vfx("star", tip + Random.insideUnitSphere * 0.9f + Vector3.up * 0.3f, Vector3.up * 0.3f, Color.white, U.R(0.3f, 0.6f), 0.35f, U.R(0, 360)); // 하얀 반짝
                     break;
-                case "neon": // 중력 없는 레이저 줄기 + 퍼지는 네온 링
-                    for (int i = 0; i < N(3f * mul); i++) DSpawn(Shape("streak", U.Chance(0.5f) ? A : B, A), tip, Spray(dir, 2f, 9f, 2f) * 1.6f, U.R(0.15f, 0.3f), 0.05f, 1, 0f, 2f);
-                    if (U.Chance(0.25f * mul)) { var r = DSpawn(Shape("ring", U.Chance(0.5f) ? A : B, A), tip, Vector3.zero, 0.45f, 0.6f, 5); if (r != null) r.t.rotation = Quaternion.LookRotation(dir); }
+                case "neon": // 중력 없는 레이저 불티가 길게 + 퍼지는 네온 링
+                    for (int i = 0; i < N(7f * mul); i++) Vfx("sparkF", tip, Spray(dir, 2f, 10f, 2f) * 1.8f, U.Chance(0.5f) ? A : B, U.R(0.07f, 0.12f), U.R(0.25f, 0.45f));
+                    if (U.Chance(0.3f * mul)) Vfx("ringV", tip, Vector3.zero, U.Chance(0.5f) ? A : B, 1.6f + tier * 0.3f, 0.35f);
                     break;
-                case "frost": // 눈송이가 빙글빙글 천천히 내려옴 + 얼음 조각 튐 + 서리 김
-                    for (int i = 0; i < N(0.9f * mul); i++) DSpawn(Shape("snow", Color.white, B), tip + Vector3.up * U.R(0.5f, 1.2f) + Random.insideUnitSphere * 0.6f, new Vector3(U.R(-0.5f, 0.5f), U.R(-0.8f, -0.3f), U.R(-0.5f, 0.5f)), U.R(1.2f, 1.8f), s * 1.6f, 2);
-                    for (int i = 0; i < N(1f * mul); i++) DSpawn(Shape("gem", B, Color.white), tip, Spray(dir, 4f, 4f), U.R(0.5f, 0.8f), s, 0, 12f);
-                    if (U.Chance(0.5f)) fx.Puff(tip + Random.insideUnitSphere * 0.3f, A, 0.3f, U.R(0.6f, 1f), new Vector3(U.R(-1, 1), U.R(0.5f, 1.5f), U.R(-1, 1)), 1.4f);
+                case "frost": // 눈송이가 천천히 빙글 + 얼음 조각 + 하얀 서리 김
+                    for (int i = 0; i < N(2f * mul); i++) Vfx("snow", tip + Vector3.up * U.R(0.3f, 1.2f) + Random.insideUnitSphere * 0.6f, new Vector3(U.R(-0.6f, 0.6f), U.R(-0.6f, 0.4f), U.R(-0.6f, 0.6f)), Color.white, U.R(0.25f, 0.45f), U.R(1.2f, 1.8f), U.R(0, 360), U.R(-90, 90));
+                    for (int i = 0; i < N(0.7f * mul); i++) DSpawn(Shape("gem", B, Color.white), tip, Spray(dir, 4f, 4f), U.R(0.5f, 0.8f), s, 0, 12f);
+                    if (U.Chance(0.6f)) Vfx("smoke", tip + Random.insideUnitSphere * 0.3f, new Vector3(U.R(-0.6f, 0.6f), U.R(0.3f, 1f), U.R(-0.6f, 0.6f)), new Color(0.9f, 0.97f, 1f, 0.55f), U.R(0.6f, 1f), U.R(0.8f, 1.2f), U.R(0, 360), U.R(-40, 40));
+                    for (int i = 0; i < N(2f * mul); i++) Vfx("spark", tip, Spray(dir, 3f, 4f), B, 0.08f, 0.4f);
+                    if (U.Chance(0.5f)) Vfx("glow", tip + Random.insideUnitSphere * 0.5f, Vector3.up * 0.4f, new Color(0.6f, 0.85f, 1f, 0.5f), U.R(0.8f, 1.3f), 0.6f); // 푸른 냉기
                     break;
-                case "rainbow": // 무지개색 별이 나선으로 퍼져 나감
-                    for (int i = 0; i < N(1.4f * mul); i++)
+                case "rainbow": // 무지개 별이 나선으로 돌며 퍼짐 + 무지개 불티
+                    for (int i = 0; i < N(1f * mul); i++)
                     {
-                        var st = DSpawn(Shape("star", Hue12(Mathf.Repeat(T * 0.7f + i * 0.13f, 1f), 0.65f), Color.white), tip, Vector3.up * 1.2f, U.R(0.8f, 1.1f), s * 1.3f, 3);
+                        var st = DSpawn(Shape("star", Hue12(T * 0.7f + i * 0.13f, 0.65f), Color.white), tip, Vector3.up * 1.2f, U.R(0.8f, 1.1f), s * 1.2f, 3);
                         if (st != null) { st.c = tip; st.orbR = U.R(0.5f, 1f); st.orbA = T * 6f + i; st.orbS = 7f; }
                     }
-                    for (int i = 0; i < N(1.5f * mul); i++) DSpawn(Shape("streak", Hue12(Random.value, 0.7f), A), tip, Spray(dir, 4f, 5f), 0.4f, 0.05f, 1, 8f);
+                    for (int i = 0; i < N(5f * mul); i++) Vfx("spark", tip, Spray(dir, 4f, 5f), Hue12(Random.value, 0.75f), 0.1f, U.R(0.35f, 0.6f));
+                    if (U.Chance(0.5f)) Vfx("star", tip + Random.insideUnitSphere * 0.8f, Vector3.up * 0.5f, Hue12(Random.value, 0.5f), U.R(0.5f, 0.9f), 0.4f, U.R(0, 360));
                     break;
-                case "bee": // 꿀 육각이 굴러 떨어지고 꿀방울 뚝뚝, 꿀벌이 드릴 끝을 맴돎
-                    for (int i = 0; i < N(0.8f * mul); i++) DSpawn(Shape("hex", B, A), tip, Spray(dir, 4f, 3f), U.R(0.6f, 0.9f), s * 1.2f, 0, 12f);
-                    for (int i = 0; i < N(0.7f * mul); i++) DSpawn(Shape("drop", DB.Hex(0xffb03a), A), tip, new Vector3(U.R(-1, 1), U.R(0, 1), U.R(-1, 1)), 0.8f, s * 0.8f, 0, 10f);
+                case "bee": // 꿀 육각 + 꿀방울 + 꿀벌이 맴돎 + 꽃가루 반짝
+                    for (int i = 0; i < N(0.6f * mul); i++) DSpawn(Shape("hex", B, A), tip, Spray(dir, 4f, 3f), U.R(0.6f, 0.9f), s * 1.2f, 0, 12f);
+                    for (int i = 0; i < N(0.5f * mul); i++) DSpawn(Shape("drop", DB.Hex(0xffb03a), A), tip, new Vector3(U.R(-1, 1), U.R(0, 1), U.R(-1, 1)), 0.8f, s * 0.8f, 0, 10f);
                     if (hit && CountShape(p, "dfx_bee") < 1 + tier) { var b = DSpawn(Shape("bee", A, C), tip, Vector3.up * 0.4f, 1.6f, 0.35f, 3); if (b != null) { b.c = tip; b.orbR = U.R(0.6f, 0.9f); b.orbA = Random.value * 6f; b.orbS = U.R(5f, 8f); b.t.name = "dfx_bee"; } }
+                    for (int i = 0; i < N(3f * mul); i++) Vfx("glow", tip + Random.insideUnitSphere * 0.9f, new Vector3(U.R(-0.3f, 0.3f), U.R(0.2f, 0.8f), U.R(-0.3f, 0.3f)), DB.Hex(0xfff09a), U.R(0.15f, 0.3f), U.R(0.6f, 1f));
                     break;
-                case "gold": // 동전이 뒤집히며 분수처럼 + 금별 반짝
-                    for (int i = 0; i < N(0.9f * mul); i++) DSpawn(Shape("coin", A, B), tip, Spray(dir, 6f, 3f), U.R(0.7f, 1f), s * 0.9f, 0, 16f).Let(x => x.spin = new Vector3(U.R(600f, 900f), 0, 0));
-                    for (int i = 0; i < N(1.2f * mul); i++) DSpawn(Shape("star", B, A), tip + Random.insideUnitSphere * 0.6f, Vector3.up * 0.5f, 0.35f, s * 0.9f, 4);
+                case "gold": // 동전 분수 + 금빛 반짝이 잔뜩 + 금 불티
+                    for (int i = 0; i < N(0.8f * mul); i++) DSpawn(Shape("coin", A, B), tip, Spray(dir, 6f, 3f), U.R(0.7f, 1f), s * 0.9f, 0, 16f).Let(x => x.spin = new Vector3(U.R(600f, 900f), 0, 0));
+                    for (int i = 0; i < N(2.5f * mul); i++) Vfx("star", tip + Random.insideUnitSphere * 0.9f, Vector3.up * 0.4f, U.Chance(0.5f) ? A : B, U.R(0.4f, 0.8f), U.R(0.25f, 0.4f), U.R(0, 360));
+                    for (int i = 0; i < N(4f * mul); i++) Vfx("spark", tip, Spray(dir, 5f, 5f), A, 0.1f, U.R(0.3f, 0.5f));
                     break;
-                case "bubble": // 크기 다른 거품이 흔들리며 올라감 + 물방울 튐
-                    for (int i = 0; i < N(1.4f * mul); i++) DSpawn(Shape("bubble", U.Chance(0.5f) ? A : B, A), tip + Random.insideUnitSphere * 0.3f, new Vector3(0, U.R(1.2f, 2.4f), 0), U.R(0.9f, 1.4f), s * U.R(1f, 2.6f), 2);
-                    for (int i = 0; i < N(1.2f * mul); i++) DSpawn(Shape("drop", A, B), tip, Spray(dir, 5f, 4f), 0.5f, s * 0.6f, 0, 14f);
+                case "bubble": // 크기 다른 거품이 흔들리며 올라감 + 물보라
+                    for (int i = 0; i < N(3f * mul); i++) Vfx("bubble", tip + Random.insideUnitSphere * 0.4f, new Vector3(U.R(-0.5f, 0.5f), U.R(1.2f, 2.4f), U.R(-0.5f, 0.5f)), U.Chance(0.5f) ? A : B, U.R(0.2f, 0.6f), U.R(0.9f, 1.4f));
+                    for (int i = 0; i < N(4f * mul); i++) Vfx("spark", tip, Spray(dir, 5f, 4f), U.Chance(0.5f) ? A : Color.white, 0.1f, 0.45f);
+                    if (U.Chance(0.4f)) Vfx("smoke", tip, Vector3.up * 0.8f, new Color(0.75f, 0.9f, 1f, 0.4f), 0.8f, 0.8f, U.R(0, 360));
                     break;
-                case "steam": // 톱니가 빙글 날아가고 증기 구름이 칙칙 솟음
-                    for (int i = 0; i < N(0.6f * mul); i++) DSpawn(Shape("gear", C, A), tip, Spray(dir, 5f, 3f), U.R(0.7f, 1f), s * 1.1f, 0, 13f).Let(x => x.spin = new Vector3(0, 0, U.R(-700f, 700f)));
-                    if (U.Chance(0.5f * Mathf.Min(1f, mul))) DSpawn(Shape("cloud", A, B), tip + Vector3.up * 0.4f - dir * 0.4f, new Vector3(U.R(-0.4f, 0.4f), U.R(2f, 3f), U.R(-0.4f, 0.4f)), U.R(0.9f, 1.3f), s * 1.6f, 2, 0f, 1f);
-                    for (int i = 0; i < N(1.5f * mul); i++) DSpawn(Shape("streak", d.cols[3], C), tip, Spray(dir, 4f, 5f), 0.3f, 0.05f, 1, 12f);
+                case "steam": // 하얀 증기 구름이 칙칙 솟고 톱니가 날아감 + 황동 불티
+                    for (int i = 0; i < N(0.5f * mul); i++) DSpawn(Shape("gear", C, A), tip, Spray(dir, 5f, 3f), U.R(0.7f, 1f), s * 1.1f, 0, 13f).Let(x => x.spin = new Vector3(0, 0, U.R(-700f, 700f)));
+                    for (int i = 0; i < N(1.5f * Mathf.Max(0.5f, mul * 0.6f)); i++) Vfx("smoke", tip + Vector3.up * 0.3f - dir * 0.4f, new Vector3(U.R(-0.6f, 0.6f), U.R(2f, 3.5f), U.R(-0.6f, 0.6f)), new Color(0.97f, 0.97f, 1f, 0.75f), U.R(0.8f, 1.3f), U.R(0.9f, 1.4f), U.R(0, 360), U.R(-50, 50));
+                    for (int i = 0; i < N(4f * mul); i++) Vfx("spark", tip, Spray(dir, 4f, 5f), d.cols[3], 0.09f, 0.4f);
                     break;
-                case "zap": // 번개가 번쩍번쩍 + 전기 링
-                    for (int i = 0; i < N(1.2f * mul); i++) DSpawn(Shape("bolt", U.Chance(0.6f) ? A : C, A), tip + Random.insideUnitSphere * 0.7f, Vector3.zero, U.R(0.15f, 0.3f), s * 2f, 4);
-                    if (U.Chance(0.3f * mul)) { var r = DSpawn(Shape("ring", B, A), tip, Vector3.zero, 0.35f, 0.5f, 5); if (r != null) r.t.rotation = Random.rotation; }
-                    for (int i = 0; i < N(1.5f * mul); i++) DSpawn(Shape("streak", A, A), tip, Spray(dir, 3f, 8f) * 1.4f, 0.2f, 0.04f, 1, 0f, 3f);
+                case "zap": // 번개가 번쩍번쩍 + 보라 전기 불티 + 전기 링
+                    for (int i = 0; i < N(0.9f * mul); i++) DSpawn(Shape("bolt", U.Chance(0.6f) ? A : C, A), tip + Random.insideUnitSphere * 0.7f, Vector3.zero, U.R(0.15f, 0.3f), s * 2f, 4);
+                    for (int i = 0; i < N(6f * mul); i++) Vfx("sparkF", tip, Spray(dir, 2f, 9f) * 1.6f, U.Chance(0.6f) ? A : C, 0.07f, U.R(0.15f, 0.3f));
+                    if (U.Chance(0.2f * mul)) Vfx("ringV", tip, Vector3.zero, B, 1.4f + tier * 0.3f, 0.25f);
+                    if (U.Chance(0.3f)) Vfx("glow", tip, Vector3.zero, Color.white, 1.2f + tier * 0.2f, 0.06f); // 번쩍
+                    if (U.Chance(0.6f * Mathf.Min(1.5f, mul))) Arc(tip + dir * 0.35f, U.R(0.4f, 0.8f), U.Chance(0.7f) ? A : C); // 광석 위를 기어가는 번개
                     break;
-                case "prism": // 무지개빛 보석 조각이 반짝이며 튐
-                    for (int i = 0; i < N(1.2f * mul); i++) DSpawn(Shape("gem", Hue12(Random.value, 0.4f), Color.white), tip, Spray(dir, 5f, 4f), U.R(0.6f, 0.9f), s * 1.1f, 0, 13f);
-                    for (int i = 0; i < N(1f * mul); i++) DSpawn(Shape("star", Color.white, A), tip + Random.insideUnitSphere * 0.7f, Vector3.zero, 0.3f, s * 0.8f, 4);
+                case "prism": // 무지개빛 보석 조각 + 무지개 별빛
+                    for (int i = 0; i < N(0.9f * mul); i++) DSpawn(Shape("gem", Hue12(Random.value, 0.4f), Color.white), tip, Spray(dir, 5f, 4f), U.R(0.6f, 0.9f), s * 1.1f, 0, 13f);
+                    for (int i = 0; i < N(2.5f * mul); i++) Vfx("star", tip + Random.insideUnitSphere * 0.8f, Vector3.zero, Hue12(Random.value, 0.45f), U.R(0.4f, 0.8f), 0.3f, U.R(0, 360));
+                    for (int i = 0; i < N(3f * mul); i++) Vfx("spark", tip, Spray(dir, 4f, 5f), Color.white, 0.08f, 0.4f);
                     break;
-                case "fire": // 불꽃 혀가 날름날름 솟고 불티가 회오리
-                    for (int i = 0; i < N(1.3f * mul); i++) DSpawn(Shape("flame", U.Chance(0.5f) ? A : B, C), tip + Random.insideUnitSphere * 0.25f, new Vector3(U.R(-0.5f, 0.5f), U.R(2.5f, 4f), U.R(-0.5f, 0.5f)) - dir * 1.2f, U.R(0.35f, 0.55f), s * 1.6f, 2).Let(x => x.t.rotation = Quaternion.identity);
-                    for (int i = 0; i < N(2f * mul); i++)
-                    {
-                        var e = DSpawn(Shape("streak", C, B), tip, Vector3.up * U.R(1.5f, 3f), 0.7f, 0.05f, 3);
-                        if (e != null) { e.c = tip; e.orbR = U.R(0.3f, 0.7f); e.orbA = Random.value * 6f; e.orbS = 9f; }
-                    }
+                case "fire": // 불꽃 혀가 날름날름 솟고 불티가 올라가며 회오리 + 검은 연기
+                    for (int i = 0; i < N(4f * mul); i++) Vfx("flame", tip + Random.insideUnitSphere * 0.25f, new Vector3(U.R(-0.6f, 0.6f), U.R(1.5f, 3f), U.R(-0.6f, 0.6f)) - dir * 0.8f, U.Chance(0.5f) ? A : B, U.R(0.5f, 0.9f) + tier * 0.1f, U.R(0.35f, 0.55f));
+                    for (int i = 0; i < N(4f * mul); i++) { float a = T * 9f + Random.value * 6f; Vfx("ember", tip + new Vector3(Mathf.Cos(a), 0.2f, Mathf.Sin(a)) * 0.4f, new Vector3(Mathf.Cos(a + 1.6f) * 2.5f, U.R(2f, 4f), Mathf.Sin(a + 1.6f) * 2.5f), C, 0.09f, U.R(0.6f, 1f)); }
+                    if (U.Chance(0.35f)) Vfx("smoke", tip + Vector3.up * 0.6f, Vector3.up * 1.8f, new Color(0.25f, 0.18f, 0.18f, 0.5f), 0.9f, 1.2f, U.R(0, 360), U.R(-50, 50));
                     break;
-                case "star": // 별가루 + 드릴 끝을 도는 작은 행성들
-                    for (int i = 0; i < N(1.3f * mul); i++) DSpawn(Shape("star", U.Pick(d.cols), Color.white), tip + Random.insideUnitSphere * 0.4f, Spray(dir, 2f, 2f, 1f), U.R(0.6f, 0.9f), s, 0, 2f, 1f);
+                case "star": // 별가루 반짝 + 드릴 끝을 도는 작은 행성 + 소용돌이 성운
+                    for (int arm = 0; arm < 2; arm++)
+                        for (int j = 0; j < 3; j++)
+                        {
+                            float rr = 0.25f + j * 0.3f, aa = T * 4f + arm * Mathf.PI + rr * 3.2f;
+                            Vector3 o = new Vector3(Mathf.Cos(aa), 0.35f * Mathf.Sin(aa * 0.5f), Mathf.Sin(aa)) * rr;
+                            Vfx("glow", tip + Vector3.up * 0.5f + o, new Vector3(-Mathf.Sin(aa), 0, Mathf.Cos(aa)) * 1.2f, Alpha(j % 3 == 0 ? DB.Hex(0xff8ad8) : j % 3 == 1 ? DB.Hex(0x8a7ad0) : DB.Hex(0x5ab0ff), 0.3f), 0.3f + j * 0.06f, 0.3f);
+                        }
+                    for (int i = 0; i < N(3f * mul); i++) Vfx("star", tip + Random.insideUnitSphere * 0.7f, Spray(dir, 1f, 1f, 0.5f), U.Pick(d.cols), U.R(0.4f, 0.9f), U.R(0.4f, 0.7f), U.R(0, 360), U.R(-90, 90));
+                    for (int i = 0; i < N(3f * mul); i++) Vfx("sparkF", tip, Spray(dir, 2f, 4f), U.Pick(d.cols), 0.08f, U.R(0.5f, 0.8f));
                     if (hit && CountShape(p, "dfx_planet") < 2 + tier / 2)
                     {
                         var pl = DSpawn(Shape("planet", U.Chance(0.5f) ? B : DB.Hex(0x5ab0ff), A), tip, Vector3.zero, 1.4f, 0.32f, 3);
@@ -592,10 +650,11 @@ namespace Dopamin
                     }
                     break;
                 default:
-                    fx.Puff(tip, A, s, 0.3f, Spray(dir), 0.2f);
+                    for (int i = 0; i < N(4f * mul); i++) Vfx("spark", tip, Spray(dir), A, 0.1f, 0.4f);
                     break;
             }
         }
+        static Color Alpha(Color c, float a) { c.a = a; return c; }
         int CountShape(Miner p, string name)
         {
             int n = 0;
@@ -620,36 +679,41 @@ namespace Dopamin
             if (combo >= 2) Snd.Tone(700f + combo * 120f, 0.1f, 0, 0.3f * VolAt(at, 70f), 400f);
             if (p == me) shake = Mathf.Max(shake, 0.22f + tier * 0.06f + combo * 0.03f);
             LightFlash(at + Vector3.up * 0.8f, A, 3f + tier * 1.5f, 8f + tier * 3f, 0.3f);
-            // 광석 조각 + 하얀 번쩍
+            // 번쩍 + 별빛 + 바닥 충격파 + 불티 폭발 + 광석 가루 연기
+            Vfx("glow", at, Vector3.zero, Color.white, 1.2f * big, 0.12f);
+            Vfx("glow", at, Vector3.zero, new Color(A.r, A.g, A.b, 0.6f), 2f * big, 0.25f);
+            Vfx("star", at, Vector3.zero, Color.Lerp(A, Color.white, 0.6f), 1.8f * big, 0.3f, U.R(0, 45));
+            Vfx("shock", at - Vector3.up * 0.35f, Vector3.zero, A, 3f * big, 0.45f);
+            int ns = Mathf.RoundToInt((18 + tier * 8) * (1f + (combo - 1) * 0.2f));
+            for (int i = 0; i < ns; i++) Vfx(d.style == "neon" || d.style == "zap" ? "sparkF" : "spark", at, (Random.onUnitSphere + Vector3.up * 0.7f) * U.R(4f, 9f) * (0.8f + big * 0.2f), U.Pick(d.cols), U.R(0.1f, 0.16f), U.R(0.35f, 0.7f));
+            for (int i = 0; i < 5; i++) Vfx("smoke", at + Random.insideUnitSphere * 0.3f, Random.insideUnitSphere * 2f + Vector3.up, new Color(oreCol.r * 0.8f, oreCol.g * 0.8f, oreCol.b * 0.8f, 0.55f), U.R(0.7f, 1.1f), U.R(0.7f, 1.1f), U.R(0, 360), U.R(-60, 60));
             FxDebris(at, 1f, 5, 4.5f, 0.8f, t => Toon.Prim(PrimitiveType.Cube, t, Vector3.zero, Vector3.one * 0.18f, oreCol, 0.02f, oreCol * 0.3f));
-            DSpawn(Shape("ball", Color.white, Color.white), at, Vector3.zero, 0.14f, 0.6f * big, 4);
-            { var r = DSpawn(Shape("ring", A, A), at - Vector3.up * 0.3f, Vector3.zero, 0.5f, 0.55f * big, 5); if (r != null) r.t.rotation = Quaternion.Euler(90, 0, 0); }
             // 스킨 모양 터짐
-            int n = Mathf.RoundToInt((10 + tier * 5) * (1f + (combo - 1) * 0.2f));
+            int n = Mathf.RoundToInt((6 + tier * 3) * (1f + (combo - 1) * 0.2f));
             float s = 0.2f + tier * 0.035f;
             for (int i = 0; i < n; i++)
             {
                 Vector3 v = (Random.onUnitSphere + Vector3.up * 0.9f) * U.R(3f, 5.5f) * (0.8f + big * 0.25f);
                 switch (d.style)
                 {
-                    case "spark": DSpawn(Shape("streak", U.Pick(d.cols), A), at, v * 1.6f, 0.45f, 0.08f, 1, 12f); break;
-                    case "candy": DSpawn(Shape(i % 3 == 0 ? "heart" : "candy", U.Pick(d.cols), Color.white), at, v, 0.9f, s * 1.4f, 0, 10f); break;
-                    case "neon": DSpawn(Shape("streak", i % 2 == 0 ? A : B, A), at, Random.onUnitSphere * 9f, 0.35f, 0.06f, 1, 0f, 1f); break;
-                    case "frost": DSpawn(Shape(i % 2 == 0 ? "snow" : "gem", i % 2 == 0 ? Color.white : B, B), at, v * 0.8f, 1f, s * 1.4f, i % 2 == 0 ? 2 : 0, i % 2 == 0 ? 0f : 10f, 1.5f); break;
+                    case "candy": DSpawn(Shape("candy", U.Pick(d.cols), Color.white), at, v, 0.9f, s * 1.3f, 0, 10f); Vfx("heart", at, v * 0.5f, i % 2 == 0 ? A : DB.Hex(0xff9ac0), U.R(0.5f, 0.8f), 1f, U.R(-20, 20)); break;
+                    case "neon": Vfx("ringV", at, Vector3.zero, i % 2 == 0 ? A : B, (1.5f + i * 0.5f) * big, 0.4f + i * 0.04f); i += 2; break;
+                    case "frost": Vfx("snow", at, v * 0.6f, Color.white, U.R(0.4f, 0.7f), 1.2f, U.R(0, 360), U.R(-90, 90)); if (i % 2 == 0) DSpawn(Shape("gem", B, B), at, v, 1f, s * 1.3f, 0, 10f); break;
                     case "rainbow": DSpawn(Shape("star", Hue12(i / (float)n, 0.65f), Color.white), at, v, 0.9f, s * 1.4f, 0, 6f, 1f); break;
-                    case "bee": DSpawn(Shape(i % 4 == 0 ? "bee" : "hex", A, B), at, v, 1f, i % 4 == 0 ? 0.4f : s * 1.3f, 0, i % 4 == 0 ? 0f : 10f, 1f); break;
-                    case "gold": DSpawn(Shape("coin", A, B), at, v * 1.2f, 1.1f, s * 1.1f, 0, 16f).Let(x => x.spin = new Vector3(U.R(600f, 1000f), 0, 0)); break;
-                    case "bubble": DSpawn(Shape(i % 2 == 0 ? "bubble" : "drop", i % 2 == 0 ? A : B, A), at, i % 2 == 0 ? new Vector3(v.x * 0.4f, U.R(2f, 4f), v.z * 0.4f) : v, 1.1f, s * U.R(1f, 2.4f), i % 2 == 0 ? 2 : 0, i % 2 == 0 ? 0f : 14f); break;
-                    case "steam": DSpawn(Shape(i % 3 == 0 ? "cloud" : "gear", i % 3 == 0 ? A : C, A), at, v, 1f, s * 1.4f, 0, i % 3 == 0 ? 0f : 12f, 1f); break;
-                    case "zap": DSpawn(Shape("bolt", i % 2 == 0 ? A : C, A), at + Random.onUnitSphere * U.R(0.3f, 1.4f) * big, Vector3.zero, U.R(0.15f, 0.3f), s * 2.2f, 4); break;
-                    case "prism": DSpawn(Shape("gem", Hue12(Random.value, 0.45f), Color.white), at, v, 1f, s * 1.3f, 0, 12f); break;
-                    case "fire": DSpawn(Shape("flame", i % 2 == 0 ? A : B, C), at + new Vector3(v.x, 0, v.z).normalized * U.R(0.2f, 0.9f), Vector3.up * U.R(3f, 6f), U.R(0.4f, 0.6f), s * 1.3f, 2).Let(x => x.t.rotation = Quaternion.identity); break;
-                    case "star": DSpawn(Shape(i % 5 == 0 ? "planet" : "star", U.Pick(d.cols), A), at, v, 1f, s * 1.3f, 0, 3f, 1f); break;
+                    case "bee": DSpawn(Shape(i % 3 == 0 ? "bee" : "hex", A, B), at, v, 1f, i % 3 == 0 ? 0.4f : s * 1.3f, 0, i % 3 == 0 ? 0f : 10f, 1f); break;
+                    case "gold": DSpawn(Shape("coin", A, B), at, v * 1.2f, 1.1f, s * 1.1f, 0, 16f).Let(x => x.spin = new Vector3(U.R(600f, 1000f), 0, 0)); Vfx("star", at + Random.insideUnitSphere * 1.2f, Vector3.up, B, U.R(0.6f, 1f), 0.5f, U.R(0, 360)); break;
+                    case "bubble": Vfx("bubble", at, new Vector3(v.x * 0.4f, U.R(2f, 4f), v.z * 0.4f), i % 2 == 0 ? A : B, U.R(0.4f, 0.9f), 1.2f); break;
+                    case "steam": if (i % 2 == 0) Vfx("smoke", at, new Vector3(v.x * 0.3f, U.R(3f, 5f), v.z * 0.3f), new Color(0.97f, 0.97f, 1f, 0.8f), U.R(1f, 1.6f), 1.3f, U.R(0, 360)); else DSpawn(Shape("gear", C, A), at, v, 1f, s * 1.4f, 0, 12f, 1f); break;
+                    case "zap": DSpawn(Shape("bolt", i % 2 == 0 ? A : C, A), at + Random.onUnitSphere * U.R(0.3f, 1.4f) * big, Vector3.zero, U.R(0.15f, 0.3f), s * 2.2f, 4); Arc(at, U.R(0.6f, 1.4f) * big, A); break;
+                    case "prism": DSpawn(Shape("gem", Hue12(Random.value, 0.45f), Color.white), at, v, 1f, s * 1.3f, 0, 12f); Vfx("star", at + Random.insideUnitSphere, Vector3.zero, Hue12(Random.value, 0.4f), 0.8f, 0.4f, U.R(0, 360)); break;
+                    case "fire": Vfx("flame", at + new Vector3(v.x, 0, v.z).normalized * U.R(0.2f, 1f) * big, Vector3.up * U.R(2f, 4f), i % 2 == 0 ? A : B, U.R(1f, 1.6f) * big, U.R(0.4f, 0.6f)); Vfx("ember", at, v, C, 0.1f, 1f); break;
+                    case "star": if (i % 3 == 0) DSpawn(Shape("planet", U.Pick(d.cols), A), at, v, 1f, s * 1.3f, 0, 3f, 1f); else Vfx("star", at, v * 0.6f, U.Pick(d.cols), U.R(0.6f, 1.1f), 0.8f, U.R(0, 360), U.R(-120, 120)); break;
+                    case "spark": Vfx("star", at + Random.insideUnitSphere * 0.8f, Vector3.zero, U.Pick(d.cols), U.R(0.5f, 0.9f), 0.3f, U.R(0, 360)); break;
                 }
             }
-            if (tier >= 2) { var r = DSpawn(Shape("ring", B, B), at - Vector3.up * 0.3f, Vector3.zero, 0.65f, 0.75f * big, 5); if (r != null) r.t.rotation = Quaternion.Euler(90, 0, 0); }
-            if (tier >= 3) FxBurst(at + Vector3.up * 0.4f, 1f, new[] { Color.white, A }, 14, 6f, 0.1f, 0.6f, 1.6f);
-            if (tier >= 4) { FxPillar(at - Vector3.up * 0.5f, 1f, A, 4.5f, 0.45f, 0.7f); FxPillar(at - Vector3.up * 0.5f, 1f, B, 3f, 0.8f, 0.5f, 0.08f); }
+            if (tier >= 2) Vfx("shock", at - Vector3.up * 0.3f, Vector3.zero, B, 4f * big, 0.6f);
+            if (tier >= 3) { Vfx("ringV", at, Vector3.zero, Color.Lerp(A, Color.white, 0.4f), 2.5f * big, 0.4f); for (int i = 0; i < 4; i++) Vfx("star", at + Random.insideUnitSphere * 1.5f + Vector3.up, Vector3.zero, Color.white, U.R(1f, 1.6f), 0.45f, U.R(0, 360)); }
+            if (tier >= 4) { FxPillar(at - Vector3.up * 0.5f, 1f, A, 4.5f, 0.45f, 0.7f); Vfx("glow", at + Vector3.up * 2f, Vector3.up * 2f, A, 3f, 0.6f); }
             // 떠오르는 글자: 콤보
             if (combo >= 2) { var pt = PopText("콤보 x" + combo, at + Vector3.up * 1.4f, Color.Lerp(Color.white, A, 0.5f), 0.9f + combo * 0.08f); AddProp(pt, 0.9f, true, Vector3.up * 1.6f, false); }
         }
