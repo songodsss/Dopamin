@@ -30,7 +30,7 @@ namespace Dopamin
             return c;
         }
 
-        static void Play(AudioClip c, float vol) { if (src != null && vol > 0.01f) src.PlayOneShot(c, vol); }
+        static void Play(AudioClip c, float vol) { Opt.PlaySfx(src, c, vol); } // 효과음 볼륨 + 겹침 정리 (Extras/Opt.cs)
 
         // 0 sine 1 square 2 saw 3 triangle
         static float Wave(int type, double ph)

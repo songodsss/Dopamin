@@ -231,7 +231,7 @@ namespace Dopamin
         static void Play(float f, float dur, int type, float slide = 0f, float vol = 1f)
         {
             if (src == null) return;
-            src.PlayOneShot(Make(f, dur, type, slide), vol);
+            Opt.PlaySfx(src, Make(f, dur, type, slide), vol); // 효과음 볼륨 + 겹침 정리 (Extras/Opt.cs)
         }
 
         // Kenney 효과음(CC0)이 있으면 그걸로, 없거나 설정에서 끄면 코드 삑삑 (Extras/Gfx.cs)
@@ -239,7 +239,7 @@ namespace Dopamin
         {
             var c = Gfx.Kenney(name);
             if (c == null || src == null) return false;
-            src.PlayOneShot(c, vol);
+            Opt.PlaySfx(src, c, vol);
             return true;
         }
 

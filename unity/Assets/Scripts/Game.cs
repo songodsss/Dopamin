@@ -131,6 +131,7 @@ namespace Dopamin
             bool wasCapturing = Keys.Capturing;
             Keys.CaptureUpdate(); // 키 설정에서 새 키를 기다리는 중이면 여기서 받음
             if (keyMenuOpen && !wasCapturing && Input.GetKeyDown(KeyCode.Escape)) keyMenuOpen = false;
+            else if (settingsOpen && !wasCapturing && Input.GetKeyDown(KeyCode.Escape)) settingsOpen = false; // 설정 창 (GameSettings.cs)
             else if (started && !panelOpen && !keyMenuOpen && !wasCapturing && Input.GetKeyDown(KeyCode.Escape))
             {
                 if (bigMap) bigMap = false; else menuOpen = !menuOpen;
@@ -219,15 +220,16 @@ namespace Dopamin
 
         void HandleCameraInput()
         {
-            if (!started || panelOpen || menuOpen || keyMenuOpen) { dragging = false; return; }
+            if (!started || panelOpen || menuOpen || keyMenuOpen || settingsOpen) { dragging = false; return; }
             if (Input.GetMouseButtonDown(0) || Input.GetMouseButtonDown(1)) { dragging = true; lastMouse = Input.mousePosition; }
             if (!Input.GetMouseButton(0) && !Input.GetMouseButton(1)) dragging = false;
             if (dragging)
             {
                 Vector3 d = Input.mousePosition - lastMouse;
                 lastMouse = Input.mousePosition;
-                camYaw += d.x * 0.006f;
-                camPitch = Mathf.Clamp(camPitch - d.y * 0.004f, 0.05f, 1.2f);
+                float ms = Opt.MouseSens; // 설정: 마우스 감도 / 위아래 반전
+                camYaw += d.x * 0.006f * ms;
+                camPitch = Mathf.Clamp(camPitch - d.y * 0.004f * ms * (Opt.InvertY ? -1f : 1f), 0.05f, 1.2f);
             }
             camDist = Mathf.Clamp(camDist - Input.mouseScrollDelta.y * 1.2f, 7f, 40f);
         }

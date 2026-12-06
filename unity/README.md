@@ -23,7 +23,7 @@
 - Researchers.cs: 연구소 연구원 뽑기 (채굴/탐사/산소/방어/상인/정비/포병/정보 연구원, 등급·중복 강화, 기지 자동 채굴·창고)
 - Vehicles.cs: 연구소 탈것 뽑기 (호버보드/로버/제트팩/귀환 비콘), 설치·탑승
 - Hotbar.cs: 단축칸 1~9(손에 든 도구: 드릴·삽), 가방 화면(B), 시간이 걸리는 탐사
-- Keys.cs: 키 설정 (홈/일시정지 메뉴 → 키 설정, 자동 저장). 새 키는 Defaults 목록에 한 줄 추가 후 Keys.Down("id")로 사용
+- Keys.cs: 키 설정 (홈/일시정지 메뉴 → 설정 → 조작 → 키 설정, 자동 저장). 새 키는 Defaults 목록에 한 줄 추가 후 Keys.Down("id")로 사용
 - Juice.cs: 연출과 효과음 (잭팟, 미사일 경보·요격·폭발, 기지 파괴, 승리 불꽃놀이, 합성 효과음)
 - Visual.cs: 툰 재질, 모델 불러오기, 캐릭터 코드 애니메이션, 효과음, 파티클
 - Assets/Resources/Models/*.glb: Blender로 만든 건물/기지/12종족 모델 (glTFast로 임포트). 없으면 기본 도형으로 대체
@@ -132,6 +132,18 @@
   - 튜토리얼 중엔 봇이 처음 8분 동안 미사일을 안 쏨. 언제든 "튜토리얼 끄기", 40초 막히면 "이 단계 넘기기"
   - 홈의 "튜토리얼" 버튼으로 다시 볼 수 있음 (저장 키: PlayerPrefs tut_done)
 
+## 배경음악 + 설정 (Extras/Music.cs, MusicGen.cs, Opt.cs, GameSettings.cs)
+- 배경음악은 음원 파일 없이 **코드로 작곡**해서 만듦 (저작권 걱정 없음). 게임을 켜면 뒤에서 9곡을 만들어 두고 장소에 맞게 1.6초 동안 겹치며 바뀜
+  - 홈 화면 · 마을 · 황무지 · 베팅 라운지(재즈) · 광산 · 상인 가게 · 연구소 · 발사 관제실 · 내 기지 체력 30% 이하(긴장되는 곡, 40% 넘게 고치면 원래대로)
+  - 탈락 후엔 관전 중인 사람 위치 기준, 판이 끝나면 음악이 작아짐
+  - 곡을 바꾸고 싶으면 MusicGen.cs 의 곡 함수(Home, Town …)에서 코드/빠르기(BPM)/악기를 바꾸면 됨
+- **설정** 버튼 (홈 화면, Esc 메뉴): 탭 4개, 바꾸면 바로 적용 + 자동 저장
+  - 소리: 전체 / 배경음악 / 효과음 / 음성 채팅 볼륨
+  - 화면: 그래픽 품질(낮음·보통·높음·최고), 전체 화면/창 모드, 해상도, 최대 프레임, 수직 동기화, 글씨·버튼 크기
+  - 조작: 마우스 감도, 위아래 반전, 키 설정 열기
+  - 효과: 카메라 연출, 툰 셰이더, Kenney 효과음, 발소리, 황무지 소품 (예전 오른쪽 위 "설정" 버튼 내용)
+- 효과음은 전부 Opt.PlaySfx 를 거침: 효과음 볼륨 적용 + 같은 소리가 한꺼번에 겹쳐 너무 커지는 것 막음
+
 ## 아직 없음
 밸런스
 
@@ -141,7 +153,7 @@
 | 도구 | 하는 일 | 라이선스 | 설치 |
 |---|---|---|---|
 | Cinemachine 3.1.8 | 카메라 흔들림(Impulse), 홈→게임 화면 전환, 기지 파괴 순간 비추기 (Extras/CamRig.cs) | Unity Companion | 자동 |
-| Unity Toon Shader 0.13.4-preview | 시험용 툰 셰이더. 게임 설정에서 켜면 다음 판부터 적용 (Extras/Gfx.cs) | Unity Companion | 자동 |
+| Unity Toon Shader 0.13.4-preview | 시험용 툰 셰이더. 설정 → 효과 탭에서 켜면 다음 판부터 적용 (Extras/Gfx.cs) | Unity Companion | 자동 |
 | Steamworks.NET 2025.165.0 | 스팀 업적, 친구 초대/참가 (Extras/SteamHub.cs) | MIT | 자동 (OpenUPM) |
 | Kenney 효과음 | 동전/점프/줍기/발소리 (Assets/Resources/Sfx/Kenney) | CC0 | 들어 있음 |
 | DOTween | 업적 알림, 잭팟 때 캐릭터 통통 (Extras/Tw.cs) | 무료 (재배포 X) | **직접**: 위 메뉴 도파민 > DOTween 받기 → 에셋 스토어에서 Add to My Assets → Package Manager > My Assets > DOTween > Import → 뜨는 창에서 Setup DOTween. 안 깔아도 게임은 기본 애니메이션으로 돎 |
