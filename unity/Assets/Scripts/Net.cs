@@ -17,7 +17,7 @@ namespace Dopamin
     // - 게임 동기화: Netcode for GameObjects 의 메시지만 씀 (NetworkObject 프리팹 없음 → 코드로 씬을 만드는 지금 구조 그대로)
     // - 방장(호스트)이 공용 상태의 주인: 기지 체력, 미사일, 탈락/승리, 시세, 유성, 봇
     // - 각자 자기 캐릭터 이동/코인/가방은 자기 컴퓨터가 주인
-    public class Net : MonoBehaviour
+    public partial class Net : MonoBehaviour
     {
         public static Net I;
         public const int MaxPlayers = 6;
@@ -25,8 +25,8 @@ namespace Dopamin
         const float SendRate = 1f / 15f;
 
         // 메시지 종류
-        const byte C_HELLO = 1, C_STATE = 2, C_MISSILE = 3, C_REPAIR = 4, C_SELL = 5, C_CLAIM = 6, C_PICK = 7, C_EXPLORE = 8, C_PROFILE = 9, C_RACE = 10;
-        const byte H_LOBBY = 20, H_START = 21, H_SNAP = 22, H_MISSILE = 23, H_METEOR = 24, H_GRANT = 25, H_REJECT = 26, H_PICK = 27, H_GIVE = 28, H_PROFILE = 29, H_TOLOBBY = 30, H_PICKS = 31;
+        const byte C_HELLO = 1, C_STATE = 2, C_MISSILE = 3, C_REPAIR = 4, C_SELL = 5, C_CLAIM = 6, C_PICK = 7, C_EXPLORE = 8, C_PROFILE = 9, C_RACE = 10, C_REJOIN = 11;
+        const byte H_LOBBY = 20, H_START = 21, H_SNAP = 22, H_MISSILE = 23, H_METEOR = 24, H_GRANT = 25, H_REJECT = 26, H_PICK = 27, H_GIVE = 28, H_PROFILE = 29, H_TOLOBBY = 30, H_PICKS = 31, H_MIGINFO = 32;
 
         // 게임 안에서 쓰는 상태
         public static bool Online { get { return I != null && I.inGame; } }
@@ -142,6 +142,7 @@ namespace Dopamin
                 var opts = new SessionOptions { MaxPlayers = MaxPlayers }.WithRelayNetwork();
                 session = await MultiplayerService.Instance.CreateSessionAsync(opts);
                 code = session.Code;
+                baseId = session.Id;
                 botCount = 0;
                 status = "";
             }
@@ -166,6 +167,7 @@ namespace Dopamin
             {
                 session = await MultiplayerService.Instance.JoinSessionByCodeAsync(joinCode);
                 code = session.Code;
+                baseId = session.Id;
                 status = "방장 컴퓨터에 연결 중…";
             }
             catch (System.Exception e)
@@ -177,9 +179,31 @@ namespace Dopamin
             busy = false;
         }
 
+        // 스팀 초대/친구 방 참가: 다른 방(로비)에 있으면 거기서 나와서 들어감. 게임 중이면 false
+        public async void JoinInvite(string joinCode)
+        {
+            joinCode = (joinCode ?? "").Trim().ToUpperInvariant();
+            if (joinCode.Length == 0 || busy || inGame || migrating) return;
+            if (session != null && code == joinCode) return; // 이미 그 방
+            if (session != null || drafting)
+            {
+                busy = true; status = "지금 방에서 나오는 중…";
+                var s = session; session = null;
+                drafting = false; members.Clear(); roster.Clear(); mySlot = -1; code = "";
+                helloSent = false; wasConnected = false; MigReset();
+                if (s != null) { try { await s.LeaveAsync(); } catch (System.Exception e) { Debug.LogWarning("세션 나가기: " + e.Message); } }
+                if (nm != null && nm.IsListening) nm.Shutdown();
+                float t0 = Time.realtimeSinceStartup;
+                while (nm != null && (nm.ShutdownInProgress || nm.IsListening) && Time.realtimeSinceStartup - t0 < 5f) await System.Threading.Tasks.Task.Delay(100);
+                busy = false;
+            }
+            Join(joinCode);
+        }
+
         public async void Leave()
         {
             drafting = false; draftMembers.Clear(); draftPicks.Clear();
+            MigReset();
             bool had = session != null || inGame;
             var s = session;
             session = null;
@@ -216,7 +240,9 @@ namespace Dopamin
 
         void HostGone()
         {
+            if (migrating) return; // 이미 새 방장 찾는 중
             if (session == null && !inGame) return;
+            if (inGame && TryMigrate()) return; // 방장 넘기기 (NetMigrate.cs)
             bool wasInGame = inGame;
             Leave();
             if (wasInGame && Game.I != null) Game.I.NetHostGone();
@@ -245,9 +271,13 @@ namespace Dopamin
             {
                 helloSent = true;
                 status = "";
-                var w = W();
-                try { w.WriteByteSafe(C_HELLO); w.WriteValueSafe(myName, false); ToHost(ref w, NetworkDelivery.ReliableSequenced); }
-                finally { w.Dispose(); }
+                if (rejoinPending) SendRejoin(); // 방장 넘기기 뒤 새 방장에게 "나 원래 몇 번 자리"
+                else
+                {
+                    var w = W();
+                    try { w.WriteByteSafe(C_HELLO); w.WriteValueSafe(myName, false); ToHost(ref w, NetworkDelivery.ReliableSequenced); }
+                    finally { w.Dispose(); }
+                }
             }
 
             if (drafting)
@@ -263,6 +293,7 @@ namespace Dopamin
                 }
             }
 
+            MigUpdate();
             if (!inGame || !registered) return;
             var g = Game.I;
             if (g == null || !g.started) return;
@@ -321,13 +352,17 @@ namespace Dopamin
         // ---------- 보내기 ----------
         static FastBufferWriter W(int size = 256) { return new FastBufferWriter(size, Allocator.Temp, 60000); }
 
+        bool CanSend { get { return nm != null && nm.IsListening && nm.CustomMessagingManager != null; } } // 방장 넘기는 중엔 잠깐 못 보냄
+
         void ToHost(ref FastBufferWriter w, NetworkDelivery d)
         {
+            if (!CanSend) return;
             nm.CustomMessagingManager.SendNamedMessage(MSG, NetworkManager.ServerClientId, w, d);
         }
 
         void ToClients(ref FastBufferWriter w, NetworkDelivery d, ulong only = ulong.MaxValue)
         {
+            if (!CanSend) return;
             foreach (var id in nm.ConnectedClientsIds)
             {
                 if (id == nm.LocalClientId) continue;
@@ -459,6 +494,7 @@ namespace Dopamin
 
         void ToLobbyLocal()
         {
+            Game.NetBotLv = -1;
             inGame = false; roster.Clear(); mySlot = -1;
             lobbyReturn = true;
             if (Game.I != null) Game.I.Restart(true);
@@ -490,6 +526,7 @@ namespace Dopamin
 
         void SendProfile(int slot, string s, ulong except)
         {
+            if (!CanSend) return;
             var w = W(512);
             try
             {
@@ -607,6 +644,7 @@ namespace Dopamin
                     SendLobby();
                     return;
                 }
+                if (op == C_REJOIN) { HandleRejoin(sender, ref r); return; }
                 if (op == C_RACE)
                 {
                     string rid; r.ReadValueSafe(out rid, false);
@@ -632,7 +670,7 @@ namespace Dopamin
                     case C_CLAIM: { int id, space; r.ReadValueSafe(out id); r.ReadValueSafe(out space); g.NetClaim(slot, id, space); break; }
                     case C_PICK: { byte t; int idx; r.ReadByteSafe(out t); r.ReadValueSafe(out idx); g.NetClaimPick(slot, t, idx); break; }
                     case C_EXPLORE: { int idx; r.ReadValueSafe(out idx); g.NetExplored(idx); break; }
-                    case C_PROFILE: { string s; r.ReadValueSafe(out s, false); g.NetApplyProfile(slot, s); SendProfile(slot, s, sender); break; }
+                    case C_PROFILE: { string s; r.ReadValueSafe(out s, false); knownProfile[slot] = s; g.NetApplyProfile(slot, s); SendProfile(slot, s, sender); break; }
                 }
                 return;
             }
@@ -679,8 +717,10 @@ namespace Dopamin
                 case H_REJECT:
                     {
                         string s; r.ReadValueSafe(out s, false);
+                        bool wasIn = inGame;
                         Leave();
                         error = s;
+                        if (wasIn && g != null) g.NetHostGone(); // 방장 넘기기 뒤 다시 못 들어감
                         break;
                     }
                 case H_SNAP: if (inGame && g != null && g.started) g.NetReadSnap(ref r); break;
@@ -693,8 +733,9 @@ namespace Dopamin
                         break;
                     }
                 case H_GIVE: { string k, note; int n; r.ReadValueSafe(out k, false); r.ReadValueSafe(out n); r.ReadValueSafe(out note, false); if (g != null && g.started) g.NetGive(k, n, note); break; }
-                case H_PROFILE: { int s; string pf; r.ReadValueSafe(out s); r.ReadValueSafe(out pf, false); if (inGame && g != null && g.started) g.NetApplyProfile(s, pf); break; }
+                case H_PROFILE: { int s; string pf; r.ReadValueSafe(out s); r.ReadValueSafe(out pf, false); if (s >= 0 && s < MaxPlayers) knownProfile[s] = pf; if (inGame && g != null && g.started) g.NetApplyProfile(s, pf); break; }
                 case H_TOLOBBY: if (inGame) ToLobbyLocal(); break;
+                case H_MIGINFO: ReadMigInfo(ref r); break;
                 case H_METEOR: { Vector3 a, b; r.ReadValueSafe(out a); r.ReadValueSafe(out b); if (g != null && g.started) g.StartMeteorAt(a, b); break; }
                 case H_GRANT: { int got; r.ReadValueSafe(out got); if (g != null && g.started) g.NetGranted(got); break; }
             }

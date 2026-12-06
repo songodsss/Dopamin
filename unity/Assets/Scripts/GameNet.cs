@@ -269,6 +269,27 @@ namespace Dopamin
             if (!p.dead && !gameOver) Eliminate(p, p);
         }
 
+        // ---------- 방장 넘기기 (NetMigrate.cs) ----------
+        public static int NetBotLv = -1; // 방장 넘기기로 내가 봇을 맡으면 원래 방장의 봇 난이도를 그대로 씀
+
+        // 모두: 방장이 끊겨서 새 방장 찾기 시작. 나간 방장 기지는 다른 사람이 나갔을 때처럼 탈락
+        public void NetMigrationBegin(int hostSlot, string hostName)
+        {
+            if (hostSlot >= 0 && hostSlot < players.Count) NetPlayerLeft(hostSlot, hostName + "(방장)");
+        }
+
+        // 내가 새 방장이 됨: 봇/유성/시세/광석 되살리기를 이어받음
+        public void NetBecameHost()
+        {
+            market.remote = false;
+            foreach (var p in players) if (p.isBot) { p.remote = false; p.ai = null; }
+            meteorAt = gameT + U.R(30f, 60f);
+            foreach (var ck in chunks) chunkSeq = Mathf.Max(chunkSeq, ck.id);
+            foreach (var n in nodes) if (!n.alive && n.respawn <= 0f) n.respawn = U.R(10f, 60f);
+            foreach (var g in gems) if (!g.alive && g.respawn <= 0f) g.respawn = U.R(10f, 50f);
+            Toast("내가 새 방장이 됐어요! 게임은 그대로 이어져요", 2);
+        }
+
         public void NetHostGone()
         {
             ClosePanel(true);

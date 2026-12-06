@@ -42,7 +42,7 @@ namespace Dopamin
         // 0 쉬움, 1 보통, 2 어려움. 혼자 하기는 종족 선택 화면, 온라인은 방장 로비에서 고름
         public static int BotLv
         {
-            get { return Mathf.Clamp(PlayerPrefs.GetInt("bot_lv", 1), 0, 2); }
+            get { return NetBotLv >= 0 ? NetBotLv : Mathf.Clamp(PlayerPrefs.GetInt("bot_lv", 1), 0, 2); }
             set { PlayerPrefs.SetInt("bot_lv", Mathf.Clamp(value, 0, 2)); PlayerPrefs.Save(); }
         }
 

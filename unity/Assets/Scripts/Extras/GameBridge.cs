@@ -29,7 +29,7 @@ namespace Dopamin
         {
             if (started) return;
             atHome = true; netLobby = true; homeHelp = false;
-            Net.Ensure().Join(code);
+            Net.Ensure().JoinInvite(code); // 다른 방 로비에 있었으면 나와서 들어감
         }
     }
 }
