@@ -65,6 +65,24 @@ namespace Dopamin
             }
         }
 
+        // 제미나이 시트 얼굴: 까만 점 눈 + 하이라이트 + 웃는 입 + 볼터치 (+Z 를 봄)
+        public static void DotFace(Transform par, Vector3 c, float sc, bool smile)
+        {
+            for (int s = -1; s <= 1; s += 2)
+            {
+                Vector3 e = c + new Vector3(s * 0.2f * sc, 0.04f * sc, 0);
+                Sp(par, e, new Vector3(0.1f, 0.14f, 0.05f) * sc, H(0x1e1424), null, 0f);
+                Sp(par, e + new Vector3(0.02f, 0.035f, 0.025f) * sc, Vector3.one * 0.035f * sc, Color.white, Color.white * 0.6f, 0f);
+                Sp(par, c + new Vector3(s * 0.33f * sc, -0.1f * sc, -0.01f), new Vector3(0.14f, 0.07f, 0.04f) * sc, H(0xff9aaa), null, 0f);
+            }
+            if (!smile) return;
+            for (int i = 0; i < 5; i++)
+            {
+                float ag = Mathf.Lerp(-0.9f, 0.9f, i / 4f);
+                Sp(par, c + new Vector3(Mathf.Sin(ag) * 0.09f * sc, (-0.1f - Mathf.Cos(ag) * 0.05f) * sc, 0.01f), Vector3.one * 0.035f * sc, H(0x4a1a22), null, 0f);
+            }
+        }
+
         static void Sparkle(Transform t, float rate, Color c, float r, float size, Color? c2 = null)
         {
             var f = CosFx.On(t);
