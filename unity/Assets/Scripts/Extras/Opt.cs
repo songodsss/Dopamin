@@ -16,9 +16,9 @@ namespace Dopamin
         static void SN(string k, int v) { PlayerPrefs.SetInt(k, v); }
 
         // ---- 소리 (0~1) ----
-        public static float Master { get { return F("opt_master", 0.8f); } set { SF("opt_master", Mathf.Clamp01(value)); AudioListener.volume = value; } }
-        public static float MusicVol { get { return F("opt_music", 0.6f); } set { SF("opt_music", Mathf.Clamp01(value)); } }
-        public static float SfxVol { get { return F("opt_sfx", 0.8f); } set { SF("opt_sfx", Mathf.Clamp01(value)); } }
+        public static float Master { get { return F("opt_master", 0.6f); } set { SF("opt_master", Mathf.Clamp01(value)); AudioListener.volume = value; } }
+        public static float MusicVol { get { return F("opt_music", 0.5f); } set { SF("opt_music", Mathf.Clamp01(value)); } }
+        public static float SfxVol { get { return F("opt_sfx", 0.7f); } set { SF("opt_sfx", Mathf.Clamp01(value)); } }
         public static float VoiceVol { get { return F("opt_voice", 0.8f); } set { SF("opt_voice", Mathf.Clamp01(value)); voiceDirty = true; } }
 
         // ---- 조작 ----
@@ -30,7 +30,7 @@ namespace Dopamin
         public static int Quality { get { return N("opt_quality", 2); } set { SN("opt_quality", Mathf.Clamp(value, 0, 3)); ApplyGraphics(); } }
         public static readonly int[] FpsList = { 30, 60, 120, 144, 0 };
         public static int FpsIdx { get { return N("opt_fps", 2); } set { SN("opt_fps", Mathf.Clamp(value, 0, FpsList.Length - 1)); ApplyGraphics(); } }
-        public static bool VSync { get { return N("opt_vsync", 0) == 1; } set { SN("opt_vsync", value ? 1 : 0); ApplyGraphics(); } }
+        public static bool VSync { get { return N("opt_vsync", 1) == 1; } set { SN("opt_vsync", value ? 1 : 0); ApplyGraphics(); } }
         public static float UiSize { get { return F("opt_ui", 1f); } set { SF("opt_ui", Mathf.Clamp(value, 0.75f, 1.4f)); } }
         public static bool Fullscreen { get { return N("opt_full", 1) == 1; } }
         public static int ResW { get { return N("opt_resw", 0); } }
@@ -126,7 +126,7 @@ namespace Dopamin
             var go = new GameObject("Opt");
             DontDestroyOnLoad(go);
             go.AddComponent<OptRunner>();
-            AudioListener.volume = Opt.Master;
+            AudioListener.volume = 0f; // Update 에서 서서히 키움
             if (Opt.ResW > 0 && (Screen.width != Opt.ResW || Screen.height != Opt.ResH || Screen.fullScreen != Opt.Fullscreen))
                 Opt.SetScreen(Opt.Fullscreen, Opt.ResW, Opt.ResH);
         }
@@ -136,7 +136,8 @@ namespace Dopamin
             // 새 판(Game 다시 만들어짐)마다 그래픽 설정 다시 적용 (Game.Awake 가 기본값을 넣기 때문)
             var g = Game.I;
             if (g != null && g != appliedFor) { appliedFor = g; Opt.ApplyGraphics(); }
-            AudioListener.volume = Opt.Master;
+            // 켜자마자 소리가 확 크게 나지 않게 처음 1.5초 동안 서서히 키움
+            AudioListener.volume = Opt.Master * Mathf.Clamp01(Time.unscaledTime / 1.5f);
             voiceT -= Time.unscaledDeltaTime;
             if (voiceT <= 0f)
             {
