@@ -420,21 +420,24 @@ namespace Dopamin
                 case "trail_firework":
                     for (int k = 0; k < 3; k++)
                     {
-                        Vector3 c = at + new Vector3(U.R(-6, 6), U.R(10, 18), U.R(-6, 6)) * size;
+                        Vector3 c = at + new Vector3(U.R(-5, 5), U.R(6, 11), U.R(-3, 3)) * size;
                         Color col = Color.HSVToRGB(Random.value, 0.65f, 1f);
-                        for (int i = 0; i < 18; i++) fx.Puff(c, col, 0.4f * size, 1.2f, Random.onUnitSphere * 9f * size, 0.3f);
+                        for (int i = 0; i < 30; i++) fx.Puff(c, col, 0.5f * size, 1.3f, Random.onUnitSphere * 9f * size, 0.3f);
+                        var fs = PropRoot(c, size * 1.2f);
+                        CosBuild.MeshObj(CosBuild.Star(5, 1f, 0.45f, 0.2f), fs, Vector3.zero, Vector3.zero, Vector3.one, col, 0f, col);
+                        AddProp(fs, 0.9f, true, Vector3.zero, false);
                     }
                     break;
                 case "trail_plane":
                     for (int i = 0; i < 24; i++)
                     {
                         var p = PropRoot(at + up * 2f * size, size);
-                        Toon.Prim(PrimitiveType.Cube, p, Vector3.zero, new Vector3(0.5f, 0.02f, 0.4f), U.Chance(0.8f) ? Color.white : DB.Hex(0xd8e4ff), 0.01f);
+                        Toon.Prim(PrimitiveType.Cube, p, Vector3.zero, new Vector3(0.9f, 0.03f, 0.7f), U.Chance(0.8f) ? Color.white : DB.Hex(0xd8e4ff), 0.01f);
                         var v = new Vector3(U.R(-1, 1), U.R(0.5f, 1.5f), U.R(-1, 1)) * 9f * size;
                         AddProp(p, U.R(1.5f, 2.5f), false, v);
                         cosProps[cosProps.Count - 1].spin *= 0.5f;
                     }
-                    { var pl = PropRoot(at + up * 3f * size, size * 1.6f); CosBuild.Missile("trail_plane", pl); AddProp(pl, 1.6f, true, up * 3f * size, false); }
+                    { var pl = PropRoot(at + up * 3.5f * size, size * 2.2f); CosBuild.Missile("trail_plane", pl); pl.rotation = Quaternion.Euler(-60, 30, 0); AddProp(pl, 1.6f, true, up * 3f * size, false); }
                     break;
                 case "trail_balloon":
                     for (int i = 0; i < 40; i++)
@@ -444,6 +447,9 @@ namespace Dopamin
                         fx.Puff(at + up * 0.5f * size, U.Chance(0.6f) ? DB.Hex(0x5ab8ff) : DB.Hex(0xbfe8ff), U.R(0.25f, 0.6f) * size, U.R(0.6f, 1.2f), v, 0.5f);
                     }
                     { var ring = PropRoot(at + up * 0.2f * size, size); CosBuild.MeshObj(CosBuild.Torus(1.6f, 0.25f), ring, Vector3.zero, Vector3.zero, Vector3.one, DB.Hex(0x9fd8ff), 0f); AddProp(ring, 1.0f, true, Vector3.zero, false); }
+                    FxCrown(at, size, DB.Hex(0x7ac8ff), 10, 2.6f);
+                    FxDisc(at, size, DB.Hex(0x5ab8ff), 3.2f, 2f);
+                    for (int i = 0; i < 10; i++) { var sh = PropRoot(at + up * size, size); Toon.Prim(PrimitiveType.Sphere, sh, Vector3.zero, new Vector3(0.7f, 0.1f, 0.5f), DB.Hex(0x5ab8ff), 0.02f); AddProp(sh, U.R(1.2f, 1.8f), false, new Vector3(U.R(-1, 1), U.R(0.8f, 1.6f), U.R(-1, 1)) * 8f * size); } // 터진 풍선 조각
                     break;
                 case "trail_duck":
                     for (int i = 0; i < 30; i++) fx.Puff(at + up * size, U.Chance(0.6f) ? DB.Hex(0x5ab8ff) : DB.Hex(0xe8fbff), U.R(0.3f, 0.7f) * size, U.R(0.7f, 1.3f), new Vector3(U.R(-6, 6), U.R(4, 12), U.R(-6, 6)) * size, 0.5f);
@@ -454,6 +460,7 @@ namespace Dopamin
                         AddProp(b, U.R(1.5f, 2.6f), true, new Vector3(U.R(-1, 1), U.R(2, 4), U.R(-1, 1)) * size, false);
                     }
                     { var d = PropRoot(at + up * 2.5f * size, size * 2.2f); CosBuild.Missile("trail_duck", d); d.rotation = Quaternion.Euler(90, cam != null ? cam.transform.eulerAngles.y + 180f : 0f, 0); AddProp(d, 2.0f, true, up * 2f * size, false); }
+                    FxCrown(at, size, DB.Hex(0x9fe8ff), 8, 2f);
                     Snd.Tone(900f, 0.12f, 1, 0.5f, -500f);
                     break;
                 case "trail_gift":
@@ -474,10 +481,12 @@ namespace Dopamin
                     }
                     for (int i = 0; i < 8; i++)
                     {
-                        var st = PropRoot(at + up * 2f * size, size * U.R(0.3f, 0.5f));
+                        var st = PropRoot(at + up * 2f * size, size * U.R(0.6f, 1f));
                         CosBuild.MeshObj(CosBuild.Star(5, 1f, 0.45f, 0.3f), st, Vector3.zero, Vector3.zero, Vector3.one, DB.Hex(0xfff38a), 0.03f, DB.Hex(0x806010));
                         AddProp(st, U.R(1.6f, 2.4f), false, new Vector3(U.R(-1, 1), U.R(1.2f, 2f), U.R(-1, 1)) * 8f * size);
                     }
+                    FxPop("trail_comet", at + up * 3.5f * size, size * 1.6f, 1.4f, up * 2f * size);
+                    FxDisc(at, size, DB.Hex(0xfff38a), 3f, 1.8f);
                     break;
                 case "trail_jackpot":
                     for (int i = 0; i < 26; i++)
@@ -493,11 +502,12 @@ namespace Dopamin
                 case "trail_gem":
                     for (int i = 0; i < 18; i++)
                     {
-                        var s = PropRoot(at + up * 1.2f * size, size * U.R(0.25f, 0.5f));
+                        var s = PropRoot(at + up * 1.2f * size, size * U.R(0.5f, 0.9f));
                         CosBuild.MeshObj(CosBuild.Gem(0.6f, 0.9f), s, Vector3.zero, Vector3.zero, Vector3.one, U.Chance(0.7f) ? DB.Hex(0x9ff4ff) : DB.Hex(0xffffff), 0.03f, DB.Hex(0x206070));
                         AddProp(s, U.R(1.6f, 2.6f), false, new Vector3(U.R(-1, 1), U.R(1f, 2f), U.R(-1, 1)) * 9f * size);
                     }
                     for (int i = 0; i < 25; i++) fx.Puff(at + up * size, U.Chance(0.5f) ? Color.white : DB.Hex(0xc8f8ff), 0.25f * size, 0.9f, Random.onUnitSphere * 8f * size, 0.3f);
+                    FxPop("trail_gem", at + up * 3.5f * size, size * 1.5f, 1.4f, up * 2f * size);
                     break;
             }
         }
