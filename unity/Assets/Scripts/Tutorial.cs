@@ -163,9 +163,9 @@ namespace Dopamin
                     return;
                 case 8:
                     title = "8. 미사일 쏘기";
-                    body = "<b>" + Cfg.MissileCost + "코인</b>이 모이면 <b>발사 관제실</b>에서 미사일을 쏴요. 상대 기지 -" + Cfg.MissileDmg + ".\n" +
+                    body = "<b>" + Cfg.MissileCost + "코인</b>이 모이면 <b>상인 가게</b>(물건 사기)에서 미사일을 사고, <b>발사 관제실</b>에 가서 쏴요. 상대 기지 -" + Cfg.MissileDmg + ".\n" +
                            "한 번 쏘면 " + (int)Cfg.MissileCool + "초 기다려야 해요. 15분 뒤엔 피해 ×2, 25분 뒤엔 ×3.\n\n" +
-                           "지금 코인: <b>" + me.coins + " / " + Cfg.MissileCost + "</b>" + (me.coins < Cfg.MissileCost ? "  <color=#9a92b8>(더 캐서 팔고 와요)</color>" : "  <color=#7dffa8>쏠 수 있어요!</color>");
+                           "지금 코인: <b>" + me.coins + " / " + Cfg.MissileCost + "</b>" + (me.MissileStock > 0 ? "  <color=#7dffa8>미사일 있음! 발사 관제실로</color>" : me.coins < Cfg.MissileCost ? "  <color=#9a92b8>(더 캐서 팔고 와요)</color>" : "  <color=#7dffa8>상인 가게에서 살 수 있어요!</color>");
                     return;
                 default:
                     title = "준비 끝!";
@@ -174,6 +174,7 @@ namespace Dopamin
                            "· <b>시세 폭등</b>: 가끔 광석 하나가 잠깐 " + (int)Luck.SpikeMul + "배! 기계족은 다음 폭등을 미리 알아요\n" +
                            "· <b>정체불명 원석</b>: 황무지의 보라색 바위. 드릴로 깨면 코인·보석·미사일… 가끔 독가스나 폭발\n" +
                            "· <b>대박 미사일</b>: 쏠 때 가끔 피해 " + Luck.CritMul + "배\n" +
+                           "· <b>상인 가게</b>: 지정 미사일(상대 고르기)·큰 미사일·방어막·산소팩도 팔아요\n" +
                            "· <b>연구소</b>: 연구원·탈것 뽑기 (채굴 연구원은 기지에서 자동 채굴)\n" +
                            "· <b>베팅 라운지</b>: 룰렛·주사위·우승자 베팅\n" +
                            "· 친구와 할 땐 <b>말로 협상</b>하는 게 핵심! 슬롯은 운, 승부는 말빨";
@@ -203,14 +204,17 @@ namespace Dopamin
                         else EdgeMarker(me.site.pos + Vector3.up * 4f, "▼ 내 기지 " + Mathf.RoundToInt(U.DistXZ(me.pos, me.site.pos)) + "m", CAccent, DB.Hex(0x2a1700));
                         break;
                     case 7: TutRing(new Rect(VW - 284, 14, 270, 30 + players.Count * 40)); break;
-                    case 8: if (me.coins >= Cfg.MissileCost) TutPoint("발사 관제실", "미사일 발사", "발사 관제실"); break;
+                    case 8:
+                        if (me.MissileStock > 0) TutPoint("발사 관제실", "미사일 발사", "발사 관제실");
+                        else if (me.coins >= me.MissileCost) TutPoint("상인 가게", "상인에게", "상인 가게 (미사일 사기)");
+                        break;
                 }
             }
 
             // 창(슬롯/상인 등)이 열려 있으면 작게 한 줄만
             if (panelOpen)
             {
-                string tip = tutStep == 3 ? K("spin") + " 또는 버튼으로 돌려요!" : tutStep == 4 ? "팔 광석을 골라 팔아 보세요" : tutStep == 8 ? "대상을 골라 발사!" : title;
+                string tip = tutStep == 3 ? K("spin") + " 또는 버튼으로 돌려요!" : tutStep == 4 ? "팔 광석을 골라 팔아 보세요" : tutStep == 8 ? (panel == PanelType.Merchant ? "'물건 사기'에서 미사일을 사요" : "골라서 발사!") : title;
                 var st = new GUIStyle(sLabel) { fontSize = 15, alignment = TextAnchor.MiddleCenter, wordWrap = false, richText = true };
                 Vector2 sz = st.CalcSize(new GUIContent("튜토리얼 · " + tip));
                 Rect tr = new Rect(VW - sz.x - 44, 10, sz.x + 30, 30);

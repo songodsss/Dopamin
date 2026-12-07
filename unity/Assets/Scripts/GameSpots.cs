@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Dopamin
 {
     // 황무지 탐사지점 6곳: 모양 + 지점마다 다른 기능
-    //  우주선 잔해: 코인/타겟 심볼        얼음 동굴: 입구 안에 있으면 산소 충전
+    //  우주선 잔해: 코인/지정 미사일      얼음 동굴: 입구 안에 있으면 산소 충전
     //  고대 유적: 희귀 광석 + 다음 유성 위치 예언   간헐천: 분출 때 올라서면 산소 가득 + 높이 날아감
     //  노천 광맥: 주변 광석을 그냥 주움(되살아남)   버섯 숲: 작은 버섯 트램펄린
     public partial class Game
@@ -16,7 +16,7 @@ namespace Dopamin
         {
             switch (id)
             {
-                case "wreck": return "코인, 가끔 타겟 심볼";
+                case "wreck": return "코인, 가끔 지정 미사일";
                 case "ice": return "사파이어 · 입구 안에선 산소 충전";
                 case "ruin": return "희귀 광석 + 다음 유성 위치 예언";
                 case "geyser": return "은 · 분출 때 올라서면 산소 가득";
@@ -465,7 +465,7 @@ namespace Dopamin
                 case "wreck":
                     {
                         int c = U.RI(15, 35) * 10; p.coins += c; p.roundEarn += c; got.Add(c + "코인");
-                        if (U.Chance(0.35f)) { p.targets++; got.Add("타겟 심볼"); }
+                        if (U.Chance(0.12f) && p.tMissiles < ShopCfg.HoldMax) { p.tMissiles++; got.Add("지정 미사일"); }
                         break;
                     }
                 case "ice": give("sap", U.RI(1, 3)); give("ag", U.RI(1, 2)); break;

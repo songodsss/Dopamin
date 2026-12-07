@@ -57,6 +57,7 @@ namespace Dopamin
             if (!keepNet && Net.I != null) Net.I.Leave();
             Time.timeScale = 1f;
             if (world != null) Destroy(world.gameObject);
+            shieldBubbles.Clear();
             if (sunObj != null) Destroy(sunObj);
             foreach (var p in players) if (p.tr != null) Destroy(p.tr.gameObject);
             I = null;
@@ -291,7 +292,7 @@ namespace Dopamin
             if (atBase && me.o2 < 100f && !me.chargeMsg) { me.chargeMsg = true; Toast("기지에서 산소 충전 중"); }
             if (!atBase) me.chargeMsg = false;
 
-            UpdateTrails(dt); UpdateNodes(dt); UpdateSpots(dt); UpdateMeteor(dt); UpdateChunks(dt); UpdateDrilling(dt); UpdateMissiles(dt); UpdateResearchers(dt); UpdateVehicles(dt); UpdateLuck(dt);
+            UpdateTrails(dt); UpdateNodes(dt); UpdateSpots(dt); UpdateMeteor(dt); UpdateChunks(dt); UpdateDrilling(dt); UpdateMissiles(dt); UpdateShieldBubbles(); UpdateResearchers(dt); UpdateVehicles(dt); UpdateLuck(dt);
 
             // 상호작용
             nearInter = null;

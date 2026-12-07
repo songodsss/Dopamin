@@ -43,7 +43,6 @@ namespace Dopamin
 
     public partial class Miner
     {
-        public int freeMissiles;      // 정체불명 원석에서 나온 공짜 미사일 (발사대에서 코인 대신 씀)
         public float luckStunUntil;   // 원석 폭발 기절 (HUD에 "산소 패널티" 대신 "기절"로 보이게)
     }
 
@@ -389,7 +388,7 @@ namespace Dopamin
                         msg = "원석 안에 보석! " + Nm(ore) + " +" + amt + (cash > 0 ? " (가방이 차서 " + cash + "코인으로)" : "");
                         break;
                     }
-                case "missile": p.freeMissiles += amt; msg = "원석 안에 미사일이! 발사대에서 공짜로 쏠 수 있어요"; break;
+                case "missile": p.missiles += amt; msg = "원석 안에 미사일이! 가방에 넣었어요. 발사 관제실에서 쏠 수 있어요"; break;
                 case "stone": p.AddOre("stone", amt); msg = "꽝… 그냥 돌멩이였어요"; break;
                 case "gas": p.o2 = Mathf.Max(5f, p.o2 - Luck.GasO2); msg = "독가스! 산소 -" + (int)Luck.GasO2; break;
                 case "blast": p.stun = Mathf.Max(p.stun, Luck.BlastStun); p.luckStunUntil = gameT + Luck.BlastStun; p.drilling = false; msg = "쾅! 원석이 터져서 " + (int)Luck.BlastStun + "초 기절"; break;
@@ -409,6 +408,7 @@ namespace Dopamin
         {
             var f = s.Split('|');
             if (f.Length < 2 || slot < 0 || slot >= players.Count) return;
+            if (f[0] == "shd") { ShieldFromClient(slot, f); return; } // 방어막 (MissileShop.cs)
             if (f[0] == "hit")
             {
                 var o = odds.Find(x => x.id == PI(f[1]));
@@ -425,6 +425,7 @@ namespace Dopamin
             switch (f[0])
             {
                 case "spk": ReadSpike(f); break;
+                case "shd": ShieldFromHost(f); break; // 방어막 (MissileShop.cs)
                 case "gold": if (f.Length >= 2) GoldWon(PI(f[1])); break;
                 case "odds": if (f.Length >= 4 && odds.Find(x => x.id == PI(f[1])) == null) SpawnOdd(PI(f[1]), PF(f[2]), PF(f[3])); break;
                 case "oddx": if (f.Length >= 6) OddOpened(PI(f[1]), PI(f[2]), f[3], PI(f[4]), f[5]); break;
