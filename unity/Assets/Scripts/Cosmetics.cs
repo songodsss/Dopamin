@@ -127,7 +127,13 @@ namespace Dopamin
             new CosItem("base", "base_rocket", "로켓 기지", 300, "", "발사대 위 로켓, 꼭대기 불빛이 깜빡깜빡", 0xf4f2ff, 0xff4d5a),
             new CosItem("base", "base_cat", "고양이 집", 350, "", "귀 쫑긋 고양이 얼굴 집, 꼬리가 살랑살랑", 0xfff4ea, 0xffb0c4),
             new CosItem("base", "base_mill", "풍차 오두막", 400, "", "날개가 빙글빙글 도는 풍차, 창가에 꽃 상자", 0xf6ecdc, 0xa8683e),
+            new CosItem("base", "base_shell", "소라 껍데기 집", 250, "", "나선 줄무늬 소라, 진주빛 둥근 문과 불가사리", 0xffe4cc, 0xffd0dc),
+            new CosItem("base", "base_teapot", "찻주전자 집", 300, "", "주둥이에서 김이 폴폴, 옆에 찻잔 창고", 0xfbf8ff, 0x8ad8ff),
+            new CosItem("base", "base_light", "등대", 350, "", "줄무늬 등대, 꼭대기 렌즈가 빙글빙글 돌아요", 0xf8f6ff, 0xfff08a),
+            new CosItem("base", "base_balloon", "열기구 기지", 400, "", "바구니 집 위에 열기구가 둥실둥실", 0xd09a5e, 0xfff6e8),
+            new CosItem("base", "base_crystal", "크리스탈 동굴", 450, "", "보석 결정이 돋은 바위 갱도, 옆에 광차", 0x9a8aae, 0x7af0ff),
             new CosItem("base", "base_ufo", "UFO 기지", 0, "ach:hits100", "다리 셋 달린 비행접시, 테두리 불빛이 돌아가요", 0xc8cee0, 0x7dff8a),
+            new CosItem("base", "base_slot", "슬롯머신 기지", 0, "ach:jackpot30", "릴이 돌고 레버가 철컥, 전구가 번쩍번쩍", 0xff4d6d, 0xffc93c),
             new CosItem("base", "base_castle", "꼬마 성", 0, "ach:wins50", "고깔 지붕 탑 다섯 개와 금테 성문", 0xf6ecd8, 0xffc93c),
 
             // 미사일 테마: 미사일 모양 + 날아가는 꼬리 + 터지는 연출이 같이 바뀜 (id 는 옛 이름 trail_ 유지)
