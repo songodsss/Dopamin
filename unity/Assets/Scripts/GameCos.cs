@@ -581,18 +581,6 @@ namespace Dopamin
             if (winner != null && !winner.dead) { winner.emoteT = 0f; winner.emoteId = winner.look.emote; }
         }
 
-        void DrawCosReward()
-        {
-            if (cosReward == null) return;
-            var R = cosReward;
-            GUILayout.Space(8);
-            GUILayout.Label("<color=" + Hx(DB.Hex(0xfff38a)) + "><b>★ 별조각 +" + R.total + "</b></color>   <color=" + Hx(CDim) + ">순위 " + R.rankPts + " · 잭팟 " + R.jackPts + " · 미사일 명중 " + R.hitPts + " · 버틴 시간 " + R.timePts + "</color>", sLabel);
-            string lv = DB.Race(R.race).name + " 레벨 " + R.lvAfter + (R.lvAfter > R.lvBefore ? " <color=" + Hx(CGood) + ">레벨 업!</color>" : "") + "  (경험치 +" + R.xpGain + ")";
-            GUILayout.Label(lv, sSmall);
-            foreach (var u in R.unlocked) GUILayout.Label("<color=" + Hx(CGood) + ">새로 열림: " + u + "</color>", sSmall);
-            GUILayout.Label("<color=" + Hx(CDim) + ">가진 별조각 " + Cos.Shards + " · 홈 화면 → 꾸미기에서 써요</color>", sSmall);
-        }
-
         // ---------- 꾸미기 방: 미리보기 무대 ----------
         Transform cosStage, cosFlag, cosDrill, cosMissile, cosRing;
         Camera cosCam;

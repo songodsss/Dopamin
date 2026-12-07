@@ -276,11 +276,17 @@ namespace Dopamin
             PlayerPrefs.Save();
         }
 
+        // ★ 테스트 모드: 꾸미기 상점 물건 전부(업적·종족 레벨 보상 포함) 열린 상태로 보여 줌.
+        //   저장 데이터(산 것·별조각)는 안 건드려서, false 로 바꾸면 원래대로 돌아감.
+        //   스팀 출시 전에 반드시 false 로!
+        public static readonly bool TestUnlockAll = true;
+
         public static bool Owns(string id)
         {
             Load();
             var it = Item(id);
             if (it == null) return false;
+            if (TestUnlockAll) return true;
             if (it.unlock == "free") return true;
             if (it.unlock.StartsWith("lv:")) return false; // 종족마다 다름 → OwnsFor
             return S.owned.Contains(id);
@@ -291,6 +297,7 @@ namespace Dopamin
         {
             var it = Item(id);
             if (it == null) return false;
+            if (TestUnlockAll) return true;
             if (it.unlock.StartsWith("lv:")) return Level(race) >= int.Parse(it.unlock.Substring(3));
             return Owns(id);
         }
