@@ -71,6 +71,7 @@ namespace Dopamin
         public float O2Cut { get { var r = R("o2"); return r == null ? 0f : O2CutOf(r.grade, L(r)); } }
         public float GuardChance { get { var r = R("guard"); return r == null ? 0f : GuardOf(r.grade, L(r)); } }
         public float SellBonus { get { var r = R("trade"); return r == null ? 0f : TradeOf(r.grade, L(r)); } }
+        public int BigMissileCost { get { var r = R("gun"); return r == null ? Cfg.BigMissileCost : Mathf.RoundToInt(Cfg.BigMissileCost * (1f - GunOf(r.grade, L(r))) / 10f) * 10; } } // 큰 미사일도 포병 할인
         public int MissileCost { get { var r = R("gun"); return r == null ? Cfg.MissileCost : Mathf.RoundToInt(Cfg.MissileCost * (1f - GunOf(r.grade, L(r))) / 10f) * 10; } }
         public float SpyChance { get { var r = R("intel"); return r == null ? 0f : SpyOf(r.grade, L(r)); } }
         public bool HasIntel { get { return R("intel") != null; } }

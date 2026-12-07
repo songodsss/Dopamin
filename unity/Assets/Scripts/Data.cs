@@ -18,9 +18,11 @@ namespace Dopamin
         public const float O2Charge = 30f;
         public const float O2Penalty = 15f; // 바닥나면 기지로 텔레포트 + 이 시간(초) 동안 못 움직임
 
-        public const int MissileCost = 900;
+        public const int MissileCost = 1500;   // 유저 결정 2026-12-07 (900 → 1500)
         public const int MissileDmg = 10;      // 기지 체력 200 → 20방
-        public const float MissileCool = 20f;  // 한 사람이 다시 쏘려면 기다리는 시간(초). 40초는 너무 길다고 해서 20초 (2026-12-07). 900코인이라 돈이 먼저 막힘
+        public const int BigMissileCost = 5000; // 큰 미사일 (유저 결정 2026-12-07). 같은 쿨타임 공유
+        public const int BigMissileMul = 3;     // 큰 미사일 피해 = 보통 × 3 (-30)
+        public const float MissileCool = 20f;  // 한 사람이 다시 쏘려면 기다리는 시간(초). 40초는 너무 길다고 해서 20초 (2026-12-07). 미사일값(1500)이 커서 보통은 돈이 먼저 막힘
         // 기지 수리는 없앰 (유저 결정 2026-12-07: 수리 때문에 판이 안 끝남). 깎인 체력은 돌아오지 않음
         // 오래 끌지 않게: 시간이 지나면 미사일이 세짐
         public const float Overheat1 = 900f;   // 15분부터 ×2
