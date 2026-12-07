@@ -27,7 +27,7 @@ namespace Dopamin
         public static readonly float[] Revenge = { 0f, 0.4f, 0.5f };        // 나를 친 사람에게 되갚을 확률
         public static readonly float[] DrillSpeed = { 0.7f, 0.9f, 1f };      // 봇 드릴 캐는 속도 (DrillMine.cs)
         public static readonly float[] GachaChance = { 0.35f, 0.6f, 0.75f }; // 코인 있으면 연구소 뽑기 갈 확률
-        public static readonly int[] Rich = { 2600, 2000, 1600 };           // 이보다 많으면 뭐라도 씀 (미사일 > 뽑기 > 베팅)
+        public static readonly int[] Rich = { 3500, 3000, 2600 };           // 이보다 많으면 뭐라도 씀 (미사일 > 뽑기 > 베팅). 미사일 1500·큰 미사일 5000 기준
         public static readonly bool[] Scanner = { false, true, true };      // 상인에서 유성 스캐너 살지
         public const float TutorialHold = 480f; // 튜토리얼 중엔 봇이 이 시간(초) 전엔 미사일 안 쏨
     }
