@@ -166,12 +166,14 @@ namespace Dopamin
             if (parts.Length < 5) return;
             int iv;
             if (int.TryParse(parts[0], out iv)) p.coins = iv;
+            var seenRes = new List<string>();
             foreach (var e in parts[1].Split(';'))
             {
                 var f = e.Split(',');
                 if (f.Length < 4) continue;
                 ResDef def = null; foreach (var d in ResDefs) if (d.id == f[0]) def = d;
                 if (def == null) continue;
+                seenRes.Add(f[0]);
                 var r = p.R(f[0]);
                 if (r == null)
                 {
@@ -181,7 +183,10 @@ namespace Dopamin
                     if (f[0] == "mine") BuildDrillRig(p, r);
                 }
                 int.TryParse(f[1], out r.grade); int.TryParse(f[2], out r.lv);
+                SetResRace(r, f[3]);
             }
+            // 되팔았거나 거래로 넘긴 연구원은 지움
+            foreach (var k in new List<string>(p.res.Keys)) if (!seenRes.Contains(k)) RemoveResearcher(p, k);
             foreach (var e in parts[2].Split(';'))
             {
                 var f = e.Split(',');
