@@ -113,8 +113,15 @@ namespace Dopamin
         {
             var t = new GameObject("veh_" + v.def.id).transform;
             t.SetParent(p.tr, false);
-            Color pc = p.race.col;
-            switch (v.def.id)
+            BuildVehicleShape(v.def.id, p.race.col, t);
+            t.gameObject.SetActive(false);
+            return t;
+        }
+
+        // 탈것 모양 (가방·단축칸 그림도 이걸로 찍음: ItemIcons.cs)
+        static void BuildVehicleShape(string id, Color pc, Transform t)
+        {
+            switch (id)
             {
                 case "hover":
                     Toon.Prim(PrimitiveType.Cylinder, t, new Vector3(0, 0.12f, 0), new Vector3(1.9f, 0.08f, 2.6f), DB.Hex(0xf4f0ff), 0.03f);
@@ -145,8 +152,6 @@ namespace Dopamin
                     Toon.Prim(PrimitiveType.Cube, t, new Vector3(0, 1.2f, -0.72f), new Vector3(0.4f, 0.5f, 0.15f), pc, 0.02f);
                     break;
             }
-            t.gameObject.SetActive(false);
-            return t;
         }
 
         // 몸이 올라탈 높이 (모델 위에 서 있게)
@@ -366,7 +371,9 @@ namespace Dopamin
                 float R0 = 54f * (1f + Mathf.Sin(pop * Mathf.PI) * 0.25f) * pop;
                 Fill(new Rect(c.x - R0 - 4, c.y - R0 - 4, (R0 + 4) * 2, (R0 + 4) * 2), gc, R0 + 4);
                 Fill(new Rect(c.x - R0, c.y - R0, R0 * 2, R0 * 2), VehCol[vehLast.def.id], R0);
-                GUI.Label(new Rect(c.x - R0, c.y - R0, R0 * 2, R0 * 2), VehIcon[vehLast.def.id], new GUIStyle(sHuge) { fontSize = Mathf.Max(1, Mathf.RoundToInt(50 * pop)) });
+                var vtex = ItemIcon("veh:" + vehLast.def.id);
+                if (vtex != null) { Fill(new Rect(c.x - R0 + 5, c.y - R0 + 5, R0 * 2 - 10, R0 * 2 - 10), DB.Hex(0x14112a), R0 - 5); GUI.DrawTexture(new Rect(c.x - R0 * 0.82f, c.y - R0 * 0.82f, R0 * 1.64f, R0 * 1.64f), vtex, ScaleMode.ScaleToFit, true); }
+                else GUI.Label(new Rect(c.x - R0, c.y - R0, R0 * 2, R0 * 2), VehIcon[vehLast.def.id], new GUIStyle(sHuge) { fontSize = Mathf.Max(1, Mathf.RoundToInt(50 * pop)) });
                 GUI.Label(new Rect(c.x - 100, c.y + R0 - 6, 200, 30), "<color=" + Hx(gc) + "><b>" + new string('★', vehLast.grade + 1) + "</b></color>", sCenter);
             }
             else DrawCapsule(c, 1f, DB.Hex(0x6fd6ff));

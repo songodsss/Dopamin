@@ -21,15 +21,31 @@ namespace Dopamin
         public static readonly float[] BotGreed = { 0.85f, 1.0f, 1.15f };
     }
 
+    // 거래에 올린 연구원 (올릴 때의 등급/레벨/종족)
+    public class ResSnap
+    {
+        public int grade, lv = 1;
+        public string race;
+    }
+
     public class TradeOff
     {
         public int coins;
         public readonly Dictionary<string, int> ores = new Dictionary<string, int>();
+        public readonly Dictionary<string, ResSnap> res = new Dictionary<string, ResSnap>(); // 연구원 id → 정보
 
         public int Get(string k) { int v; return ores.TryGetValue(k, out v) ? v : 0; }
         public void Set(string k, int n) { if (n <= 0) ores.Remove(k); else ores[k] = n; }
         public int OreCount() { int s = 0; foreach (var kv in ores) s += kv.Value; return s; }
-        public bool Empty { get { return coins <= 0 && OreCount() == 0; } }
+        public bool Empty { get { return coins <= 0 && OreCount() == 0 && res.Count == 0; } }
+
+        // 봇이 따지는 연구원 값어치 (봇 종족과 같으면 더 쳐줌)
+        public int ResWorth(Miner viewer)
+        {
+            int v = 0;
+            foreach (var kv in res) v += ResCfg.Worth(kv.Value.grade, kv.Value.lv, kv.Value.race, viewer);
+            return v;
+        }
 
         public int Value(Market m)
         {
@@ -38,12 +54,14 @@ namespace Dopamin
             return v;
         }
 
-        // "코인;cu:3,ag:1"
+        // "코인;cu:3,ag:1;mine:2:3:rock,o2:0:1:jelly"
         public override string ToString()
         {
             var sb = new StringBuilder();
             sb.Append(coins).Append(';');
             foreach (var kv in ores) sb.Append(kv.Key).Append(':').Append(kv.Value).Append(',');
+            sb.Append(';');
+            foreach (var kv in res) sb.Append(kv.Key).Append(':').Append(kv.Value.grade).Append(':').Append(kv.Value.lv).Append(':').Append(kv.Value.race).Append(',');
             return sb.ToString();
         }
 
@@ -61,6 +79,14 @@ namespace Dopamin
                     int n;
                     if (f.Length == 2 && int.TryParse(f[1], out n) && n > 0 && DB.Ore(f[0]) != null) o.ores[f[0]] = n;
                 }
+            if (p.Length > 2)
+                foreach (var e in p[2].Split(','))
+                {
+                    var f = e.Split(':');
+                    int g, lv;
+                    if (f.Length == 4 && Game.ResDefOf(f[0]) != null && int.TryParse(f[1], out g) && int.TryParse(f[2], out lv))
+                        o.res[f[0]] = new ResSnap { grade = Mathf.Clamp(g, 0, 2), lv = Mathf.Clamp(lv, 1, ResCfg.MaxLv), race = f[3] };
+                }
             return o;
         }
 
@@ -69,12 +95,22 @@ namespace Dopamin
         {
             coins = Mathf.Clamp(coins, 0, p.coins);
             foreach (var k in new List<string>(ores.Keys)) Set(k, Mathf.Min(ores[k], p.Get(k)));
+            // 연구원: 지금 가진 것만, 정보는 실제 값으로
+            foreach (var k in new List<string>(res.Keys))
+            {
+                var r = p.R(k);
+                if (r == null) res.Remove(k);
+                else res[k] = Snap(r);
+            }
         }
+
+        public static ResSnap Snap(Researcher r) { return new ResSnap { grade = r.grade, lv = r.lv, race = r.race }; }
 
         public static TradeOff Holdings(Miner p)
         {
             var o = new TradeOff { coins = p.coins };
             foreach (var kv in p.bag) if (kv.Value > 0) o.ores[kv.Key] = kv.Value;
+            foreach (var kv in p.res) o.res[kv.Key] = Snap(kv.Value);
             return o;
         }
     }
@@ -235,13 +271,20 @@ namespace Dopamin
             for (int i = 0; i < 2; i++) TradeTell(s.who[i], "end|" + (s.who[i] == except ? "" : why));
         }
 
-        // 서로 줄 것 빼고 받기 (가진 만큼만 빠짐)
-        static void TradeApply(Miner p, TradeOff give, TradeOff get)
+        // 서로 줄 것 빼고 받기 (가진 만큼만 빠짐). 연구원은 넘기면 내 쪽에서 빠지고, 받은 쪽에 같은 연구원이 있으면 합쳐짐
+        void TradeApply(Miner p, TradeOff give, TradeOff get)
         {
             p.coins -= Mathf.Min(give.coins, p.coins);
             foreach (var kv in give.ores) { int n = Mathf.Min(kv.Value, p.Get(kv.Key)); if (n > 0) p.bag[kv.Key] = p.Get(kv.Key) - n; }
+            foreach (var kv in give.res) RemoveResearcher(p, kv.Key);
             p.coins += get.coins;
             foreach (var kv in get.ores) p.bag[kv.Key] = p.Get(kv.Key) + kv.Value;
+            foreach (var kv in get.res)
+            {
+                bool had = p.R(kv.Key) != null;
+                var r = GiveResearcher(p, kv.Key, kv.Value.grade, kv.Value.lv, kv.Value.race);
+                if (p == me && r != null) Toast(r.def.name + (had ? " 합쳐짐 → " : " 합류! ") + new string('★', r.grade + 1) + " Lv" + r.lv + (me.Kin(r) ? " (동족 보너스)" : ""), 2);
+            }
         }
 
         // 판정하는 쪽: 신청 만료, 멀어짐/탈락 취소, 봇 답변
@@ -272,7 +315,7 @@ namespace Dopamin
             int b = LocalBot(s.who[1]) ? 1 : 0;
             var bot = players[s.who[b]];
             s.off[b].ClampTo(bot);
-            int give = s.off[b].Value(market), get = s.off[1 - b].Value(market);
+            int give = s.off[b].Value(market) + s.off[b].ResWorth(bot), get = s.off[1 - b].Value(market) + s.off[1 - b].ResWorth(bot);
             if (s.off[b].Empty && s.off[1 - b].Empty) { s.ready[b] = false; s.botNote = "뭘 바꿀래요?"; }
             else if (s.off[b].Empty) { s.ready[b] = true; s.botNote = "선물이에요? 고마워요!"; }
             else if (get >= give * TradeCfg.BotGreed[BotLv])
@@ -419,14 +462,14 @@ namespace Dopamin
             if (tWith < 0 || tWith >= players.Count) { GUILayout.Label("거래 준비 중…", sCenter); return; }
             var them = players[tWith];
             bool vsBot = tBotHave != null;
-            Header("거래 · " + them.name, "가진 만큼만 올릴 수 있어요. 둘 다 수락하면 바로 바뀌고, 내용이 바뀌면 수락이 풀려요." + (vsBot ? " 봇과는 오른쪽 칸도 골라서 제안해요." : " 조건은 음성으로 흥정!"));
+            Header("거래 · " + them.name, "코인·광석·연구원을 가진 만큼만 올릴 수 있어요. 연구원은 받는 쪽에 같은 게 있으면 합쳐져요(높은 등급 + Lv+1). 둘 다 수락하면 바로 바뀌고, 내용이 바뀌면 수락이 풀려요." + (vsBot ? " 봇과는 오른쪽 칸도 골라서 제안해요." : " 조건은 음성으로 흥정!"));
 
             GUILayout.BeginHorizontal();
             GUILayout.BeginVertical(GUILayout.Width(350));
             GUILayout.Label("<b>내가 줄 것</b>", sLabel);
             var mineEdit = TradeEditor(tMine, TradeOff.Holdings(me), true);
             if (mineEdit != null) TradeSendOffer(0, mineEdit);
-            GUILayout.Label("시세로 약 <b>" + tMine.Value(market) + "</b>코인어치", sSmall);
+            GUILayout.Label("시세로 약 <b>" + tMine.Value(market) + "</b>코인어치" + (tMine.res.Count > 0 ? " + 연구원 " + tMine.res.Count + "명" : ""), sSmall);
             GUILayout.EndVertical();
             GUILayout.Space(16);
             GUILayout.BeginVertical(GUILayout.Width(350));
@@ -437,7 +480,7 @@ namespace Dopamin
                 if (e != null) TradeSendOffer(1, e);
             }
             else TradeEditor(tTheirs, null, false);
-            GUILayout.Label("시세로 약 <b>" + tTheirs.Value(market) + "</b>코인어치", sSmall);
+            GUILayout.Label("시세로 약 <b>" + tTheirs.Value(market) + "</b>코인어치" + (tTheirs.res.Count > 0 ? " + 연구원 " + tTheirs.res.Count + "명" : ""), sSmall);
             GUILayout.EndVertical();
             GUILayout.EndHorizontal();
 
@@ -489,6 +532,22 @@ namespace Dopamin
                     if (Btn("-", n > 0, false, GUILayout.Width(40))) { res = copy(); res.Set(o.id, n - 1); }
                     if (Btn("+", n < h, false, GUILayout.Width(40))) { res = copy(); res.Set(o.id, n + 1); }
                     if (Btn("전부", n < h, false, GUILayout.Width(60))) { res = copy(); res.Set(o.id, h); }
+                }
+                GUILayout.EndHorizontal();
+            }
+            foreach (var d in ResDefs)
+            {
+                ResSnap rs; cur.res.TryGetValue(d.id, out rs);
+                ResSnap hs = null; if (have != null) have.res.TryGetValue(d.id, out hs);
+                if (rs == null && (!edit || hs == null)) continue;
+                var show = rs ?? hs;
+                var rc = DB.Race(show.race);
+                GUILayout.BeginHorizontal(GUILayout.Height(30));
+                GUILayout.Label((rs != null ? "" : "<color=" + Hx(CDim) + ">") + "<color=" + Hx(ResCfg.GradeCol[show.grade]) + ">" + new string('★', show.grade + 1) + "</color> " + d.name.Replace(" 연구원", "") + " 연구원 Lv" + show.lv + " <color=" + Hx(rc.col) + ">" + rc.name + "</color>" + (rs != null ? "" : "</color>"), new GUIStyle(sLabel) { fontSize = 13 }, GUILayout.Width(230));
+                if (edit && have != null)
+                {
+                    if (rs == null) { if (Btn("올리기", true, false, GUILayout.Width(70))) { res = copy(); res.res[d.id] = hs; } }
+                    else if (Btn("빼기", true, false, GUILayout.Width(70))) { res = copy(); res.res.Remove(d.id); }
                 }
                 GUILayout.EndHorizontal();
             }

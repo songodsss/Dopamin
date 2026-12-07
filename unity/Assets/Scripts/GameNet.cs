@@ -166,12 +166,14 @@ namespace Dopamin
             if (parts.Length < 5) return;
             int iv;
             if (int.TryParse(parts[0], out iv)) p.coins = iv;
+            var seenRes = new List<string>();
             foreach (var e in parts[1].Split(';'))
             {
                 var f = e.Split(',');
                 if (f.Length < 4) continue;
                 ResDef def = null; foreach (var d in ResDefs) if (d.id == f[0]) def = d;
                 if (def == null) continue;
+                seenRes.Add(f[0]);
                 var r = p.R(f[0]);
                 if (r == null)
                 {
@@ -181,7 +183,10 @@ namespace Dopamin
                     if (f[0] == "mine") BuildDrillRig(p, r);
                 }
                 int.TryParse(f[1], out r.grade); int.TryParse(f[2], out r.lv);
+                SetResRace(r, f[3]);
             }
+            // 되팔았거나 거래로 넘긴 연구원은 지움
+            foreach (var k in new List<string>(p.res.Keys)) if (!seenRes.Contains(k)) RemoveResearcher(p, k);
             foreach (var e in parts[2].Split(';'))
             {
                 var f = e.Split(',');
@@ -211,13 +216,7 @@ namespace Dopamin
 
 
         // ---------- 수리 / 판매 / 유성 (방장 쪽) ----------
-        public void NetRepair(int slot)
-        {
-            var p = players[slot];
-            if (p.dead) return;
-            p.baseHP = Mathf.Min(Cfg.BaseHP, p.baseHP + Cfg.RepairHP);
-            fx.Puff(p.site.pos + Vector3.up * 4f, DB.Hex(0x7dffa8), 1.2f, 1f, Vector3.up * 3f, 2f);
-        }
+        public void NetRepair(int slot) { } // 기지 수리는 없앰 (2026-12-07). 옛 버전 손님이 보내도 무시
 
         public void NetSold(int slot, string ore, int n)
         {
