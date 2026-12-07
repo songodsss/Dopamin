@@ -37,6 +37,7 @@ namespace Dopamin
         // 맵 외우기 겸: 마을 건물 3곳 + 황무지 탐사지점 3곳을 번갈아 찍고 광장으로 (유저 요청 2026-12-07)
         public const float RaceDur = 150f, RaceCpR = 7f;
         public const int RaceTown = 3, RaceWaste = 3;
+        public const float RaceBoost = 2.5f, RaceBoostCd = 6f; // 호버 위 달리기(Shift) = 부스트 2.5초, 끝나면 6초 쿨 (유저 요청 2026-12-07)
         public const float RaceHover = 1.45f; // 모두 똑같은 경주용 호버보드 (배터리 무한, 끝나면 사라짐). 내 탈것은 못 탐
         public const int RaceCps = RaceTown + RaceWaste + 1; // 마지막 = 광장 결승
 
@@ -58,7 +59,7 @@ namespace Dopamin
                 case "meteor": return new[] { "하늘에서 광석이 쏟아져요. 떨어진 광석 위로 지나가면 주워요", "좋은 광석일수록 점수가 커요 (구리 1 ~ 다이아 10점)", "회색 돌덩이는 피하세요! 맞으면 잠깐 기절", "주운 광석은 그대로 내 가방에 들어가요", (int)MeteorDur + "초 동안 점수가 제일 높은 사람이 1등" };
                 case "slot": return new[] { "다 같이 동시에 슬롯을 " + SlotRounds + "번 돌려요", Keys.Name("interact") + " 키로 레버를 당겨요 (안 당기면 알아서 돌아가요)", "3개 같으면 대박 30점+, 2개 같으면 10점+, 비싼 광석일수록 더 큼", "완전 운! 합계 점수가 제일 높은 사람이 1등" };
                 case "ice": return new[] { "미끄러운 얼음판 위에서 서로 밀어 떨어뜨려요", Keys.Name("run") + " 키로 몸통 박치기 (잠깐 쉬었다 다시 쓸 수 있음)", "시간이 지나면 얼음판이 점점 작아져요", "마지막까지 남은 사람이 1등, 먼저 떨어질수록 순위가 내려가요" };
-                default: return new[] { "광장에서 출발! 마을 건물과 황무지 탐사지점 " + (RaceTown + RaceWaste) + "곳을 번갈아 찍고 광장으로 돌아와요", "찍을 곳은 판마다 달라요. 다음 장소 이름이 화면 위에 나와요 (길을 알면 유리!)", "모두 똑같은 경주용 호버보드를 타요 (배터리 걱정 없음, 내 탈것은 못 씀)", "장소 앞 깃발 문을 지나면 찍혀요. 종족 능력은 써도 돼요. 먼저 광장에 돌아온 사람이 1등" };
+                default: return new[] { "광장에서 출발! 마을 건물과 황무지 탐사지점 " + (RaceTown + RaceWaste) + "곳을 번갈아 찍고 광장으로 돌아와요", "찍을 곳은 판마다 달라요. 다음 장소 이름이 화면 위에 나와요 (길을 알면 유리!)", "모두 똑같은 경주용 호버보드를 타요. " + Keys.Name("run") + " 부스트는 " + RaceBoost + "초, 쓰고 나면 " + RaceBoostCd + "초 쉬어야 해요", "장소 앞 깃발 문을 지나면 찍혀요. 종족 능력은 써도 돼요. 먼저 광장에 돌아온 사람이 1등" };
             }
         }
 
@@ -72,6 +73,7 @@ namespace Dopamin
     public partial class Miner
     {
         public Transform htHover; // 하프타임 경주용 호버보드 (있으면 속도 HtCfg.RaceHover)
+        public float htBoostT, htBoostCd; // 호버 부스트 남은 시간 / 쿨
     }
 
     public partial class Game
@@ -394,8 +396,28 @@ namespace Dopamin
             var t = new GameObject("race_hover").transform;
             t.SetParent(p.tr, false);
             BuildVehicleShape("hover", p.race.col, t);
-            p.htHover = t;
+            p.htHover = t; p.htBoostT = 0f; p.htBoostCd = 0f;
             if (p.vis != null && p.vis.root != null) p.vis.root.localPosition = new Vector3(0, RideLift("hover"), 0);
+        }
+
+        // MovePlayer 에서: 경주용 호버 위에선 달리기 = 부스트 (쿨 있음)
+        bool HtHoverRun(Miner p, bool run, float dt)
+        {
+            if (p.htBoostT > 0f)
+            {
+                p.htBoostT -= dt;
+                if (p.htBoostT <= 0f) { p.htBoostT = 0f; p.htBoostCd = HtCfg.RaceBoostCd; }
+                if (U.Chance(dt * 20f)) fx.Puff(p.pos + Vector3.up * 0.3f, DB.Hex(0x6fd6ff), U.R(0.2f, 0.4f), 0.4f, Vector3.up, 0.6f);
+                return true;
+            }
+            if (p.htBoostCd > 0f) { p.htBoostCd = Mathf.Max(0f, p.htBoostCd - dt); return false; }
+            if (run && htPhase == 3)
+            {
+                p.htBoostT = HtCfg.RaceBoost;
+                if (p == me) Snd.Whoosh(0.6f);
+                return true;
+            }
+            return false;
         }
 
         void HtTakeHover(Miner p)
@@ -1179,6 +1201,8 @@ namespace Dopamin
                 string nx = c == raceCps.Length - 1 ? "결승! 광장으로" : "다음: " + raceNames[c] + "  (" + (c + 1) + " / " + (raceCps.Length - 1) + ")";
                 if (c + 1 < raceCps.Length - 1) nx += "   그다음: " + raceNames[c + 1];
                 UiFonts.ShadowLabel(new Rect(0, 108, VW, 36), nx, new GUIStyle(sCenter) { fontSize = 24 });
+                string bt = me.htBoostT > 0f ? "부스트 중! " + me.htBoostT.ToString("0.0") + "초" : me.htBoostCd > 0f ? "부스트 충전 " + me.htBoostCd.ToString("0.0") + "초" : Keys.Name("run") + " 부스트 준비!";
+                UiFonts.ShadowLabel(new Rect(0, VH - 150, VW, 30), bt, new GUIStyle(sCenter) { fontSize = 18 });
             }
             if (htGame == "ice" && HtIn(me) && !htOut[Slot(me)])
             {

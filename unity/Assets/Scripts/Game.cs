@@ -367,6 +367,7 @@ namespace Dopamin
         public void MovePlayer(Miner p, float dx, float dz, bool run, bool jump, float dt)
         {
             float len = Mathf.Sqrt(dx * dx + dz * dz);
+            if (p.htHover != null && !p.remote) run = HtHoverRun(p, run && len > 0.01f, dt); // 하프타임 경주 호버: 부스트 쿨 (Halftime.cs)
             p.running = run && len > 0.01f; // 온라인: 불꽃 자국을 다른 화면에도 그리려고
             float spd = 9f * p.RaceSpeed * (run ? 1.65f * (p.Is("flame") ? Abil.FlameRun : 1f) : 1f) * (p.gliding ? Abil.FluffGlideSpeed : 1f) * (p.boost > 0f ? 1.45f : 1f) * p.RideSpeed; // 탈것
             if (len > 0.01f)
