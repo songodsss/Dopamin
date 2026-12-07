@@ -319,15 +319,24 @@ namespace Dopamin
             // 3) 팔기
             bool anyGood = false;
             foreach (var o in DB.Ores) if (p.Get(o.id) > 0 && GoodPrice(p, o.id)) anyGood = true;
-            if (full || (bc >= p.cap * 0.7f && anyGood) || (BagValue(p) > 2500f && anyGood)) { var s = Sites[1]; return new BotAI { s = "sell", tx = s.x + U.R(-3, 3), tz = s.z + 6f }; }
+            if (full || (bc >= p.cap * 0.7f && anyGood) || (BagValue(p) > 2500f && anyGood)) return BotRoomTask("sell", 1);
             // 4) 코인 쓰기
             // 코인 넉넉하면 미사일 (이게 이기는 길). 기지 수리는 없음
-            if (p.coins >= p.MissileCost + 150 && gameT - p.lastMissile > Cfg.MissileCool && Alive(p).Count > 0 && BotMayFire(p)) { var s = Sites[3]; return new BotAI { s = "launch", tx = s.x + 7f, tz = s.z + 5f }; }
-            if (gameT < 900f && p.coins >= Cfg.GachaCost + 400 && p.gachas < BotGachaMax(p) && U.Chance(0.5f)) { var s = Sites[2]; return new BotAI { s = "gacha", tx = s.x - 9f, tz = s.z + 4f }; }
-            if (p.coins > 1500 && (p.betOn == null || U.Chance(0.08f)) && U.Chance(0.3f)) { var s = Sites[4]; return new BotAI { s = "bet", tx = s.x + U.R(-4, 4), tz = s.z - 8f }; }
+            int lv = BotLv;
+            bool canFire = p.coins >= p.MissileCost && gameT - p.lastMissile > Cfg.MissileCool && Alive(p).Count > 0;
+            if (canFire && p.coins >= p.MissileCost + 100 && BotMayFire(p)) return BotRoomTask("launch", 3);
+            if (BotCfg.Scanner[lv] && !p.scanner && !p.SeesMeteor && p.coins >= Cfg.ScannerCost + 500) return BotRoomTask("sell", 1); // 상인에서 스캐너 삼
+            if (p.coins >= Cfg.GachaCost + 300 && p.gachas < BotGachaMax(p) && U.Chance(BotCfg.GachaChance[lv])) return BotRoomTask("gacha", 2);
+            if (p.coins > 1500 && (p.betOn == null || U.Chance(0.08f)) && U.Chance(0.3f)) return BotRoomTask("bet", 4);
+            // 너무 많이 쌓였으면 뭐라도 씀 (예전엔 기지 수리용으로 아끼던 버릇 때문에 쌓이기만 했음)
+            if (p.coins > BotCfg.Rich[lv])
+            {
+                if (canFire && gameT >= BotCfg.Grace[lv] && !(tutOn && gameT < BotCfg.TutorialHold)) return BotRoomTask("launch", 3);
+                if (U.Chance(0.7f)) return BotRoomTask("gacha", 2);
+                return BotRoomTask("bet", 4);
+            }
             // 5) 드릴 충전돼 있으면 광산
-            var m = Sites[0];
-            if (p.charges >= 2) return new BotAI { s = "mine", tx = m.x + U.R(-6, 9), tz = m.z + U.R(10, 13) };
+            if (p.charges >= 2) return BotRoomTask("mine", 0);
             // 6) 충전 기다리는 동안 탐사 / 황무지 광석
             Spot bestSpot = null; float sd = 1e9f;
             foreach (var sp in spots) { if (sp.cd > 0f || p.o2 < O2Trip(p, sp.x, sp.z)) continue; float d = Dxz(p, sp.x, sp.z); if (d < sd) { sd = d; bestSpot = sp; } }
@@ -340,7 +349,7 @@ namespace Dopamin
                 if (d < BotNodeRange(p) && d < nd && p.o2 > O2Trip(p, n.t.position.x, n.t.position.z)) { nd = d; node = n; }
             }
             if (node != null) return new BotAI { s = "node", tx = node.t.position.x, tz = node.t.position.z, node = node };
-            return new BotAI { s = "mine", tx = m.x + U.R(-6, 9), tz = m.z + U.R(10, 13) };
+            return BotRoomTask("mine", 0);
         }
 
         void BotSlot(Miner p)
@@ -391,23 +400,10 @@ namespace Dopamin
                 if (nd == null || !nd.alive) { p.ai = null; return; }
                 ai.tx = nd.t.position.x; ai.tz = nd.t.position.z;
             }
-            float dx = ai.tx - p.pos.x, dz = ai.tz - p.pos.z, dist = Mathf.Sqrt(dx * dx + dz * dz);
+            // 건물 안 일이면 문으로 들어가고, 다른 일이면 방에서 먼저 나옴 (Bots.cs)
+            if (BotRoomStep(p, ai, dt)) return;
             float reach = (ai.s == "meteor" || ai.s == "node") ? 0.8f : (ai.s == "home" || ai.s == "repair") ? 6f : 2.2f; // 기지는 건물에 막히니 근처면 도착
-            if (dist > reach)
-            {
-                float mx = dx / dist, mz = dz / dist;
-                foreach (var c in colls)
-                {
-                    float ox = c.x - p.pos.x, oz = c.y - p.pos.z, od = Mathf.Sqrt(ox * ox + oz * oz);
-                    if (od < c.z + 3f && od > 0.01f && (ox * mx + oz * mz) > 0f) { mx += -oz / od * 0.9f; mz += ox / od * 0.9f; }
-                }
-                Vector3 before = p.pos;
-                MovePlayer(p, mx, mz, BotRun(p, ai, dist), false, dt); // 달리기: 유성·불꽃족 등 (Bots.cs)
-                ai.stuck += (Vector3.Distance(before, p.pos) < 0.02f) ? dt : -dt * 0.5f;
-                ai.stuck = Mathf.Max(0f, ai.stuck);
-                if (ai.stuck > 1.5f) { ai.stuck = 0f; MovePlayer(p, 0, 0, false, true, dt); }
-                return;
-            }
+            if (!BotWalk(p, ai, ai.tx, ai.tz, reach, dt)) return;
             MovePlayer(p, 0, 0, false, false, dt);
             ai.wait += dt;
             switch (ai.s)
@@ -439,7 +435,9 @@ namespace Dopamin
                         int tot = 0;
                         foreach (var o in DB.Ores)
                             if (p.Get(o.id) > 0 && (GoodPrice(p, o.id) || nearFull || o.id == "stone")) tot += market.Sell(p, o.id, p.Get(o.id));
-                        if (tot > 0 && U.DistXZ(me.pos, p.pos) < 50f) Toast(p.name + "이(가) 광석을 팔았어요 (+" + tot + ")");
+                        if (tot > 0 && (U.DistXZ(me.pos, p.pos) < 50f || me.room == p.room)) Toast(p.name + "이(가) 광석을 팔았어요 (+" + tot + ")");
+                        // 유성 스캐너 사기 (보통/어려움, 버섯족은 원래 보여서 안 삼)
+                        if (BotCfg.Scanner[BotLv] && !p.SeesMeteor && p.coins >= Cfg.ScannerCost + 300) { p.coins -= Cfg.ScannerCost; p.scanner = true; }
                         break;
                     }
                 case "launch":
@@ -457,27 +455,31 @@ namespace Dopamin
                     }
                     break;
                 case "gacha":
-                    if (p.coins >= VehCfg.Cost && p.veh.Count < 2 && U.Chance(0.3f))
+                    // 코인이 많이 쌓였으면 한 번 들어가서 여러 번 뽑음
+                    for (int pull = 0, pulls = p.coins > BotCfg.Rich[BotLv] ? 3 : 1; pull < pulls; pull++)
                     {
-                        p.coins -= VehCfg.Cost; p.gachas++;
-                        PullVehicle(p);
-                    }
-                    else if (p.coins >= ResCfg.Cost && (p.res.Count < 2 || U.Chance(0.55f)))
-                    {
-                        // 연구원 뽑기 (채굴 연구원이 나오면 기지 옆에서 자동 채굴)
-                        p.coins -= ResCfg.Cost; p.gachas++;
-                        PullResearcher(p);
-                    }
-                    else if (p.coins >= Cfg.GachaCost)
-                    {
-                        p.coins -= Cfg.GachaCost; p.gachas++;
-                        float r = Random.value;
-                        if (r < 0.3f) { p.slotW["au"] += 8; p.slotW["cu"] = Mathf.Max(6, p.slotW["cu"] - 8); }
-                        else if (r < 0.5f) { p.slotW["sap"] += 3; p.slotW["eme"] += 2; p.slotW["dia"] += 2; p.slotW["cu"] = Mathf.Max(6, p.slotW["cu"] - 7); }
-                        else if (r < 0.65f) { p.chTime *= 0.75f; p.maxCh++; }
-                        else if (r < 0.8f) p.cap += 8;
-                        else if (r < 0.92f) p.targets++;
-                        else p.coins += U.RI(15, 40) * 10;
+                        if (p.coins >= VehCfg.Cost && p.veh.Count < 2 && U.Chance(0.3f))
+                        {
+                            p.coins -= VehCfg.Cost; p.gachas++;
+                            PullVehicle(p);
+                        }
+                        else if (p.coins >= ResCfg.Cost && (p.res.Count < 2 || U.Chance(0.55f)))
+                        {
+                            // 연구원 뽑기 (채굴 연구원이 나오면 기지 옆에서 자동 채굴)
+                            p.coins -= ResCfg.Cost; p.gachas++;
+                            PullResearcher(p);
+                        }
+                        else if (p.coins >= Cfg.GachaCost)
+                        {
+                            p.coins -= Cfg.GachaCost; p.gachas++;
+                            float r = Random.value;
+                            if (r < 0.3f) { p.slotW["au"] += 8; p.slotW["cu"] = Mathf.Max(6, p.slotW["cu"] - 8); }
+                            else if (r < 0.5f) { p.slotW["sap"] += 3; p.slotW["eme"] += 2; p.slotW["dia"] += 2; p.slotW["cu"] = Mathf.Max(6, p.slotW["cu"] - 7); }
+                            else if (r < 0.65f) { p.chTime *= 0.75f; p.maxCh++; }
+                            else if (r < 0.8f) p.cap += 8;
+                            else if (r < 0.92f) p.targets++;
+                            else p.coins += U.RI(15, 40) * 10;
+                        }
                     }
                     break;
                 case "bet":
@@ -485,7 +487,8 @@ namespace Dopamin
                         // 우승자 베팅: 지금 기지 체력이 제일 높은 사람에게
                         if (p.betOn == null) BotBet(p);
                         // 가끔 룰렛 한 판 (사람처럼)
-                        if (U.Chance(0.25f) && p.coins > 600) { if (U.Chance(0.48f)) { p.coins += 100; p.roundEarn += 100; } else p.coins -= 100; }
+                        int stake = p.coins > BotCfg.Rich[BotLv] ? 300 : 100;
+                        if (U.Chance(0.35f) && p.coins > 600) { if (U.Chance(0.48f)) { p.coins += stake; p.roundEarn += stake; } else p.coins -= stake; }
                         break;
                     }
                 case "explore": Explore(p, ai.spot); break;

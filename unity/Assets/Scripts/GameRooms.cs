@@ -13,6 +13,9 @@ namespace Dopamin
         public Vector3 outside;  // 나갔을 때 서는 곳
         public float outYaw;     // 나갔을 때 카메라 방향
         public Vector3 site;     // 지도에 표시할 건물 위치
+        public Vector3 door;     // 바깥 문 발판 (봇이 걸어가는 곳)
+        public readonly List<Vector3> stations = new List<Vector3>(); // 안쪽 기계 앞 (봇이 서는 곳)
+        public Vector3 ExitPad { get { return c + new Vector3(0f, 0f, -hd + 1.2f); } }
     }
 
     public partial class Game
@@ -25,7 +28,7 @@ namespace Dopamin
         // 바깥 문 + 내부 방 만들기 (꾸밈은 RoomDecor.cs)
         RoomDecor.Ctx MakeRoom(int idx, string name, Vector3 site, Vector3 door, RoomDecor.Style style, Color trim, out Room room)
         {
-            var R = new Room { name = name, c = new Vector3(1000f + idx * 90f, 0f, 1000f), hw = 13f, hd = 10f, h = 8f, site = site };
+            var R = new Room { name = name, c = new Vector3(1000f + idx * 90f, 0f, 1000f), hw = 13f, hd = 10f, h = 8f, site = site, door = door };
             Vector3 dirOut = new Vector3(door.x - site.x, 0f, door.z - site.z).normalized;
             R.outside = U.OnGround(door.x + dirOut.x * 1.5f, door.z + dirOut.z * 1.5f);
             R.outYaw = Mathf.Atan2(-dirOut.x, -dirOut.z);
@@ -65,6 +68,7 @@ namespace Dopamin
 
         void Station(Room R, Vector3 local, float r, string text, System.Action act)
         {
+            R.stations.Add(R.c + local);
             AddInter(R.c + local, r, () => text, act);
         }
 
