@@ -29,7 +29,7 @@ namespace Dopamin
         Texture Thumb(string id)
         {
             RenderTexture rt;
-            if (thumbs.TryGetValue(id, out rt) && rt != null) return rt;
+            if (thumbs.TryGetValue(id, out rt) && rt != null && rt.IsCreated()) return rt; // 창 크기 바꾸기 등으로 그림이 날아가면 다시 찍음
             if (!thumbQ.Contains(id)) thumbQ.Add(id);
             return null;
         }
@@ -58,12 +58,15 @@ namespace Dopamin
 
         void RenderThumb(string id)
         {
-            var it = Cos.Item(id);
+            bool item = id.StartsWith(IconPre); // 가방·단축칸 아이템 그림 (ItemIcons.cs)
+            var it = item ? null : Cos.Item(id);
+            if (!item && it == null) return;
             var root = new GameObject("thumb_" + id).transform;
             root.position = ThumbPos;
             try
             {
-                switch (it.slot)
+                if (item) BuildItemIcon(id.Substring(IconPre.Length), root);
+                else switch (it.slot)
                 {
                     case "hat": CosBuild.Hat(id, root, "jelly"); break;
                     case "face": CosBuild.Face(id, root, "rock"); break;
@@ -91,11 +94,13 @@ namespace Dopamin
                 if (rs.Length == 0) return;
                 Bounds b = rs[0].bounds;
                 foreach (var r in rs) b.Encapsulate(r.bounds);
-                Vector3 dir = Quaternion.Euler(18f, -24f, 0) * Vector3.forward;
+                Vector3 dir = item ? Quaternion.Euler(-22f, 28f, 0) * Vector3.forward : Quaternion.Euler(18f, -24f, 0) * Vector3.forward; // 아이템은 살짝 위에서
                 thumbCam.transform.position = b.center + dir * 12f;
                 thumbCam.transform.LookAt(b.center);
                 thumbCam.orthographicSize = Mathf.Max(b.extents.x, b.extents.y, b.extents.z) * 1.15f + 0.02f;
-                var rt = new RenderTexture(200, 200, 16, RenderTextureFormat.ARGB32) { antiAliasing = 4 };
+                RenderTexture old;
+                if (thumbs.TryGetValue(id, out old) && old != null) old.Release();
+                var rt = new RenderTexture(item ? 128 : 200, item ? 128 : 200, 16, RenderTextureFormat.ARGB32) { antiAliasing = 4 };
                 thumbCam.targetTexture = rt;
                 thumbCam.Render();
                 thumbCam.targetTexture = null;
