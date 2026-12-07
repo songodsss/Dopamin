@@ -30,7 +30,11 @@ namespace Dopamin
         public const float SlotPull = 4f, SlotReveal = 2.8f;
 
         // 얼음판 밀어내기
-        public const float IceDur = 80f, IceR0 = 12f, IceR1 = 4.5f, IceShrinkFrom = 20f, IceShrinkTo = 65f;
+        // 얼음판 = 동심원 고리 3개 (유저 제미나이 그림 2026-12-07). 바깥 고리부터 깨져서 떨어짐
+        public const float IceDur = 80f;
+        public static readonly float[] IceRingIn = { 0f, 5.6f, 9.8f }, IceRingOut = { 5f, 9.2f, 13f }; // 안/가운데/바깥 고리
+        public const float IceDrop1 = 30f, IceDrop2 = 55f, IceWarn = 3f; // 바깥 고리가 깨지는 때, 가운데 고리가 깨지는 때, 미리 흔들리는 시간
+        public const float IceLedgeR = 14.2f; // 구경석(눈 덮인 턱) 시작
         public const float IceAccel = 15f, IceDrag = 0.55f, IceMax = 11f, IceDash = 11f, IceDashCd = 1.6f, IceBounce = 1.3f;
 
         // 달리기 경주
@@ -58,7 +62,7 @@ namespace Dopamin
             {
                 case "meteor": return new[] { "하늘에서 광석이 쏟아져요. 떨어진 광석 위로 지나가면 주워요", "좋은 광석일수록 점수가 커요 (구리 1 ~ 다이아 10점)", "회색 돌덩이는 피하세요! 맞으면 잠깐 기절", "주운 광석은 그대로 내 가방에 들어가요", (int)MeteorDur + "초 동안 점수가 제일 높은 사람이 1등" };
                 case "slot": return new[] { "다 같이 동시에 슬롯을 " + SlotRounds + "번 돌려요", Keys.Name("interact") + " 키로 레버를 당겨요 (안 당기면 알아서 돌아가요)", "3개 같으면 대박 30점+, 2개 같으면 10점+, 비싼 광석일수록 더 큼", "완전 운! 합계 점수가 제일 높은 사람이 1등" };
-                case "ice": return new[] { "미끄러운 얼음판 위에서 서로 밀어 떨어뜨려요", Keys.Name("run") + " 키로 몸통 박치기 (잠깐 쉬었다 다시 쓸 수 있음)", "시간이 지나면 얼음판이 점점 작아져요", "마지막까지 남은 사람이 1등, 먼저 떨어질수록 순위가 내려가요" };
+                case "ice": return new[] { "미끄러운 얼음판 위에서 서로 밀어 떨어뜨려요", Keys.Name("run") + " 키로 몸통 박치기 (잠깐 쉬었다 다시 쓸 수 있음)", "얼음판은 고리 3개! " + (int)IceDrop1 + "초에 바깥 고리, " + (int)IceDrop2 + "초에 가운데 고리가 깨져서 떨어져요", "마지막까지 남은 사람이 1등, 먼저 떨어질수록 순위가 내려가요" };
                 default: return new[] { "광장에서 출발! 마을 건물과 황무지 탐사지점 " + (RaceTown + RaceWaste) + "곳을 번갈아 찍고 광장으로 돌아와요", "찍을 곳은 판마다 달라요. 다음 장소 이름이 화면 위에 나와요 (길을 알면 유리!)", "모두 똑같은 경주용 호버보드를 타요. " + Keys.Name("run") + " 부스트는 " + RaceBoost + "초, 쓰고 나면 " + RaceBoostCd + "초 쉬어야 해요", "장소 앞 깃발 문을 지나면 찍혀요. 종족 능력은 써도 돼요. 먼저 광장에 돌아온 사람이 1등" };
             }
         }
@@ -95,7 +99,7 @@ namespace Dopamin
         readonly float[] htSaveO2 = new float[HtMax];
         readonly bool[] htSaved = new bool[HtMax];
         // 얼음판
-        Room iceRoom; Transform icePlat, iceRim;
+        Room iceRoom; readonly Transform[] iceRings = new Transform[3]; readonly List<Renderer> iceCrackR = new List<Renderer>();
         readonly Vector2[] htVel = new Vector2[HtMax];
         readonly float[] htFall = new float[HtMax], htDashCd = new float[HtMax];
         readonly bool[] htOut = new bool[HtMax];
@@ -191,7 +195,7 @@ namespace Dopamin
             raceA0 = a; raceOrder = order ?? "";
             if (g == "race") BuildRaceCourse();
             if (g == "race") foreach (var p in players) if (HtIn(Slot(p)) && !p.dead) HtGiveHover(p); // 모두 같은 호버 (화면에 보이는 건 모든 컴퓨터가 각자 붙임)
-            if (icePlat != null) icePlat.localScale = new Vector3(HtCfg.IceR0 * 2f, 1f, HtCfg.IceR0 * 2f);
+            for (int i = 0; i < 3; i++) if (iceRings[i] != null) { iceRings[i].gameObject.SetActive(true); iceRings[i].localPosition = Vector3.zero; iceRings[i].localRotation = Quaternion.identity; }
             ClosePanel(true); bagOpen = false; bigMap = false;
             for (int s = 0; s < players.Count; s++)
             {
@@ -713,14 +717,45 @@ namespace Dopamin
         // ===================================================================
         // 3) 얼음판 밀어내기 (얼음 동굴 안 경기장)
         // ===================================================================
-        float HtIceR() { return htPhase == 3 ? Mathf.Lerp(HtCfg.IceR0, HtCfg.IceR1, Mathf.InverseLerp(HtCfg.IceShrinkFrom, HtCfg.IceShrinkTo, htT)) : HtCfg.IceR0; }
+        float HtIceR()
+        {
+            if (htPhase != 3 || htT < HtCfg.IceDrop1) return HtCfg.IceRingOut[2];
+            return htT < HtCfg.IceDrop2 ? HtCfg.IceRingOut[1] : HtCfg.IceRingOut[0];
+        }
+
+        // 고리 깨지기 연출: 미리 흔들림 → 떨어짐 (모든 컴퓨터가 각자 시간으로)
+        void HtIceRingFx(int ring, float dropAt, float dt)
+        {
+            var t = iceRings[ring];
+            if (t == null || !t.gameObject.activeSelf) return;
+            float k = htT - dropAt;
+            if (k < -HtCfg.IceWarn) return;
+            if (k - dt < -HtCfg.IceWarn) { Toast(ring == 2 ? "바깥 얼음 고리가 깨지려 해요! 안쪽으로!" : "가운데 고리도 깨져요! 한가운데로!", 1); Snd.Tone(140f, 0.4f, 3, 0.5f, -40f); }
+            if (k < 0f)
+            {
+                float j = 0.04f + (k + HtCfg.IceWarn) / HtCfg.IceWarn * 0.1f;
+                t.localPosition = new Vector3(U.R(-j, j), 0f, U.R(-j, j));
+                if (U.Chance(dt * 6f)) Snd.Tone(U.R(900f, 1400f), 0.03f, 3, 0.15f);
+                return;
+            }
+            if (k - dt < 0f)
+            {
+                Snd.Crumble(0.8f); shake = Mathf.Max(shake, 0.5f);
+                for (int i = 0; i < 30; i++)
+                {
+                    float a = U.R(0f, Mathf.PI * 2f), r = U.R(HtCfg.IceRingIn[ring], HtCfg.IceRingOut[ring]);
+                    fx.Puff(iceRoom.c + new Vector3(Mathf.Sin(a) * r, 0.2f, Mathf.Cos(a) * r), DB.Hex(0xe6fbff), U.R(0.3f, 0.7f), U.R(0.6f, 1.2f), new Vector3(U.R(-2, 2), U.R(1, 4), U.R(-2, 2)), 1f);
+                }
+            }
+            t.localPosition = new Vector3(0f, -0.5f * 22f * k * k, 0f);
+            t.localRotation = Quaternion.Euler(k * 9f, 0f, k * 5f);
+            if (k > 3f) t.gameObject.SetActive(false);
+        }
 
         void UpdateHtIce(float dt)
         {
-            float R = HtIceR();
-            if (icePlat != null) icePlat.localScale = new Vector3(R * 2f, 1f, R * 2f);
-            if (iceRim != null) iceRim.localScale = new Vector3(R * 2f + 0.5f, 0.06f, R * 2f + 0.5f);
-            if (htT > HtCfg.IceShrinkFrom && htT - dt <= HtCfg.IceShrinkFrom) Toast("얼음판이 녹기 시작해요!", 1);
+            HtIceRingFx(2, HtCfg.IceDrop1, dt);
+            HtIceRingFx(1, HtCfg.IceDrop2, dt);
             for (int s = 0; s < players.Count && s < HtMax; s++) { htDashCd[s] = Mathf.Max(0f, htDashCd[s] - dt); }
             if (!Net.IsClientOnly)
             {
@@ -811,7 +846,7 @@ namespace Dopamin
         {
             var R = iceRoom;
             float a = Mathf.Atan2(p.pos.x - R.c.x, p.pos.z - R.c.z);
-            p.pos = R.c + new Vector3(Mathf.Sin(a) * 15.6f, 0f, Mathf.Cos(a) * 15.6f);
+            p.pos = R.c + new Vector3(Mathf.Sin(a) * (HtCfg.IceLedgeR + 2.3f), 0f, Mathf.Cos(a) * (HtCfg.IceLedgeR + 2.3f));
             ClampRoom(R, ref p.pos, 0.8f);
             p.vy = 0f; p.onGround = true; htVel[s] = Vector2.zero; htFall[s] = 0f;
             p.yaw = Mathf.Atan2(-Mathf.Sin(a), -Mathf.Cos(a)) * Mathf.Rad2Deg;
@@ -1040,65 +1075,194 @@ namespace Dopamin
         // ===================================================================
         // 얼음 동굴 경기장 (BuildWorld 에서 한 번 만듦. 문 없음: 하프타임 때만 텔레포트로 들어감)
         // ===================================================================
+        // 고리 모양 (안 반지름 rIn, 바깥 rOut, 두께 h, 위 y=0). rIn=0이면 원판
+        static Mesh IceRingMesh(string key, float rIn, float rOut, float h, int seg = 64)
+        {
+            var pr = new List<Vector2>();
+            pr.Add(new Vector2(rOut - 0.25f, -h));
+            pr.Add(new Vector2(rOut, -h * 0.35f));
+            pr.Add(new Vector2(rOut, -0.12f));
+            pr.Add(new Vector2(rOut - 0.12f, 0f));
+            if (rIn > 0.01f)
+            {
+                pr.Add(new Vector2(rIn + 0.12f, 0f));
+                pr.Add(new Vector2(rIn, -0.12f));
+                pr.Add(new Vector2(rIn, -h * 0.6f));
+                pr.Add(new Vector2(rIn + 0.25f, -h));
+                pr.Add(pr[0]);
+                return Geo.Lathe(key, pr.ToArray(), seg, null, false);
+            }
+            // 원판: 아래 → 옆 → 위 가운데 (아래 뚜껑은 Lathe 가 덮음)
+            var disc = new List<Vector2> { new Vector2(rOut - 0.25f, -h), new Vector2(rOut, -h * 0.35f), new Vector2(rOut, -0.12f), new Vector2(rOut - 0.12f, 0f), new Vector2(0f, 0f) };
+            return Geo.Lathe(key, disc.ToArray(), seg, null, true);
+        }
+
+        // 얼음 동굴 경기장 (유저 제미나이 그림: /mnt/project-files/models/building_refs/ice_arena_ref.png)
+        // 별이 보이는 깊은 구덩이 위에 금 간 얼음 고리 3개, 둘레는 눈 덮인 구경석 + 하늘색·연보라 결정 + 고드름 + 등불 + 깃발 줄 + 구경하는 주민들
         void BuildIceArena()
         {
-            float hw = 17f, hd = 17f, h = 11f;
+            float hw = 20f, hd = 20f, h = 13f;
             var R = new Room { name = "얼음 동굴 경기장", c = new Vector3(1000f + 5 * 90f, 0f, 1000f), hw = hw, hd = hd, h = h };
             R.inside = R.c; R.outside = R.c; R.site = new Vector3(spots[1].x, 0f, spots[1].z); R.door = R.site;
             rooms.Add(R); // 방 번호 5 (온라인에서 방 번호로 위치를 맞춤 → 모두 같은 순서로 만듦)
             iceRoom = R;
             var t = NewGroup("Room_IceArena");
             t.position = R.c;
-            Color ice = DB.Hex(0xbff6ff), ice2 = DB.Hex(0x8fe3ff), deep = DB.Hex(0x0c2a44), wall = DB.Hex(0x5a9ac0);
-            System.Func<PrimitiveType, Vector3, Vector3, Color, Color?, float, GameObject> P = (pt, pos, sc, col, em, ol) =>
+            Color snow = DB.Hex(0xf2f8ff), iceTop = DB.Hex(0xcdeeff), iceSide = DB.Hex(0x8fd0f0), iceDeep = DB.Hex(0x5aa8d8);
+            Color cyan = DB.Hex(0x8ff0ff), lav = DB.Hex(0xd8b8ff), wall = DB.Hex(0xb8e4f8);
+            System.Func<PrimitiveType, Vector3, Vector3, Color, Color?, float, GameObject> P = (pt, pos, sc, col, em, ol) => Toon.Prim(pt, t, pos, sc, col, ol, em);
+            System.Action<GameObject> NoSh = g => { var r = g.GetComponent<Renderer>(); if (r != null) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; };
+            // 결정 하나 (각진 육각 기둥 끝): 하늘색/연보라
+            System.Action<Vector3, float, float, float, bool> Crystal = (pos, height, width, tilt, purple) =>
             {
-                return Toon.Prim(pt, t, pos, sc, col, ol, em);
+                Color c = purple ? lav : cyan, e = purple ? DB.Hex(0x5a3a8a) : DB.Hex(0x2a8ab0);
+                var g = CosBuild.MeshObj(CosBuild.Facet(CosBuild.Gem(0.5f, 0.5f)), t, pos, new Vector3(tilt, pos.x * 13f + pos.z * 7f, tilt * 0.6f), new Vector3(width, height, width), c, 0.02f, e);
+                NoSh(g);
             };
-            // 아래 깊은 물 (떨어지는 곳)
-            var water = P(PrimitiveType.Cube, new Vector3(0, -6f, 0), new Vector3(hw * 2f + 1f, 0.5f, hd * 2f + 1f), deep, DB.Hex(0x06182a), 0f);
-            water.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            // 벽·천장 (얼음 바위)
-            P(PrimitiveType.Cube, new Vector3(0, h + 0.25f, 0), new Vector3(hw * 2f + 1f, 0.5f, hd * 2f + 1f), DB.Hex(0x2a5a7a), null, 0f);
+            int hs = 1; System.Func<float> Hh = () => { hs = (hs * 1103515245 + 12345) & 0x7fffffff; return (hs % 10000) / 10000f; }; // 고정 무작위 (온라인 모두 같은 모양)
+
+            // ---- 아래: 별이 보이는 깊은 구덩이 ----
+            var abyss = P(PrimitiveType.Cube, new Vector3(0, -28f, 0), new Vector3(hw * 2f + 1f, 0.5f, hd * 2f + 1f), DB.Hex(0x0a0c2e), DB.Hex(0x070820), 0f); NoSh(abyss);
+            for (int i = 0; i < 70; i++)
+            {
+                float a = Hh() * Mathf.PI * 2f, r = Hh() * 13.5f, y = -27f + Hh() * 18f;
+                var st = P(PrimitiveType.Sphere, new Vector3(Mathf.Sin(a) * r, y, Mathf.Cos(a) * r), Vector3.one * (0.08f + Hh() * 0.14f), Color.white, (Color?)(i % 4 == 0 ? cyan : Color.white), 0f); NoSh(st);
+            }
+            for (int i = 0; i < 9; i++) // 아래에서 솟은 빛나는 결정
+            {
+                float a = i / 9f * Mathf.PI * 2f + 0.3f, r = 10f + Hh() * 3f;
+                Crystal(new Vector3(Mathf.Sin(a) * r, -16f - Hh() * 6f, Mathf.Cos(a) * r), 4f + Hh() * 4f, 1.2f + Hh(), Hh() * 30f - 15f, i % 3 == 0);
+            }
+
+            // ---- 얼음 고리 3개 (안 → 가운데 → 바깥). 바깥 고리부터 깨져서 떨어짐 ----
+            for (int ri = 0; ri < 3; ri++)
+            {
+                var ring = new GameObject("ice_ring" + ri).transform;
+                ring.SetParent(t, false);
+                iceRings[ri] = ring;
+                float rIn = HtCfg.IceRingIn[ri], rOut = HtCfg.IceRingOut[ri], th = 1.6f + ri * 0.5f;
+                NoSh(Geo.Obj(IceRingMesh("ht_ring" + ri, rIn, rOut, th), ring, Vector3.zero, iceTop, 0.03f, DB.Hex(0x3a7a9a)));
+                // 아래 얼음 덩어리 (뾰족하게 매달린 얼음)
+                NoSh(Geo.Obj(IceRingMesh("ht_ringb" + ri, Mathf.Max(0f, rIn + 0.4f), rOut - 0.5f, th + 1.4f), ring, new Vector3(0, -th + 0.2f, 0), iceSide, 0.02f, DB.Hex(0x1a4a6a)));
+                // 바깥 가장자리 눈 쌓임
+                NoSh(Geo.Obj(Geo.Lathe("ht_snowrim" + ri, new[] { new Vector2(rOut + 0.05f, -0.15f), new Vector2(rOut + 0.12f, 0.08f), new Vector2(rOut - 0.25f, 0.2f), new Vector2(rOut - 0.6f, 0.04f) }, 64, null, false), ring, Vector3.zero, snow, 0.02f));
+                // 금 (위에 얇은 짙은 줄)
+                int nc = 5 + ri * 4;
+                for (int k = 0; k < nc; k++)
+                {
+                    float a = (k + Hh() * 0.6f) / nc * 360f, len = (rOut - rIn) * (0.4f + Hh() * 0.5f);
+                    float mid = rIn + (rOut - rIn) * (0.3f + Hh() * 0.4f);
+                    var cr = Toon.Prim(PrimitiveType.Cube, ring, Vector3.zero, new Vector3(0.07f, 0.02f, len), DB.Hex(0x6ab0d8), 0f, DB.Hex(0x2a6a9a));
+                    cr.transform.localRotation = Quaternion.Euler(0, a + Hh() * 20f - 10f, 0);
+                    cr.transform.localPosition = cr.transform.localRotation * new Vector3(0, 0.015f, mid);
+                    NoSh(cr);
+                    iceCrackR.Add(cr.GetComponent<Renderer>());
+                }
+                // 고드름 (고리 아래 가장자리)
+                int ni = 10 + ri * 6;
+                for (int k = 0; k < ni; k++)
+                {
+                    float a = (k + 0.5f) / ni * Mathf.PI * 2f, rr = rOut - 0.5f - Hh() * 0.6f, l = 0.6f + Hh() * 1.4f;
+                    NoSh(Toon.Prim(PrimitiveType.Capsule, ring, new Vector3(Mathf.Sin(a) * rr, -th - 0.3f - l * 0.5f, Mathf.Cos(a) * rr), new Vector3(0.3f, l * 0.6f, 0.3f), iceSide, 0.02f, DB.Hex(0x1a4a6a)));
+                }
+            }
+
+            // ---- 구경석: 눈 덮인 턱 (구덩이 둘레) + 얼음 절벽 ----
+            float L = HtCfg.IceLedgeR;
+            NoSh(Geo.Obj(Geo.Lathe("ht_ledge", new[] { new Vector2(L + 0.6f, -4f), new Vector2(32f, -4f), new Vector2(32f, 0.2f), new Vector2(L + 0.9f, 0.25f), new Vector2(L + 0.1f, 0.1f), new Vector2(L, -1.2f), new Vector2(L + 0.6f, -4f) }, 72, null, false), t, Vector3.zero, snow, 0.02f));
+            NoSh(Geo.Obj(Geo.Lathe("ht_cliff", new[] { new Vector2(L + 1.6f, -14f), new Vector2(32f, -14f), new Vector2(32f, -4f), new Vector2(L + 0.3f, -4f), new Vector2(L + 0.8f, -9f), new Vector2(L + 1.6f, -14f) }, 48, null, false), t, Vector3.zero, iceDeep, 0.02f, DB.Hex(0x10304a)));
+            for (int k = 0; k < 26; k++) // 절벽에 매달린 고드름
+            {
+                float a = (k + Hh()) / 26f * Mathf.PI * 2f, l = 1f + Hh() * 2.2f;
+                NoSh(P(PrimitiveType.Capsule, new Vector3(Mathf.Sin(a) * (L + 0.5f), -4f - l * 0.5f, Mathf.Cos(a) * (L + 0.5f)), new Vector3(0.4f, l * 0.6f, 0.4f), iceSide, null, 0.02f));
+            }
+            // 눈 더미
+            for (int k = 0; k < 9; k++)
+            {
+                float a = (k + 0.3f) / 9f * Mathf.PI * 2f, r = 17f + Hh() * 1.5f, s = 1.6f + Hh() * 1.4f;
+                var sd = P(PrimitiveType.Sphere, new Vector3(Mathf.Sin(a) * r, 0.1f, Mathf.Cos(a) * r), new Vector3(s * 1.6f, s * 0.7f, s * 1.3f), snow, null, 0.03f); NoSh(sd);
+                NoSh(P(PrimitiveType.Sphere, new Vector3(Mathf.Sin(a) * r + 0.6f, 0.2f, Mathf.Cos(a) * r - 0.4f), new Vector3(s, s * 0.55f, s), snow, null, 0.03f));
+            }
+
+            // ---- 벽·천장 (얼음 바위) + 큰 결정 + 고드름 ----
+            P(PrimitiveType.Cube, new Vector3(0, h + 0.25f, 0), new Vector3(hw * 2f + 1f, 0.5f, hd * 2f + 1f), DB.Hex(0x6aa8d0), null, 0f);
             for (int sd = -1; sd <= 1; sd += 2)
             {
-                P(PrimitiveType.Cube, new Vector3(0, h / 2f - 3f, sd * (hd + 0.25f)), new Vector3(hw * 2f + 1f, h + 6f, 0.5f), wall, null, 0f);
-                P(PrimitiveType.Cube, new Vector3(sd * (hw + 0.25f), h / 2f - 3f, 0), new Vector3(0.5f, h + 6f, hd * 2f + 1f), wall * 0.9f, null, 0f);
+                P(PrimitiveType.Cube, new Vector3(0, h / 2f - 8f, sd * (hd + 0.25f)), new Vector3(hw * 2f + 1f, h + 16f, 0.5f), wall, null, 0f);
+                P(PrimitiveType.Cube, new Vector3(sd * (hw + 0.25f), h / 2f - 8f, 0), new Vector3(0.5f, h + 16f, hd * 2f + 1f), wall * 0.93f, null, 0f);
             }
-            // 구경석: 벽을 따라 둘러진 얼음 턱 (떨어진 사람이 서는 곳)
-            for (int sd = -1; sd <= 1; sd += 2)
-            {
-                P(PrimitiveType.Cube, new Vector3(0, -0.5f, sd * (hd - 1.2f)), new Vector3(hw * 2f, 1f, 2.4f), ice2, null, 0.02f);
-                P(PrimitiveType.Cube, new Vector3(sd * (hw - 1.2f), -0.5f, 0), new Vector3(2.4f, 1f, hd * 2f), ice2, null, 0.02f);
-            }
-            // 가운데 둥근 얼음판 (시간이 지나면 작아짐)
-            var plat = P(PrimitiveType.Cylinder, new Vector3(0, -0.5f, 0), new Vector3(HtCfg.IceR0 * 2f, 1f, HtCfg.IceR0 * 2f), DB.Hex(0xe6fbff), DB.Hex(0x3a7a9a), 0.03f);
-            icePlat = plat.transform;
-            var rim = P(PrimitiveType.Cylinder, new Vector3(0, -0.02f, 0), new Vector3(HtCfg.IceR0 * 2f + 0.5f, 0.06f, HtCfg.IceR0 * 2f + 0.5f), DB.Hex(0x6fd6ff), DB.Hex(0x2aa0d0), 0f);
-            rim.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            iceRim = rim.transform;
-            // 얼음판 아래 기둥 (떠 있는 느낌)
-            P(PrimitiveType.Cylinder, new Vector3(0, -3.5f, 0), new Vector3(5f, 3f, 5f), ice2 * 0.8f, DB.Hex(0x1a4a6a), 0.02f);
-            // 고드름 (천장)
-            for (int i = 0; i < 40; i++)
-            {
-                float a = i * 2.39996f, r = 3f + (i * 37 % 13);
-                float x = Mathf.Sin(a) * r, z = Mathf.Cos(a) * r, l = 0.8f + (i * 53 % 17) / 10f;
-                if (Mathf.Abs(x) > hw - 1f || Mathf.Abs(z) > hd - 1f) continue;
-                P(PrimitiveType.Capsule, new Vector3(x, h - l * 0.5f, z), new Vector3(0.35f, l * 0.6f, 0.35f), i % 3 == 0 ? ice2 : ice, DB.Hex(0x1a4a6a), 0.02f);
-            }
-            // 벽에 박힌 얼음 결정 (빛남)
-            for (int i = 0; i < 28; i++)
+            for (int i = 0; i < 36; i++) // 벽을 따라 큰 결정 무리
             {
                 int side = i % 4;
-                float u = ((i / 4) + 0.5f) / 7f * 2f - 1f, y = 1.5f + (i * 31 % 7);
-                Vector3 pos = side == 0 ? new Vector3(u * hw, y, hd - 0.3f) : side == 1 ? new Vector3(u * hw, y, -hd + 0.3f) : side == 2 ? new Vector3(hw - 0.3f, y, u * hd) : new Vector3(-hw + 0.3f, y, u * hd);
-                var cr = P(PrimitiveType.Cube, pos, new Vector3(1f, 2.4f + (i % 3), 1f), i % 2 == 0 ? DB.Hex(0x9ff0ff) : DB.Hex(0xc8a0ff), i % 2 == 0 ? DB.Hex(0x2aa0d0) : DB.Hex(0x6a3aa0), 0.03f);
-                cr.transform.localRotation = Quaternion.Euler((i * 17) % 40 - 20, i * 47, (i * 23) % 40 - 20);
+                float u = ((i / 4) + Hh() * 0.6f) / 9f * 2f - 1f;
+                Vector3 pos = side == 0 ? new Vector3(u * hw, 0f, hd - 1f) : side == 1 ? new Vector3(u * hw, 0f, -hd + 1f) : side == 2 ? new Vector3(hw - 1f, 0f, u * hd) : new Vector3(-hw + 1f, 0f, u * hd);
+                float ht = 3f + Hh() * 7f;
+                pos.y = ht * 0.42f;
+                Crystal(pos, ht, 1.4f + Hh() * 1.4f, Hh() * 24f - 12f, Hh() < 0.35f);
+                if (Hh() < 0.5f) Crystal(pos + new Vector3(Hh() * 2f - 1f, -ht * 0.2f, Hh() * 2f - 1f), ht * 0.5f, 0.9f, Hh() * 40f - 20f, Hh() < 0.4f);
             }
-            // 경기장 조명 느낌: 얼음판 위 빛 고리
-            var glow = P(PrimitiveType.Cylinder, new Vector3(0, h - 0.3f, 0), new Vector3(8f, 0.1f, 8f), DB.Hex(0xe6fbff), DB.Hex(0xbff6ff), 0f);
-            glow.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            AddLabel("얼음 동굴 경기장", R.c + new Vector3(0, 7.5f, hd - 1f), 40f);
+            for (int i = 0; i < 70; i++) // 천장 고드름
+            {
+                float a = i * 2.39996f, r = 2f + (i * 37 % 19);
+                float x = Mathf.Sin(a) * r, z = Mathf.Cos(a) * r, l = 1f + (i * 53 % 23) / 10f;
+                if (Mathf.Abs(x) > hw - 0.8f || Mathf.Abs(z) > hd - 0.8f) continue;
+                NoSh(P(PrimitiveType.Capsule, new Vector3(x, h - l * 0.5f, z), new Vector3(0.45f, l * 0.6f, 0.45f), i % 3 == 0 ? cyan : DB.Hex(0xd8f4ff), DB.Hex(0x1a4a6a), 0.02f));
+            }
+
+            // ---- 등불 + 깃발 줄 ----
+            int nl = 8;
+            var lamps = new Vector3[nl];
+            for (int k = 0; k < nl; k++)
+            {
+                float a = (k + 0.5f) / nl * Mathf.PI * 2f, r = 16.2f;
+                Vector3 b = new Vector3(Mathf.Sin(a) * r, 0.2f, Mathf.Cos(a) * r);
+                P(PrimitiveType.Cylinder, b + new Vector3(0, 1.4f, 0), new Vector3(0.18f, 1.4f, 0.18f), DB.Hex(0x4a3a5a), null, 0.03f);
+                P(PrimitiveType.Cube, b + new Vector3(0, 3.1f, 0), new Vector3(0.7f, 0.12f, 0.7f), DB.Hex(0x5a4a6a), null, 0.03f);
+                var bulb = P(PrimitiveType.Sphere, b + new Vector3(0, 2.75f, 0), new Vector3(0.6f, 0.75f, 0.6f), DB.Hex(0xffe08a), DB.Hex(0xffb840), 0.02f); NoSh(bulb);
+                lamps[k] = b + new Vector3(0, 3f, 0);
+                var lg = new GameObject("lamp_light").transform; lg.SetParent(t, false); lg.localPosition = b + new Vector3(0, 2.8f, 0);
+                var li = lg.gameObject.AddComponent<Light>(); li.type = LightType.Point; li.color = DB.Hex(0xffd08a); li.range = 7f; li.intensity = 0.8f; li.shadows = LightShadows.None;
+            }
+            Color[] flags = { DB.Hex(0xff8fb0), DB.Hex(0x7de08a), DB.Hex(0xffd84d), DB.Hex(0x7ab8ff), DB.Hex(0xc8a0ff) };
+            for (int k = 0; k < nl; k++)
+            {
+                Vector3 a0 = lamps[k], a1 = lamps[(k + 1) % nl];
+                int nf = 9;
+                for (int f = 1; f < nf; f++)
+                {
+                    float u = f / (float)nf;
+                    Vector3 q = Vector3.Lerp(a0, a1, u) + Vector3.down * Mathf.Sin(u * Mathf.PI) * 1.1f;
+                    var fl = P(PrimitiveType.Cube, q + Vector3.down * 0.22f, new Vector3(0.38f, 0.38f, 0.04f), flags[(k + f) % flags.Length], null, 0.01f);
+                    Vector3 dir = a1 - a0; dir.y = 0f;
+                    fl.transform.localRotation = Quaternion.LookRotation(Vector3.Cross(dir.normalized, Vector3.up)) * Quaternion.Euler(0, 0, 45f);
+                    NoSh(fl);
+                }
+            }
+
+            // ---- 구경하는 주민들 (뒤쪽 턱 위, 12종족 색 동글이) ----
+            for (int k = 0; k < 14; k++)
+            {
+                float a = Mathf.PI + (k - 6.5f) * 0.11f, r = 18.3f + (k % 2) * 0.9f;
+                var rc = DB.Races[k % DB.Races.Length];
+                Vector3 b = new Vector3(Mathf.Sin(a) * r, 0.25f + (k % 2) * 0.35f, Mathf.Cos(a) * r);
+                var body = P(PrimitiveType.Sphere, b + Vector3.up * 0.55f, Vector3.one * 1.1f, rc.col, null, 0.04f);
+                Vector3 face = -new Vector3(b.x, 0f, b.z).normalized;
+                body.transform.localRotation = Quaternion.LookRotation(face);
+                var bt = body.transform;
+                for (int e = -1; e <= 1; e += 2)
+                {
+                    var eye = Toon.Prim(PrimitiveType.Sphere, bt, new Vector3(e * 0.18f, 0.1f, 0.44f), new Vector3(0.12f, 0.16f, 0.08f), DB.Hex(0x3a2418), 0f);
+                    NoSh(eye);
+                }
+                float ph = k * 0.7f;
+                anim.Add(T2 => { if (bt != null) bt.localPosition = b + Vector3.up * (0.55f + Mathf.Abs(Mathf.Sin(T2 * 3f + ph)) * (htPhase == 3 ? 0.35f : 0.08f)); });
+                if (k % 3 == 0) // 응원 막대
+                    NoSh(Toon.Prim(PrimitiveType.Capsule, bt, new Vector3(0.5f, 0.5f, 0.1f), new Vector3(0.1f, 0.35f, 0.1f), flags[k % flags.Length], 0f, flags[k % flags.Length]));
+            }
+            // 천장 빛 (시원한 하늘색)
+            var cl = new GameObject("arena_light").transform; cl.SetParent(t, false); cl.localPosition = new Vector3(0, h - 2f, 0);
+            var cli = cl.gameObject.AddComponent<Light>(); cli.type = LightType.Point; cli.color = DB.Hex(0xbff6ff); cli.range = 26f; cli.intensity = 0.9f; cli.shadows = LightShadows.None;
+            AddLabel("얼음 동굴 경기장", R.c + new Vector3(0, 9f, hd - 2f), 50f);
         }
 
         // ===================================================================
@@ -1183,7 +1347,13 @@ namespace Dopamin
             float left = Mathf.Max(0f, HtLimit() - htT);
             string head = "<b>하프타임 · " + HtCfg.Name(htGame) + "</b>";
             if (htGame == "slot") head += "  ·  " + Mathf.Min(htRound + 1, HtCfg.SlotRounds) + " / " + HtCfg.SlotRounds + "판";
-            else if (htGame == "ice") head += "  ·  " + Mathf.CeilToInt(left) + "초 · 얼음판 " + HtIceR().ToString("0.0") + "m";
+            else if (htGame == "ice")
+            {
+                head += "  ·  " + Mathf.CeilToInt(left) + "초";
+                if (htT < HtCfg.IceDrop1) head += " · 바깥 고리 깨지기까지 " + Mathf.CeilToInt(HtCfg.IceDrop1 - htT) + "초";
+                else if (htT < HtCfg.IceDrop2) head += " · 가운데 고리 깨지기까지 " + Mathf.CeilToInt(HtCfg.IceDrop2 - htT) + "초";
+                else head += " · 마지막 고리!";
+            }
             else head += "  ·  " + Mathf.CeilToInt(left) + "초";
             var hs = new GUIStyle(sCenter) { fontSize = 19, richText = true };
             Vector2 hz = hs.CalcSize(new GUIContent(head));
