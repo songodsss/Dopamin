@@ -22,7 +22,6 @@ namespace Dopamin
         bool[] reelWin = new bool[3];
         float[] reelPop = { -9f, -9f, -9f }; // 릴 멈출 때 통 튀는 연출
         // 가챠
-        bool gachaSpin; float gachaT; string gachaMsg = ""; string gachaId;
         // 라운지
         int loungeTab, betAmt = 100;
         bool loungeBusy; float loungeT; string loungeMsg = "";
@@ -34,15 +33,15 @@ namespace Dopamin
             panel = t;
             panelOpenedFrame = Time.frameCount;
             if (t == PanelType.Slot) { slotMsg = ""; reelWin = new bool[3]; }
-            if (t == PanelType.Gacha) gachaMsg = "";
+            if (t == PanelType.Gacha) enhRevealT = -1f;
             if (t == PanelType.Lounge) loungeMsg = "";
             Sfx.Tick();
         }
 
         public void ClosePanel(bool force = false)
         {
-            if (!force && (slotSpinning || gachaSpin || loungeBusy || resSpin || vehSpin)) return;
-            if (force) { slotSpinning = false; gachaSpin = false; loungeBusy = false; resSpin = false; vehSpin = false; }
+            if (!force && (slotSpinning || enhSpin || loungeBusy || resSpin)) return;
+            if (force) { slotSpinning = false; enhSpin = false; loungeBusy = false; resSpin = false; }
             if (!force && panel == PanelType.RoundEnd) return;
             panel = PanelType.None;
         }
@@ -80,13 +79,7 @@ namespace Dopamin
                 }
             }
             UpdateResearcherPanel(dt);
-            UpdateVehiclePanel(dt);
-            if (gachaSpin)
-            {
-                gachaT += dt;
-                if (Mathf.FloorToInt((gachaT - dt) / 0.09f) != Mathf.FloorToInt(gachaT / 0.09f)) Sfx.Tick();
-                if (gachaT >= 1.4f) FinishGacha();
-            }
+            UpdateEnhancePanel(dt);
             if (loungeBusy)
             {
                 loungeT += dt;
@@ -104,11 +97,10 @@ namespace Dopamin
         void DoSpin()
         {
             if (slotSpinning) return;
-            if (me.charges < 1) { slotMsg = "드릴 충전 중… " + Mathf.CeilToInt(me.chTime - me.chAcc) + "초"; Sfx.Bad(); return; }
+            if (me.charges < 1) { slotMsg = "드릴 충전 중… " + Mathf.CeilToInt(me.ChargeTime - me.chAcc) + "초"; Sfx.Bad(); return; }
             me.charges--;
             slotSpinning = true; slotT = 0f; reelsStopped = 0; slotMsg = ""; reelWin = new bool[3];
-            slotRes = new string[3];
-            for (int i = 0; i < 3; i++) slotRes[i] = U.WPick(me.slotW);
+            slotRes = RollSlot(me); // 운빨 강화 "슬롯 행운"이면 가끔 무조건 잭팟 (Enhance.cs)
         }
 
         void FinishSpin()
@@ -136,55 +128,6 @@ namespace Dopamin
             if (win.ContainsKey("rare")) slotMsg += " · 광맥 감각: 별빛석!";
             if (lost > 0) slotMsg += " (가방 꽉 차서 " + lost + "개 버림)";
             Ach.Slot(max, slotRes[0]);
-        }
-
-        // ---------- 가챠 ----------
-        static readonly string[][] Gacha =
-        {
-            new[] { "gold", "황금 심볼", "18", "0" },
-            new[] { "gem", "보석 심볼", "9", "1" },
-            new[] { "drill", "드릴 부품", "15", "1" },
-            new[] { "bag", "큰 가방", "14", "0" },
-            new[] { "tmissile", "지정 미사일", "6", "1" },
-            new[] { "scan", "유성 스캐너", "7", "1" },
-            new[] { "coin", "코인 주머니", "23", "0" },
-        };
-
-        void DoGacha()
-        {
-            if (gachaSpin || me.coins < Cfg.GachaCost) return;
-            me.coins -= Cfg.GachaCost;
-            gachaSpin = true; gachaT = 0f; gachaMsg = "";
-            var w = new Dictionary<string, float>();
-            foreach (var g in Gacha)
-            {
-                float wt = float.Parse(g[2]);
-                if (me.Is("star")) wt *= g[3] == "1" ? 1.9f : (g[0] == "coin" ? 0.5f : 1f);
-                w[g[0]] = wt;
-            }
-            gachaId = U.WPick(w);
-        }
-
-        void FinishGacha()
-        {
-            gachaSpin = false;
-            string d = "", name = "", rare = "0";
-            foreach (var g in Gacha) if (g[0] == gachaId) { name = g[1]; rare = g[3]; }
-            switch (gachaId)
-            {
-                case "gold": me.slotW["au"] += 8; me.slotW["cu"] = Mathf.Max(6, me.slotW["cu"] - 8); d = "슬롯에서 금이 더 잘 나와요"; break;
-                case "gem": me.slotW["sap"] += 3; me.slotW["eme"] += 2; me.slotW["dia"] += 2; me.slotW["cu"] = Mathf.Max(6, me.slotW["cu"] - 7); d = "슬롯에서 보석이 더 잘 나와요"; break;
-                case "drill": me.chTime *= 0.75f; me.maxCh += 1; me.charges++; d = "드릴 충전 빨라짐, 최대 +1"; break;
-                case "bag": me.cap += 8; d = "가방 " + me.cap + "칸"; break;
-                case "tmissile": if (me.tMissiles < ShopCfg.HoldMax) { me.tMissiles++; d = "상대를 골라 쏘는 미사일 (가방)"; } else { me.coins += 600; d = "가득 차서 600코인으로 바꿈"; } break;
-                case "scan":
-                    if (me.scanner) { me.coins += 250; d = "이미 있어서 250코인으로 바꿈"; }
-                    else { me.scanner = true; d = "유성 위치가 보여요"; }
-                    break;
-                case "coin": { int c = U.RI(15, 40) * 10; me.coins += c; d = "+" + c + "코인"; break; }
-            }
-            gachaMsg = (rare == "1" ? "★ " : "") + name + "! " + d;
-            if (rare == "1") Sfx.Win(); else Sfx.Coin();
         }
 
         // ---------- 라운지 ----------
@@ -318,6 +261,7 @@ namespace Dopamin
             DrawHUD();
             DrawResearcherHUD();
             DrawRaceHUD();
+            DrawHalftime(); // 하프타임 미니게임 (Halftime.cs)
             DrawLuckHUD(); // 시세 폭등 띠 / 기계족 다음 폭등 예측 (Luck.cs)
             if (!panelOpen && !bigMap) DrawHotbar();
             if (bagOpen && !panelOpen && !bigMap) DrawBag();
@@ -359,7 +303,7 @@ namespace Dopamin
             foreach (var o in DB.Ores) if (me.Get(o.id) > 0) parts.Add("<color=" + Hx(o.col) + ">◆</color>" + o.name + " " + me.Get(o.id));
             GUI.Label(new Rect(r.x + 14, y, 222, 44), parts.Count > 0 ? string.Join(" · ", parts) : "비어 있음", new GUIStyle(sSmall) { richText = true }); y += 44;
             GUI.Label(new Rect(r.x + 14, y, 100, 20), "드릴 충전", sSmall);
-            GUI.Label(new Rect(r.x + 100, y, 136, 20), me.charges + "/" + me.maxCh + (me.charges < me.maxCh ? " (" + Mathf.CeilToInt(me.chTime - me.chAcc) + "초)" : ""), new GUIStyle(sSmall) { alignment = TextAnchor.UpperRight }); y += 18;
+            GUI.Label(new Rect(r.x + 100, y, 136, 20), me.charges + "/" + me.maxCh + (me.charges < me.maxCh ? " (" + Mathf.CeilToInt(me.ChargeTime - me.chAcc) + "초)" : ""), new GUIStyle(sSmall) { alignment = TextAnchor.UpperRight }); y += 18;
             var items = new List<string>();
             if (me.scanner) items.Add("스캐너");
             if (me.tMissiles > 0) items.Add("지정 미사일 ×" + me.tMissiles);
@@ -583,29 +527,14 @@ namespace Dopamin
             float tot = 0; foreach (var kv in me.slotW) tot += kv.Value;
             var ps = new List<string>();
             foreach (var k in DB.SlotSyms) ps.Add(DB.Ore(k).name + " " + Mathf.RoundToInt(me.slotW[k] / tot * 100f) + "%");
-            GUILayout.Label("내 슬롯 확률: " + string.Join(" · ", ps) + " (연구소 부품 뽑기로 바꿀 수 있음)", sSmall);
+            GUILayout.Label("내 슬롯 확률: " + string.Join(" · ", ps) + (me.E("slot") > 0 ? " · <color=" + Hx(CAccent) + ">슬롯 행운 +" + me.E("slot") + ": 잭팟 +" + (EnhCfg.SlotJack(me.E("slot")) * 100f).ToString("0.#") + "%</color>" : " (연구소 운빨 강화 '슬롯 행운'으로 잭팟 확률 UP)"), sSmall);
         }
 
         void DrawGacha()
         {
             DrawLabTabs();
             if (labTab == 0) { DrawResearcherTab(); return; }
-            if (labTab == 2) { DrawVehicleTab(); return; }
-            Header("부품 뽑기", "한 번 " + Cfg.GachaCost + "코인. 판이 끝나면 초기화. " + (me.Is("star") ? "<color=" + Hx(CAccent) + ">별족: 좋은 거 확률 UP</color>  " : "") + CoinsLine());
-            Rect row = GUILayoutUtility.GetRect(10, 140);
-            float jx = gachaSpin ? Mathf.Sin(T * 40f) * 8f : 0f;
-            Vector2 piv = new Vector2(row.center.x + jx, row.y + 70);
-            Fill(new Rect(piv.x - 60, piv.y - 60, 120, 120), DB.Hex(0x111111), 60f);
-            Fill(new Rect(piv.x - 56, piv.y - 56, 112, 112), DB.Hex(0xf4f0ff), 56f);
-            Fill(new Rect(piv.x - 56, piv.y - 56, 112, 56), DB.Hex(0xff7eb6), 28f);
-            Fill(new Rect(piv.x - 56, piv.y - 28, 112, 28), DB.Hex(0xff7eb6), 0f);
-            GUI.Label(new Rect(piv.x - 60, piv.y - 60, 120, 120), gachaSpin || gachaMsg.Length == 0 ? "?" : (gachaMsg.StartsWith("★") ? "★" : "!"), sHuge);
-            GUILayout.Label(gachaMsg, sCenter, GUILayout.Height(36));
-            GUILayout.BeginHorizontal(); GUILayout.FlexibleSpace();
-            if (Btn("뽑기", me.coins >= Cfg.GachaCost && !gachaSpin, true, GUILayout.Width(160))) DoGacha();
-            GUILayout.FlexibleSpace(); GUILayout.EndHorizontal();
-            GUILayout.Space(10);
-            GUILayout.Label("나올 수 있는 것: 황금 심볼(슬롯 금↑) · 보석 심볼(슬롯 사파이어·에메랄드·다이아↑) · 드릴 부품(충전 빨라짐, 최대 +1) · 큰 가방(+8) · 지정 미사일 · 유성 스캐너 · 코인 주머니", sSmall);
+            DrawEnhanceTab(); // 운빨 강화 (Enhance.cs). 옛 부품 뽑기는 없앰 (유저 결정 2026-12-07)
         }
 
         void DrawLounge()

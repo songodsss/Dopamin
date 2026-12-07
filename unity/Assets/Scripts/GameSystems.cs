@@ -257,6 +257,7 @@ namespace Dopamin
                 int dmg = MissileDmgFor(ms);
                 if (ms.crit) { LuckCritFx(ms); Toast("대박 미사일! 피해 " + Luck.CritMul + "배", 2); }
                 dmg = ShieldHit(ms.target, dmg); // 방어막: 피해 절반 (MissileShop.cs)
+                dmg = ms.target.ArmorDmg(dmg); // 운빨 강화 "기지 장갑" (Enhance.cs)
                 if (Net.IsClientOnly) { Toast((ms.target == me ? "내 기지" : ms.target.name + " 기지") + " 피격 -" + dmg, ms.target == me ? 1 : 0); continue; } // 체력은 방장이 정함
                 ms.target.baseHP = Mathf.Max(0, ms.target.baseHP - dmg);
                 BotOnHit(ms.target, ms.from); // 봇 복수용 (Bots.cs)
@@ -271,6 +272,9 @@ namespace Dopamin
             int lv = BotLv;
             if (BotCfg.Scanner[lv] && !p.SeesMeteor && p.coins >= Cfg.ScannerCost + 300) { p.coins -= Cfg.ScannerCost; p.scanner = true; }
             if (lv > 0 && !p.shield && p.coins >= ShopCfg.ShieldCost + 1500 && p.baseHP < Cfg.BaseHP * 0.7f) BuyShield(p);
+            // 탈것 (상점에서 삼): 하나 없으면 호버보드/로버, 돈 많으면 가끔 등급 업
+            if (p.veh.Count == 0 && p.coins >= 2200 && U.Chance(0.5f)) BuyVehicle(p, U.Chance(0.6f) ? "hover" : "rover");
+            else if (p.rideId != null && p.coins > BotCfg.Rich[lv] && U.Chance(0.25f)) BuyVehicle(p, p.rideId);
             if (Alive(p).Count == 0 || gameT < BotCfg.Grace[lv] * 0.6f) return;
             for (int n = 0; n < 2 && p.MissileStock < 2; n++)
             {
@@ -359,7 +363,7 @@ namespace Dopamin
             if (canBuy && BotMayFire(p)) return BotRoomTask("buy", 1);
             bool canFire = p.MissileStock > 0 || canBuy;
             if (BotCfg.Scanner[lv] && !p.scanner && !p.SeesMeteor && p.coins >= Cfg.ScannerCost + 500) return BotRoomTask("buy", 1); // 상인에서 스캐너 삼
-            if (p.coins >= Cfg.GachaCost + 300 && p.gachas < BotGachaMax(p) && U.Chance(BotCfg.GachaChance[lv])) return BotRoomTask("gacha", 2);
+            if (p.coins >= ResCfg.Cost + 300 && (p.gachas < BotGachaMax(p) || (p.enhTries < 6 && p.coins >= 1500)) && U.Chance(BotCfg.GachaChance[lv])) return BotRoomTask("gacha", 2);
             if (p.coins > 1500 && (p.betOn == null || U.Chance(0.08f)) && U.Chance(0.3f)) return BotRoomTask("bet", 4);
             // 너무 많이 쌓였으면 뭐라도 씀 (예전엔 기지 수리용으로 아끼던 버릇 때문에 쌓이기만 했음)
             if (p.coins > BotCfg.Rich[lv])
@@ -389,8 +393,7 @@ namespace Dopamin
         void BotSlot(Miner p)
         {
             p.charges--;
-            var res = new string[3];
-            for (int i = 0; i < 3; i++) res[i] = U.WPick(p.slotW);
+            var res = RollSlot(p);
             int mx;
             foreach (var kv in SlotPayout(res, out mx)) p.AddOre(kv.Key, kv.Value);
             if (p.Is("rock") && U.Chance(Abil.RockRare)) p.AddOre("rare", 1);
@@ -509,29 +512,15 @@ namespace Dopamin
                     // 코인이 많이 쌓였으면 한 번 들어가서 여러 번 뽑음
                     for (int pull = 0, pulls = p.coins > BotCfg.Rich[BotLv] ? 3 : 1; pull < pulls; pull++)
                     {
-                        if (p.coins >= VehCfg.Cost && p.veh.Count < 2 && U.Chance(0.3f))
-                        {
-                            p.coins -= VehCfg.Cost; p.gachas++;
-                            PullVehicle(p);
-                        }
-                        else if (p.coins >= ResCfg.Cost && (p.res.Count < 2 || U.Chance(0.55f)))
+                        if (p.gachas >= BotGachaMax(p)) break;
+                        if (p.coins >= ResCfg.Cost && (p.res.Count < 2 || U.Chance(0.55f)))
                         {
                             // 연구원 뽑기 (채굴 연구원이 나오면 기지 옆에서 자동 채굴)
                             p.coins -= ResCfg.Cost; p.gachas++;
                             PullResearcher(p);
                         }
-                        else if (p.coins >= Cfg.GachaCost)
-                        {
-                            p.coins -= Cfg.GachaCost; p.gachas++;
-                            float r = Random.value;
-                            if (r < 0.3f) { p.slotW["au"] += 8; p.slotW["cu"] = Mathf.Max(6, p.slotW["cu"] - 8); }
-                            else if (r < 0.5f) { p.slotW["sap"] += 3; p.slotW["eme"] += 2; p.slotW["dia"] += 2; p.slotW["cu"] = Mathf.Max(6, p.slotW["cu"] - 7); }
-                            else if (r < 0.65f) { p.chTime *= 0.75f; p.maxCh++; }
-                            else if (r < 0.8f) p.cap += 8;
-                            else if (r < 0.92f) { if (p.tMissiles < ShopCfg.HoldMax) p.tMissiles++; }
-                            else p.coins += U.RI(15, 40) * 10;
-                        }
                     }
+                    BotEnhance(p); // 운빨 강화도 가끔 (Enhance.cs)
                     break;
                 case "bet":
                     {

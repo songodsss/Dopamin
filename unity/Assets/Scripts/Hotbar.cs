@@ -55,12 +55,18 @@ namespace Dopamin
             if (id.StartsWith("veh:")) { var v = p.V(id.Substring(4)); return v != null ? v.def.name : id; }
             return id;
         }
+        static string BatHint(Miner p, string vid)
+        {
+            var v = p.V(vid);
+            return v == null ? "" : " · 배터리 " + Mathf.RoundToInt(v.bat * 100) + "% (약 " + Mathf.RoundToInt(v.bat * p.VehRange(v)) + "m, 달리면 절반)";
+        }
+
         static string ItemHint(Miner p, string id)
         {
             switch (id)
             {
                 case "drill": return Keys.Name("drill") + " 꾹: 황무지 광석 · 노천 광맥 · 유성 덩이 캐기";
-                case "shovel": return "들고 탐사 → 3초가 0.8초, 광석 +1";
+                case "shovel": return "들고 탐사 → 3초가 " + EnhCfg.ShovelTime(p.E("shovel")).ToString("0.##") + "초, 광석 +1" + (p.E("shovel") > 0 ? " (강화 +" + p.E("shovel") + ")" : "");
                 case "veh:beacon": return Keys.Name("use") + ": 내 기지로 순간이동";
                 case "scanner": return "떨어진 유성 위치가 보여요";
                 case "missile": return "발사 관제실에서 랜덤 상대에게 발사 (" + p.missiles + "개)";
@@ -68,9 +74,9 @@ namespace Dopamin
                 case "bigmissile": return "발사 관제실에서 랜덤 상대에게 발사, 피해 " + Cfg.BigMissileMul + "배 (" + p.bigMissiles + "개)";
                 case "shield": return "켜져 있음: 다음에 맞는 미사일 피해 절반 (요격은 안 통함)";
                 case "o2pack": return Keys.Name("use") + ": 산소 가득 (" + p.o2packs + "개)";
-                case "veh:jet": return Keys.Name("use") + ": 착용/벗기 · 착용 중 " + Keys.Name("jump") + " 꾹 = 비행";
+                case "veh:jet": return Keys.Name("use") + ": 착용/벗기 · 착용 중 " + Keys.Name("jump") + " 꾹 = 비행" + BatHint(p, "jet");
             }
-            if (id.StartsWith("veh:")) return Keys.Name("use") + ": 설치 (멀리 있으면 불러오기) → " + Keys.Name("interact") + " 타기 → " + Keys.Name("use") + " 내리기";
+            if (id.StartsWith("veh:")) return Keys.Name("use") + ": 설치 (멀리 있으면 불러오기) → " + Keys.Name("interact") + " 타기 → " + Keys.Name("use") + " 내리기" + BatHint(p, id.Substring(4));
             return "";
         }
         static Color ItemCol(string id)
@@ -131,7 +137,7 @@ namespace Dopamin
         {
             if (sp.cd > 0f || exploring != null) { if (exploring == null) Explore(me, sp); return; }
             exploring = sp; exploreT = 0f;
-            exploreDur = me.Holding("shovel") ? 0.8f : 3f;
+            exploreDur = me.Holding("shovel") ? EnhCfg.ShovelTime(me.E("shovel")) : 3f; // 운빨 강화로 더 빨라짐
             if (!me.Holding("shovel")) Toast("탐사 중… (탐사 삽을 들면 훨씬 빨라요)");
         }
 
@@ -154,7 +160,8 @@ namespace Dopamin
                 if (shovel)
                 {
                     string k = U.Pick(new[] { "ag", "au", "sap" });
-                    if (me.AddOre(k, 1) > 0) Toast("삽 보너스: " + DB.Ore(k).name + " +1", 2);
+                    int n = U.Chance(EnhCfg.ShovelDouble(me.E("shovel"))) ? 2 : 1; // 강화하면 가끔 2개
+                    if (me.AddOre(k, n) > 0) Toast("삽 보너스: " + DB.Ore(k).name + " +" + n, 2);
                 }
             }
         }
@@ -232,6 +239,8 @@ namespace Dopamin
                     }
                     if (v != null && v.def.id == "jet" && me.riding && me.rideId == "jet")
                         Bar(new Rect(r.x + 6, r.yMax - 8, r.width - 12, 4), me.jetFuel, DB.Hex(0xffc04d));
+                    if (v != null && v.def.id != "beacon") // 배터리 (위쪽 막대)
+                        Bar(new Rect(r.x + 6, r.y + 4, r.width - 12, 4), v.bat, v.bat < 0.25f ? CBad : DB.Hex(0x6fe0ff));
                 }
             }
             // 손에 든 것 이름 + 설명

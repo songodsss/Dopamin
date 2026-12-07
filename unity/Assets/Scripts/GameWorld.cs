@@ -311,6 +311,7 @@ namespace Dopamin
             var tower = ModelLib.Spawn("comm_tower");
             if (tower != null) { Place(tower, -10, -40, 30); colls.Add(new Vector3(-10, -40, 2.5f)); AddOccluder(tower); }
             BuildInteriors(doors[0], doors[1], doors[2], doors[3], doors[4]);
+            BuildIceArena(); // 하프타임 얼음판 경기장 = 방 번호 5 (Halftime.cs)
         }
 
         BaseSite BuildBase(int i, Color color)
@@ -437,6 +438,7 @@ namespace Dopamin
             Sfx.Win();
             Toast(me.race.name + "로 시작! 능력: " + me.race.abil, 2);
             Toast("광산에서 슬롯을 돌려 광석을 캐 보세요 (E)");
+            HtBegin(); // 하프타임 (Halftime.cs)
             LuckBegin(); // 운빨 이벤트 (Luck.cs). 방장만 쓰는 Random 이 있어서 맨 끝에
         }
     }

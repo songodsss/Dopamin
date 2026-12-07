@@ -408,7 +408,8 @@ namespace Dopamin
         {
             var f = s.Split('|');
             if (f.Length < 2 || slot < 0 || slot >= players.Count) return;
-            if (f[0] == "shd") { ShieldFromClient(slot, f); return; } // 방어막 (MissileShop.cs)
+            if (f[0] == "shd") { ShieldFromClient(slot, f); return; }
+            if (f[0] == "ht") { HtFromClient(slot, f); return; } // 하프타임 (Halftime.cs) // 방어막 (MissileShop.cs)
             if (f[0] == "hit")
             {
                 var o = odds.Find(x => x.id == PI(f[1]));
@@ -425,6 +426,7 @@ namespace Dopamin
             switch (f[0])
             {
                 case "spk": ReadSpike(f); break;
+                case "ht": HtFromHost(f); break; // 하프타임 (Halftime.cs)
                 case "shd": ShieldFromHost(f); break; // 방어막 (MissileShop.cs)
                 case "gold": if (f.Length >= 2) GoldWon(PI(f[1])); break;
                 case "odds": if (f.Length >= 4 && odds.Find(x => x.id == PI(f[1])) == null) SpawnOdd(PI(f[1]), PF(f[2]), PF(f[3])); break;

@@ -46,12 +46,16 @@ namespace Dopamin
             CoinPill(new Rect(r.xMax - 176, r.y + 40, 150, 38), me.coins.ToString("N0"));
 
             // 탭
-            float tw = 210f, ty = r.y + 88f;
-            if (ShopTab(new Rect(r.center.x - tw - 10, ty, tw, 50), "광석 팔기", merchTab == 0)) merchTab = 0;
-            if (ShopTab(new Rect(r.center.x + 10, ty, tw, 50), "물건 사기", merchTab == 1)) merchTab = 1;
+            float tw = Mathf.Min(190f, (r.width - 220f) / 3f), ty = r.y + 88f;
+            float tx0 = r.center.x - tw * 1.5f - 14f;
+            if (ShopTab(new Rect(tx0, ty, tw, 50), "광석 팔기", merchTab == 0)) merchTab = 0;
+            if (ShopTab(new Rect(tx0 + tw + 14f, ty, tw, 50), "물건 사기", merchTab == 1)) merchTab = 1;
+            if (ShopTab(new Rect(tx0 + (tw + 14f) * 2f, ty, tw, 50), "탈것", merchTab == 2)) merchTab = 2;
 
             Rect body = new Rect(r.x + 24, ty + 66, r.width - 48, r.yMax - (ty + 66) - 92);
-            if (merchTab == 0) DrawSellList(body, r); else DrawBuyGrid(body, r);
+            if (merchTab == 0) DrawSellList(body, r);
+            else if (merchTab == 1) DrawBuyGrid(body, r, ShopItems(), "산 물건은 가방(" + Keys.Name("bag") + ")에 들어가요 · 미사일은 <b>발사 관제실</b>에서 쏴요" + (me.MissileCost < Cfg.MissileCost ? " · <color=" + Hx(CGood) + ">포병 연구원 할인 중</color>" : ""));
+            else DrawBuyGrid(body, r, VehShopItems(), "탈것은 단축칸에 들어가요 · <b>배터리</b>만큼 달릴 수 있고(빠르게 달리면 2배로 닳음) 내 기지 근처에서 충전 · 또 사면 등급 업");
         }
 
         void DrawSparkles(Rect r)
@@ -199,7 +203,29 @@ namespace Dopamin
         }
 
         // ---------- 사기 ----------
-        struct ShopItem { public string id, name, desc, have; public int cost; public bool more; public System.Func<bool> buy; }
+        struct ShopItem { public string id, name, desc, have, btn; public int cost; public bool more; public System.Func<bool> buy; }
+
+        // 탈것 탭: 정해진 값으로 골라서 삼. 이미 있으면 다음 등급으로 업그레이드
+        List<ShopItem> VehShopItems()
+        {
+            var list = new List<ShopItem>();
+            foreach (var d in VehDefs)
+            {
+                var v = me.V(d.id);
+                int cost = VehCfg.NextCost(me, d.id);
+                string id = d.id;
+                int g = v == null ? 0 : Mathf.Min(2, v.grade + 1);
+                list.Add(new ShopItem
+                {
+                    id = "veh:" + d.id, name = d.name, cost = cost > 0 ? cost : VehCfg.Price(d.id), more = cost > 0,
+                    have = v == null ? "" : ResCfg.GradeName[v.grade] + " 보유",
+                    btn = v == null ? "사기" : cost > 0 ? ResCfg.GradeName[v.grade + 1] + "로" : "최고 등급",
+                    desc = d.desc + " · " + (v == null ? "" : "다음 등급: ") + VehEffect(d.id, g, 1),
+                    buy = () => BuyVehicle(me, id),
+                });
+            }
+            return list;
+        }
 
         List<ShopItem> ShopItems()
         {
@@ -215,11 +241,10 @@ namespace Dopamin
             };
         }
 
-        void DrawBuyGrid(Rect body, Rect win)
+        void DrawBuyGrid(Rect body, Rect win, List<ShopItem> items, string footer)
         {
-            var items = ShopItems();
             Fill(body, DB.Hex(0x181c3c), 16f);
-            int cols = 3, rows = 2;
+            int cols = items.Count <= 4 ? 2 : 3, rows = 2;
             float gap = 14f;
             float cw = (body.width - 24 - gap * (cols - 1)) / cols, ch = Mathf.Min(170f, (body.height - 24 - gap * (rows - 1)) / rows);
             float oy = body.y + 12 + ((body.height - 24) - (ch * rows + gap * (rows - 1))) / 2f;
@@ -247,16 +272,14 @@ namespace Dopamin
                 CoinIcon(new Rect(pp.x + 5, pp.y + 5, 22, 22));
                 GUI.Label(new Rect(pp.x + 28, pp.y, pp.width - 32, pp.height), "<color=" + (me.coins >= it.cost ? "#ffe58a" : "#ff8a96") + ">" + it.cost.ToString("N0") + "</color>", new GUIStyle(sBig) { fontSize = 18, alignment = TextAnchor.MiddleCenter });
                 Rect bb = new Rect(rx, c.yMax - 50, Mathf.Min(rw, 120), 36);
-                if (PillBtn(bb, it.more ? "사기" : (it.id == "shield" || it.id == "scanner" ? "보유 중" : "가득"), SMint, it.more && me.coins >= it.cost, "#123a28", 19))
+                if (PillBtn(bb, it.btn != null ? it.btn : it.more ? "사기" : (it.id == "shield" || it.id == "scanner" ? "보유 중" : "가득"), SMint, it.more && me.coins >= it.cost, "#123a28", 19))
                 {
-                    if (it.buy()) { Sfx.Coin(); Toast(it.name + " 샀어요!", 2); }
+                    if (it.buy()) { Sfx.Coin(); if (it.btn == null) Toast(it.name + " 샀어요!", 2); }
                 }
             }
             if (hover != null) shopHover = hover;
             var cur = items.Find(x => x.id == (hover ?? shopHover));
-            bool disc = me.MissileCost < Cfg.MissileCost;
-            string line = hover != null ? "<b>" + cur.name + "</b>  " + cur.desc
-                : "산 물건은 가방(" + Keys.Name("bag") + ")에 들어가요 · 미사일은 <b>발사 관제실</b>에서 쏴요" + (disc ? " · <color=" + Hx(CGood) + ">포병 연구원 할인 중</color>" : "");
+            string line = hover != null ? "<b>" + cur.name + "</b>  " + cur.desc : footer;
             Rect info = new Rect(win.x + 30, win.yMax - 80, win.width - 60, 48);
             Fill(new Rect(info.x - 2, info.y - 2, info.width + 4, info.height + 4), SOut, 26f);
             Fill(info, DB.Hex(0x1d2146), 24f);

@@ -92,6 +92,7 @@ namespace Dopamin
         bool FireOwnedMissile(Miner p, Miner target, int kind)
         {
             if (target == null || target.dead || target == p) return false;
+            if (htPhase > 0) { if (p == me) Toast("하프타임 동안은 미사일을 못 쏴요", 1); return false; }
             int have = kind == 1 ? p.bigMissiles : kind == 2 ? p.tMissiles : p.missiles;
             if (have <= 0 || gameT - p.lastMissile < Cfg.MissileCool) return false;
             if (kind == 1) p.bigMissiles--; else if (kind == 2) p.tMissiles--; else p.missiles--;
