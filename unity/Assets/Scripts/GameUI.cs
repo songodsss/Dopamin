@@ -525,6 +525,7 @@ namespace Dopamin
         void DrawPanel()
         {
             if (panel == PanelType.RoundEnd) { DrawResultScreen(); return; } // 판 끝 결과 창 (ResultScreen.cs)
+            if (panel == PanelType.Merchant) { DrawMerchantWindow(); return; } // 상인 가게 창 (ShopWindow.cs)
             Fill(new Rect(0, 0, VW, VH), new Color(0, 0, 0, 0.35f));
             float w = Mathf.Min(panel == PanelType.Trade ? 780f : 660f, VW - 32f), h = Mathf.Min(panel == PanelType.Merchant ? 680f : panel == PanelType.Gacha ? 640f : 560f, VH - 40f);
             Rect r = new Rect((VW - w) / 2f, (VH - h) / 2f, w, h);
@@ -533,7 +534,6 @@ namespace Dopamin
             switch (panel)
             {
                 case PanelType.Slot: DrawSlot(); break;
-                case PanelType.Merchant: DrawMerchant(); break;
                 case PanelType.Gacha: DrawGacha(); break;
                 case PanelType.Launch: DrawLaunch(); break;
                 case PanelType.Lounge: DrawLounge(); break;
@@ -584,65 +584,6 @@ namespace Dopamin
             var ps = new List<string>();
             foreach (var k in DB.SlotSyms) ps.Add(DB.Ore(k).name + " " + Mathf.RoundToInt(me.slotW[k] / tot * 100f) + "%");
             GUILayout.Label("내 슬롯 확률: " + string.Join(" · ", ps) + " (연구소 부품 뽑기로 바꿀 수 있음)", sSmall);
-        }
-
-        void DrawMerchantSell() // 사기 탭은 MissileShop.cs
-        {
-            bool isBot = me.Is("robot");
-            Header("광석 팔기", "팔면 전량 지금 가격으로 받고, 그 뒤 판 만큼 시세가 서서히 떨어져요. 안 팔리면 천천히 회복. 다른 광부가 팔아도 떨어져요.");
-            GUILayout.BeginHorizontal();
-            GUILayout.Label("광석", sSmall, GUILayout.Width(120)); GUILayout.Label("보유", sSmall, GUILayout.Width(50));
-            GUILayout.Label("시세", sSmall, GUILayout.Width(60)); GUILayout.Label("최근 흐름", sSmall, GUILayout.Width(110));
-            if (isBot) GUILayout.Label("예측", sSmall, GUILayout.Width(44));
-            GUILayout.EndHorizontal();
-            foreach (var o in DB.Ores)
-            {
-                var e = market.m[o.id];
-                int n = me.Get(o.id), price = market.Price(o.id);
-                GUILayout.BeginHorizontal(GUILayout.Height(38));
-                GUILayout.Label("<color=" + Hx(o.col) + ">◆</color> " + o.name, sLabel, GUILayout.Width(120));
-                GUILayout.Label(n.ToString(), sLabel, GUILayout.Width(50));
-                GUILayout.Label("<color=" + Hx(price >= o.basePrice ? CGood : CBad) + ">" + price + "</color>", sLabel, GUILayout.Width(60));
-                Rect sr = GUILayoutUtility.GetRect(100, 26, GUILayout.Width(110));
-                DrawSpark(sr, e.hist, o.basePrice);
-                if (isBot)
-                {
-                    float v = market.Predict(o.id);
-                    string arrow = Mathf.Abs(v) < 0.4f ? "–" : (v > 0 ? "<color=" + Hx(CGood) + ">▲</color>" : "<color=" + Hx(CBad) + ">▼</color>");
-                    GUILayout.Label(arrow, sLabel, GUILayout.Width(44));
-                }
-                GUILayout.FlexibleSpace();
-                if (Btn(n > 0 ? "팔기 +" + Mathf.RoundToInt(n * e.price) : "팔기", n > 0, false, GUILayout.Width(130)))
-                {
-                    int got = market.Sell(me, o.id, n);
-                    if (got > 0) { Sfx.Coin(); Toast("+" + got + " 코인", 2); }
-                }
-                GUILayout.EndHorizontal();
-            }
-            GUILayout.Space(8);
-            GUILayout.BeginHorizontal();
-            if (Btn("전부 팔기", me.BagCount() > 0, true, GUILayout.Width(140)))
-            {
-                int t = 0;
-                foreach (var o in DB.Ores) t += market.Sell(me, o.id, me.Get(o.id));
-                if (t > 0) { Sfx.Coin(); Toast("+" + t + " 코인", 2); }
-            }
-            GUILayout.EndHorizontal();
-            GUILayout.Label(isBot ? "기계족 시세 분석: ▲▼ 는 다음 시세 움직임 예측" : "기계족이면 다음 시세가 오를지 내릴지 화살표로 보여요", sSmall);
-        }
-
-        void DrawSpark(Rect r, List<float> hist, float b)
-        {
-            Fill(new Rect(r.x, r.y + r.height / 2, r.width, 1), new Color(1, 1, 1, 0.12f));
-            if (hist.Count < 2) return;
-            float mx = b * 1.3f, mn = b * 0.5f;
-            foreach (var v in hist) { mx = Mathf.Max(mx, v); mn = Mathf.Min(mn, v); }
-            for (int i = 0; i < hist.Count; i++)
-            {
-                float x = r.x + i / (float)(hist.Count - 1) * r.width;
-                float y = r.yMax - (hist[i] - mn) / (mx - mn) * r.height;
-                Fill(new Rect(x - 1.5f, y - 1.5f, 3, 3), CAccent, 1.5f);
-            }
         }
 
         void DrawGacha()

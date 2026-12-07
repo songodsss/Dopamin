@@ -56,6 +56,7 @@ namespace Dopamin
                 case "tmissile": IconMissile(t, 2); break;
                 case "shield": IconShield(t); break;
                 case "o2pack": IconO2Pack(t); break;
+                case "shopkeeper": IconShopkeeper(t); break;
                 default: Toon.Prim(PrimitiveType.Sphere, t, Vector3.zero, Vector3.one, Color.white, 0.03f); break;
             }
         }

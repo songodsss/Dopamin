@@ -160,61 +160,6 @@ namespace Dopamin
             players[s].shield = f[2] == "1";
         }
 
-        // ---------- 상인 창 ----------
-        void DrawMerchant()
-        {
-            GUILayout.BeginHorizontal();
-            if (Btn("광석 팔기", true, merchTab == 0, GUILayout.Width(160))) merchTab = 0;
-            if (Btn("물건 사기", true, merchTab == 1, GUILayout.Width(160))) merchTab = 1;
-            GUILayout.FlexibleSpace();
-            GUILayout.Label(CoinsLine(), sLabel, GUILayout.Width(120));
-            GUILayout.EndHorizontal();
-            GUILayout.Space(4);
-            if (merchTab == 0) DrawMerchantSell(); else DrawMerchantBuy();
-        }
-
-        Vector2 shopScroll;
-        void DrawMerchantBuy()
-        {
-            bool disc = me.MissileCost < Cfg.MissileCost;
-            GUILayout.Label("산 물건은 가방(" + Keys.Name("bag") + ")에 들어가요. 미사일은 <b>발사 관제실</b>에 가서 쏴요." + (disc ? " <color=" + Hx(CGood) + ">포병 연구원 할인 중</color>" : ""), sSmall);
-            GUILayout.Space(4);
-            shopScroll = GUILayout.BeginScrollView(shopScroll);
-            int M = ShopCfg.HoldMax;
-            ShopRow("missile", "미사일", "상대 기지 -" + MissileDmgOf(false) + " · 랜덤 상대", me.MissileCost, me.missiles + "/" + M, me.missiles < M, () => BuyMissile(me, 0));
-            ShopRow("tmissile", "지정 미사일", "상대 기지 -" + MissileDmgOf(false) + " · <b>맞힐 상대를 골라서</b> 쏴요", me.TMissileCost, me.tMissiles + "/" + M, me.tMissiles < M, () => BuyMissile(me, 2));
-            ShopRow("bigmissile", "큰 미사일", "상대 기지 -" + MissileDmgOf(true) + " (보통의 " + Cfg.BigMissileMul + "배) · 랜덤 상대", me.BigMissileCost, me.bigMissiles + "/" + M, me.bigMissiles < M, () => BuyMissile(me, 1));
-            ShopRow("shield", "방어막", "다음에 맞는 미사일 한 발 피해 절반. 켜져 있으면 방어 연구원 요격은 안 통해요", ShopCfg.ShieldCost, me.shield ? "켜짐" : "없음", !me.shield, () => BuyShield(me));
-            ShopRow("o2pack", "산소팩", "단축칸에서 들고 " + Keys.Name("use") + " → 산소 가득. 먼 황무지 탐사용", ShopCfg.O2PackCost, me.o2packs + "/" + ShopCfg.O2PackMax, me.o2packs < ShopCfg.O2PackMax, () => BuyO2Pack(me));
-            ShopRow("scanner", "유성 스캐너", me.Is("shroom") ? "버섯족은 원래 유성이 보여요" : "떨어진 유성 위치가 보여요 (한 번 사면 끝)", Cfg.ScannerCost, me.scanner ? "보유" : "없음", !me.scanner, () =>
-            {
-                if (me.coins < Cfg.ScannerCost || me.scanner) return false;
-                me.coins -= Cfg.ScannerCost; me.scanner = true; return true;
-            });
-            GUILayout.EndScrollView();
-        }
-
-        void ShopRow(string icon, string name, string desc, int cost, string have, bool canMore, System.Func<bool> buy)
-        {
-            GUILayout.BeginHorizontal(GUILayout.Height(60));
-            Rect ir = GUILayoutUtility.GetRect(54, 54, GUILayout.Width(54), GUILayout.Height(54));
-            Fill(ir, CEdge, 10f);
-            Fill(new Rect(ir.x + 2, ir.y + 2, ir.width - 4, ir.height - 4), DB.Hex(0x14112a), 9f);
-            DrawIcon(new Rect(ir.x + 5, ir.y + 5, ir.width - 10, ir.height - 10), ItemIcon(icon), ItemCol(icon), ItemGlyph(icon));
-            GUILayout.Space(10);
-            GUILayout.BeginVertical();
-            GUILayout.Label("<b>" + name + "</b>  <color=" + Hx(CDim) + ">" + have + "</color>", sLabel);
-            GUILayout.Label(desc, sSmall);
-            GUILayout.EndVertical();
-            GUILayout.FlexibleSpace();
-            if (Btn(canMore ? "사기 " + cost : "가득", canMore && me.coins >= cost, true, GUILayout.Width(120), GUILayout.Height(40)))
-            {
-                if (buy()) { Sfx.Coin(); Toast(name + " 샀어요!", 2); }
-            }
-            GUILayout.EndHorizontal();
-            GUILayout.Space(4);
-        }
-
         // ---------- 발사 관제실 창 ----------
         void DrawLaunch()
         {
