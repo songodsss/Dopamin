@@ -88,7 +88,7 @@ namespace Dopamin
             // 연구소: 뽑기 기계 앞
             var c2 = MakeRoom(2, "연구소", Sites[2], labDoor, RoomDecor.Style.Lab, DB.Hex(0x6ff0ff), out R);
             RoomDecor.Lab(c2); FinishRoom(R, c2);
-            Station(R, new Vector3(0, 0, 4f - 3.4f), 2.8f, "연구원·탈것 뽑기 · 운빨 강화", () => OpenPanel(PanelType.Gacha));
+            Station(R, new Vector3(0, 0, 4f - 3.4f), 2.8f, "연구원 뽑기 · 운빨 강화", () => OpenPanel(PanelType.Gacha));
             // 발사 관제실: 원형 콘솔 앞
             var c3 = MakeRoom(3, "발사 관제실", Sites[3], padDoor, RoomDecor.Style.Launch, DB.Hex(0xff5a4a), out R);
             RoomDecor.Launch(c3); FinishRoom(R, c3);

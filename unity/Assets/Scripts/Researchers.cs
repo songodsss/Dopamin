@@ -324,7 +324,7 @@ namespace Dopamin
         // =====================================================================
         // 연구소 UI: 연구원 뽑기 탭
         // =====================================================================
-        int labTab; // 0 연구원, 1 운빨 강화, 2 탈것
+        int labTab; // 0 연구원, 1 운빨 강화 (탈것은 상인 가게로 옮김)
         bool resSpin; float resT; PullResult resLast; float resRevealT = -1f;
         const float ResSpinDur = 1.7f;
 
@@ -356,10 +356,9 @@ namespace Dopamin
         void DrawLabTabs()
         {
             GUILayout.BeginHorizontal();
-            bool idle = !resSpin && !enhSpin && !vehSpin;
-            if (Btn("연구원 뽑기 (" + ResCfg.Cost + ")", idle, labTab == 0, GUILayout.Width(170))) labTab = 0;
-            if (Btn("탈것 뽑기 (" + VehCfg.Cost + ")", idle, labTab == 2, GUILayout.Width(170))) labTab = 2;
-            if (Btn("운빨 강화", idle, labTab == 1, GUILayout.Width(150))) labTab = 1;
+            bool idle = !resSpin && !enhSpin;
+            if (Btn("연구원 뽑기 (" + ResCfg.Cost + ")", idle, labTab == 0, GUILayout.Width(190))) labTab = 0;
+            if (Btn("운빨 강화", idle, labTab == 1, GUILayout.Width(170))) labTab = 1;
             GUILayout.FlexibleSpace();
             GUILayout.Label(CoinsLine(), sLabel, GUILayout.Width(110));
             GUILayout.EndHorizontal();

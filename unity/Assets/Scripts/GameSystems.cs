@@ -272,6 +272,9 @@ namespace Dopamin
             int lv = BotLv;
             if (BotCfg.Scanner[lv] && !p.SeesMeteor && p.coins >= Cfg.ScannerCost + 300) { p.coins -= Cfg.ScannerCost; p.scanner = true; }
             if (lv > 0 && !p.shield && p.coins >= ShopCfg.ShieldCost + 1500 && p.baseHP < Cfg.BaseHP * 0.7f) BuyShield(p);
+            // 탈것 (상점에서 삼): 하나 없으면 호버보드/로버, 돈 많으면 가끔 등급 업
+            if (p.veh.Count == 0 && p.coins >= 2200 && U.Chance(0.5f)) BuyVehicle(p, U.Chance(0.6f) ? "hover" : "rover");
+            else if (p.rideId != null && p.coins > BotCfg.Rich[lv] && U.Chance(0.25f)) BuyVehicle(p, p.rideId);
             if (Alive(p).Count == 0 || gameT < BotCfg.Grace[lv] * 0.6f) return;
             for (int n = 0; n < 2 && p.MissileStock < 2; n++)
             {
@@ -360,7 +363,7 @@ namespace Dopamin
             if (canBuy && BotMayFire(p)) return BotRoomTask("buy", 1);
             bool canFire = p.MissileStock > 0 || canBuy;
             if (BotCfg.Scanner[lv] && !p.scanner && !p.SeesMeteor && p.coins >= Cfg.ScannerCost + 500) return BotRoomTask("buy", 1); // 상인에서 스캐너 삼
-            if (p.coins >= VehCfg.Cost + 300 && (p.gachas < BotGachaMax(p) || (p.enhTries < 6 && p.coins >= 1500)) && U.Chance(BotCfg.GachaChance[lv])) return BotRoomTask("gacha", 2);
+            if (p.coins >= ResCfg.Cost + 300 && (p.gachas < BotGachaMax(p) || (p.enhTries < 6 && p.coins >= 1500)) && U.Chance(BotCfg.GachaChance[lv])) return BotRoomTask("gacha", 2);
             if (p.coins > 1500 && (p.betOn == null || U.Chance(0.08f)) && U.Chance(0.3f)) return BotRoomTask("bet", 4);
             // 너무 많이 쌓였으면 뭐라도 씀 (예전엔 기지 수리용으로 아끼던 버릇 때문에 쌓이기만 했음)
             if (p.coins > BotCfg.Rich[lv])
@@ -510,12 +513,7 @@ namespace Dopamin
                     for (int pull = 0, pulls = p.coins > BotCfg.Rich[BotLv] ? 3 : 1; pull < pulls; pull++)
                     {
                         if (p.gachas >= BotGachaMax(p)) break;
-                        if (p.coins >= VehCfg.Cost && p.veh.Count < 2 && U.Chance(0.3f))
-                        {
-                            p.coins -= VehCfg.Cost; p.gachas++;
-                            PullVehicle(p);
-                        }
-                        else if (p.coins >= ResCfg.Cost && (p.res.Count < 2 || U.Chance(0.55f)))
+                        if (p.coins >= ResCfg.Cost && (p.res.Count < 2 || U.Chance(0.55f)))
                         {
                             // 연구원 뽑기 (채굴 연구원이 나오면 기지 옆에서 자동 채굴)
                             p.coins -= ResCfg.Cost; p.gachas++;

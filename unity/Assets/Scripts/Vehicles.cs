@@ -3,13 +3,24 @@ using UnityEngine;
 
 namespace Dopamin
 {
-    // ---------- 탈것 뽑기 ----------
-    // 맵이 넓고 산소가 계속 닳으니 빨리 다니는 수단. 연구소 "탈것 뽑기" 탭에서 뽑음.
-    // 등급 일반/희귀/전설 (연구원과 같은 확률), 중복이면 등급 업 또는 Lv+1. 판 끝나면 초기화.
+    // ---------- 탈것 ----------
+    // 맵이 넓고 산소가 계속 닳으니 빨리 다니는 수단. 상인 가게 "탈것" 탭에서 골라서 삼 (옛 연구소 탈것 뽑기는 없앰).
+    // 등급 일반/희귀/전설: 처음 사면 일반, 또 사면 등급 업. 판 끝나면 초기화.
     // 뽑은 탈것은 단축칸(1~9)에 들어감. 손에 들고 F = 설치(멀면 불러오기), 가까이서 E/F = 타기, 타는 중 F = 내리기
     public static class VehCfg
     {
-        public const int Cost = 350;
+        // 상인 가게 "탈것" 탭에서 정해진 값으로 삼 (유저 결정 2026-12-07: 연구소 탈것 뽑기는 어색함 → 상점)
+        // 처음 사면 일반 등급. 또 사면 희귀 → 전설로 업그레이드 (값 ×1.5 / ×2.5)
+        public static int Price(string id) { return id == "rover" ? 900 : id == "jet" ? 1100 : id == "beacon" ? 800 : 600; }
+        public static readonly float[] UpMul = { 1f, 1.5f, 2.5f };
+        // 다음에 낼 값 (0 = 이미 전설)
+        public static int NextCost(Miner p, string id)
+        {
+            var v = p.V(id);
+            int step = v == null ? 0 : v.grade + 1;
+            if (step > 2) return 0;
+            return Mathf.RoundToInt(Price(id) * UpMul[step] / 10f) * 10;
+        }
     }
 
     public class VehDef
@@ -105,33 +116,31 @@ namespace Dopamin
             return "";
         }
 
-        public class VehPull { public VehDef def; public int grade; public string kind; public Vehicle v; }
-
-        public VehPull PullVehicle(Miner p)
+        // 상점에서 탈것 사기 (사람·봇 공용). 없으면 일반 등급으로 받고, 있으면 한 등급 업
+        public bool BuyVehicle(Miner p, string id)
         {
-            var tw = new Dictionary<string, float>();
-            foreach (var d in VehDefs) tw[d.id] = d.weight;
-            string id = U.WPick(tw);
             VehDef def = null; foreach (var d in VehDefs) if (d.id == id) def = d;
-            var gw = p.Is("star") ? ResCfg.GradeWStar : ResCfg.GradeW;
-            int g = U.WPick(new Dictionary<string, float> { { "0", gw[0] }, { "1", gw[1] }, { "2", gw[2] } })[0] - '0';
-            var r = new VehPull { def = def, grade = g };
+            int cost = VehCfg.NextCost(p, id);
+            if (def == null || cost <= 0 || p.coins < cost) return false;
             var have = p.V(id);
+            if (have == null && !p.isBot && p.hotbar.Count >= HotbarSize) { if (p == me) Toast("단축칸이 꽉 찼어요", 1); return false; }
+            p.coins -= cost;
             if (have == null)
             {
-                have = new Vehicle { def = def, grade = g };
+                have = new Vehicle { def = def, grade = 0 };
                 p.veh[id] = have;
-                r.kind = "new";
                 if (id != "beacon") have.model = BuildVehicleModel(p, have);
                 if (p.isBot) { if (id != "beacon" && p.rideId == null) p.rideId = id; }
                 else AddHotbar(p, "veh:" + id);
             }
-            else if (g > have.grade) { have.grade = g; r.kind = "gradeup"; }
-            else if (have.lv < ResCfg.MaxLv) { have.lv++; r.kind = "lvup"; }
-            else { p.coins += ResCfg.MaxedRefund; r.kind = "refund"; }
-            r.v = have;
-            if (p.isBot && g == 2 && me != null) Toast(p.name + "이(가) 전설 " + def.name + "을(를) 뽑았어요!", 2);
-            return r;
+            else have.grade++;
+            if (p == me)
+            {
+                Snd.Reveal(have.grade);
+                if (have.grade == 2) { Flash(ResCfg.GradeCol[2], 0.7f); CoinRain(30, ResCfg.GradeCol[2]); }
+                Toast(have.grade == 0 ? def.name + " 샀어요! 단축칸에서 들고 " + Keys.Name("use") : def.name + " → " + ResCfg.GradeName[have.grade] + " 등급!", 2);
+            }
+            return true;
         }
 
         Transform BuildVehicleModel(Miner p, Vehicle v)
@@ -335,36 +344,6 @@ namespace Dopamin
                     fx.Puff(p.tr.TransformPoint(new Vector3(s * 0.32f, 0.5f, -0.8f)), U.Pick(new[] { DB.Hex(0xffc04d), DB.Hex(0xff6a1a) }), 0.3f, 0.35f, Vector3.down * 6f, 0.5f);
         }
 
-        // =====================================================================
-        // 연구소 UI: 탈것 뽑기 탭
-        // =====================================================================
-        bool vehSpin; float vehT, vehRevealT = -1f; VehPull vehLast;
-
-        void DoVehiclePull()
-        {
-            if (vehSpin || me.coins < VehCfg.Cost) return;
-            me.coins -= VehCfg.Cost;
-            vehSpin = true; vehT = 0f; vehRevealT = -1f;
-            vehLast = PullVehicle(me);
-        }
-
-        void UpdateVehiclePanel(float dt)
-        {
-            if (vehRevealT >= 0f) vehRevealT += dt;
-            if (!vehSpin) return;
-            vehT += dt;
-            float iv = Mathf.Lerp(0.16f, 0.04f, vehT / ResSpinDur);
-            if (Mathf.Repeat(vehT, iv) < dt) Snd.Tone(500f + vehT * 500f, 0.03f, 1, 0.25f);
-            if (vehT >= ResSpinDur)
-            {
-                vehSpin = false; vehRevealT = 0f;
-                Snd.Reveal(vehLast.grade);
-                if (vehLast.grade == 2) { Flash(ResCfg.GradeCol[2], 0.9f); shake = Mathf.Max(shake, 0.5f); CoinRain(40, ResCfg.GradeCol[2]); }
-                else if (vehLast.grade == 1) Flash(ResCfg.GradeCol[1], 0.45f);
-                if (vehLast.kind == "new") Toast(vehLast.def.name + " → 단축칸에 넣었어요. 숫자키로 들고 " + Keys.Name("use"), 2);
-            }
-        }
-
         static readonly Dictionary<string, Color> VehCol = new Dictionary<string, Color>
         {
             { "hover", DB.Hex(0x6fd6ff) }, { "rover", DB.Hex(0xffb347) }, { "jet", DB.Hex(0xa4adbb) }, { "beacon", DB.Hex(0xb9a6ff) },
@@ -373,69 +352,5 @@ namespace Dopamin
         {
             { "hover", "~" }, { "rover", "車" }, { "jet", "▲" }, { "beacon", "◎" },
         };
-
-        void DrawVehicleTab()
-        {
-            GUILayout.Label("탈것 뽑기", sTitle, GUILayout.Height(38));
-            GUILayout.Label("맵이 넓으니 빨리 다니는 수단. 등급 확률은 연구원과 같아요. 같은 탈것이 또 나오면 강화. 단축칸에 들어가요: 손에 들고 <b>F</b> 설치 → <b>E</b> 타기 → <b>F</b> 내리기. <b>배터리</b>만큼만 갈 수 있고(달리면 2배로 닳음), 내 기지 근처에서 충전. 운빨 강화 '탈것 배터리'로 늘어나요", sSmall);
-            Rect row = GUILayoutUtility.GetRect(10, 150);
-            Vector2 c = new Vector2(row.center.x, row.y + 75);
-            if (vehSpin)
-            {
-                float k = vehT / ResSpinDur;
-                float jx = Mathf.Sin(T * (30f + k * 50f)) * (4f + k * 14f);
-                DrawCapsule(new Vector2(c.x + jx, c.y), 1f + k * 0.15f, Color.Lerp(DB.Hex(0x6fd6ff), Color.white, Mathf.Repeat(T * 6f, 1f) < 0.5f ? k * 0.5f : 0f));
-            }
-            else if (vehLast != null && vehRevealT >= 0f)
-            {
-                Color gc = ResCfg.GradeCol[vehLast.grade];
-                int n = vehLast.grade == 2 ? 18 : vehLast.grade == 1 ? 12 : 6;
-                for (int i = 0; i < n; i++)
-                {
-                    float a = i * Mathf.PI * 2f / n + T * (vehLast.grade == 2 ? 1.6f : 0.8f);
-                    float rad = 78f + Mathf.Sin(T * 4f + i) * 8f + vehLast.grade * 6f, sz = 6f + vehLast.grade * 3f;
-                    Fill(new Rect(c.x + Mathf.Cos(a) * rad - sz / 2, c.y + Mathf.Sin(a) * rad * 0.8f - sz / 2, sz, sz), new Color(gc.r, gc.g, gc.b, 0.85f), sz / 2);
-                }
-                float pop = Mathf.Min(1f, vehRevealT / 0.25f);
-                float R0 = 54f * (1f + Mathf.Sin(pop * Mathf.PI) * 0.25f) * pop;
-                Fill(new Rect(c.x - R0 - 4, c.y - R0 - 4, (R0 + 4) * 2, (R0 + 4) * 2), gc, R0 + 4);
-                Fill(new Rect(c.x - R0, c.y - R0, R0 * 2, R0 * 2), VehCol[vehLast.def.id], R0);
-                var vtex = ItemIcon("veh:" + vehLast.def.id);
-                if (vtex != null) { Fill(new Rect(c.x - R0 + 5, c.y - R0 + 5, R0 * 2 - 10, R0 * 2 - 10), DB.Hex(0x14112a), R0 - 5); GUI.DrawTexture(new Rect(c.x - R0 * 0.82f, c.y - R0 * 0.82f, R0 * 1.64f, R0 * 1.64f), vtex, ScaleMode.ScaleToFit, true); }
-                else GUI.Label(new Rect(c.x - R0, c.y - R0, R0 * 2, R0 * 2), VehIcon[vehLast.def.id], new GUIStyle(sHuge) { fontSize = Mathf.Max(1, Mathf.RoundToInt(50 * pop)) });
-                GUI.Label(new Rect(c.x - 100, c.y + R0 - 6, 200, 30), "<color=" + Hx(gc) + "><b>" + new string('★', vehLast.grade + 1) + "</b></color>", sCenter);
-            }
-            else DrawCapsule(c, 1f, DB.Hex(0x6fd6ff));
-
-            string msg = "";
-            if (!vehSpin && vehLast != null && vehRevealT >= 0f)
-            {
-                var gc = Hx(ResCfg.GradeCol[vehLast.grade]);
-                switch (vehLast.kind)
-                {
-                    case "new": msg = "<color=" + gc + ">[" + ResCfg.GradeName[vehLast.grade] + "]</color> " + vehLast.def.name + " 획득!"; break;
-                    case "gradeup": msg = vehLast.def.name + " 등급 업 → <color=" + gc + ">" + ResCfg.GradeName[vehLast.grade] + "</color>!"; break;
-                    case "lvup": msg = vehLast.def.name + " 중복 → <b>Lv" + vehLast.v.lv + "</b> 강화!"; break;
-                    default: msg = vehLast.def.name + " 이미 최고라 " + ResCfg.MaxedRefund + "코인으로 돌려받음"; break;
-                }
-            }
-            GUILayout.Label(msg, sCenter, GUILayout.Height(32));
-            GUILayout.BeginHorizontal(); GUILayout.FlexibleSpace();
-            if (Btn("탈것 뽑기 (" + VehCfg.Cost + "코인)", me.coins >= VehCfg.Cost && !vehSpin, true, GUILayout.Width(240))) DoVehiclePull();
-            GUILayout.FlexibleSpace(); GUILayout.EndHorizontal();
-            GUILayout.Space(6);
-            foreach (var d in VehDefs)
-            {
-                var v = me.V(d.id);
-                GUILayout.BeginHorizontal(GUILayout.Height(26));
-                if (v == null) GUILayout.Label("<color=" + Hx(CDim) + ">· " + d.name + " — " + d.desc + "</color>", sSmall);
-                else
-                {
-                    GUILayout.Label("<color=" + Hx(ResCfg.GradeCol[v.grade]) + "><b>" + new string('★', v.grade + 1) + " " + d.name + "</b></color> Lv" + v.lv + "  <color=" + Hx(CDim) + ">" + VehEffect(d.id, v.grade, v.lv) + "</color>", new GUIStyle(sLabel) { fontSize = 13 });
-                }
-                GUILayout.EndHorizontal();
-            }
-        }
-
     }
 }

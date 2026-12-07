@@ -42,7 +42,7 @@ namespace Dopamin
             new AchDef("ACH_ORACLE", "베팅", "예언자", "탈락한 뒤 우승자 베팅 맞히기"),
             new AchDef("ACH_BROKE", "베팅", "탕진잼", "라운지에서 코인을 0개까지 날리기", 1, true),
             // 연구소
-            new AchDef("ACH_LEGEND", "연구소", "전설의 등장", "전설 등급 연구원이나 탈것 뽑기"),
+            new AchDef("ACH_LEGEND", "연구소", "전설의 등장", "전설 등급 연구원 뽑기 또는 탈것 전설 업그레이드"),
             new AchDef("ACH_RESEARCHER_MAX", "연구소", "만렙 연구원", "연구원 하나를 최대 레벨까지 강화"),
             new AchDef("ACH_ALL_VEHICLES", "연구소", "차고가 꽉 찼어요", "한 판에 탈것 4종 모두 모으기"),
             // 미사일

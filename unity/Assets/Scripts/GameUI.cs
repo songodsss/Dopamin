@@ -40,8 +40,8 @@ namespace Dopamin
 
         public void ClosePanel(bool force = false)
         {
-            if (!force && (slotSpinning || enhSpin || loungeBusy || resSpin || vehSpin)) return;
-            if (force) { slotSpinning = false; enhSpin = false; loungeBusy = false; resSpin = false; vehSpin = false; }
+            if (!force && (slotSpinning || enhSpin || loungeBusy || resSpin)) return;
+            if (force) { slotSpinning = false; enhSpin = false; loungeBusy = false; resSpin = false; }
             if (!force && panel == PanelType.RoundEnd) return;
             panel = PanelType.None;
         }
@@ -79,7 +79,6 @@ namespace Dopamin
                 }
             }
             UpdateResearcherPanel(dt);
-            UpdateVehiclePanel(dt);
             UpdateEnhancePanel(dt);
             if (loungeBusy)
             {
@@ -534,7 +533,6 @@ namespace Dopamin
         {
             DrawLabTabs();
             if (labTab == 0) { DrawResearcherTab(); return; }
-            if (labTab == 2) { DrawVehicleTab(); return; }
             DrawEnhanceTab(); // 운빨 강화 (Enhance.cs). 옛 부품 뽑기는 없앰 (유저 결정 2026-12-07)
         }
 
