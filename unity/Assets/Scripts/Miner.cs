@@ -8,6 +8,9 @@ namespace Dopamin
         public int idx;
         public Vector3 pos;
         public Transform tr;
+        public string design;              // 꾸미기 기지 디자인 (null = 아직 안 입힘)
+        public Transform cos;              // 디자인 모양 (기본 돔이면 null)
+        public System.Action<float> anim;  // 디자인 움직임 (깃발/날개/꼬리…)
     }
 
     public class BotAI

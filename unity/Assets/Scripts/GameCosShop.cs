@@ -21,7 +21,7 @@ namespace Dopamin
             {
                 case "hat": return it.id != "hat_none";
                 case "face": return it.id != "face_none";
-                case "drill": case "trail": return true;
+                case "drill": case "trail": case "base": return true;
             }
             return false;
         }
@@ -70,6 +70,16 @@ namespace Dopamin
                 {
                     case "hat": CosBuild.Hat(id, root, "jelly"); break;
                     case "face": CosBuild.Face(id, root, "rock"); break;
+                    case "base":
+                        {
+                            // 카드 그림은 산호색으로 (실제로는 판의 종족 색)
+                            System.Action<float> an;
+                            var inner = new GameObject("in").transform; inner.SetParent(root, false);
+                            inner.localRotation = Quaternion.Euler(0, 20f, 0);
+                            BaseBuild.Make(id, inner, DB.Hex(0xff8a6a), out an);
+                            if (an != null) an(0.4f);
+                            break;
+                        }
                     case "drill":
                         {
                             var inner = new GameObject("in").transform; inner.SetParent(root, false);
@@ -224,6 +234,7 @@ namespace Dopamin
                 case "face": return "face_round";
                 case "drill": return "drill_base";
                 case "trail": return "trail_comet";
+                case "base": return "base_dome";
             }
             return null;
         }
@@ -231,7 +242,6 @@ namespace Dopamin
         {
             switch (slot)
             {
-                case "basecol": return "●";
                 case "emote": return "♪";
                 case "title": return "「」";
                 case "skin": return "✦";
@@ -344,7 +354,6 @@ namespace Dopamin
                 Rect ir = new Rect(tr.x + tw / 2f - 22, body.y + 4, 44, 40);
                 var tex = ic != null ? Thumb(ic) : null;
                 if (tex != null) GUI.DrawTexture(ir, tex, ScaleMode.ScaleToFit, true);
-                else if (slot0 == "basecol") { Fill(new Rect(ir.x + 9, ir.y + 7, 26, 26), DB.Hex(0xff8a6a), 13f); Fill(new Rect(ir.x + 15, ir.y + 13, 14, 14), DB.Hex(0x7ad8ff), 7f); }
                 else Shadowed(ir, TabGlyph(slot0), St(26), on ? DB.Hex(0xe0803a) : DB.Hex(0x8a5a4a), new Color(1, 1, 1, 0.6f), 1f);
                 Shadowed(new Rect(tr.x, body.y + 44, tw, 24), Cos.SlotNames[i], St(tw < 110 ? 13 : 15), on ? brown : DB.Hex(0x7a4a3e), new Color(1, 1, 1, 0.55f), 1f);
                 if (GUI.Button(tr, GUIContent.none, GUIStyle.none)) { Sfx.Tick(); cosTab = i; cosSelId = null; cosScroll = Vector2.zero; }
@@ -387,7 +396,6 @@ namespace Dopamin
                     if (tx != null) GUI.DrawTexture(icon, tx, ScaleMode.ScaleToFit, true);
                     else Shadowed(icon, "…", St(28), new Color(1, 1, 1, 0.6f), Color.clear, 0f);
                 }
-                else if (it.slot == "basecol") Fill(new Rect(icon.center.x - icon.height * 0.32f, icon.center.y - icon.height * 0.32f, icon.height * 0.64f, icon.height * 0.64f), it.id == "col_race" ? DB.Race(race).col : it.c1, icon.height * 0.32f);
                 else if (it.slot == "skin") Fill(new Rect(icon.center.x - icon.height * 0.3f, icon.center.y - icon.height * 0.3f, icon.height * 0.6f, icon.height * 0.6f), Color.Lerp(DB.Race(race).col, it.c1, 0.5f), icon.height * 0.3f);
                 else Shadowed(icon, TabGlyph(it.slot), St(Mathf.RoundToInt(icon.height * 0.5f)), Color.white, new Color(0.3f, 0.2f, 0.5f, 0.6f), 2f);
                 if (tier > 0)

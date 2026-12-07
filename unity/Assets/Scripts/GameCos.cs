@@ -41,7 +41,7 @@ namespace Dopamin
             return new CosLook
             {
                 hat = Pick("hat", "hat_helmet"), face = Pick("face", "face_none"), flag = "flag_base", drill = Pick("drill", "drill_base"),
-                trail = Pick("trail", "trail_base"), emote = Pick("emote", "emote_hop"), title = Pick("title", "title_none"), basecol = "col_race",
+                trail = Pick("trail", "trail_base"), emote = Pick("emote", "emote_hop"), title = Pick("title", "title_none"), baseId = Pick("base", BaseBuild.Default),
             };
         }
 
@@ -52,36 +52,30 @@ namespace Dopamin
             p.lookKey = p.look.VisKey();
         }
 
-        static Color BaseColor(CosLook L, RaceDef race)
-        {
-            var it = Cos.Item(L.basecol);
-            return it == null || L.basecol == "col_race" ? race.col : it.c1;
-        }
-
-        // 기지: 띠/지붕/문틀/깃발 색 + 깃발 문장
+        // 기지 디자인: 기본 돔이면 원래 glb, 아니면 원래 모양을 숨기고 그 디자인을 새로 세움
+        // 색은 늘 종족 색 (한 판에 종족이 안 겹쳐서 색으로 누구 기지인지 구분됨)
         void DressBase(Miner p)
         {
-            if (p.site == null || p.site.tr == null) return;
-            Color col = BaseColor(p.look, p.race);
-            var fl = Cos.Item(p.look.flag) ?? Cos.Item("flag_base");
-            Renderer cloth = null;
-            var olds = new List<GameObject>();
-            foreach (var t in p.site.tr.GetComponentsInChildren<Transform>(true))
+            var site = p.site;
+            if (site == null || site.tr == null || p.dead) return;
+            string id = p.look.baseId;
+            var it = Cos.Item(id);
+            if (it == null || it.slot != "base") id = BaseBuild.Default;
+            if (site.design == id) return;
+            if (site.design == null && id == BaseBuild.Default && site.tr.Find("cos_base") == null) { site.design = id; return; } // 처음부터 기본: 그대로
+            site.design = id;
+            RemoveOccluder(site.tr);
+            if (site.cos != null) { site.cos.gameObject.SetActive(false); Destroy(site.cos.gameObject); site.cos = null; }
+            site.anim = null;
+            bool custom = id != BaseBuild.Default;
+            foreach (Transform ch in site.tr) if (ch.name != "cos_base") ch.gameObject.SetActive(!custom);
+            if (custom)
             {
-                if (t.name == "cos_emblem") { olds.Add(t.gameObject); continue; }
-                var r = t.GetComponent<Renderer>();
-                if (r == null) continue;
-                if (t.name.StartsWith("pc_")) r.sharedMaterial = Toon.Mat(col, 0f, null);
-                if (t.name == "pc_flag") cloth = r;
-                if (t.name == "flag_stripe") r.sharedMaterial = Toon.Mat(fl.id == "flag_base" ? Color.white : fl.c2, 0f, null);
+                System.Action<float> an;
+                site.cos = BaseBuild.Make(id, site.tr, p.race.col, out an, site.idx);
+                site.anim = an;
             }
-            foreach (var o in olds) Destroy(o);
-            if (cloth != null && p.look.flag != "flag_base")
-            {
-                Vector3 c = cloth.bounds.center, fw = p.site.tr.forward;
-                for (int s = -1; s <= 1; s += 2)
-                    CosBuild.Emblem(p.look.flag, cloth.transform.parent, c + fw * (0.2f * s), p.site.tr.rotation * Quaternion.Euler(0, s > 0 ? 0 : 180, 0), 0.55f);
-            }
+            AddOccluder(site.tr.gameObject, true);
         }
 
         string CosName(Miner p)
@@ -604,7 +598,8 @@ namespace Dopamin
         Camera cosCam;
         RenderTexture cosRT;
         CharVisual cosVis;
-        string cosVisRace, cosVisKey, cosFlagKey, cosDrillKey, cosMissileKey;
+        string cosVisRace, cosVisKey, cosFlagKey, cosDrillKey, cosMissileKey, cosBaseKey;
+        Transform cosBase; System.Action<float> cosBaseAnim;
         float cosMissT; bool cosMissFired;
         float cosYaw, cosEmoteT;
         static readonly Vector3 StagePos = new Vector3(5000f, 0f, 5000f);
@@ -625,7 +620,7 @@ namespace Dopamin
                     case "face": L.face = it.id; break;
                     case "drill": L.drill = it.id; break;
                     case "flag": L.flag = it.id; break;
-                    case "basecol": L.basecol = it.id; break;
+                    case "base": L.baseId = it.id; break;
                     case "trail": L.trail = it.id; break;
                     case "emote": L.emote = it.id; break;
                     case "title": L.title = it.id; break;
@@ -652,14 +647,14 @@ namespace Dopamin
             cosRT = new RenderTexture(900, 1100, 24, RenderTextureFormat.ARGB32);
             cosRT.antiAliasing = 4;
             cosCam.targetTexture = cosRT;
-            cosVisRace = null; cosVisKey = null; cosFlagKey = null; cosDrillKey = null;
+            cosVisRace = null; cosVisKey = null; cosFlagKey = null; cosDrillKey = null; cosBaseKey = null;
         }
 
         void DestroyCosStage()
         {
             if (cosStage != null) Destroy(cosStage.gameObject);
             if (cosRT != null) { cosRT.Release(); Destroy(cosRT); }
-            cosStage = null; cosRT = null; cosCam = null; cosVis = null; cosFlag = null; cosDrill = null; cosMissile = null; cosMissileKey = null;
+            cosStage = null; cosRT = null; cosCam = null; cosVis = null; cosFlag = null; cosDrill = null; cosMissile = null; cosMissileKey = null; cosBase = null; cosBaseAnim = null; cosBaseKey = null;
         }
 
         void UpdateCosStage(float dt)
@@ -667,7 +662,7 @@ namespace Dopamin
             if (cosStage == null) BuildCosStage();
             var L = PreviewLook();
             string slot = CurSlot;
-            bool flagTab = slot == "flag" || slot == "basecol";
+            bool flagTab = slot == "flag", baseTab = slot == "base";
             // 캐릭터
             if (cosVisRace != CosRace)
             {
@@ -678,6 +673,7 @@ namespace Dopamin
             string vk = L.VisKey();
             if (vk != cosVisKey) { CosBuild.Dress(cosVis, L); cosVisKey = vk; }
             cosVis.root.localPosition = new Vector3(flagTab ? 0.9f : 0f, 0f, 0f);
+            cosVis.root.gameObject.SetActive(!baseTab);
             if (!Input.GetMouseButton(0)) cosYaw = Mathf.LerpAngle(cosYaw, slot == "drill" ? -35f : Mathf.Sin(T * 0.5f) * 25f, dt * 2f);
             cosVis.root.localRotation = Quaternion.Euler(0, cosYaw, 0);
             cosVis.Animate(T, 0f, false);
@@ -687,12 +683,32 @@ namespace Dopamin
             Vector3 wc = cosVis.root.position;
             if (L.aura && U.Chance(dt * 6f)) fx.Puff(wc + Vector3.up * 0.9f + Random.insideUnitSphere * 1.1f, Color.Lerp(DB.Race(CosRace).col, Color.white, 0.4f), 0.1f, 0.9f, Vector3.up * 0.5f, 0.4f);
             if (slot == "emote") EmoteFx(L.emote, wc, cosEmoteT, dt, 1f);
-            // 바닥 띠 = 기지 색
-            Color bc = BaseColor(L, DB.Race(CosRace));
+            // 바닥 띠 = 종족 색 (기지 색 = 종족 색)
+            Color bc = DB.Race(CosRace).col;
             cosRing.GetComponent<Renderer>().sharedMaterial = Toon.Mat(bc, 0.01f, null);
             cosRing.localPosition = new Vector3(cosVis.root.localPosition.x, -0.04f, 0);
+            // 기지 디자인: 받침대 위에 작게 세워서 천천히 돌림 (드래그로 돌려 보기)
+            string bk = L.baseId + CosRace;
+            if (baseTab && bk != cosBaseKey)
+            {
+                if (cosBase != null) Destroy(cosBase.gameObject);
+                cosBaseKey = bk;
+                cosBase = new GameObject("base").transform;
+                cosBase.SetParent(cosStage, false);
+                cosBase.localScale = Vector3.one * 0.6f;
+                BaseBuild.Make(L.baseId, cosBase, bc, out cosBaseAnim);
+            }
+            if (cosBase != null)
+            {
+                cosBase.gameObject.SetActive(baseTab);
+                if (baseTab)
+                {
+                    cosBase.localRotation = Quaternion.Euler(0, cosYaw - 20f, 0);
+                    if (cosBaseAnim != null) cosBaseAnim(T);
+                }
+            }
             // 깃발
-            string fk = L.flag + L.basecol + CosRace;
+            string fk = L.flag + CosRace;
             if (flagTab && fk != cosFlagKey)
             {
                 if (cosFlag != null) Destroy(cosFlag.gameObject);
@@ -792,8 +808,8 @@ namespace Dopamin
             }
             if (cosMissile != null) cosMissile.gameObject.SetActive(slot == "trail");
             // 카메라
-            float dist = flagTab ? 8.4f : slot == "trail" ? 10f : 7.2f;
-            Vector3 look = StagePos + new Vector3(0, flagTab ? 1.2f : 0.85f, 0);
+            float dist = baseTab ? 9.6f : flagTab ? 8.4f : slot == "trail" ? 10f : 7.2f;
+            Vector3 look = StagePos + new Vector3(0, baseTab ? 1.7f : flagTab ? 1.2f : 0.85f, 0);
             cosCam.transform.position = look + new Vector3(0, 0.9f + dist * 0.1f, dist);
             cosCam.transform.LookAt(look);
             UpdateThumbs();
@@ -828,7 +844,7 @@ namespace Dopamin
                 case "face": return L.face == it.id;
                 case "drill": return L.drill == it.id;
                 case "flag": return L.flag == it.id;
-                case "basecol": return L.basecol == it.id;
+                case "base": return L.baseId == it.id;
                 case "trail": return L.trail == it.id;
                 case "emote": return L.emote == it.id;
                 case "title": return L.title == it.id;
@@ -846,7 +862,7 @@ namespace Dopamin
                 case "face": L.face = it.id; break;
                 case "drill": L.drill = it.id; break;
                 case "flag": L.flag = it.id; break;
-                case "basecol": L.basecol = it.id; break;
+                case "base": L.baseId = it.id; break;
                 case "trail": L.trail = it.id; break;
                 case "emote": L.emote = it.id; break;
                 case "title": L.title = it.id; break;
