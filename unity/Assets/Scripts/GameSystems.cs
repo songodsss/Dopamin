@@ -29,8 +29,7 @@ namespace Dopamin
                 nodes.Add(n);
             }
             if (n.t != null) Destroy(n.t.gameObject);
-            var c = DB.Ore(k).col;
-            n.t = Toon.Prim(PrimitiveType.Cube, world, Vector3.zero, Vector3.one * 0.7f, c, 0.04f, c * 0.35f).transform;
+            n.t = OreModel(k, world, Vector3.zero, 0.8f); // 아이콘과 같은 모양 (ItemIcons.cs)
             n.t.position = U.OnGround(Mathf.Cos(a) * d, Mathf.Sin(a) * d, 0.8f);
             n.k = k; n.alive = true; n.respawn = 0f;
         }
@@ -42,7 +41,7 @@ namespace Dopamin
                 if (!n.alive) { if (Net.IsClientOnly) continue; n.respawn -= dt; if (n.respawn <= 0f) { SpawnNode(n); NetPickSync(0, nodes.IndexOf(n)); } continue; } // 온라인: 방장이 되살리고 알려 줌
                 n.warnT -= dt;
                 Vector3 np = n.t.position;
-                n.t.rotation = Quaternion.Euler(45, T * 90f, 45);
+                n.t.rotation = Quaternion.Euler(Mathf.Sin(T * 1.3f + np.x) * 12f, T * 90f, 0f); // 빙글빙글 + 살짝 끄덕
                 // 줍기는 이제 드릴로 직접 캐야 함 (DrillMine.cs). 여기선 행성족 끌어당김만
                 if (!Net.IsClientOnly)
                     foreach (var p in players)
@@ -103,7 +102,7 @@ namespace Dopamin
             meteorIntel = false;
             var g = new GameObject("Meteor").transform;
             g.SetParent(world, false);
-            Toon.Prim(PrimitiveType.Sphere, g, Vector3.zero, Vector3.one * 6f, DB.Hex(0x5a3a3a), 0.15f, DB.Hex(0x6a1a00));
+            MeteorRock(g, 6f, true); // 덩이와 같은 울퉁불퉁 바위 + 빛나는 금
             var glow = Toon.Prim(PrimitiveType.Sphere, g, Vector3.zero, Vector3.one * 8.5f, DB.Hex(0xff8a3a), 0f, DB.Hex(0xff6a1a));
             glow.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             meteorFrom = from;
@@ -136,13 +135,25 @@ namespace Dopamin
                 bool big = i < 3;
                 float a = U.R(0, Mathf.PI * 2f), d = big ? U.R(0, 4) : U.R(3, 10);
                 float x = c.x + Mathf.Cos(a) * d, z = c.z + Mathf.Sin(a) * d;
-                var m = Toon.Prim(PrimitiveType.Cube, world, U.OnGround(x, z, big ? 1f : 0.5f), Vector3.one * (big ? 1.8f : 0.8f), DB.Hex(0xff5a2a), 0.06f, DB.Hex(0x7a1a00));
-                m.transform.rotation = Random.rotation;
-                chunks.Add(new Chunk { t = m.transform, n = big ? 4 : 1, big = big });
+                var m = MeteorChunk(U.OnGround(x, z, big ? 1f : 0.5f), big);
+                chunks.Add(new Chunk { t = m, n = big ? 4 : 1, big = big });
             }
             Toast(me.SeesMeteor ? "유성 착지! 위치가 지도에 표시됐어요" : "유성 착지! 어디 떨어졌는지 기억나요?", 2);
             foreach (var p in players)
                 if (p.isBot && !p.dead && U.Chance(BotMeteorChance(p))) p.ai = new BotAI { s = "meteor", tx = c.x + U.R(-3, 3), tz = c.z + U.R(-3, 3) };
+        }
+
+        // 유성 덩이 하나 (온라인 참가자도 이걸로 만듦: GameNet.cs)
+        Transform MeteorChunk(Vector3 pos, bool big)
+        {
+            var root = new GameObject(big ? "meteor_big" : "meteor_small").transform;
+            root.SetParent(world, false);
+            root.position = pos;
+            var inner = new GameObject("shape").transform; inner.SetParent(root, false);
+            inner.localScale = Vector3.one * (big ? 1.8f : 0.85f) * 1.4f;
+            inner.localRotation = Quaternion.Euler(0, U.R(0, 360), U.R(-20, 20));
+            MeteorRock(inner, 1f, true);
+            return root;
         }
 
         void UpdateChunks(float dt)
