@@ -307,6 +307,13 @@ namespace Dopamin
             uiScale = Mathf.Clamp(Screen.height / 900f, 0.7f, 2.2f) * Opt.UiSize; // 설정: UI 크기
             GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(uiScale, uiScale, 1f));
             if (!started) { if (OnlinePicking) DrawOnlinePick(); else if (atHome) { if (!settingsOpen || cosOpen) DrawHome(); } else DrawSoloPick(); if (keyMenuOpen) DrawKeySettings(); else if (settingsOpen) DrawSettings(); return; }
+            if (KillCamOn && !menuOpen && !keyMenuOpen && !settingsOpen)
+            {
+                // 기지 파괴 연출 중: HUD·상점 창은 잠깐 숨기고 영화처럼 보여 줌 (KillCam.cs)
+                DrawJuiceOverlay();
+                DrawKillCam();
+                return;
+            }
             DrawLabels();
             DrawHUD();
             DrawResearcherHUD();
@@ -681,7 +688,7 @@ namespace Dopamin
             }
             GUILayout.EndHorizontal();
             GUILayout.Space(10);
-            GUILayout.Label("기지 체력 " + Cfg.BaseHP + " · 한 방 " + Cfg.Dmg(gameT) + " (15분부터 ×2, 25분부터 ×3) · 다시 쏘려면 " + (int)Cfg.MissileCool + "초. 내 기지는 기지 앞에서 E로 수리 (" + Cfg.RepairCost + "코인, +" + Cfg.RepairHP + ")", sSmall);
+            GUILayout.Label("기지 체력 " + Cfg.BaseHP + " · 한 방 " + Cfg.Dmg(gameT) + " (15분부터 ×2, 25분부터 ×3) · 다시 쏘려면 " + (int)Cfg.MissileCool + "초. 기지 수리는 없어요 (깎인 체력은 안 돌아옴)", sSmall);
         }
 
         void DrawLounge()

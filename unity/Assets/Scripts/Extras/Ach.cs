@@ -49,7 +49,7 @@ namespace Dopamin
             new AchDef("ACH_FIRST_MISSILE", "전투", "발사!", "미사일 처음 쏘기"),
             new AchDef("ACH_FIRST_KO", "전투", "첫 격파", "내 미사일로 상대 기지 부수기"),
             new AchDef("ACH_TRIPLE_KO", "전투", "철거 전문가", "한 판에 기지 3개 부수기"),
-            new AchDef("ACH_REPAIR_5", "전투", "땜질 장인", "한 판에 기지 수리 5번"),
+            new AchDef("ACH_BARRAGE_10", "전투", "속사포", "한 판에 미사일 10번 쏘기"), // 기지 수리를 없애서 "수리 5번" 대신 (2026-12-07)
             new AchDef("ACH_HITS_30", "전투", "명사수", "미사일 명중 누적 30번", 30),
             // 생존 / 승리
             new AchDef("ACH_FIRST_WIN", "승리", "마지막 생존자", "판에서 이기기"),
@@ -189,14 +189,14 @@ namespace Dopamin
         // ---------- 판마다 지켜보는 값 ----------
         Game seenGame;
         bool seenStart, overDone, o2Flag;
-        int fired, kos, repairs, metPrev, hitsPrev;
-        float lastMissile, lastRepair;
+        int fired, kos, metPrev, hitsPrev;
+        float lastMissile;
         readonly HashSet<Miner> koCounted = new HashSet<Miner>();
 
         void ResetMatch(Game g)
         {
             seenGame = g; seenStart = false; overDone = false; o2Flag = false;
-            fired = kos = repairs = hitsPrev = 0; koCounted.Clear();
+            fired = kos = hitsPrev = 0; koCounted.Clear();
         }
 
         void Update()
@@ -210,13 +210,12 @@ namespace Dopamin
             if (!seenStart)
             {
                 seenStart = true;
-                lastMissile = me.lastMissile; lastRepair = me.lastRepair; metPrev = me.Get("met");
+                lastMissile = me.lastMissile; metPrev = me.Get("met");
                 AddToSet("ACH_ALL_RACES_PLAYED", me.race.id);
             }
 
-            // 미사일 / 수리 (마지막으로 한 시각이 바뀌면 = 했음)
-            if (me.lastMissile != lastMissile) { lastMissile = me.lastMissile; fired++; Unlock("ACH_FIRST_MISSILE"); }
-            if (me.lastRepair != lastRepair) { lastRepair = me.lastRepair; repairs++; if (repairs >= 5) Unlock("ACH_REPAIR_5"); }
+            // 미사일 (마지막으로 한 시각이 바뀌면 = 했음)
+            if (me.lastMissile != lastMissile) { lastMissile = me.lastMissile; fired++; Unlock("ACH_FIRST_MISSILE"); if (fired >= 10) Unlock("ACH_BARRAGE_10"); }
 
             // 내가 부순 기지
             foreach (var p in g.players)
