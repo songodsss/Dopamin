@@ -6,7 +6,7 @@ namespace Dopamin
     // ---------- 꾸미기 (판이 끝나도 남는 것) ----------
     // 능력에는 영향 없음, 겉모습만.
     // 판이 끝나면 별조각을 받고, 홈 화면의 "꾸미기"에서 사서 미리 장착해 둠.
-    // 판에서 어떤 종족이 걸려도 모자/얼굴/드릴/깃발/기지 색/미사일 궤적/승리 춤/칭호가 그대로 적용됨.
+    // 판에서 어떤 종족이 걸려도 모자/얼굴/드릴/기지 디자인/미사일 궤적/승리 춤/칭호가 그대로 적용됨.
     // 종족 레벨(그 종족으로 한 판 수)로 종족 전용 스킨과 반짝이가 열림.
     //
     // 다른 기능에서 쓰는 법 (업적 등):
@@ -28,24 +28,24 @@ namespace Dopamin
     // 한 사람의 겉모습 (온라인으로 보내는 것도 이것)
     public class CosLook
     {
-        public string hat = "hat_none", face = "face_none", drill = "drill_base", flag = "flag_base", basecol = "col_race",
+        public string hat = "hat_none", face = "face_none", drill = "drill_base", flag = "flag_base", baseId = "base_dome",
             trail = "trail_base", emote = "emote_hop", title = "title_none", skin = "skin_base";
         public bool aura;
         public int emoteSeq;
 
         public string ToNet()
         {
-            return string.Join(",", new[] { hat, face, drill, flag, basecol, trail, emote, title, skin, aura ? "1" : "0", emoteSeq.ToString() });
+            return string.Join(",", new[] { hat, face, drill, flag, baseId, trail, emote, title, skin, aura ? "1" : "0", emoteSeq.ToString() });
         }
         public static CosLook FromNet(string s)
         {
             var f = s.Split(',');
             if (f.Length < 11) return null;
-            var L = new CosLook { hat = f[0], face = f[1], drill = f[2], flag = f[3], basecol = f[4], trail = f[5], emote = f[6], title = f[7], skin = f[8], aura = f[9] == "1" };
+            var L = new CosLook { hat = f[0], face = f[1], drill = f[2], flag = f[3], baseId = f[4], trail = f[5], emote = f[6], title = f[7], skin = f[8], aura = f[9] == "1" };
             int.TryParse(f[10], out L.emoteSeq);
             return L;
         }
-        public string VisKey() { return hat + face + basecol + flag + skin; }
+        public string VisKey() { return hat + face + baseId + flag + skin; }
     }
 
     [System.Serializable]
@@ -55,7 +55,7 @@ namespace Dopamin
         public List<string> owned = new List<string>(), played = new List<string>(), auraOn = new List<string>();
         public List<string> raceIds = new List<string>(), raceSkin = new List<string>(), wonRaces = new List<string>();
         public List<int> raceXp = new List<int>();
-        public string hat, face, drill, flag, basecol, trail, emote, title;
+        public string hat, face, drill, flag, baseId, trail, emote, title;
     }
 
     public static partial class Cos
@@ -119,18 +119,16 @@ namespace Dopamin
             // 기지 깃발 문장: 유저 결정(2026-12-06)으로 뺌. 기본만 남김 (목록에 안 보임)
             new CosItem("flag", "flag_base", "기본 깃발", 0, "free", "흰 줄무늬", 0xffffff, 0xffffff),
 
-            // 기지 색 (띠, 지붕, 문틀, 깃발)
-            new CosItem("basecol", "col_race", "종족 색", 0, "free", "그 판 종족의 색을 따라감"),
-            new CosItem("basecol", "col_red", "빨강", 80, "", "", 0xff4d5a),
-            new CosItem("basecol", "col_orange", "주황", 80, "", "", 0xff9a3a),
-            new CosItem("basecol", "col_yellow", "노랑", 80, "", "", 0xffd23c),
-            new CosItem("basecol", "col_mint", "민트", 80, "", "", 0x5ce8b0),
-            new CosItem("basecol", "col_sky", "하늘", 80, "", "", 0x5ab8ff),
-            new CosItem("basecol", "col_purple", "보라", 80, "", "", 0x9a6aff),
-            new CosItem("basecol", "col_pink", "분홍", 80, "", "", 0xff7ac0),
-            new CosItem("basecol", "col_white", "눈꽃 하양", 120, "", "", 0xf4f2ff),
-            new CosItem("basecol", "col_obsidian", "흑요석", 200, "", "", 0x2a2438),
-            new CosItem("basecol", "col_gold", "황금", 500, "", "번쩍번쩍", 0xffc93c),
+            // 기지 디자인: 유저 결정(2026-12-07)으로 기지 색 고르기를 빼고 모양을 고름. 색은 늘 종족 색 (BaseDesigns.cs)
+            new CosItem("base", "base_dome", "기본 돔", 0, "free", "흰 돔에 종족 색 띠와 지붕, 산소통이 달린 기본 기지", 0xebe8f8, 0x45e8e0),
+            new CosItem("base", "base_mush", "버섯 집", 200, "", "점박이 버섯 갓 지붕, 동그란 창과 꼬마 버섯", 0xfff0d8, 0xffffff),
+            new CosItem("base", "base_igloo", "얼음 이글루", 200, "", "얼음 벽돌 돔과 터널 입구, 눈꽃이 천천히 돌아요", 0xe8f6ff, 0x9ae4ff),
+            new CosItem("base", "base_cake", "케이크 기지", 300, "", "3단 케이크에 크림이 흘러내리고 촛불이 일렁여요", 0xffe2b4, 0xff8aa8),
+            new CosItem("base", "base_rocket", "로켓 기지", 300, "", "발사대 위 로켓, 꼭대기 불빛이 깜빡깜빡", 0xf4f2ff, 0xff4d5a),
+            new CosItem("base", "base_cat", "고양이 집", 350, "", "귀 쫑긋 고양이 얼굴 집, 꼬리가 살랑살랑", 0xfff4ea, 0xffb0c4),
+            new CosItem("base", "base_mill", "풍차 오두막", 400, "", "날개가 빙글빙글 도는 풍차, 창가에 꽃 상자", 0xf6ecdc, 0xa8683e),
+            new CosItem("base", "base_ufo", "UFO 기지", 0, "ach:hits100", "다리 셋 달린 비행접시, 테두리 불빛이 돌아가요", 0xc8cee0, 0x7dff8a),
+            new CosItem("base", "base_castle", "꼬마 성", 0, "ach:wins50", "고깔 지붕 탑 다섯 개와 금테 성문", 0xf6ecd8, 0xffc93c),
 
             // 미사일 테마: 미사일 모양 + 날아가는 꼬리 + 터지는 연출이 같이 바뀜 (id 는 옛 이름 trail_ 유지)
             new CosItem("trail", "trail_base", "기본 미사일", 0, "free", "하양 빨강 미사일 + 주황 연기", 0xffc04d, 0xdcd4e8),
@@ -213,8 +211,8 @@ namespace Dopamin
             new CosItem("skin", "aura", "종족 반짝이", 0, "lv:2", "주변에 종족 색 반짝이가 맴돌아요. 종족 레벨 2에서 열려요"),
         };
 
-        public static readonly string[] Slots = { "hat", "face", "drill", "basecol", "trail", "emote", "title", "skin" };
-        public static readonly string[] SlotNames = { "모자", "얼굴", "드릴", "기지 색", "미사일 테마", "승리 춤", "칭호", "종족 전용" };
+        public static readonly string[] Slots = { "hat", "face", "drill", "base", "trail", "emote", "title", "skin" };
+        public static readonly string[] SlotNames = { "모자", "얼굴", "드릴", "기지", "미사일 테마", "승리 춤", "칭호", "종족 전용" };
         public static readonly int[] LvXp = { 0, 2, 5, 9, 15 }; // Lv1~5 에 필요한 누적 경험치
 
         public static CosItem Item(string id) { foreach (var it in Items) if (it.id == id) return it; return null; }
@@ -243,10 +241,19 @@ namespace Dopamin
             look.face = Valid(S.face, "face", "face_none");
             look.drill = Valid(S.drill, "drill", "drill_base");
             look.flag = Valid(S.flag, "flag", "flag_base");
-            look.basecol = Valid(S.basecol, "basecol", "col_race");
+            look.baseId = Valid(S.baseId, "base", "base_dome");
             look.trail = Valid(S.trail, "trail", "trail_base");
             look.emote = Valid(S.emote, "emote", "emote_hop");
             look.title = Valid(S.title, "title", "title_none");
+            // 기지 색(col_*)은 2026-12-07 에 빠짐 → 샀던 별조각을 한 번 돌려줌
+            int refund = 0;
+            S.owned.RemoveAll(id =>
+            {
+                if (!id.StartsWith("col_")) return false;
+                refund += id == "col_gold" ? 500 : id == "col_obsidian" ? 200 : id == "col_white" ? 120 : 80;
+                return true;
+            });
+            if (refund > 0) { S.shards += refund; Save(); }
         }
         static string Valid(string id, string slot, string def)
         {
@@ -257,7 +264,7 @@ namespace Dopamin
         public static void Save()
         {
             Load();
-            S.hat = look.hat; S.face = look.face; S.drill = look.drill; S.flag = look.flag; S.basecol = look.basecol;
+            S.hat = look.hat; S.face = look.face; S.drill = look.drill; S.flag = look.flag; S.baseId = look.baseId;
             S.trail = look.trail; S.emote = look.emote; S.title = look.title;
             PlayerPrefs.SetString(Key, JsonUtility.ToJson(S));
             PlayerPrefs.Save();
@@ -333,7 +340,7 @@ namespace Dopamin
             Load();
             return new CosLook
             {
-                hat = look.hat, face = look.face, drill = look.drill, flag = look.flag, basecol = look.basecol,
+                hat = look.hat, face = look.face, drill = look.drill, flag = look.flag, baseId = look.baseId,
                 trail = look.trail, emote = look.emote, title = look.title, skin = Skin(race), aura = Aura(race)
             };
         }

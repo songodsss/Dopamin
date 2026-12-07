@@ -63,12 +63,13 @@ namespace Dopamin
         const float OccFade = 0.75f; // 가릴 때 얼마나 비울지 (1 = 완전히 안 보임)
 
         // 건물/기지/큰 돌을 놓은 다음에 부름 (위치가 정해진 뒤라야 범위가 맞음)
-        public void AddOccluder(GameObject g)
+        public void AddOccluder(GameObject g, bool activeOnly = false)
         {
             if (g == null) return;
             var rl = new List<Renderer>();
             foreach (var r in g.GetComponentsInChildren<Renderer>(true))
             {
+                if (activeOnly && !r.gameObject.activeInHierarchy) continue;
                 if (!(r is MeshRenderer) && !(r is SkinnedMeshRenderer)) continue;
                 Vector3 s = r.bounds.size;
                 if (s.x < 0.5f && s.y < 0.5f && s.z < 0.5f) continue; // 작은 장식은 가려도 괜찮음
@@ -89,6 +90,27 @@ namespace Dopamin
                 if (i == 0) o.all = o.b[i]; else o.all.Encapsulate(o.b[i]);
             }
             occs.Add(o);
+        }
+
+        // 모양을 바꿀 때(기지 디자인): root 아래 것을 빼고, 비워 둔 상태를 되돌림
+        public void RemoveOccluder(Transform root)
+        {
+            if (root == null) return;
+            if (occMpb == null) occMpb = new MaterialPropertyBlock();
+            occs.RemoveAll(o =>
+            {
+                bool mine = false;
+                foreach (var r in o.r) if (r != null && r.transform.IsChildOf(root)) { mine = true; break; }
+                if (!mine) return false;
+                for (int i = 0; i < o.r.Length; i++)
+                {
+                    var r = o.r[i];
+                    if (r == null) continue;
+                    if (o.canFade[i]) { r.GetPropertyBlock(occMpb); occMpb.SetFloat(FadeId, 0f); r.SetPropertyBlock(occMpb); }
+                    else r.shadowCastingMode = o.shadow[i];
+                }
+                return true;
+            });
         }
 
         static bool OccHits(Occ o, Vector3 from, Vector3 to)

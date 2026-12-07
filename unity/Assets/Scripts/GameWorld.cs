@@ -350,7 +350,9 @@ namespace Dopamin
             }
             colls.Add(new Vector3(bp.x, bp.y, 3.6f));
             AddOccluder(g);
-            return new BaseSite { idx = i, pos = tr.position, tr = tr };
+            var site = new BaseSite { idx = i, pos = tr.position, tr = tr };
+            anim.Add(tt => { if (site.anim != null && site.cos != null) site.anim(tt); }); // 꾸미기 기지 디자인 움직임
+            return site;
         }
 
         void BuildRocks()
