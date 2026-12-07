@@ -517,6 +517,7 @@ namespace Dopamin
         // ---------- 패널 ----------
         void DrawPanel()
         {
+            if (panel == PanelType.RoundEnd) { DrawResultScreen(); return; } // 판 끝 결과 창 (ResultScreen.cs)
             Fill(new Rect(0, 0, VW, VH), new Color(0, 0, 0, 0.35f));
             float w = Mathf.Min(panel == PanelType.Trade ? 780f : 660f, VW - 32f), h = Mathf.Min(panel == PanelType.Merchant ? 680f : panel == PanelType.Gacha ? 640f : 560f, VH - 40f);
             Rect r = new Rect((VW - w) / 2f, (VH - h) / 2f, w, h);
@@ -529,7 +530,6 @@ namespace Dopamin
                 case PanelType.Gacha: DrawGacha(); break;
                 case PanelType.Launch: DrawLaunch(); break;
                 case PanelType.Lounge: DrawLounge(); break;
-                case PanelType.RoundEnd: DrawRoundEnd(); break;
                 case PanelType.Trade: DrawTrade(); break; // Trade.cs
             }
             GUILayout.EndArea();
@@ -746,39 +746,6 @@ namespace Dopamin
                 var others = players.FindAll(q => q != me && q.betOn != null);
                 if (others.Count > 0) GUILayout.Label("베팅한 사람: " + string.Join(", ", others.ConvertAll(q => q.name)) + " · 누구한테 걸었는지는 말로 떠보세요.", sSmall);
             }
-        }
-
-        void DrawRoundEnd()
-        {
-            Header(winner == me ? "승리! 마지막까지 기지를 지켰어요" : winner.name + " 승리!", "걸린 시간 " + Mathf.FloorToInt(gameT / 60) + "분 " + Mathf.FloorToInt(gameT % 60) + "초");
-            GUILayout.BeginHorizontal();
-            GUILayout.Label("순위", sSmall, GUILayout.Width(50)); GUILayout.Label("광부", sSmall, GUILayout.Width(160));
-            GUILayout.Label("결과", sSmall, GUILayout.Width(170)); GUILayout.Label("코인", sSmall);
-            GUILayout.EndHorizontal();
-            for (int i = 0; i < standings.Count; i++)
-            {
-                var p = standings[i];
-                string c = p == me ? "<color=" + Hx(CAccent) + ">" : "<color=#ffffff>";
-                GUILayout.BeginHorizontal();
-                GUILayout.Label(c + (i + 1) + "</color>", sLabel, GUILayout.Width(50));
-                GUILayout.Label(c + p.name + "</color>", sLabel, GUILayout.Width(160));
-                GUILayout.Label(c + (p == winner ? "생존 (체력 " + p.baseHP + ")" : Mathf.FloorToInt(p.deadAt / 60) + "분 " + Mathf.FloorToInt(p.deadAt % 60) + "초 탈락") + "</color>", sLabel, GUILayout.Width(170));
-                GUILayout.Label(c + p.coins + "</color>", sLabel);
-                GUILayout.EndHorizontal();
-            }
-            if (betLines.Count > 0)
-            {
-                GUILayout.Space(6);
-                GUILayout.Label("우승자 베팅", sSmall);
-                foreach (var l in betLines) GUILayout.Label("· " + l, sLabel);
-            }
-            DrawCosReward(); // 별조각
-            GUILayout.Space(14);
-            GUILayout.BeginHorizontal(); GUILayout.FlexibleSpace();
-            if (!Net.Online) { if (Btn("다시 하기", true, true, GUILayout.Width(200))) Restart(); }
-            else if (Net.IsHost) { if (Btn("같은 방에서 다시", true, true, GUILayout.Width(220))) Net.I.BackToLobby(); if (Btn("방 닫고 홈으로", true, false, GUILayout.Width(170))) Restart(); }
-            else { GUILayout.Label("방장이 '같은 방에서 다시'를 누르면 같이 돌아가요", sSmall, GUILayout.Width(330)); if (Btn("방 나가기", true, false, GUILayout.Width(130))) Restart(); }
-            GUILayout.FlexibleSpace(); GUILayout.EndHorizontal();
         }
     }
 }

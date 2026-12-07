@@ -293,6 +293,7 @@ namespace Dopamin
             Shadowed(new Rect(sp.x + 64, sp.y, sp.width - 80, sp.height), Cos.Shards.ToString("N0"), St(32, TextAnchor.MiddleRight), Color.white, new Color(0, 0, 0, 0.4f), 2f);
             int achDone = 0; foreach (var ac in Cos.Achs) if (Cos.Done(ac)) achDone++;
             Shadowed(new Rect(sp.x, sp.yMax + 6, sp.width, 22), "별조각 · 업적 " + achDone + "/" + Cos.Achs.Length, St(14), cream, new Color(0.3f, 0.1f, 0.2f, 0.5f), 1.2f);
+            if (Cos.TestUnlockAll) Shadowed(new Rect(sp.x, sp.yMax + 28, sp.width, 22), "테스트 모드: 전부 열림", St(14), DB.Hex(0x7dffa8), new Color(0.1f, 0.2f, 0.1f, 0.6f), 1.2f);
 
             // 왼쪽 위 홈 버튼
             Rect hb = new Rect(28, 22, 150, 54);
