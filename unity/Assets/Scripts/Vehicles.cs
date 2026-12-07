@@ -284,6 +284,7 @@ namespace Dopamin
         {
             var v = p.V(id);
             if (v == null || id == "beacon" || p.room != null) return;
+            if (htPhase > 0) { if (p == me) Toast("하프타임 동안은 탈것을 못 타요", 1); return; }
             if (v.bat <= 0.02f && !p.remote) { if (p == me) Toast(v.def.name + " 배터리가 없어요. 내 기지 근처에서 충전돼요", 1); return; }
             if (p.riding) Dismount(p);
             p.rideId = id; p.riding = true; v.placed = false;

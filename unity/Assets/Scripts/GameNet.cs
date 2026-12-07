@@ -49,7 +49,7 @@ namespace Dopamin
 
         public void NetMissileRequest(int fromSlot, int targetSlot, bool big = false)
         {
-            if (gameOver || targetSlot < 0 || targetSlot >= players.Count || targetSlot == fromSlot) return;
+            if (gameOver || htPhase > 0 || targetSlot < 0 || targetSlot >= players.Count || targetSlot == fromSlot) return;
             var from = players[fromSlot]; var target = players[targetSlot];
             if (from.dead || target.dead) return;
             spawnBig = big; SpawnMissile(from, target); spawnBig = false;

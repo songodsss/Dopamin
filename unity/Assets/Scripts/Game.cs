@@ -256,7 +256,8 @@ namespace Dopamin
 
         void Step(float dt)
         {
-            gameT += dt;
+            if (htPhase == 0) gameT += dt; // 하프타임 동안은 시간이 멈춤 (Halftime.cs)
+            UpdateHalftime(dt);
             // 유성: 1분 반~2분마다 하나씩
             if (!Net.IsClientOnly && gameT >= meteorAt) { meteorAt += U.R(85f, 125f); StartMeteor(); }
             if (gameT - dt < Cfg.Overheat1 && gameT >= Cfg.Overheat1) { Toast("15분 경과! 이제 미사일 피해 ×2", 1); Sfx.Bad(); }
@@ -266,7 +267,7 @@ namespace Dopamin
 
             // 내 이동 (카메라 기준)
             float dx = 0f, dz = 0f;
-            bool canMove = !panelOpen && !menuOpen && !keyMenuOpen && me.stun <= 0f && !me.dead && !KillCamOn;
+            bool canMove = !panelOpen && !menuOpen && !keyMenuOpen && me.stun <= 0f && !me.dead && !KillCamOn && !HtFrozen(me);
             if (canMove)
             {
                 float f = (Keys.Held("forward") ? 1f : 0f) - (Keys.Held("back") ? 1f : 0f);
@@ -278,7 +279,7 @@ namespace Dopamin
             }
             bool running = canMove && Keys.Held("run") && (dx != 0f || dz != 0f);
             bool jump = canMove && Keys.Held("jump");
-            if (!me.dead) MovePlayer(me, dx, dz, running, jump, dt);
+            if (!me.dead && !HtMove(me, dx, dz, running, dt)) MovePlayer(me, dx, dz, running, jump, dt); // 얼음판 경기는 HtMove 가 움직임
 
             foreach (var p in players)
             {
@@ -286,9 +287,9 @@ namespace Dopamin
                 if (p.stun > 0f) p.stun = Mathf.Max(0f, p.stun - dt);
                 p.boost = Mathf.Max(0f, p.boost - dt);
                 if (p.charges < p.maxCh) { p.chAcc += dt; if (p.chAcc >= p.ChargeTime) { p.chAcc = 0f; p.charges++; } } else p.chAcc = 0f;
-                if (p.isBot && !p.remote) { if (BotTrading(p)) MovePlayer(p, 0f, 0f, false, false, dt); else UpdateBot(p, dt); UpdateO2(p, dt, p.ai != null && p.ai.s == "meteor"); }
+                if (p.isBot && !p.remote) { if (HtBot(p, dt)) { } else if (BotTrading(p)) MovePlayer(p, 0f, 0f, false, false, dt); else UpdateBot(p, dt); if (htPhase == 0) UpdateO2(p, dt, p.ai != null && p.ai.s == "meteor"); }
             }
-            bool atBase = !me.dead && UpdateO2(me, dt, running);
+            bool atBase = !me.dead && htPhase == 0 && UpdateO2(me, dt, running);
             if (atBase && me.o2 < 100f && !me.chargeMsg) { me.chargeMsg = true; Toast("기지에서 산소 충전 중"); }
             if (!atBase) me.chargeMsg = false;
 
@@ -302,7 +303,7 @@ namespace Dopamin
                 float d = U.DistXZ(me.pos, it.p);
                 if (d < it.r && d < bd) { bd = d; nearInter = it; }
             }
-            if (!panelOpen && !menuOpen && !keyMenuOpen && me.stun <= 0f && nearInter != null && Keys.Down("interact")) nearInter.act();
+            if (htPhase == 0 && !panelOpen && !menuOpen && !keyMenuOpen && me.stun <= 0f && nearInter != null && Keys.Down("interact")) nearInter.act();
         }
 
         // ---------- 이동 ----------

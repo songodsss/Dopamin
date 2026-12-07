@@ -17,6 +17,7 @@ namespace Dopamin
             if (!Opt.MouseLook || !started || me == null || !Application.isFocused) return false;
             if (panelOpen || menuOpen || keyMenuOpen || settingsOpen || cosOpen) return false;
             if (gameOver || me.dead || tWith >= 0) return false;
+            if (HtCursorFree) return false; // 하프타임 설명/결과 창, 슬롯 대결 (Halftime.cs)
             if (Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt)) return false;
             return true;
         }

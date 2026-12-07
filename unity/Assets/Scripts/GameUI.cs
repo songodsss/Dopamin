@@ -261,6 +261,7 @@ namespace Dopamin
             DrawHUD();
             DrawResearcherHUD();
             DrawRaceHUD();
+            DrawHalftime(); // 하프타임 미니게임 (Halftime.cs)
             DrawLuckHUD(); // 시세 폭등 띠 / 기계족 다음 폭등 예측 (Luck.cs)
             if (!panelOpen && !bigMap) DrawHotbar();
             if (bagOpen && !panelOpen && !bigMap) DrawBag();
