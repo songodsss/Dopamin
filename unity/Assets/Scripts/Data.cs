@@ -9,7 +9,7 @@ namespace Dopamin
         // 시간제한 없음: 기지 체력 0 = 탈락, 마지막까지 기지가 남은 사람이 승리
         public const int BaseHP = 200;
         public const int StartCoins = 500;
-        public const int BagCap = 24;
+        public const int BagCap = 32; // 가방 뽑기(큰 가방 +8)를 없애고 기본칸을 늘림 (유저 결정 2026-12-07)
 
         // 산소 (초당)
         public const float O2Village = 0.45f;
@@ -28,7 +28,6 @@ namespace Dopamin
         public const float Overheat1 = 900f;   // 15분부터 ×2
         public const float Overheat2 = 1500f;  // 25분부터 ×3
         public static int Dmg(float t) { return MissileDmg * (t >= Overheat2 ? 3 : t >= Overheat1 ? 2 : 1); }
-        public const int GachaCost = 300;
         public const int ScannerCost = 400;
         public const float SpotCooldown = 40f;
 
@@ -113,7 +112,7 @@ namespace Dopamin
             new RaceDef("shroom", "버섯족", 0xe8505b, "포자 감지", "유성이 떨어지기 시작할 때 착지 지점이 지도에 바로 보임 + 파편 위치 보임(스캐너 없이)", "유성", "유성 경쟁에서 몇 초 먼저 출발"),
             new RaceDef("shell", "소라족", 0xff8fa3, "흥정", "내가 판 뒤 시세가 절반만 떨어짐", "시세", "같은 광석을 여러 번 나눠 팔아도 값이 잘 안 떨어짐"),
             new RaceDef("fluff", "솜털족", 0xffd76a, "솜털 활공", "높이 뜀 + 공중에서 점프 키를 누르고 있으면 천천히 떨어지며 활공", "이동", "언덕 위에서 뛰어내려 황무지를 빠르게 가로지름"),
-            new RaceDef("star", "별족", 0xffc93c, "별의 행운", "연구원·탈것·부품 뽑기에서 좋은 게 더 잘 나옴 (전설 5% → 12%)", "뽑기", "코인을 뽑기에 쓸수록 이득"),
+            new RaceDef("star", "별족", 0xffc93c, "별의 행운", "연구원·탈것 뽑기에서 좋은 게 더 잘 나옴 (전설 5% → 12%)", "뽑기", "코인을 뽑기에 쓸수록 이득"),
             new RaceDef("cactus", "선인장족", 0x5cb85c, "산소 저장", "산소가 절반 속도로 닳음. 기지에 덜 돌아가고 황무지 멀리 탐사", "탐사", "황무지 깊은 곳(좋은 광석)까지 오래 머무름"),
             new RaceDef("flame", "불꽃족", 0xff7a2e, "불꽃 질주", "달리기 15% 더 빠르고 달릴 때 산소 절반. 불길 자국을 밟은 사람은 누구나 잠깐 빨라짐", "이동", "가장 빠른 달리기. 대신 내 길을 남도 탐"),
             new RaceDef("planet", "행성족", 0x5b7cfa, "중력 끌기", "주변 10m의 작은 유성 파편과 황무지 광석이 나에게 끌려옴 (큰 덩이는 안 끌림)", "유성", "유성 싸움에서 작은 파편을 쓸어 담음"),

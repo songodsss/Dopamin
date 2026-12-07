@@ -52,7 +52,7 @@ namespace Dopamin
 
         public Researcher R(string id) { Researcher r; return res.TryGetValue(id, out r) ? r : null; }
         // 효과에 쓰는 레벨: 내 종족 연구원이면 +1 (동족 보너스 → 같은 종족 연구원을 거래로 구할 이유)
-        public int L(Researcher r) { return r.lv + (race != null && r.race == race.id ? 1 : 0); }
+        public int L(Researcher r) { return r.lv + (race != null && r.race == race.id ? 1 : 0) + EnhCfg.ResBonus(E("res")); } // + 운빨 강화 "연구원"
         public bool Kin(Researcher r) { return race != null && r.race == race.id; }
         public int StoreCount() { int s = 0; foreach (var kv in store) s += kv.Value; return s; }
 
@@ -324,7 +324,7 @@ namespace Dopamin
         // =====================================================================
         // 연구소 UI: 연구원 뽑기 탭
         // =====================================================================
-        int labTab; // 0 연구원, 1 부품
+        int labTab; // 0 연구원, 1 운빨 강화, 2 탈것
         bool resSpin; float resT; PullResult resLast; float resRevealT = -1f;
         const float ResSpinDur = 1.7f;
 
@@ -356,9 +356,10 @@ namespace Dopamin
         void DrawLabTabs()
         {
             GUILayout.BeginHorizontal();
-            if (Btn("연구원 뽑기 (" + ResCfg.Cost + ")", !resSpin && !gachaSpin && !vehSpin, labTab == 0, GUILayout.Width(170))) labTab = 0;
-            if (Btn("탈것 뽑기 (" + VehCfg.Cost + ")", !resSpin && !gachaSpin && !vehSpin, labTab == 2, GUILayout.Width(170))) labTab = 2;
-            if (Btn("부품 뽑기 (" + Cfg.GachaCost + ")", !resSpin && !gachaSpin && !vehSpin, labTab == 1, GUILayout.Width(170))) labTab = 1;
+            bool idle = !resSpin && !enhSpin && !vehSpin;
+            if (Btn("연구원 뽑기 (" + ResCfg.Cost + ")", idle, labTab == 0, GUILayout.Width(170))) labTab = 0;
+            if (Btn("탈것 뽑기 (" + VehCfg.Cost + ")", idle, labTab == 2, GUILayout.Width(170))) labTab = 2;
+            if (Btn("운빨 강화", idle, labTab == 1, GUILayout.Width(150))) labTab = 1;
             GUILayout.FlexibleSpace();
             GUILayout.Label(CoinsLine(), sLabel, GUILayout.Width(110));
             GUILayout.EndHorizontal();

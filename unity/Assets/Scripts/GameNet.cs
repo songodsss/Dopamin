@@ -154,6 +154,7 @@ namespace Dopamin
             int betSlot = p.betOn == null ? -1 : players.FindIndex(q => q.name == p.betOn);
             sb.Append(betSlot).Append(',').Append(p.betAmt).Append(',').Append(p.betMul);
             sb.Append('|').Append(p.look.ToNet()); // 6번째 칸: 꾸미기 (모자/깃발/궤적/칭호/춤…)
+            sb.Append('|').Append(p.EnhToNet()); // 7번째 칸: 운빨 강화 단계 (Enhance.cs). 기지 장갑은 방장이 피해 계산에 씀
             return sb.ToString();
         }
 
@@ -211,6 +212,7 @@ namespace Dopamin
                 int.TryParse(b[1], out p.betAmt); int.TryParse(b[2], out p.betMul);
             }
             if (parts.Length > 5) CosNetApply(p, parts[5]); // 남의 꾸미기도 내 화면에 보이게
+            if (parts.Length > 6) p.EnhFromNet(parts[6]); // 운빨 강화 단계
         }
 
 

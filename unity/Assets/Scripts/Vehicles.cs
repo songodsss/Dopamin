@@ -25,6 +25,7 @@ namespace Dopamin
         public Transform model;
         public bool placed;
         public Inter inter;
+        public float bat = 1f; // 배터리 (0~1). 타고 움직이면 닳고, 내 기지 근처에서 충전
     }
 
     public partial class Miner
@@ -54,6 +55,14 @@ namespace Dopamin
         public static float JetTime(int g, int lv) { return new[] { 1.2f, 1.8f, 2.6f }[g] + 0.2f * (lv - 1); }               // 제트팩 연료(초)
         public static float BeaconCd(int g, int lv) { return Mathf.Max(20f, new[] { 90f, 60f, 40f }[g] - 5f * (lv - 1)); }     // 귀환 비콘 대기(초)
 
+        // 배터리로 갈 수 있는 거리(m). 보통 속도로 탈 때 기준, 달리면(빠르게) 2배로 닳음. 운빨 강화 "탈것 배터리"로 늘어남
+        public static float RangeOf(string id, int g, int lv)
+        {
+            float b = id == "rover" ? 520f : id == "jet" ? 320f : 420f;
+            return b * (1f + 0.15f * g) * (1f + 0.05f * (lv - 1));
+        }
+        public float VehRange(Vehicle v) { return RangeOf(v.def.id, v.grade, v.lv) * EnhCfg.VehRange(E("veh")); }
+
         public float RideSpeed { get { var v = Ride; return v == null || room != null ? 1f : SpeedOf(v.def.id, v.grade, v.lv); } }
         public float RideO2Cut { get { var v = Ride; return v != null && v.def.id == "rover" ? RoverO2(v.grade, v.lv) : 0f; } }
     }
@@ -67,14 +76,30 @@ namespace Dopamin
             new VehDef("jet", "제트팩", 24, "점프 키 꾹 누르면 날아오름. 언덕·지름길"),
             new VehDef("beacon", "귀환 비콘", 18, "들고 사용하면 어디서든 내 기지로 순간이동 (대기시간 있음)"),
         };
+        public const float VehRunDrain = 2f;   // 달리면서(빠르게) 타면 배터리가 2배로 닳음
+        public const float VehChargeTime = 8f; // 내 기지 근처에서 0 → 가득까지 (초)
+        public const float VehChargeR = 14f;
+
+        // MovePlayer 에서 부름: 탈것 타고 움직인 거리만큼 배터리 닳음. 다 닳으면 내림
+        void VehDrain(Miner p, float moved, bool run)
+        {
+            var v = p.Ride;
+            if (v == null || v.def.id == "beacon" || p.remote || moved <= 0f) return;
+            v.bat = Mathf.Max(0f, v.bat - moved * (run ? VehRunDrain : 1f) / p.VehRange(v));
+            if (v.bat <= 0f)
+            {
+                Dismount(p);
+                if (p == me) { Snd.Tone(300f, 0.25f, 1, 0.5f, -200f); Toast(v.def.name + " 배터리 방전! 내 기지 근처에 가면 충전돼요", 1); }
+            }
+        }
 
         public static string VehEffect(string id, int g, int lv)
         {
             switch (id)
             {
-                case "hover": return "속도 ×" + Miner.SpeedOf(id, g, lv).ToString("0.00");
-                case "rover": return "속도 ×" + Miner.SpeedOf(id, g, lv).ToString("0.00") + " · 산소 " + Mathf.RoundToInt(Miner.RoverO2(g, lv) * 100) + "% 덜 닳음";
-                case "jet": return "속도 ×" + Miner.SpeedOf(id, g, lv).ToString("0.00") + " · 비행 " + Miner.JetTime(g, lv).ToString("0.0") + "초";
+                case "hover": return "속도 ×" + Miner.SpeedOf(id, g, lv).ToString("0.00") + " · 배터리 " + Mathf.RoundToInt(Miner.RangeOf(id, g, lv)) + "m";
+                case "rover": return "속도 ×" + Miner.SpeedOf(id, g, lv).ToString("0.00") + " · 배터리 " + Mathf.RoundToInt(Miner.RangeOf(id, g, lv)) + "m · 산소 " + Mathf.RoundToInt(Miner.RoverO2(g, lv) * 100) + "% 덜 닳음";
+                case "jet": return "속도 ×" + Miner.SpeedOf(id, g, lv).ToString("0.00") + " · 배터리 " + Mathf.RoundToInt(Miner.RangeOf(id, g, lv)) + "m · 비행 " + Miner.JetTime(g, lv).ToString("0.0") + "초";
                 case "beacon": return "귀환 대기 " + Mathf.RoundToInt(Miner.BeaconCd(g, lv)) + "초";
             }
             return "";
@@ -163,12 +188,14 @@ namespace Dopamin
             {
                 if (p.dead) { if (p.riding) Dismount(p); continue; }
                 p.beaconCd = Mathf.Max(0f, p.beaconCd - dt);
+                if (p.room == null && U.DistXZ(p.pos, p.site.pos) < VehChargeR)
+                    foreach (var kv in p.veh) kv.Value.bat = Mathf.Min(1f, kv.Value.bat + dt / VehChargeTime); // 기지에서 충전
                 if (p.room == null) p.lastOut = p.pos;
                 else if (p.riding) Dismount(p); // 건물 안은 걸어서. 탈것은 문 앞에 세워 둠
                 if (p.isBot)
                 {
                     // 봇: 밖이면 늘 탐 (설치 과정 생략)
-                    if (!p.riding && p.room == null && p.rideId != null && p.stun <= 0f) Mount(p, p.rideId);
+                    if (!p.riding && p.room == null && p.rideId != null && p.stun <= 0f && p.V(p.rideId) != null && p.V(p.rideId).bat > 0.3f) Mount(p, p.rideId); // 방전되면 기지에서 충전될 때까지 걸음
                     if (p.V("beacon") != null && p.beaconCd <= 0f && p.ai != null && p.ai.s == "home" && U.DistXZ(p.pos, p.site.pos) > 60f) UseBeacon(p);
                 }
                 var v = p.Ride;
@@ -186,6 +213,7 @@ namespace Dopamin
                         if (p.moving > 0.3f && p.onGround && U.Chance(dt * 10f)) fx.Puff(p.pos + Vector3.up * 0.2f - p.tr.forward * 1.5f, DB.Hex(0xb07a6a), 0.5f, 0.7f, Vector3.up * 1.5f, 1.5f);
                     }
                 }
+                if (v.def.id == "jet" && p.vy > 0f && !p.onGround) VehDrain(p, 9f * dt, false); // 날아오를 때도 닳음
                 if (v.def.id == "jet" && p.onGround) p.jetFuel = Mathf.Min(1f, p.jetFuel + dt / 1.5f);
             }
             // 세워 둔 탈것: 살짝 떠 있는 연출 + E 상호작용 위치 갱신
@@ -247,6 +275,7 @@ namespace Dopamin
         {
             var v = p.V(id);
             if (v == null || id == "beacon" || p.room != null) return;
+            if (v.bat <= 0.02f && !p.remote) { if (p == me) Toast(v.def.name + " 배터리가 없어요. 내 기지 근처에서 충전돼요", 1); return; }
             if (p.riding) Dismount(p);
             p.rideId = id; p.riding = true; v.placed = false;
             if (v.model != null)
@@ -348,7 +377,7 @@ namespace Dopamin
         void DrawVehicleTab()
         {
             GUILayout.Label("탈것 뽑기", sTitle, GUILayout.Height(38));
-            GUILayout.Label("맵이 넓으니 빨리 다니는 수단. 등급 확률은 연구원과 같아요. 같은 탈것이 또 나오면 강화. 단축칸에 들어가요: 손에 들고 <b>F</b> 설치 → <b>E</b> 타기 → <b>F</b> 내리기", sSmall);
+            GUILayout.Label("맵이 넓으니 빨리 다니는 수단. 등급 확률은 연구원과 같아요. 같은 탈것이 또 나오면 강화. 단축칸에 들어가요: 손에 들고 <b>F</b> 설치 → <b>E</b> 타기 → <b>F</b> 내리기. <b>배터리</b>만큼만 갈 수 있고(달리면 2배로 닳음), 내 기지 근처에서 충전. 운빨 강화 '탈것 배터리'로 늘어나요", sSmall);
             Rect row = GUILayoutUtility.GetRect(10, 150);
             Vector2 c = new Vector2(row.center.x, row.y + 75);
             if (vehSpin)

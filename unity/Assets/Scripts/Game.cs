@@ -285,7 +285,7 @@ namespace Dopamin
                 if (p.dead) continue;
                 if (p.stun > 0f) p.stun = Mathf.Max(0f, p.stun - dt);
                 p.boost = Mathf.Max(0f, p.boost - dt);
-                if (p.charges < p.maxCh) { p.chAcc += dt; if (p.chAcc >= p.chTime) { p.chAcc = 0f; p.charges++; } } else p.chAcc = 0f;
+                if (p.charges < p.maxCh) { p.chAcc += dt; if (p.chAcc >= p.ChargeTime) { p.chAcc = 0f; p.charges++; } } else p.chAcc = 0f;
                 if (p.isBot && !p.remote) { if (BotTrading(p)) MovePlayer(p, 0f, 0f, false, false, dt); else UpdateBot(p, dt); UpdateO2(p, dt, p.ai != null && p.ai.s == "meteor"); }
             }
             bool atBase = !me.dead && UpdateO2(me, dt, running);
@@ -373,7 +373,9 @@ namespace Dopamin
                 dx /= len; dz /= len;
                 float ahead = Ground(p, p.pos.x + dx, p.pos.z + dz) - Ground(p, p.pos.x, p.pos.z);
                 spd *= Mathf.Clamp(1f - ahead * 0.25f, 0.55f, 1.25f); // 오르막은 느리게
+                Vector3 before = p.pos;
                 SlideMove(p, dx * spd * dt, dz * spd * dt);
+                if (p.riding) VehDrain(p, U.DistXZ(before, p.pos), run); // 탈것 배터리 (Vehicles.cs)
                 float ty = Mathf.Atan2(dx, dz) * Mathf.Rad2Deg;
                 p.yaw = Mathf.LerpAngle(p.yaw, ty, Mathf.Min(1f, dt * 12f));
                 p.moving = Mathf.Min(1f, p.moving + dt * 5f);
