@@ -326,8 +326,7 @@ namespace Dopamin
         {
             if (g.t != null) Destroy(g.t.gameObject);
             g.k = kind ?? U.WPick(new Dictionary<string, float> { { "au", 50 }, { "sap", 30 }, { "eme", 20 } });
-            var c = DB.Ore(g.k).col;
-            g.t = Toon.Prim(PrimitiveType.Cube, world, g.p, Vector3.one * 0.75f, c, 0.04f, c * 0.4f).transform;
+            g.t = OreModel(g.k, world, g.p, 0.9f); // 아이콘과 같은 보석 모양
             g.alive = true; g.respawn = 0f;
         }
 
@@ -400,7 +399,7 @@ namespace Dopamin
             foreach (var g in gems)
             {
                 if (!g.alive) { if (Net.IsClientOnly) continue; g.respawn -= dt; if (g.respawn <= 0f) { RespawnGem(g); NetPickSync(1, gems.IndexOf(g)); } continue; } // 온라인: 방장이 되살리고 알려 줌
-                g.t.rotation = Quaternion.Euler(45, T * 90f, 45);
+                g.t.rotation = Quaternion.Euler(Mathf.Sin(T * 1.3f + g.p.x) * 8f, T * 40f, 0f);
                 g.t.position = g.p + Vector3.up * Mathf.Sin(T * 2f + g.p.x) * 0.15f;
                 // 캐기는 드릴로 (DrillMine.cs)
             }

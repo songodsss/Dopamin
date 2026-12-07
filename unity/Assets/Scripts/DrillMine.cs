@@ -687,7 +687,7 @@ namespace Dopamin
             int ns = Mathf.RoundToInt((18 + tier * 8) * (1f + (combo - 1) * 0.2f));
             for (int i = 0; i < ns; i++) Vfx(d.style == "neon" || d.style == "zap" ? "sparkF" : "spark", at, (Random.onUnitSphere + Vector3.up * 0.7f) * U.R(4f, 9f) * (0.8f + big * 0.2f), U.Pick(d.cols), U.R(0.1f, 0.16f), U.R(0.35f, 0.7f));
             for (int i = 0; i < 5; i++) Vfx("smoke", at + Random.insideUnitSphere * 0.3f, Random.insideUnitSphere * 2f + Vector3.up, new Color(oreCol.r * 0.8f, oreCol.g * 0.8f, oreCol.b * 0.8f, 0.55f), U.R(0.7f, 1.1f), U.R(0.7f, 1.1f), U.R(0, 360), U.R(-60, 60));
-            FxDebris(at, 1f, 5, 4.5f, 0.8f, t => Toon.Prim(PrimitiveType.Cube, t, Vector3.zero, Vector3.one * 0.18f, oreCol, 0.02f, oreCol * 0.3f));
+            FxDebris(at, 1f, 5, 4.5f, 0.8f, t => CosBuild.MeshObj(CosBuild.Facet(CosBuild.Gem(0.11f, 0.12f)), t, Vector3.zero, Vector3.zero, Vector3.one, oreCol, 0.02f, oreCol * 0.3f)); // 각진 광석 조각
             // 스킨 모양 터짐
             int n = Mathf.RoundToInt((6 + tier * 3) * (1f + (combo - 1) * 0.2f));
             float s = 0.2f + tier * 0.035f;
