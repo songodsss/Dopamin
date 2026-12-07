@@ -216,13 +216,7 @@ namespace Dopamin
 
 
         // ---------- 수리 / 판매 / 유성 (방장 쪽) ----------
-        public void NetRepair(int slot)
-        {
-            var p = players[slot];
-            if (p.dead) return;
-            p.baseHP = Mathf.Min(Cfg.BaseHP, p.baseHP + Cfg.RepairHP);
-            fx.Puff(p.site.pos + Vector3.up * 4f, DB.Hex(0x7dffa8), 1.2f, 1f, Vector3.up * 3f, 2f);
-        }
+        public void NetRepair(int slot) { } // 기지 수리는 없앰 (2026-12-07). 옛 버전 손님이 보내도 무시
 
         public void NetSold(int slot, string ore, int n)
         {

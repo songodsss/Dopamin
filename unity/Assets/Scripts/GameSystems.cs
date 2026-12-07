@@ -304,8 +304,7 @@ namespace Dopamin
             foreach (var o in DB.Ores) if (p.Get(o.id) > 0 && GoodPrice(p, o.id)) anyGood = true;
             if (full || (bc >= p.cap * 0.7f && anyGood) || (BagValue(p) > 2500f && anyGood)) { var s = Sites[1]; return new BotAI { s = "sell", tx = s.x + U.R(-3, 3), tz = s.z + 6f }; }
             // 4) 코인 쓰기
-            // 기지가 많이 상했으면 수리, 코인 넉넉하면 미사일 (이게 이기는 길)
-            if (BotWantsRepair(p)) return new BotAI { s = "repair", tx = p.site.pos.x, tz = p.site.pos.z };
+            // 코인 넉넉하면 미사일 (이게 이기는 길). 기지 수리는 없음
             if (p.coins >= p.MissileCost + 150 && gameT - p.lastMissile > Cfg.MissileCool && Alive(p).Count > 0 && BotMayFire(p)) { var s = Sites[3]; return new BotAI { s = "launch", tx = s.x + 7f, tz = s.z + 5f }; }
             if (gameT < 900f && p.coins >= Cfg.GachaCost + 400 && p.gachas < BotGachaMax(p) && U.Chance(0.5f)) { var s = Sites[2]; return new BotAI { s = "gacha", tx = s.x - 9f, tz = s.z + 4f }; }
             if (p.coins > 1500 && (p.betOn == null || U.Chance(0.08f)) && U.Chance(0.3f)) { var s = Sites[4]; return new BotAI { s = "bet", tx = s.x + U.R(-4, 4), tz = s.z - 8f }; }
@@ -397,10 +396,6 @@ namespace Dopamin
             switch (ai.s)
             {
                 case "home": if (p.o2 >= 95f) p.ai = null; return;
-                case "repair":
-                    if (ai.wait < 1.2f) return;
-                    TryRepair(p);
-                    p.ai = null; return;
                 case "mine":
                     if (ai.wait < 1.3f) return;
                     ai.wait = 0f;
@@ -484,17 +479,6 @@ namespace Dopamin
         static Miner Weakest(List<Miner> l) { Miner b = l[0]; foreach (var q in l) if (q.baseHP < b.baseHP) b = q; return b; }
         static Miner Strongest(List<Miner> l) { Miner b = l[0]; foreach (var q in l) if (q.baseHP > b.baseHP) b = q; return b; }
 
-        public bool TryRepair(Miner p)
-        {
-            if (p.dead || p.baseHP >= Cfg.BaseHP || p.coins < Cfg.RepairCost || gameT - p.lastRepair < Cfg.RepairCool) return false;
-            p.coins -= Cfg.RepairCost; p.lastRepair = gameT;
-            if (Net.IsClientOnly) Net.I.SendRepair(); // 체력은 방장이 올려서 보내 줌
-            else p.baseHP = Mathf.Min(Cfg.BaseHP, p.baseHP + Cfg.RepairHP);
-            fx.Puff(p.site.pos + Vector3.up * 4f, DB.Hex(0x7dffa8), 1.2f, 1f, Vector3.up * 3f, 2f);
-            if (p == me) { Sfx.Coin(); Toast("기지 수리 +" + Cfg.RepairHP + " (체력 " + p.baseHP + ")", 2); }
-            return true;
-        }
-
         void BotBet(Miner p)
         {
             var alive = Alive();
@@ -519,13 +503,13 @@ namespace Dopamin
             Boom(p.site.pos + Vector3.up * 3f, 2.5f);
             for (int i = 0; i < 25; i++) fx.Puff(p.site.pos + Vector3.up * 2f, DB.Hex(0x3a3040), U.R(1.5f, 3f), U.R(3, 6), new Vector3(U.R(-2, 2), U.R(3, 8), U.R(-2, 2)), 4f);
             StartCoroutine(BaseDestroyFX(p)); // 연쇄 폭발 + 무너짐 + 연기
+            StartKillCam(p, by); // 모두의 카메라가 그 기지로 가서 슬로모션 (KillCam.cs)
             if (p.site.tr != null) foreach (var r in p.site.tr.GetComponentsInChildren<Renderer>()) r.material.color = r.material.color * 0.35f;
             p.tr.gameObject.SetActive(false);
             Toast((p == me ? "내 기지" : p.name + " 기지") + " 파괴! " + (by == me ? "내가" : by.name + "이(가)") + " 탈락시켰어요", p == me ? 1 : 2);
             if (p == me)
             {
-                ClosePanel(true);
-                fadeText = "기지 파괴… 탈락! 관전하면서 베팅할 수 있어요"; fadeT = 2f;
+                ClosePanel(true); // 탈락 안내는 연출 자막으로 (KillCam.cs)
                 Sfx.Bad();
                 specIdx = 0;
             }

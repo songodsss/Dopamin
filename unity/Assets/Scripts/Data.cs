@@ -20,11 +20,9 @@ namespace Dopamin
 
         public const int MissileCost = 900;
         public const int MissileDmg = 10;      // 기지 체력 200 → 20방
-        public const float MissileCool = 40f;  // 한 사람이 다시 쏘려면 기다리는 시간(초)
-        public const int RepairCost = 600;     // 내 기지에서 수리
-        public const int RepairHP = 10;
-        public const float RepairCool = 30f;
-        // 수리로 무한히 버티지 않게: 시간이 지나면 미사일이 세짐
+        public const float MissileCool = 20f;  // 한 사람이 다시 쏘려면 기다리는 시간(초). 40초는 너무 길다고 해서 20초 (2026-12-07). 900코인이라 돈이 먼저 막힘
+        // 기지 수리는 없앰 (유저 결정 2026-12-07: 수리 때문에 판이 안 끝남). 깎인 체력은 돌아오지 않음
+        // 오래 끌지 않게: 시간이 지나면 미사일이 세짐
         public const float Overheat1 = 900f;   // 15분부터 ×2
         public const float Overheat2 = 1500f;  // 25분부터 ×3
         public static int Dmg(float t) { return MissileDmg * (t >= Overheat2 ? 3 : t >= Overheat1 ? 2 : 1); }

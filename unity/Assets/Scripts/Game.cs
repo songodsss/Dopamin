@@ -151,6 +151,7 @@ namespace Dopamin
             fx.Update(dt);
             UpdateJuice(dt);
             UpdateCos(dt); // 꾸미기 (GameCos.cs)
+            UpdateKillCam(); // 탈락 연출 (KillCam.cs)
         }
 
         void LateUpdate()
@@ -163,6 +164,7 @@ namespace Dopamin
                 cam.transform.position = new Vector3(Mathf.Sin(T * 0.08f) * hr, hy, Mathf.Cos(T * 0.08f) * hr);
                 cam.transform.LookAt(new Vector3(0f, atHome ? 2.2f : 0f, 0f));
             }
+            else if (KillCamCamera()) { } // 기지 파괴 연출 중: 모두의 카메라가 그 기지를 봄 (KillCam.cs)
             else
             {
                 var ct = CamTarget();
@@ -263,7 +265,7 @@ namespace Dopamin
 
             // 내 이동 (카메라 기준)
             float dx = 0f, dz = 0f;
-            bool canMove = !panelOpen && !menuOpen && !keyMenuOpen && me.stun <= 0f && !me.dead;
+            bool canMove = !panelOpen && !menuOpen && !keyMenuOpen && me.stun <= 0f && !me.dead && !KillCamOn;
             if (canMove)
             {
                 float f = (Keys.Held("forward") ? 1f : 0f) - (Keys.Held("back") ? 1f : 0f);

@@ -419,8 +419,8 @@ namespace Dopamin
         {
             Vector3 c = p.site.pos;
             bool mine = p == me;
-            if (mine) { Time.timeScale = 0.35f; Flash(DB.Hex(0xff3a3a), 0.8f); }
-            else if (cam != null && Vector3.Distance(cam.transform.position, c) < 120f) Flash(DB.Hex(0xfff2c0), 0.35f);
+            // 슬로모션·카메라는 KillCam.cs가 모두에게 똑같이 (이 연출은 게임 시간 기준이라 같이 느려짐)
+            Flash(mine ? DB.Hex(0xff3a3a) : DB.Hex(0xfff2c0), mine ? 0.8f : 0.45f);
             Snd.BigBoom(Mathf.Max(0.6f, VolAt(c, 260f)));
             Snd.Crumble(VolAt(c, 220f));
             Shockwave(new Vector3(c.x, U.H(c.x, c.z) + 0.3f, c.z), DB.Hex(0xffe0a0), 22f, 1.1f);
@@ -434,8 +434,7 @@ namespace Dopamin
             float[] at = { 0.25f, 0.5f, 0.8f, 1.15f };
             while (t < 1.6f)
             {
-                t += mine ? Time.unscaledDeltaTime : Time.deltaTime; // 내 기지면 슬로모션 중에도 실제 시간 기준
-                if (mine && t > 1.1f && Time.timeScale < 1f) Time.timeScale = 1f;
+                t += Time.deltaTime;
                 // 연쇄 폭발
                 if (stage < at.Length && t >= at[stage])
                 {
@@ -457,7 +456,6 @@ namespace Dopamin
             for (int i = 0; i < 30; i++) fx.Puff(c + new Vector3(U.R(-2, 2), U.R(2, 6), U.R(-2, 2)), U.Pick(new[] { DB.Hex(0x5a4a5a), DB.Hex(0x7a5a5a), DB.Hex(0xff9040) }), U.R(2f, 3.5f), U.R(2.5f, 4.5f), new Vector3(U.R(-1.5f, 1.5f), U.R(5, 10), U.R(-1.5f, 1.5f)), 2.5f);
             Shockwave(new Vector3(c.x, U.H(c.x, c.z) + 0.3f, c.z), DB.Hex(0x7a5a5a), 14f, 0.9f);
             if (!ruins.Contains(p)) ruins.Add(p);
-            if (mine) Time.timeScale = 1f;
         }
 
         void WinFX()

@@ -431,8 +431,6 @@ namespace Dopamin
             started = true; paused = false;
             meteorAt = U.R(30f, 60f);
             CosSetupMatch(); // 꾸미기: 모자/얼굴/스킨/기지 색/깃발
-            // 내 기지 수리
-            AddInter(HomeSpot(me, 5f), 4f, () => me.baseHP >= Cfg.BaseHP ? "기지 체력 가득 (" + me.baseHP + ")" : gameT - me.lastRepair < Cfg.RepairCool ? "수리 준비 중… " + Mathf.CeilToInt(Cfg.RepairCool - (gameT - me.lastRepair)) + "초" : "기지 수리 (" + Cfg.RepairCost + "코인, 체력 +" + Cfg.RepairHP + ")", () => { if (!TryRepair(me) && me.coins < Cfg.RepairCost) Toast("코인이 모자라요", 1); });
             Toast("상대 기지를 미사일로 전부 부수면 승리! 시간제한 없음", 2);
             Sfx.Win();
             Toast(me.race.name + "로 시작! 능력: " + me.race.abil, 2);

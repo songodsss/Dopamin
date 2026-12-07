@@ -7,7 +7,7 @@ namespace Dopamin
     // 봇 기본 움직임은 GameSystems.cs 의 BotThink / UpdateBot. 여기는 "얼마나 잘하나"만 정함.
     //  쉬움: 생각이 느리고(멍때림), 미사일을 늦게·가끔 쏘고, 아무나 노림. 유성도 자주 놓침
     //  보통: 지금까지의 봇 + 복수(나를 친 사람을 다시 노림)·종족 능력 활용
-    //  어려움: 바로바로 판단, 시세 좋을 때만 팔기, 약한 기지 마무리·1등 견제·복수, 미리 수리
+    //  어려움: 바로바로 판단, 시세 좋을 때만 팔기, 약한 기지 마무리·1등 견제·복수
     // 숫자는 BotCfg 에서만 바꾸면 됨
     public static class BotCfg
     {
@@ -22,8 +22,6 @@ namespace Dopamin
         public static readonly float[] NapMax = { 4.0f, 1.0f, 0.25f };
         public static readonly float[] Grace = { 360f, 180f, 90f };      // 판 시작 후 이 시간 전엔 미사일 안 쏨(초)
         public static readonly float[] FireChance = { 0.35f, 0.75f, 0.95f }; // 코인 모이면 미사일 쏠 확률
-        public static readonly float[] RepairAt = { 0.4f, 0.6f, 0.75f }; // 기지 체력이 이 비율 아래면 수리 생각
-        public static readonly float[] RepairChance = { 0.4f, 0.7f, 1f };
         public static readonly float[] MeteorChance = { 0.3f, 0.55f, 0.85f }; // 유성 떨어지면 주우러 갈 확률
         public static readonly float[] SellRatio = { 0.75f, 0.93f, 1.0f };  // 시세가 기본값의 이 배 이상이면 "팔 만함"
         public static readonly float[] Revenge = { 0f, 0.4f, 0.5f };        // 나를 친 사람에게 되갚을 확률
@@ -70,19 +68,7 @@ namespace Dopamin
             int lv = BotLv;
             if (gameT < BotCfg.Grace[lv]) return false;
             if (tutOn && gameT < BotCfg.TutorialHold) return false; // 튜토리얼 하는 동안은 봐줌
-            // 어려움: 수리할 돈은 남겨 두고 쏨 (체력이 낮을 때)
-            if (lv == 2 && p.baseHP < Cfg.BaseHP * 0.5f && p.coins < p.MissileCost + Cfg.RepairCost) return false;
             return U.Chance(BotCfg.FireChance[lv]);
-        }
-
-        bool BotWantsRepair(Miner p)
-        {
-            int lv = BotLv;
-            if (p.baseHP >= Cfg.BaseHP || p.coins < Cfg.RepairCost + (lv == 2 ? 0 : 200) || gameT - p.lastRepair <= Cfg.RepairCool) return false;
-            bool low = p.baseHP <= Cfg.BaseHP * BotCfg.RepairAt[lv];
-            // 어려움: 미사일이 날아오는 중이면 미리 수리
-            if (lv == 2 && !low && p.baseHP <= Cfg.BaseHP - Cfg.RepairHP) foreach (var m in missiles) if (m.target == p) { low = true; break; }
-            return low && U.Chance(BotCfg.RepairChance[lv]);
         }
 
         float BotMeteorChance(Miner p)
