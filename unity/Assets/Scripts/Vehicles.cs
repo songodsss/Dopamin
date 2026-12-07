@@ -74,7 +74,7 @@ namespace Dopamin
         }
         public float VehRange(Vehicle v) { return RangeOf(v.def.id, v.grade, v.lv) * EnhCfg.VehRange(E("veh")); }
 
-        public float RideSpeed { get { var v = Ride; return v == null || room != null ? 1f : SpeedOf(v.def.id, v.grade, v.lv); } }
+        public float RideSpeed { get { if (htHover != null && room == null) return HtCfg.RaceHover; var v = Ride; return v == null || room != null ? 1f : SpeedOf(v.def.id, v.grade, v.lv); } } // htHover = 하프타임 경주용 (Halftime.cs)
         public float RideO2Cut { get { var v = Ride; return v != null && v.def.id == "rover" ? RoverO2(v.grade, v.lv) : 0f; } }
     }
 
