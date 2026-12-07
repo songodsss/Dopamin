@@ -517,10 +517,10 @@ namespace Dopamin
             return true;
         }
 
-        public void SendMissile(int from, int target, bool guard)
+        public void SendMissile(int from, int target, bool guard, bool big = false)
         {
             var w = W();
-            try { w.WriteByteSafe(H_MISSILE); w.WriteValueSafe(from); w.WriteValueSafe(target); w.WriteValueSafe(guard); ToClients(ref w, NetworkDelivery.ReliableSequenced); }
+            try { w.WriteByteSafe(H_MISSILE); w.WriteValueSafe(from); w.WriteValueSafe(target); w.WriteValueSafe(guard); w.WriteValueSafe(big); ToClients(ref w, NetworkDelivery.ReliableSequenced); }
             finally { w.Dispose(); }
         }
 
@@ -566,10 +566,10 @@ namespace Dopamin
             finally { w.Dispose(); }
         }
 
-        public void RequestMissile(int target)
+        public void RequestMissile(int target, bool big = false)
         {
             var w = W();
-            try { w.WriteByteSafe(C_MISSILE); w.WriteValueSafe(target); ToHost(ref w, NetworkDelivery.ReliableSequenced); }
+            try { w.WriteByteSafe(C_MISSILE); w.WriteValueSafe(target); w.WriteValueSafe(big); ToHost(ref w, NetworkDelivery.ReliableSequenced); }
             finally { w.Dispose(); }
         }
 
@@ -682,7 +682,7 @@ namespace Dopamin
                             rm.pos = pos; rm.yaw = yaw; rm.moving = mv / 255f; rm.room = room == 255 ? -1 : room; rm.stunned = (fl & 1) != 0; rm.running = (fl & 2) != 0; rm.drilling = (fl & 4) != 0; rm.has = true;
                             break;
                         }
-                    case C_MISSILE: { int t; r.ReadValueSafe(out t); g.NetMissileRequest(slot, t); break; }
+                    case C_MISSILE: { int t; bool big; r.ReadValueSafe(out t); r.ReadValueSafe(out big); g.NetMissileRequest(slot, t, big); break; }
                     case C_REPAIR: g.NetRepair(slot); break;
                     case C_SELL: { string k; int n; r.ReadValueSafe(out k, false); r.ReadValueSafe(out n); g.NetSold(slot, k, n); break; }
                     case C_CLAIM: { int id, space; r.ReadValueSafe(out id); r.ReadValueSafe(out space); g.NetClaim(slot, id, space); break; }
@@ -743,7 +743,7 @@ namespace Dopamin
                         break;
                     }
                 case H_SNAP: if (inGame && g != null && g.started) g.NetReadSnap(ref r); break;
-                case H_MISSILE: { int f, t; bool gd; r.ReadValueSafe(out f); r.ReadValueSafe(out t); r.ReadValueSafe(out gd); if (g != null && g.started) g.NetMissile(f, t, gd); break; }
+                case H_MISSILE: { int f, t; bool gd, big; r.ReadValueSafe(out f); r.ReadValueSafe(out t); r.ReadValueSafe(out gd); r.ReadValueSafe(out big); if (g != null && g.started) g.NetMissile(f, t, gd, big); break; }
                 case H_PICK:
                     {
                         byte t; int idx; bool alive; string k; float x, z;

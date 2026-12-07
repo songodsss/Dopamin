@@ -666,29 +666,43 @@ namespace Dopamin
 
         void DrawLaunch()
         {
-            Header("발사대", "미사일 " + me.MissileCost + "코인" + (me.MissileCost < Cfg.MissileCost ? " <color=" + Hx(CGood) + ">(포병 연구원 할인)</color>" : "") + ". 상대 기지 체력 -" + Cfg.Dmg(gameT) + ". 기본은 랜덤 상대, 타겟 심볼이 있으면 지정 가능.  " + CoinsLine() + " · 타겟 심볼 " + me.targets + "개");
+            int nc = me.MissileCost, bc = me.BigMissileCost;
+            bool disc = nc < Cfg.MissileCost;
+            Header("발사대", "미사일 " + nc + "코인 (-" + MissileDmgOf(false) + ") · <b>큰 미사일</b> " + bc + "코인 (-" + MissileDmgOf(true) + ")" + (disc ? " <color=" + Hx(CGood) + ">(포병 연구원 할인)</color>" : "") + ". 기본은 랜덤 상대, 타겟 심볼이 있으면 지정 가능.  " + CoinsLine() + " · 타겟 심볼 " + me.targets + "개");
             var opp = Alive(me);
             float cool = Cfg.MissileCool - (gameT - me.lastMissile);
             bool ready = cool <= 0f && opp.Count > 0;
             if (!ready && opp.Count > 0) GUILayout.Label("<color=" + Hx(CBad) + ">재장전 중… " + Mathf.CeilToInt(cool) + "초</color>", sLabel);
-            if (Btn("랜덤 발사", me.coins >= me.MissileCost && ready, true, GUILayout.Width(180)))
-            {
-                me.coins -= me.MissileCost; me.lastMissile = gameT; LaunchMissile(me, U.Pick(opp)); ClosePanel(); return;
-            }
-            GUILayout.Space(14);
-            GUILayout.Label("지정 공격 (타겟 심볼 1개 사용)", sSmall);
             GUILayout.BeginHorizontal();
-            foreach (var q in opp)
+            if (Btn("랜덤 발사 (" + nc + ")", me.coins >= nc && ready, true, GUILayout.Width(200)))
             {
-                if (Btn(q.name + " (체력 " + q.baseHP + ")", me.coins >= me.MissileCost && me.targets > 0 && ready))
-                {
-                    me.coins -= me.MissileCost; me.targets--; me.lastMissile = gameT; LaunchMissile(me, q); ClosePanel();
-                    GUILayout.EndHorizontal(); return;
-                }
+                me.coins -= nc; me.lastMissile = gameT; LaunchMissile(me, U.Pick(opp)); ClosePanel(); GUILayout.EndHorizontal(); return;
+            }
+            GUILayout.Space(10);
+            if (Btn("큰 미사일 랜덤 발사 (" + bc + ")", me.coins >= bc && ready, true, GUILayout.Width(250)))
+            {
+                me.coins -= bc; me.lastMissile = gameT; LaunchMissile(me, U.Pick(opp), true); ClosePanel(); GUILayout.EndHorizontal(); return;
             }
             GUILayout.EndHorizontal();
+            GUILayout.Space(14);
+            GUILayout.Label("지정 공격 (타겟 심볼 1개 사용)", sSmall);
+            for (int b = 0; b < 2; b++)
+            {
+                bool big = b == 1; int cost = big ? bc : nc;
+                GUILayout.BeginHorizontal();
+                GUILayout.Label(big ? "큰 미사일" : "미사일", sSmall, GUILayout.Width(70));
+                foreach (var q in opp)
+                {
+                    if (Btn(q.name + " (체력 " + q.baseHP + ")", me.coins >= cost && me.targets > 0 && ready))
+                    {
+                        me.coins -= cost; me.targets--; me.lastMissile = gameT; LaunchMissile(me, q, big); ClosePanel();
+                        GUILayout.EndHorizontal(); return;
+                    }
+                }
+                GUILayout.EndHorizontal();
+            }
             GUILayout.Space(10);
-            GUILayout.Label("기지 체력 " + Cfg.BaseHP + " · 한 방 " + Cfg.Dmg(gameT) + " (15분부터 ×2, 25분부터 ×3) · 다시 쏘려면 " + (int)Cfg.MissileCool + "초. 기지 수리는 없어요 (깎인 체력은 안 돌아옴)", sSmall);
+            GUILayout.Label("기지 체력 " + Cfg.BaseHP + " · 한 방 " + MissileDmgOf(false) + ", 큰 미사일 " + MissileDmgOf(true) + " (15분부터 ×2, 25분부터 ×3) · 다시 쏘려면 " + (int)Cfg.MissileCool + "초(둘 다 같이). 기지 수리는 없어요 (깎인 체력은 안 돌아옴)", sSmall);
         }
 
         void DrawLounge()
