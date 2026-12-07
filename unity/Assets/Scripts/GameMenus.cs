@@ -99,7 +99,7 @@ namespace Dopamin
             Fill(new Rect(r.x + c - vr, r.y + c - vr, vr * 2, vr * 2), DB.Hex(0x8a5a5a), vr);
             System.Func<float, float, Vector2> P = (x, z) => new Vector2(r.x + c + x * sc, r.y + c - z * sc);
             System.Action<Vector2, float, Color> Dot = (p, rad, col) => Fill(new Rect(p.x - rad, p.y - rad, rad * 2, rad * 2), col, rad);
-            var tag = new GUIStyle(sSmall) { alignment = TextAnchor.MiddleCenter, wordWrap = false, fontStyle = FontStyle.Bold, fontSize = 13 };
+            var tag = new GUIStyle(sSmall) { alignment = TextAnchor.MiddleCenter, wordWrap = false, font = fontT, fontSize = 14 };
             System.Action<Vector2, string, Color> Tag = (p, text, col) =>
             {
                 tag.normal.textColor = col;
