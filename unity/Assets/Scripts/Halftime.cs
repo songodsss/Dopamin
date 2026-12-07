@@ -35,7 +35,10 @@ namespace Dopamin
         public static readonly float[] IceRingIn = { 0f, 5.6f, 9.8f }, IceRingOut = { 5f, 9.2f, 13f }; // 안/가운데/바깥 고리
         public const float IceDrop1 = 30f, IceDrop2 = 55f, IceWarn = 3f; // 바깥 고리가 깨지는 때, 가운데 고리가 깨지는 때, 미리 흔들리는 시간
         public const float IceLedgeR = 14.2f; // 구경석(눈 덮인 턱) 시작
-        public const float IceAccel = 15f, IceDrag = 0.55f, IceMax = 11f, IceDash = 11f, IceDashCd = 1.6f, IceBounce = 1.3f;
+        // 유저 피드백(2026-12-07): 너무 쉽게 끝남 → 목숨 2개 + 덜 미끄럽게 + 박치기 약하게 + 봇이 가장자리 조심
+        public const float IceAccel = 17f, IceDrag = 0.95f, IceMax = 10f, IceDash = 8.5f, IceDashCd = 2f, IceBounce = 1.1f;
+        public const int IceLives = 2;          // 두 번 떨어지면 탈락
+        public const float IceSafe = 1.5f;      // 다시 올라온 뒤 잠깐 안 밀림
 
         // 달리기 경주
         // 맵 외우기 겸: 마을 건물 3곳 + 황무지 탐사지점 3곳을 번갈아 찍고 광장으로 (유저 요청 2026-12-07)
@@ -61,8 +64,8 @@ namespace Dopamin
             switch (g)
             {
                 case "meteor": return new[] { "하늘에서 광석이 쏟아져요. 떨어진 광석 위로 지나가면 주워요", "좋은 광석일수록 점수가 커요 (구리 1 ~ 다이아 10점)", "회색 돌덩이는 피하세요! 맞으면 잠깐 기절", "주운 광석은 그대로 내 가방에 들어가요", (int)MeteorDur + "초 동안 점수가 제일 높은 사람이 1등" };
-                case "slot": return new[] { "다 같이 동시에 슬롯을 " + SlotRounds + "번 돌려요", Keys.Name("interact") + " 키로 레버를 당겨요 (안 당기면 알아서 돌아가요)", "3개 같으면 대박 30점+, 2개 같으면 10점+, 비싼 광석일수록 더 큼", "완전 운! 합계 점수가 제일 높은 사람이 1등" };
-                case "ice": return new[] { "미끄러운 얼음판 위에서 서로 밀어 떨어뜨려요", Keys.Name("run") + " 키로 몸통 박치기 (잠깐 쉬었다 다시 쓸 수 있음)", "얼음판은 고리 3개! " + (int)IceDrop1 + "초에 바깥 고리, " + (int)IceDrop2 + "초에 가운데 고리가 깨져서 떨어져요", "마지막까지 남은 사람이 1등, 먼저 떨어질수록 순위가 내려가요" };
+                case "slot": return new[] { "다 같이 동시에 슬롯을 " + SlotRounds + "번 돌려요", Keys.Name("interact") + " 키로 레버를 당겨요 (안 당기면 알아서 돌아가요)", "3개 같으면 대박 30점+, 2개 같으면 10점+, 비싼 광석일수록 더 큼", "나온 광석은 보통 슬롯처럼 그대로 가방에! 합계 점수가 제일 높은 사람이 1등" };
+                case "ice": return new[] { "미끄러운 얼음판 위에서 서로 밀어 떨어뜨려요", Keys.Name("run") + " 키로 몸통 박치기 (잠깐 쉬었다 다시 쓸 수 있음)", "얼음판은 고리 3개! " + (int)IceDrop1 + "초에 바깥 고리, " + (int)IceDrop2 + "초에 가운데 고리가 깨져서 떨어져요", "목숨 " + IceLives + "개! 떨어지면 한 번은 다시 올라와요. 마지막까지 남은 사람이 1등" };
                 default: return new[] { "광장에서 출발! 마을 건물과 황무지 탐사지점 " + (RaceTown + RaceWaste) + "곳을 번갈아 찍고 광장으로 돌아와요", "찍을 곳은 판마다 달라요. 다음 장소 이름이 화면 위에 나와요 (길을 알면 유리!)", "모두 똑같은 경주용 호버보드를 타요. " + Keys.Name("run") + " 부스트는 " + RaceBoost + "초, 쓰고 나면 " + RaceBoostCd + "초 쉬어야 해요", "장소 앞 깃발 문을 지나면 찍혀요. 종족 능력은 써도 돼요. 먼저 광장에 돌아온 사람이 1등" };
             }
         }
@@ -103,6 +106,8 @@ namespace Dopamin
         readonly Vector2[] htVel = new Vector2[HtMax];
         readonly float[] htFall = new float[HtMax], htDashCd = new float[HtMax];
         readonly bool[] htOut = new bool[HtMax];
+        readonly int[] htLives = new int[HtMax];
+        readonly float[] htSafe = new float[HtMax];
         readonly Vector3[] htPrev = new Vector3[HtMax];
         readonly Vector2[] htRemoteVel = new Vector2[HtMax];
         readonly List<int> htOutOrder = new List<int>();
@@ -112,7 +117,7 @@ namespace Dopamin
         Vector3[] raceCps; string[] raceNames; Transform raceGroup; float raceA0; string raceOrder = "";
         readonly List<Renderer> raceGateRends = new List<Renderer>();
         // 슬롯 대결
-        int htRound; float htRoundT, htRevealAt = -99f; bool htPulled;
+        int htRound; float htRoundT, htRevealAt = -99f; bool htPulled; string htSlotWinMsg;
         readonly string[][] htReels = new string[HtMax][];
         readonly int[] htRoundPts = new int[HtMax];
         // 유성 받기
@@ -187,16 +192,18 @@ namespace Dopamin
             htRank.Clear(); htOutOrder.Clear(); htFinish.Clear(); HtClearDrops();
             for (int i = 0; i < HtMax; i++)
             {
+                htLives[i] = HtCfg.IceLives; htSafe[i] = 0f;
                 htScore[i] = 0; htOut[i] = false; htFall[i] = 0f; htVel[i] = Vector2.zero; htDashCd[i] = 0f; htCp[i] = 0;
                 htReels[i] = null; htRoundPts[i] = 0; htSaved[i] = false; htBotReady[i] = U.R(1.5f, 4.5f); htBotThink[i] = 0f;
             }
             htRound = 0; htRoundT = 0f; htRevealAt = -99f; htPulled = false; htDropSeq = 0; htDropAt = 0f;
             htCenter = U.OnGround(cx, cz);
             raceA0 = a; raceOrder = order ?? "";
-            if (g == "race") BuildRaceCourse();
-            if (g == "race") foreach (var p in players) if (HtIn(Slot(p)) && !p.dead) HtGiveHover(p); // 모두 같은 호버 (화면에 보이는 건 모든 컴퓨터가 각자 붙임)
-            for (int i = 0; i < 3; i++) if (iceRings[i] != null) { iceRings[i].gameObject.SetActive(true); iceRings[i].localPosition = Vector3.zero; iceRings[i].localRotation = Quaternion.identity; }
             ClosePanel(true); bagOpen = false; bigMap = false;
+            // 꾸밈(코스/호버/고리)에서 문제가 나도 텔레포트는 꼭 되게 따로 감쌈 (유저: 광산 안에서 경주가 시작돼 못 나옴)
+            try { if (g == "race") BuildRaceCourse(); } catch (System.Exception e) { Debug.LogException(e); }
+            try { if (g == "race") foreach (var p in players) if (HtIn(Slot(p)) && !p.dead) HtGiveHover(p); } catch (System.Exception e) { Debug.LogException(e); } // 모두 같은 호버 (화면에 보이는 건 모든 컴퓨터가 각자 붙임)
+            for (int i = 0; i < 3; i++) if (iceRings[i] != null) { iceRings[i].gameObject.SetActive(true); iceRings[i].localPosition = Vector3.zero; iceRings[i].localRotation = Quaternion.identity; }
             for (int s = 0; s < players.Count; s++)
             {
                 var p = players[s];
@@ -204,7 +211,7 @@ namespace Dopamin
                 if (p.riding) Dismount(p); // 탈것은 원래 자리에 두고 감
                 htSavePos[s] = p.pos; htSaveRoom[s] = p.room; htSaveO2[s] = p.o2; htSaved[s] = true;
                 p.drilling = false; p.stun = 0f; p.ai = null;
-                HtPlace(p, s);
+                try { HtPlace(p, s); } catch (System.Exception e) { Debug.LogException(e); p.room = null; p.pos = U.OnGround(0f, 8f); }
             }
             fadeText = "전반전 끝! 하프타임 미니게임\n" + HtCfg.Name(g); fadeT = 1.4f;
             Toast("전반전 끝! 하프타임: " + HtCfg.Name(g) + " (" + HtCfg.Place(g) + ")", 2);
@@ -260,7 +267,8 @@ namespace Dopamin
         {
             HtTryStart();
             if (htPhase == 0) return;
-            if (gameOver) { HtClearDrops(); foreach (var p in players) HtTakeHover(p); htPhase = 0; return; } // 하프타임 중 판이 끝남
+            if (gameOver) { HtClearDrops(); foreach (var p in players) HtTakeHover(p); htPhase = 0; return; }
+            if (htPhase <= 3) HtFixPlaces(); // 하프타임 중 판이 끝남
             htT += dt;
             if (htPhase == 1)
             {
@@ -295,6 +303,28 @@ namespace Dopamin
             else if (htPhase == 4)
             {
                 if (htT >= HtCfg.ResultT) HtReturn();
+            }
+        }
+
+        // 미니게임 장소가 아닌 곳(건물 안 등)에 있으면 다시 데려옴 (내가 움직이는 사람만)
+        void HtFixPlaces()
+        {
+            for (int s = 0; s < players.Count; s++)
+            {
+                var p = players[s];
+                if (!HtIn(s) || p.remote || p.dead) continue;
+                bool wrong;
+                switch (htGame)
+                {
+                    case "slot": wrong = p.room != rooms[0]; break;
+                    case "ice": wrong = p.room != iceRoom; break;
+                    default: wrong = p.room != null; break;
+                }
+                if (!wrong) continue;
+                if (!htSaved[s]) { htSavePos[s] = p.pos; htSaveRoom[s] = p.room; htSaveO2[s] = p.o2; htSaved[s] = true; }
+                p.ai = null;
+                HtPlace(p, s);
+                if (htGame == "ice" && htOut[s]) HtToLedge(p, s);
             }
         }
 
@@ -647,6 +677,7 @@ namespace Dopamin
                         Snd.ReelStop(i);
                         var mr = HtIn(me) ? htReels[Slot(me)] : null;
                         if (i == 2 && mr != null) { string lb = SlotDuelLabel(mr); if (lb == "대박!") Snd.Jackpot(); else if (lb == "2개 일치") Snd.Pair(); }
+                        if (i == 2 && htSlotWinMsg != null) { Toast(htSlotWinMsg); Sfx.Coin(); htSlotWinMsg = null; }
                     }
                 }
             if (htRoundT < HtCfg.SlotPull && !htPulled && HtIn(me) && Keys.Down("interact")) { htPulled = true; Snd.Tone(300f, 0.15f, 3, 0.6f, -100f); Sfx.Tick(); }
@@ -688,6 +719,20 @@ namespace Dopamin
                 htReels[s] = res;
                 htRoundPts[s] = SlotDuelPts(res);
                 htScore[s] += htRoundPts[s];
+                // 보통 슬롯처럼 나온 광석은 그대로 가방에 (유저 피드백 2026-12-07)
+                if (s < players.Count && LuckOwns(players[s]))
+                {
+                    var pl = players[s];
+                    int mx;
+                    var parts = new List<string>();
+                    foreach (var w in SlotPayout(res, out mx))
+                    {
+                        int got = pl.AddOre(w.Key, w.Value), rest = w.Value - got;
+                        if (rest > 0) { int cash = Mathf.RoundToInt(rest * market.m[w.Key].price); pl.coins += cash; pl.roundEarn += cash; }
+                        parts.Add(DB.Ore(w.Key).name + " " + w.Value);
+                    }
+                    if (pl == me) htSlotWinMsg = "광석 받음: " + string.Join(", ", parts.ToArray());
+                }
             }
             Snd.Whoosh(0.4f);
         }
@@ -756,7 +801,7 @@ namespace Dopamin
         {
             HtIceRingFx(2, HtCfg.IceDrop1, dt);
             HtIceRingFx(1, HtCfg.IceDrop2, dt);
-            for (int s = 0; s < players.Count && s < HtMax; s++) { htDashCd[s] = Mathf.Max(0f, htDashCd[s] - dt); }
+            for (int s = 0; s < players.Count && s < HtMax; s++) { htDashCd[s] = Mathf.Max(0f, htDashCd[s] - dt); htSafe[s] = Mathf.Max(0f, htSafe[s] - dt); }
             if (!Net.IsClientOnly)
             {
                 for (int s = 0; s < players.Count; s++) if (HtIn(s) && players[s].dead && !htOut[s]) HtOutHost(s);
@@ -786,6 +831,20 @@ namespace Dopamin
                 ClampRoom(R, ref p.pos, 0.7f);
                 if (htFall[s] > 0.9f && !htOut[s])
                 {
+                    htLives[s]--;
+                    if (htLives[s] > 0)
+                    {
+                        // 목숨이 남았으면 얼음판 가운데 쪽으로 다시 올라옴
+                        float ra = U.R(0f, Mathf.PI * 2f), rr = U.R(0f, Mathf.Min(3f, HtIceR() * 0.5f));
+                        p.pos = R.c + new Vector3(Mathf.Sin(ra) * rr, 0f, Mathf.Cos(ra) * rr);
+                        p.vy = 0f; htVel[s] = Vector2.zero; htFall[s] = 0f; htSafe[s] = HtCfg.IceSafe;
+                        for (int i = 0; i < 12; i++) fx.Puff(p.pos + Vector3.up, DB.Hex(0xbff6ff), U.R(0.3f, 0.6f), 0.7f, new Vector3(U.R(-2, 2), U.R(2, 5), U.R(-2, 2)), 1f);
+                        if (p == me) { Toast("다시 올라왔어요! 목숨 " + htLives[s] + "개 남음", 1); Snd.Tone(660f, 0.15f, 1, 0.5f, 300f); }
+                        else Toast(p.name + " 떨어졌다가 다시 올라옴 (목숨 " + htLives[s] + ")");
+                        if (Net.IsClientOnly) Net.I.SendLuckReq("ht|life|" + htLives[s]);
+                        else LuckSend("ht|lv|" + s + "|" + htLives[s]);
+                        return;
+                    }
                     htOut[s] = true;
                     HtToLedge(p, s);
                     if (Net.IsClientOnly) Net.I.SendLuckReq("ht|fall");
@@ -813,6 +872,7 @@ namespace Dopamin
             for (int q = 0; q < players.Count; q++)
             {
                 if (q == s || !HtIn(q) || htOut[q] || htFall[q] > 0f || players[q].dead) continue;
+                if (htSafe[s] > 0f || htSafe[q] > 0f) continue; // 막 올라온 사람은 잠깐 안 밀림
                 var o = players[q];
                 float dx = p.pos.x - o.pos.x, dz = p.pos.z - o.pos.z, d = Mathf.Sqrt(dx * dx + dz * dz);
                 if (d > 1.5f || d < 1e-4f) continue;
@@ -874,7 +934,7 @@ namespace Dopamin
         {
             var alive = new List<int>();
             for (int i = 0; i < players.Count; i++) if (HtIn(i) && !htOut[i]) alive.Add(i);
-            alive.Sort((a, b) => U.DistXZ(players[a].pos, iceRoom.c).CompareTo(U.DistXZ(players[b].pos, iceRoom.c))); // 남은 사람: 가운데 가까운 순
+            alive.Sort((a, b) => htLives[a] != htLives[b] ? htLives[b].CompareTo(htLives[a]) : U.DistXZ(players[a].pos, iceRoom.c).CompareTo(U.DistXZ(players[b].pos, iceRoom.c))); // 남은 사람: 목숨 많은 순, 같으면 가운데 가까운 순
             var rank = new List<int>(alive);
             for (int i = htOutOrder.Count - 1; i >= 0; i--) rank.Add(htOutOrder[i]); // 늦게 떨어진 사람이 위
             for (int i = 0; i < players.Count; i++) if (HtIn(i) && !rank.Contains(i)) rank.Add(i);
@@ -898,8 +958,16 @@ namespace Dopamin
                 if (d < td) { td = d; tgt = players[q]; }
             }
             Vector2 want = Vector2.zero;
-            float edge = BotLv == 0 ? 1.5f : BotLv == 1 ? 2.5f : 3.2f;
-            if (dc > rad - edge) want = new Vector2(toC.x, toC.z).normalized; // 가장자리면 가운데로
+            float edge = BotLv == 0 ? 2.2f : BotLv == 1 ? 3f : 3.6f;
+            // 지금 미끄러지는 속도로 조금 뒤에 어디 있을지 보고 가장자리면 가운데로 (브레이크)
+            Vector2 v = htVel[s];
+            Vector3 future = p.pos + new Vector3(v.x, 0f, v.y) * (BotLv == 0 ? 0.45f : 0.7f);
+            float fdc = U.DistXZ(future, R.c);
+            if (dc > rad - edge || fdc > rad - edge * 0.6f)
+            {
+                Vector2 c2 = new Vector2(toC.x, toC.z).normalized;
+                want = (c2 * 1.6f - (v.sqrMagnitude > 0.01f ? v.normalized : Vector2.zero)).normalized; // 가운데로 + 미끄러지는 쪽 반대로
+            }
             else if (tgt != null)
             {
                 Vector3 toT = tgt.pos - p.pos; toT.y = 0f;
@@ -907,7 +975,9 @@ namespace Dopamin
                 Vector3 behind = tgt.pos + (tgt.pos - R.c).normalized * -1.2f;
                 Vector3 go = (td > 3f ? behind : tgt.pos) - p.pos; go.y = 0f;
                 want = new Vector2(go.x, go.z).normalized;
-                bool dashOk = td < 3.6f && htDashCd[s] <= 0f && U.Chance(dt * (BotLv == 0 ? 1.2f : BotLv == 1 ? 2.5f : 4f));
+                // 박치기: 상대가 나보다 바깥쪽에 있을 때만 (같이 떨어지지 않게)
+                bool outward = U.DistXZ(tgt.pos, R.c) > dc;
+                bool dashOk = outward && td < 3.4f && htDashCd[s] <= 0f && U.Chance(dt * (BotLv == 0 ? 0.8f : BotLv == 1 ? 1.8f : 3f));
                 HtIceMove(p, want.x, want.y, dashOk, dt);
                 return;
             }
@@ -1277,6 +1347,7 @@ namespace Dopamin
                 case "start": if (f.Length >= 7) HtStart(f[2], PI(f[3]), PF(f[4]), PF(f[5]), PF(f[6]), f.Length >= 8 ? f[7] : ""); break;
                 case "rm": if (f.Length >= 3) htReadyMask = PI(f[2]) | (htReadyMask & (1 << Slot(me))); break;
                 case "go": HtGo(); break;
+                case "lv": if (f.Length >= 4) { int s = PI(f[2]); if (s >= 0 && s < players.Count && s < HtMax && players[s].remote) { htLives[s] = PI(f[3]); Toast(players[s].name + " 떨어졌다가 다시 올라옴 (목숨 " + htLives[s] + ")"); } } break;
                 case "drop": if (f.Length >= 6 && htPhase == 3 && htDrops.Find(x => x.id == PI(f[2])) == null) HtDropSpawn(PI(f[2]), f[3], PF(f[4]), PF(f[5])); break;
                 case "got": if (f.Length >= 4) HtGot(PI(f[2]), PI(f[3])); break;
                 case "sr": if (f.Length >= 4) HtSlotResult(PI(f[2]), f[3]); break;
@@ -1322,6 +1393,7 @@ namespace Dopamin
                         break;
                     }
                 case "fall": if (htPhase == 3 && htGame == "ice") HtOutHost(slot); break;
+                case "life": if (f.Length >= 3 && htPhase == 3 && htGame == "ice") { htLives[slot] = PI(f[2]); LuckSend("ht|lv|" + slot + "|" + htLives[slot]); } break;
                 case "cp": if (f.Length >= 3 && htPhase == 3 && htGame == "race") HtCpHost(slot, Mathf.Min(PI(f[2]), htCp[slot] + 1)); break;
             }
         }
@@ -1390,7 +1462,7 @@ namespace Dopamin
             {
                 case "meteor": return htScore[s] + "점";
                 case "slot": return htScore[s] + "점";
-                case "ice": return htOut[s] ? "탈락 " + (htOutOrder.IndexOf(s) + 1) + "번째" : "생존";
+                case "ice": return htOut[s] ? "탈락 " + (htOutOrder.IndexOf(s) + 1) + "번째" : "목숨 " + htLives[s];
                 default: return htCp[s] >= HtCfg.RaceCps ? "결승 " + (htFinish.IndexOf(s) + 1) + "등" : htCp[s] + " / " + HtCfg.RaceCps + "곳";
             }
         }
@@ -1445,8 +1517,9 @@ namespace Dopamin
                     if (k != null)
                     {
                         var o = DB.Ore(k);
-                        GUI.Label(cell, "<color=" + Hx(o.col) + ">◆</color>", new GUIStyle(sCenter) { fontSize = stopped ? 30 : 24 });
-                        GUI.Label(new Rect(cell.x, cell.y + 30, cell.width, 14), stopped ? o.name : "", new GUIStyle(sSmall) { alignment = TextAnchor.MiddleCenter, fontSize = 10 });
+                        float sz = stopped ? 34f : 28f, jit = stopped ? 0f : Mathf.Sin(T * 60f + i) * 3f;
+                        DrawIcon(new Rect(cell.center.x - sz / 2f, cell.y + 3 + jit + (stopped ? 0f : 3f), sz, sz), OreIcon(k), o.col, o.name.Substring(0, 1)); // 가방과 같은 광석 그림
+                        GUI.Label(new Rect(cell.x, cell.y + 34, cell.width, 12), stopped ? o.name : "", new GUIStyle(sSmall) { alignment = TextAnchor.MiddleCenter, fontSize = 10 });
                     }
                 }
                 bool done = reveal && T - htRevealAt > 0.5f + 2 * 0.55f;
@@ -1495,9 +1568,20 @@ namespace Dopamin
             GUILayout.EndArea();
         }
 
+        // 결과 창에 보여 줄 각자 기록 (유저: 광석 줍기 결과에 각자 몇 점인지)
+        string HtResultStat(int s)
+        {
+            switch (htGame)
+            {
+                case "meteor": case "slot": return "<b>" + htScore[s] + "</b>점";
+                case "ice": return htOut[s] ? (htOutOrder.IndexOf(s) + 1) + "번째 탈락" : "끝까지 생존";
+                default: return htCp[s] >= HtCfg.RaceCps ? "결승 " + (htFinish.IndexOf(s) + 1) + "등" : htCp[s] + " / " + HtCfg.RaceCps + "곳";
+            }
+        }
+
         void DrawHtResult()
         {
-            float w = 460f, h = 120f + htRank.Count * 34f;
+            float w = 560f, h = 120f + htRank.Count * 34f;
             Rect r = new Rect(VW / 2 - w / 2, VH / 2 - h / 2, w, h);
             Box(r);
             GUI.Label(new Rect(r.x, r.y + 14, w, 36), "하프타임 결과 · " + HtCfg.Name(htGame), new GUIStyle(sCenter) { fontSize = 22 });
@@ -1510,7 +1594,8 @@ namespace Dopamin
                 if (p == me) Fill(new Rect(r.x + 10, y - 3, w - 20, 30), new Color(1f, 0.7f, 0.3f, 0.18f), 8f);
                 string medal = i == 0 ? "<color=#ffd23c>1등</color>" : i == 1 ? "<color=#d8e0ea>2등</color>" : i == 2 ? "<color=#e09a5a>3등</color>" : (i + 1) + "등";
                 GUI.Label(new Rect(r.x + 22, y, 260, 26), medal + "  <color=" + Hx(p.race.col) + ">●</color> " + p.name, new GUIStyle(sLabel) { fontSize = 16, wordWrap = false });
-                GUI.Label(new Rect(r.x + 200, y, w - 222, 26), "+" + HtPrize(i) + " 코인" + (i == 0 ? " + 미사일" : ""), new GUIStyle(sLabel) { fontSize = 15, alignment = TextAnchor.UpperRight });
+                GUI.Label(new Rect(r.x + 200, y, 110, 26), HtResultStat(s), new GUIStyle(sLabel) { fontSize = 15, alignment = TextAnchor.UpperCenter, wordWrap = false });
+                GUI.Label(new Rect(r.x + 300, y, w - 322, 26), "+" + HtPrize(i) + (i == 0 ? " + 미사일" : ""), new GUIStyle(sLabel) { fontSize = 15, alignment = TextAnchor.UpperRight, wordWrap = false });
             }
             GUI.Label(new Rect(r.x, r.y + h - 36, w, 24), Mathf.CeilToInt(Mathf.Max(0f, HtCfg.ResultT - htT)) + "초 뒤 원래 자리로 돌아가요", new GUIStyle(sSmall) { alignment = TextAnchor.MiddleCenter });
         }
