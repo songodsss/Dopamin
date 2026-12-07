@@ -189,10 +189,13 @@ namespace Dopamin
         }
 
         // ---------- 미사일 ----------
-        class Missile { public Transform t; public Vector3 a, b, c; public float time; public Miner from, target; public bool guard, intercepted; }
+        class Missile { public Transform t; public Vector3 a, b, c; public float time; public Miner from, target; public bool guard, intercepted, big; }
         readonly List<Missile> missiles = new List<Missile>();
+        bool spawnBig; // SpawnMissile 에 넘김: 큰 미사일인지 (LaunchMissile/NetMissile 이 잠깐 켬)
+        int MissileDmgOf(bool big) { return Cfg.Dmg(gameT) * (big ? Cfg.BigMissileMul : 1); }
         void SpawnMissile(Miner from, Miner target) // 쏘기는 LaunchMissile (GameNet.cs)
         {
+            bool big = spawnBig;
             var g = new GameObject("Missile").transform;
             g.SetParent(world, false);
             Toon.Prim(PrimitiveType.Cylinder, g, new Vector3(0, 0, 0), new Vector3(1, 1.5f, 1), DB.Hex(0xf4f0ff), 0.04f);
@@ -201,14 +204,16 @@ namespace Dopamin
             Vector3 a = padPos + Vector3.up * 2f, b = target.site.pos + Vector3.up * 2f;
             Vector3 c = (a + b) / 2f + Vector3.up * 70f;
             g.position = a;
-            missiles.Add(new Missile { t = g, a = a, b = b, c = c, from = from, target = target, guard = forceGuard >= 0 ? forceGuard == 1 : U.Chance(target.GuardChance) }); // 방어 연구원 요격 여부는 발사 때 정해짐
+            if (big) g.localScale = Vector3.one * 1.9f; // 큰 미사일: 같은 스킨을 크게
+            missiles.Add(new Missile { t = g, a = a, b = b, c = c, from = from, target = target, big = big, guard = forceGuard >= 0 ? forceGuard == 1 : U.Chance(target.GuardChance) }); // 방어 연구원 요격 여부는 발사 때 정해짐
             SpyTrace(from, target); // 정보 연구원
             for (int i = 0; i < 20; i++) fx.Puff(a, DB.Hex(0xd8d0e0), U.R(1, 2), U.R(1, 2), new Vector3(U.R(-5, 5), U.R(0, 3), U.R(-5, 5)), 2.5f);
             string who = target == me ? "내 기지" : target.name + " 기지";
-            Toast((from == me ? "내가" : from.name + "이(가)") + " 미사일 발사 → " + who, target == me ? 1 : 0);
+            Toast((from == me ? "내가" : from.name + "이(가)") + (big ? " 큰 미사일" : " 미사일") + " 발사 → " + who, target == me || big ? 1 : 0);
             Sfx.Launch();
             Snd.Whoosh(VolAt(a));
-            LightFlash(a, DB.Hex(0xffb050), 5f, 25f, 0.5f);
+            LightFlash(a, DB.Hex(0xffb050), big ? 9f : 5f, big ? 45f : 25f, 0.5f);
+            KillCamOnLaunch(missiles[missiles.Count - 1]); // 이걸로 기지가 끝나면 발사부터 모두가 따라봄 (KillCam.cs)
         }
         static Vector3 Bez(Vector3 a, Vector3 c, Vector3 b, float t) { float u = 1f - t; return a * u * u + c * 2f * u * t + b * t * t; }
         void UpdateMissiles(float dt)
@@ -237,11 +242,12 @@ namespace Dopamin
                 }
                 if (k < 1f) continue;
                 Destroy(ms.t.gameObject); missiles.RemoveAt(i);
-                Boom(ms.b, 1.2f);
+                Boom(ms.b, ms.big ? 2.4f : 1.2f);
                 CosImpact(ms.from, ms.b);
+                if (ms.big) { Shockwave(new Vector3(ms.b.x, U.H(ms.b.x, ms.b.z) + 0.3f, ms.b.z), DB.Hex(0xffe0a0), 26f, 1f); Snd.BigBoom(VolAt(ms.b, 260f)); }
                 if (ms.target.dead || gameOver) continue;
                 ms.from.cosHits++; // 판 끝 별조각
-                int dmg = Cfg.Dmg(gameT);
+                int dmg = MissileDmgOf(ms.big);
                 if (Net.IsClientOnly) { Toast((ms.target == me ? "내 기지" : ms.target.name + " 기지") + " 피격 -" + dmg, ms.target == me ? 1 : 0); continue; } // 체력은 방장이 정함
                 ms.target.baseHP = Mathf.Max(0, ms.target.baseHP - dmg);
                 BotOnHit(ms.target, ms.from); // 봇 복수용 (Bots.cs)
@@ -444,8 +450,10 @@ namespace Dopamin
                         Miner target;
                         if (p.targets > 0) { p.targets--; target = Weakest(opp); } // 타겟 심볼: 제일 약한 기지 마무리
                         else target = BotTarget(p, opp); // 난이도별: 복수/마무리/1등 견제 (Bots.cs)
-                        p.coins -= p.MissileCost; p.lastMissile = gameT;
-                        LaunchMissile(p, target);
+                        // 코인이 아주 많으면 큰 미사일 (-30). 아니면 보통
+                        bool big = p.coins >= p.BigMissileCost + 300 && U.Chance(BotLv == 0 ? 0.3f : 0.7f);
+                        p.coins -= big ? p.BigMissileCost : p.MissileCost; p.lastMissile = gameT;
+                        LaunchMissile(p, target, big);
                     }
                     break;
                 case "gacha":
@@ -548,6 +556,26 @@ namespace Dopamin
                 bool win = p.betOn == winner.name;
                 if (win) p.coins += p.betAmt * p.betMul;
                 betLines.Add(p.name + ": " + p.betOn + "에게 " + p.betAmt + " → " + (win ? "+" + p.betAmt * p.betMul : "꽝"));
+            }
+            // 마지막 기지가 터지는 연출(KillCam.cs)을 다 본 다음에 승리 화면
+            winPending = true;
+            if (!KillCamOn) ShowVictory();
+        }
+
+        bool winPending;
+        void ShowVictory()
+        {
+            if (!winPending) return;
+            winPending = false;
+            // 우승자를 자기 기지 앞으로 텔레포트해서 거기서 승리 춤
+            if (winner != null && !winner.dead && winner.site != null)
+            {
+                if (winner.riding) Dismount(winner);
+                winner.room = null;
+                winner.pos = HomeSpot(winner, 7f);
+                winner.vy = 0f; winner.onGround = true; winner.stun = 0f;
+                if (winner.ai != null) winner.ai = null;
+                snapCam = true;
             }
             OpenPanel(PanelType.RoundEnd, true);
             WinFX();

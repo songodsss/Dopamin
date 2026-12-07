@@ -39,29 +39,29 @@ namespace Dopamin
         }
 
         // ---------- 미사일 ----------
-        public void LaunchMissile(Miner from, Miner target)
+        public void LaunchMissile(Miner from, Miner target, bool big = false)
         {
-            if (!Net.Online) { SpawnMissile(from, target); return; }
+            if (!Net.Online) { spawnBig = big; SpawnMissile(from, target); spawnBig = false; return; }
             int fi = players.IndexOf(from), ti = players.IndexOf(target);
-            if (Net.IsHost) { SpawnMissile(from, target); Net.I.SendMissile(fi, ti, missiles[missiles.Count - 1].guard); }
-            else Net.I.RequestMissile(ti); // 방장이 확인하고 모두에게 쏴 줌
+            if (Net.IsHost) { spawnBig = big; SpawnMissile(from, target); spawnBig = false; Net.I.SendMissile(fi, ti, missiles[missiles.Count - 1].guard, big); }
+            else Net.I.RequestMissile(ti, big); // 방장이 확인하고 모두에게 쏴 줌
         }
 
-        public void NetMissileRequest(int fromSlot, int targetSlot)
+        public void NetMissileRequest(int fromSlot, int targetSlot, bool big = false)
         {
             if (gameOver || targetSlot < 0 || targetSlot >= players.Count || targetSlot == fromSlot) return;
             var from = players[fromSlot]; var target = players[targetSlot];
             if (from.dead || target.dead) return;
-            SpawnMissile(from, target);
-            Net.I.SendMissile(fromSlot, targetSlot, missiles[missiles.Count - 1].guard);
+            spawnBig = big; SpawnMissile(from, target); spawnBig = false;
+            Net.I.SendMissile(fromSlot, targetSlot, missiles[missiles.Count - 1].guard, big);
         }
 
-        public void NetMissile(int fromSlot, int targetSlot, bool guard)
+        public void NetMissile(int fromSlot, int targetSlot, bool guard, bool big = false)
         {
             if (fromSlot < 0 || fromSlot >= players.Count || targetSlot < 0 || targetSlot >= players.Count) return;
-            forceGuard = guard ? 1 : 0;
+            forceGuard = guard ? 1 : 0; spawnBig = big;
             SpawnMissile(players[fromSlot], players[targetSlot]);
-            forceGuard = -1;
+            forceGuard = -1; spawnBig = false;
         }
 
         // ---------- 황무지 광석(0) / 노천 광맥 광석(1): 방장이 주인 ----------
