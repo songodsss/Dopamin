@@ -12,6 +12,9 @@ namespace Dopamin
     //   → 여기서는 각자 화면만 처리. 모두 같은 순간에 같이 느려지니 공평함
     // - 연출 중엔 이동/점프만 막음. HUD·상점 창은 숨겼다가 다시 보여 줌
     // - 연결이 끊겨 탈락하는 경우처럼 미사일 없이 부서지면 2)만 나옴
+    // - 스킨이 주인공: 스킨 미사일은 꽂힐 때 기본 주황 폭발을 안 냄. 마지막 한 방이면 스킨 터짐을 크게 보여 주고,
+    //   잠깐(KcCollapseSkin) 뒤에야 기지가 그 스킨 색으로 무너짐 → 두 폭발이 한데 뭉개지지 않음
+    // - 카메라는 건물/언덕에 안 가리는 자리를 골라 감 (KcClear/KcFindView). 그래도 가리는 건 반투명
     public partial class Game
     {
         // 2) 기지 파괴 단계 (실제 시간, 초)
@@ -24,12 +27,22 @@ namespace Dopamin
         const float KcImpactScale = 0.22f;
         const float KcSlowFrom = 0.74f;     // 비행 진행도(0~1)가 이 이상이면 기지 옆 카메라 + 아주 느리게
         const float KcAfterHit = 1.6f;      // 꽂힌 뒤 탈락 소식을 기다리는 최대 시간(온라인 손님은 방장 판정을 기다림)
+        // 스킨 터짐을 먼저 보여 주는 시간 (게임 시간. 0.3배 슬로모션이라 실제로는 약 1.5초 / 기본 미사일은 약 0.8초)
+        const float KcCollapseSkin = 0.45f, KcCollapseBase = 0.25f;
 
         Miner kcTarget, kcBy;
         Missile kcMissile;                  // 따라가는 마지막 미사일 (없으면 기지 단계)
         float kcT = -1f, kcYaw0, kcRestoreScale = 1f, kcHitT = -1f;
         Vector3 kcCamPos, kcLook;
         bool kcSmooth;
+        float kcExtra;                      // 기지 단계 앞에 붙는 "스킨 터짐 감상" 시간 (실제 초)
+        float kcDir = 1f, kcLift;           // 기지 주위를 도는 방향, 가리면 위로 올리는 정도(0~1)
+        bool kcImpSet;                      // 꽂히기 직전 카메라 자리를 골랐는지
+        Vector3 kcImpCam;
+        Occ kcSelf;                         // 터지는 기지 자신 (가림 판정에서 뺌)
+        Miner kcHitOn; string kcHitTrail; float kcHitAt = -99f; // 마지막으로 꽂힌 미사일 (탈락 판정이 늦게 와도 스킨을 앎)
+        float KcSlowLen { get { return KillSlowLen + kcExtra; } }
+        float KcLen { get { return KillCamLen + kcExtra; } }
         public bool KillCamOn { get { return kcT >= 0f && kcTarget != null; } }
 
         // SpawnMissile 직후: 이 미사일이 기지를 0으로 만들 한 방이면 발사부터 따라감
@@ -43,21 +56,34 @@ namespace Dopamin
             if (hp <= 0 || hp > MissileDmgFor(ms)) return; // 이미 다른 미사일이 끝내거나, 이걸로는 안 끝남
             kcRestoreScale = Time.timeScale > 1f ? Time.timeScale : 1f;
             kcTarget = ms.target; kcBy = ms.from; kcMissile = ms; kcT = 0f; kcHitT = -1f;
-            kcSmooth = false;
+            kcSmooth = false; kcImpSet = false; kcExtra = 0f; kcLift = 0f;
+            kcSelf = KcSelfOcc(ms.target);
             Time.timeScale = KcFlyScale;
             bigMap = false;
         }
 
         // Eliminate() 에서 부름: 기지 단계로 (미사일을 따라오던 중이면 카메라를 끊지 않고 이어감)
-        void StartKillCam(Miner p, Miner by)
+        // delay: 기지가 무너지기 전에 스킨 터짐을 보여 주는 시간 (게임 시간, BaseDestroyFX 와 같음)
+        void StartKillCam(Miner p, Miner by, float delay = 0f)
         {
             if (p == null || p.site == null) return;
             bool cont = KillCamOn && kcTarget == p;
             if (!KillCamOn) kcRestoreScale = Time.timeScale > 1f ? Time.timeScale : 1f; // 관전 빨리 감기 중이었으면 끝나고 되돌림
             kcTarget = p; kcBy = by; kcMissile = null; kcT = 0f; kcHitT = -1f;
-            // 지금 카메라가 있는 쪽에서 출발해 기지 주위를 천천히 돎 (갑자기 반대편으로 튀지 않게)
-            Vector3 d = cam != null ? cam.transform.position - p.site.pos : Vector3.forward;
-            kcYaw0 = Mathf.Atan2(d.x, d.z);
+            kcExtra = delay / KillSlowScale; kcLift = 0f;
+            kcSelf = KcSelfOcc(p);
+            Vector3 c = p.site.pos, look = c + Vector3.up * 3f;
+            if (!cont)
+            {
+                // 지금 카메라가 있는 쪽에서 출발 (갑자기 반대편으로 튀지 않게). 그 자리가 가리면 가까운 안 가리는 쪽으로
+                Vector3 d = cam != null ? cam.transform.position - c : Vector3.forward;
+                float y0;
+                KcFindView(c, look, Mathf.Atan2(d.x, d.z), 30f, 15f, out y0);
+                kcYaw0 = y0;
+            }
+            // 도는 방향: 끝 자리가 안 가리는 쪽으로
+            kcDir = 1f;
+            if (!KcClear(KcOrbit(c, kcYaw0 + 0.9f, 19f, 8f), look) && KcClear(KcOrbit(c, kcYaw0 - 0.9f, 19f, 8f), look)) kcDir = -1f;
             kcSmooth = cont; // 미사일에서 이어지면 부드럽게 넘어감
             Time.timeScale = KillSlowScale;
             bigMap = false;
@@ -86,15 +112,15 @@ namespace Dopamin
                 }
                 return;
             }
-            if (kcT < KillSlowLen) Time.timeScale = KillSlowScale;
-            else if (kcT < KillSlowLen + KillEaseLen) Time.timeScale = Mathf.Lerp(KillSlowScale, 1f, U.Sstep(KillSlowLen, KillSlowLen + KillEaseLen, kcT));
+            if (kcT < KcSlowLen) Time.timeScale = KillSlowScale;
+            else if (kcT < KcSlowLen + KillEaseLen) Time.timeScale = Mathf.Lerp(KillSlowScale, 1f, U.Sstep(KcSlowLen, KcSlowLen + KillEaseLen, kcT));
             else Time.timeScale = 1f;
-            if (kcT >= KillCamLen) EndKillCam();
+            if (kcT >= KcLen) EndKillCam();
         }
 
         void EndKillCam()
         {
-            kcT = -1f; kcTarget = null; kcBy = null; kcMissile = null;
+            kcT = -1f; kcTarget = null; kcBy = null; kcMissile = null; kcSelf = null; kcExtra = 0f;
             Time.timeScale = kcRestoreScale; kcRestoreScale = 1f;
             snapCam = true; // 원래 따라가던 사람에게 바로 돌아감
             if (winPending) ShowVictory(); // 마지막 기지가 다 터진 다음에 승리 (GameSystems.cs)
@@ -143,26 +169,131 @@ namespace Dopamin
                         Vector3 back = new Vector3(dir.x, dir.y * 0.5f, dir.z).normalized;
                         KcPlace(mp - back * 13f * sz + side * 6f * sz + Vector3.up * 3.5f, mp + dir * 4f, 5f);
                     }
+                    UpdateOccluders(cam.transform.position, mp + Vector3.down * 1.2f, null, Time.unscaledDeltaTime, kcSelf, true);
                 }
                 else
                 {
                     // 꽂히기 직전 ~ 꽂힘: 기지 옆에 서서, 날아드는 미사일과 스킨별 터짐을 정면으로
-                    Vector3 cp = c - fwd * 8f + side * 24f * sz + Vector3.up * 7f;
+                    if (!kcImpSet)
+                    {
+                        // 원래 자리(기지 옆)가 건물·언덕에 가리면, 가까운 안 가리는 각도/높이로 (한 번만 고름)
+                        Vector3 pref = -fwd * 8f + side * 24f * sz;
+                        float y0;
+                        kcImpCam = KcFindView(c, c + Vector3.up * 3f, Mathf.Atan2(pref.x, pref.z), pref.magnitude, 7f, out y0);
+                        kcImpSet = true;
+                    }
+                    Vector3 cp = kcImpCam;
                     Vector3 look = alive ? Vector3.Lerp(kcMissile.t.position, c + Vector3.up * 3f, 0.55f) : c + Vector3.up * 3f;
                     KcPlace(cp, look, alive ? 3.2f : 2f);
                     Vector3 d = cp - c; kcYaw0 = Mathf.Atan2(d.x, d.z); // 기지 단계가 이 자리에서 이어서 돌도록
+                    UpdateOccluders(cam.transform.position, c + Vector3.up * 1.5f, null, Time.unscaledDeltaTime, kcSelf, true);
                 }
                 return true;
             }
 
-            float e = U.Sstep(0f, 1f, Mathf.Clamp01(kcT / KillCamLen));
-            float yaw = kcYaw0 + e * 0.9f;            // 약 50도 천천히 돎
+            float e = U.Sstep(0f, 1f, Mathf.Clamp01(kcT / KcLen));
+            float yaw = kcYaw0 + e * 0.9f * kcDir;    // 약 50도 천천히 돎
             float dist = Mathf.Lerp(30f, 19f, e);     // 천천히 다가감
             float h = Mathf.Lerp(15f, 8f, e);
-            KcPlace(c + new Vector3(Mathf.Sin(yaw) * dist, h, Mathf.Cos(yaw) * dist), c + Vector3.up * Mathf.Lerp(4f, 2.5f, e), 2.5f);
-            float sh = Mathf.Max(0f, 0.6f - kcT) * 1.2f; // 터지는 순간엔 쾅 흔들림
+            Vector3 lk = c + Vector3.up * Mathf.Lerp(4f, 2.5f, e);
+            // 돌다가 건물·언덕에 가리면 위로 올라가며 살짝 다가감 (안 가리면 천천히 원래 높이로)
+            bool clear = KcClear(KcOrbit(c, yaw, dist * (1f - 0.25f * kcLift), h + kcLift * 16f), lk) && KcClear(KcOrbit(c, yaw, dist, h), lk);
+            kcLift = Mathf.MoveTowards(kcLift, clear ? 0f : 1f, Time.unscaledDeltaTime * (clear ? 0.5f : 1.6f));
+            KcPlace(KcOrbit(c, yaw, dist * (1f - 0.25f * kcLift), h + kcLift * 16f), lk, 2.5f);
+            float sh = kcT < kcExtra ? 0f : Mathf.Max(0f, 0.6f - (kcT - kcExtra)) * 1.2f; // 기지가 터지는 순간엔 쾅 흔들림
             if (sh > 0f) cam.transform.position += Random.insideUnitSphere * sh;
+            UpdateOccluders(cam.transform.position, c + Vector3.up * 1.5f, null, Time.unscaledDeltaTime, kcSelf, true); // 그래도 가리는 건 반투명
             return true;
+        }
+
+        // ---------- 가리지 않는 카메라 자리 ----------
+        static Vector3 KcOrbit(Vector3 c, float yaw, float dist, float h)
+        {
+            Vector3 p = c + new Vector3(Mathf.Sin(yaw) * dist, h, Mathf.Cos(yaw) * dist);
+            p.y = Mathf.Max(p.y, U.H(p.x, p.z) + 2f);
+            return p;
+        }
+
+        Occ KcSelfOcc(Miner p)
+        {
+            if (p == null || p.site == null || p.site.tr == null) return null;
+            foreach (var o in occs) foreach (var r in o.r) if (r != null && r.transform.IsChildOf(p.site.tr)) return o;
+            return null;
+        }
+
+        // from → to 사이에 언덕이나 건물(터지는 기지 자신은 빼고)이 없으면 true
+        bool KcClear(Vector3 from, Vector3 to)
+        {
+            for (int i = 1; i < 12; i++)
+            {
+                Vector3 p = Vector3.Lerp(from, to, i / 12f);
+                if (p.y < U.H(p.x, p.z) + 0.4f) return false;
+            }
+            foreach (var o in occs) if (o != kcSelf && OccHits(o, from, to)) return false;
+            return true;
+        }
+
+        // c 주위에서 look 이 잘 보이는 자리: 원하는 방향에서 가까운 순(0, +30, -30, +60…도)으로, 다 가리면 높이를 올려 다시
+        Vector3 KcFindView(Vector3 c, Vector3 look, float yaw, float dist, float h, out float gotYaw)
+        {
+            float[] hs = { h, h * 1.7f, h * 2.6f };
+            foreach (float hh in hs)
+                for (int s = 0; s <= 12; s++)
+                {
+                    float y = yaw + ((s + 1) / 2) * 0.5236f * (s % 2 == 1 ? 1f : -1f);
+                    Vector3 p = KcOrbit(c, y, dist, hh);
+                    if (KcClear(p, look)) { gotYaw = y; return p; }
+                }
+            gotYaw = yaw;
+            return KcOrbit(c, yaw, dist * 0.5f, h * 3.2f); // 그래도 안 되면 거의 바로 위에서
+        }
+
+        // ---------- 스킨 터짐이 주인공 ----------
+        static bool SkinnedTrail(string id) { return id != null && id != "trail_base" && Cos.Item(id) != null; }
+
+        // 스킨 꼬리 색을 진한(채도 높은) 순으로: 많은 스킨이 첫 색이 하양이라 빛·충격파가 밋밋해지지 않게
+        static Color[] SkinCols(string id)
+        {
+            var c = (Color[])RibbonCols(id).Clone();
+            System.Array.Sort(c, (a, b) => KcVivid(b).CompareTo(KcVivid(a)));
+            return c;
+        }
+        static float KcVivid(Color c) { float h, s, v; Color.RGBToHSV(c, out h, out s, out v); return s * (0.4f + v); }
+
+        // 스킨 미사일이 꽂힐 때: 주황 불덩이(Boom) 대신 소리·흔들림·짧은 흰 번쩍임만. 나머지는 스킨 터짐(CosImpact)이 맡음
+        void SkinHitBoom(Vector3 pos, float big)
+        {
+            if (big >= 2f) Snd.BigBoom(VolAt(pos, 220f)); else Snd.Boom(VolAt(pos));
+            fx.Puff(pos, Color.white, 1.4f * big, 0.18f, null, 3f);
+            float d = me != null ? Vector3.Distance(pos, me.pos) : 999f;
+            if (d < 80f) shake = Mathf.Max(shake, (1f - d / 80f) * 1.0f * big);
+        }
+
+        // 기지 무너질 때 폭발: 마지막 미사일 스킨 색으로 (cols 가 null 이면 원래 주황 Boom)
+        void ThemedBoom(Vector3 pos, float big, Color[] cols)
+        {
+            if (cols == null) { Boom(pos, big); return; }
+            if (big >= 2f) Snd.BigBoom(VolAt(pos, 220f)); else Snd.Boom(VolAt(pos));
+            float gy = U.H(pos.x, pos.z);
+            LightFlash(pos + Vector3.up, cols[0], 6f * big, 22f * big);
+            Shockwave(new Vector3(pos.x, gy + 0.3f, pos.z), cols[cols.Length / 2], 7f * big);
+            Shards(pos, (int)(6 * big), new[] { DB.Hex(0x5a3a3a), DB.Hex(0x8a5a4a), cols[0] }, 9f * big, 0.35f, gy);
+            for (int i = 0; i < (int)(18 * big); i++)
+                fx.Puff(pos, i % 3 == 0 ? DB.Hex(0x5a3a4a) : U.Pick(cols), U.R(0.6f, 1.4f) * big, U.R(0.5f, 1.2f), new Vector3(U.R(-8, 8), U.R(2, 12), U.R(-8, 8)) * big * 0.8f, 2f);
+            fx.Puff(pos, Color.Lerp(cols[0], Color.white, 0.6f), 2f * big, 0.4f, null, 4f);
+            float d = me != null ? Vector3.Distance(pos, me.pos) : 999f;
+            if (d < 80f) shake = Mathf.Max(shake, (1f - d / 80f) * 1.2f * big);
+        }
+
+        void KcNoteHit(Missile ms) { kcHitOn = ms.target; kcHitTrail = ms.from != null ? ms.from.look.trail : null; kcHitAt = Time.unscaledTime; }
+
+        // Eliminate 에서: 방금 미사일에 맞아 끝났으면 기지 무너짐을 조금 늦춤 (스킨 미사일이면 더)
+        void KcCollapseDelay(Miner p, out float delay, out string theme)
+        {
+            delay = 0f; theme = null;
+            if (kcHitOn != p || Time.unscaledTime - kcHitAt > 2.5f) return;
+            if (SkinnedTrail(kcHitTrail)) { delay = KcCollapseSkin; theme = kcHitTrail; }
+            else delay = KcCollapseBase;
         }
 
         // 위아래 검은 띠 + 자막
@@ -171,7 +302,7 @@ namespace Dopamin
             if (!KillCamOn) return;
             bool fly = kcMissile != null;
             float inK = Mathf.Clamp01(kcT / 0.35f);
-            float outK = fly ? 1f : Mathf.Clamp01((KillCamLen - kcT) / 0.4f);
+            float outK = fly ? 1f : Mathf.Clamp01((KcLen - kcT) / 0.4f);
             float a = fly ? inK : Mathf.Min(kcSmooth && kcT < 0.35f ? 1f : inK, outK); // 미사일에서 이어지면 띠 그대로
             float bar = VH * 0.12f * a;
             Fill(new Rect(0, 0, VW, bar), Color.black);
@@ -197,7 +328,7 @@ namespace Dopamin
                 if (left >= 2) sub += "  ·  남은 기지 " + left;
             }
 
-            float tk = Mathf.Clamp01((kcT - 0.25f) / 0.5f) * outK; // 자막은 살짝 늦게, 아래에서 떠오름
+            float tk = Mathf.Clamp01((kcT - (fly ? 0f : kcExtra) - 0.25f) / 0.5f) * outK; // 자막은 살짝 늦게, 아래에서 떠오름 (스킨 터짐을 보는 동안은 비워 둠)
             if (tk <= 0f) return;
             var stT = new GUIStyle(sHuge) { fontSize = fly ? 44 : 54, richText = true };
             var stS = new GUIStyle(sCenter) { fontSize = 22, richText = true };

@@ -249,9 +249,14 @@ namespace Dopamin
                 }
                 if (k < 1f) continue;
                 Destroy(ms.t.gameObject); missiles.RemoveAt(i);
-                Boom(ms.b, ms.big ? 2.4f : 1.2f);
-                CosImpact(ms.from, ms.b);
-                if (ms.big) { Shockwave(new Vector3(ms.b.x, U.H(ms.b.x, ms.b.z) + 0.3f, ms.b.z), DB.Hex(0xffe0a0), 26f, 1f); Snd.BigBoom(VolAt(ms.b, 260f)); }
+                // 스킨 미사일이면 주황 불덩이(Boom) 없이 스킨 터짐이 주인공. 마지막 한 방·큰 미사일은 스킨 터짐을 더 크게 (KillCam.cs)
+                string trail = ms.from != null ? ms.from.look.trail : null;
+                bool skin = SkinnedTrail(trail), finale = ms == kcMissile;
+                if (skin) SkinHitBoom(ms.b, ms.big ? 2.4f : 1.2f);
+                else Boom(ms.b, (ms.big ? 2.4f : 1.2f) * (finale ? 1.3f : 1f));
+                CosImpact(ms.from, ms.b, Mathf.Min(1.8f, (ms.big ? 1.35f : 1f) * (finale ? 1.35f : 1f)));
+                if (ms.big) { Shockwave(new Vector3(ms.b.x, U.H(ms.b.x, ms.b.z) + 0.3f, ms.b.z), skin ? SkinCols(trail)[0] : DB.Hex(0xffe0a0), 26f, 1f); Snd.BigBoom(VolAt(ms.b, 260f)); }
+                KcNoteHit(ms);
                 if (ms.target.dead || gameOver) continue;
                 ms.from.cosHits++; // 판 끝 별조각
                 int dmg = MissileDmgFor(ms);
@@ -577,11 +582,11 @@ namespace Dopamin
         void Eliminate(Miner p, Miner by)
         {
             p.dead = true; p.deadAt = gameT; p.ai = null; p.room = null; p.killer = by;
-            Boom(p.site.pos + Vector3.up * 3f, 2.5f);
-            for (int i = 0; i < 25; i++) fx.Puff(p.site.pos + Vector3.up * 2f, DB.Hex(0x3a3040), U.R(1.5f, 3f), U.R(3, 6), new Vector3(U.R(-2, 2), U.R(3, 8), U.R(-2, 2)), 4f);
-            StartCoroutine(BaseDestroyFX(p)); // 연쇄 폭발 + 무너짐 + 연기
-            StartKillCam(p, by); // 모두의 카메라가 그 기지로 가서 슬로모션 (KillCam.cs)
-            if (p.site.tr != null) foreach (var r in p.site.tr.GetComponentsInChildren<Renderer>()) if (r.sharedMaterial != null && r.sharedMaterial.HasProperty("_Color")) r.material.color = r.material.color * 0.35f; // 유리(반투명) 재질은 건너뜀
+            // 미사일로 끝났으면 스킨 터짐을 먼저 다 보여 주고, 잠깐 뒤에 기지가 (그 스킨 색으로) 무너짐 (KillCam.cs)
+            float delay; string theme;
+            KcCollapseDelay(p, out delay, out theme);
+            StartCoroutine(BaseDestroyFX(p, delay, theme)); // 큰 폭발 + 연쇄 폭발 + 무너짐 + 연기 (기지 어두워짐도 여기서)
+            StartKillCam(p, by, delay); // 모두의 카메라가 그 기지로 가서 슬로모션 (KillCam.cs)
             p.tr.gameObject.SetActive(false);
             Toast((p == me ? "내 기지" : p.name + " 기지") + " 파괴! " + (by == me ? "내가" : by.name + "이(가)") + " 탈락시켰어요", p == me ? 1 : 2);
             if (p == me)
