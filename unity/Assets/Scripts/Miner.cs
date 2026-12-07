@@ -86,6 +86,7 @@ namespace Dopamin
         public int Score { get { return coins + baseHP * Cfg.ScoreHpMul; } }
         public bool SeesMeteor { get { return scanner || Is("shroom"); } }
         public bool gliding; // 솜털족 활공 중
+        public float slideSide = 1f; // 건물에 정면으로 부딪쳤을 때 돌아 나갈 방향 (+1/-1)
 
         // 종족 능력이 반영된 걷기 속도 배수 (유령 빠름, 젤리는 짐 많으면 느림)
         public float RaceSpeed

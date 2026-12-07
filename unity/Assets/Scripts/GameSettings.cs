@@ -139,8 +139,12 @@ namespace Dopamin
         // ---- 탭: 조작 ----
         void SetControls(Rect b, ref float y)
         {
-            Opt.MouseSens = SetSlider(b, ref y, "마우스 감도 (드래그로 시점 돌리기)", Opt.MouseSens, 0.2f, 3f, Opt.MouseSens.ToString("0.0") + "배");
+            Opt.MouseSens = SetSlider(b, ref y, "마우스 감도", Opt.MouseSens, 0.2f, 3f, Opt.MouseSens.ToString("0.0") + "배");
             Opt.InvertY = SetToggle(new Rect(b.x, y, b.width, 30), Opt.InvertY, "마우스 위아래 반전");
+            y += 40;
+            Opt.MouseLook = SetToggle(new Rect(b.x, y, b.width, 30), Opt.MouseLook, "마우스 시점 (커서 숨김, Alt 누르면 커서) · 끄면 드래그로 시점");
+            y += 40;
+            Opt.SeeThrough = SetToggle(new Rect(b.x, y, b.width, 30), Opt.SeeThrough, "캐릭터를 가리는 건물 반투명하게");
             y += 50;
             GUI.Label(new Rect(b.x, y, b.width, 24), "<color=" + Hx(CDim) + ">이동·행동·단축칸·음성 키는 키 설정에서 바꿔요</color>", sSmall); y += 30;
             if (GUI.Button(new Rect(b.x, y, 260, 46), "키 설정 열기", sBtnPri)) { Sfx.Tick(); keyMenuOpen = true; }

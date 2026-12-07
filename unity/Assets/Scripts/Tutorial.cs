@@ -116,8 +116,8 @@ namespace Dopamin
                     return;
                 case 1:
                     title = "1. 움직이기";
-                    body = K("forward") + "/" + K("back") + " 앞뒤, " + K("turnLeft") + "/" + K("turnRight") + " 방향 돌리기.\n" +
-                           "마우스를 끌면 시점, 휠은 확대. " + K("run") + " 달리기, " + K("jump") + " 점프.\n\n조금 걸어 보세요.";
+                    body = K("forward") + K("turnLeft") + K("back") + K("turnRight") + " 로 걸어요 (보는 쪽이 앞).\n" +
+                           "마우스를 움직이면 시점, 휠은 확대. 버튼을 누를 땐 Alt.\n" + K("run") + " 달리기, " + K("jump") + " 점프.\n\n조금 걸어 보세요.";
                     return;
                 case 2:
                     title = "2. 광산으로 가기";

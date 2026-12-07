@@ -31,8 +31,8 @@ namespace Dopamin
         {
             Def("forward", "앞으로", "이동", KeyCode.W, KeyCode.UpArrow),
             Def("back", "뒤로", "이동", KeyCode.S, KeyCode.DownArrow),
-            Def("turnLeft", "시점 왼쪽으로 돌리기", "이동", KeyCode.A, KeyCode.LeftArrow),
-            Def("turnRight", "시점 오른쪽으로 돌리기", "이동", KeyCode.D, KeyCode.RightArrow),
+            Def("turnLeft", "왼쪽으로", "이동", KeyCode.A, KeyCode.LeftArrow),
+            Def("turnRight", "오른쪽으로", "이동", KeyCode.D, KeyCode.RightArrow),
             Def("run", "달리기", "이동", KeyCode.LeftShift, KeyCode.RightShift),
             Def("jump", "점프 / 제트팩 비행", "이동", KeyCode.Space),
             Def("interact", "상호작용 / 들어가기 / 타기", "행동", KeyCode.E),
@@ -200,7 +200,7 @@ namespace Dopamin
         {
             get
             {
-                return Keys.Name("forward") + "/" + Keys.Name("back") + " 앞뒤 · " + Keys.Name("turnLeft") + "/" + Keys.Name("turnRight") + " 시점 돌리기 · 마우스 드래그 시점 · 휠 줌 · " +
+                return Keys.Name("forward") + Keys.Name("turnLeft") + Keys.Name("back") + Keys.Name("turnRight") + " 이동 · 마우스 시점 · 휠 줌 · Alt 누르는 동안 커서 · " +
                        Keys.Name("run") + " 달리기 · " + Keys.Name("jump") + " 점프 · " + Keys.Name("interact") + " 상호작용/타기 · " + Keys.Name("drill") + " 꾹 드릴로 캐기 · " + Keys.Name("hot1") + "~" + Keys.Name("hot9") + " 손에 들기 · " +
                        Keys.Name("use") + " 사용/설치/내리기 · " + Keys.Name("bag") + " 가방 · " + Keys.Name("map") + " 지도 · Esc 메뉴";
             }
