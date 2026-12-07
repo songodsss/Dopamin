@@ -174,7 +174,7 @@ namespace Dopamin
         GUIStyle St(int size, TextAnchor a = TextAnchor.MiddleCenter, bool bold = true)
         {
             if (shopSt == null) shopSt = new GUIStyle(sLabel) { wordWrap = false, richText = true };
-            var s = new GUIStyle(shopSt) { fontSize = size, alignment = a, fontStyle = bold ? FontStyle.Bold : FontStyle.Normal };
+            var s = new GUIStyle(shopSt) { fontSize = size, alignment = a, font = bold ? fontT : font }; // 굵은 글씨 = 둥근 제목 글꼴
             return s;
         }
         static void Shadowed(Rect r, string text, GUIStyle s, Color c, Color sh, float off = 2f)

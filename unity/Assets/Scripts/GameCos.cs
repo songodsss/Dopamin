@@ -378,8 +378,8 @@ namespace Dopamin
         Transform PopText(string text, Vector3 at, Color c, float size)
         {
             var t = PropRoot(at, size);
-            Font f = null;
-            try { f = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"); } catch { }
+            Font f = UiFonts.Title; // 게임 공통 둥근 글꼴
+            if (f == null) try { f = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"); } catch { }
             if (f == null) try { f = Resources.GetBuiltinResource<Font>("Arial.ttf"); } catch { }
             if (f == null) return t;
             for (int k = 0; k < 2; k++)

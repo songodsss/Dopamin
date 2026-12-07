@@ -237,7 +237,7 @@ namespace Dopamin
         // =====================================================================
         // 그리기
         // =====================================================================
-        Font font;
+        Font font, fontT; // font = 본문(나눔스퀘어라운드), fontT = 제목·버튼(주아) — UiFonts.cs
         GUIStyle sLabel, sSmall, sBig, sTitle, sBtn, sBtnPri, sCenter, sHuge;
         Texture2D texBtn, texBtnHover, texPri, texPriHover;
         float uiScale = 1f;
@@ -258,17 +258,18 @@ namespace Dopamin
         void InitStyles()
         {
             if (sLabel != null) return;
-            font = Font.CreateDynamicFontFromOSFont(new[] { "Malgun Gothic", "맑은 고딕", "Apple SD Gothic Neo", "AppleGothic", "Noto Sans CJK KR", "NanumGothic", "Arial" }, 16);
+            font = UiFonts.Body; fontT = UiFonts.Title;
             texBtn = Tex(DB.Hex(0x2a2350)); texBtnHover = Tex(DB.Hex(0x3a3070)); texPri = Tex(CAccent); texPriHover = Tex(DB.Hex(0xffc670));
             sLabel = new GUIStyle(GUI.skin.label) { font = font, fontSize = 16, richText = true, wordWrap = true };
             sLabel.normal.textColor = Color.white;
             sSmall = new GUIStyle(sLabel) { fontSize = 13 };
             sSmall.normal.textColor = CDim;
-            sBig = new GUIStyle(sLabel) { fontSize = 22, fontStyle = FontStyle.Bold, wordWrap = false };
-            sTitle = new GUIStyle(sLabel) { fontSize = 30, fontStyle = FontStyle.Bold, wordWrap = false };
-            sHuge = new GUIStyle(sTitle) { fontSize = 60, alignment = TextAnchor.MiddleCenter };
-            sCenter = new GUIStyle(sLabel) { alignment = TextAnchor.MiddleCenter, fontSize = 20, fontStyle = FontStyle.Bold };
-            sBtn = new GUIStyle(GUI.skin.button) { font = font, fontSize = 16, fontStyle = FontStyle.Bold, richText = true, padding = new RectOffset(14, 14, 8, 8), margin = new RectOffset(4, 4, 4, 4) };
+            // 제목·큰 숫자·버튼은 둥근 제목 글꼴 (글꼴 자체가 굵어서 가짜 굵게는 끔)
+            sBig = new GUIStyle(sLabel) { font = fontT, fontSize = 23, wordWrap = false };
+            sTitle = new GUIStyle(sLabel) { font = fontT, fontSize = 32, wordWrap = false };
+            sHuge = new GUIStyle(sTitle) { fontSize = 62, alignment = TextAnchor.MiddleCenter };
+            sCenter = new GUIStyle(sLabel) { font = fontT, alignment = TextAnchor.MiddleCenter, fontSize = 21 };
+            sBtn = new GUIStyle(GUI.skin.button) { font = fontT, fontSize = 17, richText = true, padding = new RectOffset(14, 14, 8, 8), margin = new RectOffset(4, 4, 4, 4) };
             sBtn.normal.background = texBtn; sBtn.hover.background = texBtnHover; sBtn.active.background = texPri;
             sBtn.normal.textColor = sBtn.hover.textColor = Color.white; sBtn.active.textColor = DB.Hex(0x2a1700);
             sBtnPri = new GUIStyle(sBtn);
@@ -326,7 +327,7 @@ namespace Dopamin
             if (fadeT > 0f)
             {
                 Fill(new Rect(0, 0, VW, VH), new Color(0, 0, 0, Mathf.Clamp01(fadeT / 0.5f)));
-                GUI.Label(new Rect(0, VH / 2 - 30, VW, 60), fadeText, sCenter);
+                UiFonts.ShadowLabel(new Rect(0, VH / 2 - 30, VW, 60), fadeText, sCenter);
             }
         }
 
@@ -429,14 +430,15 @@ namespace Dopamin
                 float x = sp.x / uiScale, y = (Screen.height - sp.y) / uiScale;
                 string text = L.text();
                 if (text == null) continue;
-                var st = new GUIStyle(sLabel) { fontSize = 15, alignment = TextAnchor.MiddleCenter, wordWrap = false, fontStyle = FontStyle.Bold };
+                var st = new GUIStyle(sLabel) { font = fontT, fontSize = 16, alignment = TextAnchor.MiddleCenter, wordWrap = false };
                 Vector2 sz = st.CalcSize(new GUIContent(text));
                 float h = L.hp != null ? 30f : 24f;
                 Rect r = new Rect(x - sz.x / 2 - 10, y - h, sz.x + 20, h);
                 float a = d > L.maxD * 0.7f ? 0.6f : 1f;
                 Fill(r, L.me ? new Color(CAccent.r, CAccent.g, CAccent.b, a) : new Color(0.08f, 0.07f, 0.16f, 0.8f * a), 12f);
                 if (L.me) st.normal.textColor = DB.Hex(0x2a1700);
-                GUI.Label(new Rect(r.x, r.y + 1, r.width, 22), text, st);
+                if (L.me) GUI.Label(new Rect(r.x, r.y + 1, r.width, 22), text, st);
+                else UiFonts.ShadowLabel(new Rect(r.x, r.y + 1, r.width, 22), text, st, 1.5f);
                 if (L.hp != null)
                 {
                     float hp = L.hp();
@@ -497,7 +499,7 @@ namespace Dopamin
             float x = sp.x / uiScale, y = (Screen.height - sp.y) / uiScale;
             if (sp.z < 0f) { x = VW - x; y = VH - 60f; }
             x = Mathf.Clamp(x, 300f, VW - 320f); y = Mathf.Clamp(y, 240f, VH - 180f);
-            var st = new GUIStyle(sLabel) { fontSize = 14, alignment = TextAnchor.MiddleCenter, wordWrap = false, fontStyle = FontStyle.Bold };
+            var st = new GUIStyle(sLabel) { font = fontT, fontSize = 15, alignment = TextAnchor.MiddleCenter, wordWrap = false };
             st.normal.textColor = fg;
             Vector2 sz = st.CalcSize(new GUIContent(text));
             Rect r = new Rect(x - sz.x / 2 - 10, y - 12, sz.x + 20, 24);
