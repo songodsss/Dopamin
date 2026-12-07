@@ -350,10 +350,10 @@ namespace Dopamin
         void Styles()
         {
             if (sL != null) return;
-            font = Font.CreateDynamicFontFromOSFont(new[] { "Malgun Gothic", "맑은 고딕", "Apple SD Gothic Neo", "AppleGothic", "Noto Sans CJK KR", "NanumGothic", "Arial" }, 16);
+            font = UiFonts.Body; // 게임 공통 글꼴 (UiFonts.cs)
             sL = new GUIStyle(GUI.skin.label) { font = font, fontSize = 15, richText = true };
             sS = new GUIStyle(sL) { fontSize = 13 };
-            sTag = new GUIStyle(sL) { fontSize = 14, alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
+            sTag = new GUIStyle(sL) { font = UiFonts.Title, fontSize = 15, alignment = TextAnchor.MiddleCenter };
         }
 
         void OnGUI()
