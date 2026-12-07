@@ -84,7 +84,7 @@ namespace Dopamin
             // 상인 가게: 계산대 앞
             var c1 = MakeRoom(1, "상인 가게", Sites[1], shopDoor, RoomDecor.Style.Shop, DB.Hex(0x3fb8a8), out R);
             RoomDecor.Shop(c1); FinishRoom(R, c1);
-            Station(R, new Vector3(0, 0, 4.2f - 2.4f), 3.2f, "상인에게 광석 팔기", () => OpenPanel(PanelType.Merchant));
+            Station(R, new Vector3(0, 0, 4.2f - 2.4f), 3.2f, "상인에게 광석 팔기 · 물건 사기", () => OpenPanel(PanelType.Merchant));
             // 연구소: 뽑기 기계 앞
             var c2 = MakeRoom(2, "연구소", Sites[2], labDoor, RoomDecor.Style.Lab, DB.Hex(0x6ff0ff), out R);
             RoomDecor.Lab(c2); FinishRoom(R, c2);
@@ -92,7 +92,7 @@ namespace Dopamin
             // 발사 관제실: 원형 콘솔 앞
             var c3 = MakeRoom(3, "발사 관제실", Sites[3], padDoor, RoomDecor.Style.Launch, DB.Hex(0xff5a4a), out R);
             RoomDecor.Launch(c3); FinishRoom(R, c3);
-            Station(R, new Vector3(0, 0, 2.6f - 3.9f), 3f, "미사일 발사 (" + Cfg.MissileCost + " / 큰 미사일 " + Cfg.BigMissileCost + "코인)", () => OpenPanel(PanelType.Launch));
+            Station(R, new Vector3(0, 0, 2.6f - 3.9f), 3f, "미사일 발사 (상인에게서 산 미사일)", () => OpenPanel(PanelType.Launch));
             // 베팅 라운지
             var c4 = MakeRoom(4, "베팅 라운지", Sites[4], loungeDoor, RoomDecor.Style.Lounge, DB.Hex(0xffc93c), out R);
             RoomDecor.Lounge(c4); FinishRoom(R, c4);

@@ -65,7 +65,7 @@ namespace Dopamin
         public static int ExploreOf(int g, int lv) { return g + 1 + (lv - 1) / 2; }
         // 포병 연구원: 미사일 값 할인
         public static float GunOf(int g, int lv) { return Mathf.Min(0.25f, new[] { 0.08f, 0.12f, 0.16f }[g] + 0.02f * (lv - 1)); }
-        // 정보 연구원: 나를 쏜 사람을 추적해 반격용 타겟 심볼을 얻을 확률
+        // 정보 연구원: 나를 쏜 사람을 추적해 발사 관제실에서 반격 지정할 수 있게 될 확률
         public static float SpyOf(int g, int lv) { return Mathf.Min(0.7f, new[] { 0.25f, 0.35f, 0.5f }[g] + 0.05f * (lv - 1)); }
 
         public float O2Cut { get { var r = R("o2"); return r == null ? 0f : O2CutOf(r.grade, L(r)); } }
@@ -87,7 +87,7 @@ namespace Dopamin
             new ResDef("guard", "방어 연구원", 13, "내 기지로 오는 미사일을 확률로 요격"),
             new ResDef("trade", "상인 연구원", 13, "광석 팔 때 코인 더 받음"),
             new ResDef("gun", "포병 연구원", 13, "미사일을 더 싸게 쏨"),
-            new ResDef("intel", "정보 연구원", 13, "상대 코인이 보이고, 나를 쏜 사람을 추적해 반격용 타겟 심볼을 얻기도 함"),
+            new ResDef("intel", "정보 연구원", 13, "상대 코인이 보이고, 나를 쏜 사람을 추적해 발사 관제실에서 그 사람에게 보통 미사일로 반격 가능"),
         };
 
         public static string EffectText(string id, int g, int lv)
@@ -100,7 +100,7 @@ namespace Dopamin
                 case "guard": return "요격 확률 " + Mathf.RoundToInt(Miner.GuardOf(g, lv) * 100) + "%";
                 case "trade": return "판매가 +" + Mathf.RoundToInt(Miner.TradeOf(g, lv) * 100) + "%";
                 case "gun": return "미사일 " + Mathf.RoundToInt(Miner.GunOf(g, lv) * 100) + "% 할인";
-                case "intel": return "상대 코인 보임 · 반격 심볼 " + Mathf.RoundToInt(Miner.SpyOf(g, lv) * 100) + "%";
+                case "intel": return "상대 코인 보임 · 반격 추적 " + Mathf.RoundToInt(Miner.SpyOf(g, lv) * 100) + "%";
             }
             return "";
         }
@@ -300,15 +300,15 @@ namespace Dopamin
         }
         float storeWarnT;
 
-        // 정보 연구원: 미사일이 날아오면 쏜 사람을 추적 → 확률로 타겟 심볼(지정 공격) +1
+        // 정보 연구원: 미사일이 날아오면 쏜 사람을 추적 → 확률로 반격 표식 (그 사람에게 보통 미사일 지정 발사)
         // 미사일은 모든 컴퓨터에서 같이 만들어지지만, 심볼은 각자 자기 것만 (봇은 방장이 계산)
         void SpyTrace(Miner from, Miner target)
         {
             if (from == null || target == null || from == target || target.dead) return;
             bool mine = target == me || (target.isBot && !Net.IsClientOnly);
             if (!mine || target.SpyChance <= 0f || !U.Chance(target.SpyChance)) return;
-            target.targets++;
-            if (target == me) Toast("정보 연구원: " + from.name + "이(가) 쏜 걸 알아냈어요! 반격용 타겟 심볼 +1", 2);
+            target.revenge = from;
+            if (target == me) Toast("정보 연구원: " + from.name + "이(가) 쏜 걸 알아냈어요! 발사 관제실에서 보통 미사일로 반격 지정 가능", 2);
         }
 
         // 탐사 연구원 보너스

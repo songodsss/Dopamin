@@ -211,7 +211,7 @@ namespace Dopamin
             Vector3 c = (a + b) / 2f + Vector3.up * 70f;
             g.position = a;
             if (big) g.localScale = Vector3.one * 1.9f; // 큰 미사일: 같은 스킨을 크게
-            missiles.Add(new Missile { t = g, a = a, b = b, c = c, from = from, target = target, big = big, guard = forceGuard >= 0 ? forceGuard == 1 : U.Chance(target.GuardChance) }); // 방어 연구원 요격 여부는 발사 때 정해짐
+            missiles.Add(new Missile { t = g, a = a, b = b, c = c, from = from, target = target, big = big, guard = forceGuard >= 0 ? forceGuard == 1 : (!target.shield && U.Chance(target.GuardChance)) }); // 방어막 켜져 있으면 요격 안 통함 // 방어 연구원 요격 여부는 발사 때 정해짐
             LuckRollCrit(missiles[missiles.Count - 1]); // 가끔 대박 (맞을 때 공개)
             SpyTrace(from, target); // 정보 연구원
             for (int i = 0; i < 20; i++) fx.Puff(a, DB.Hex(0xd8d0e0), U.R(1, 2), U.R(1, 2), new Vector3(U.R(-5, 5), U.R(0, 3), U.R(-5, 5)), 2.5f);
@@ -256,11 +256,28 @@ namespace Dopamin
                 ms.from.cosHits++; // 판 끝 별조각
                 int dmg = MissileDmgFor(ms);
                 if (ms.crit) { LuckCritFx(ms); Toast("대박 미사일! 피해 " + Luck.CritMul + "배", 2); }
+                dmg = ShieldHit(ms.target, dmg); // 방어막: 피해 절반 (MissileShop.cs)
                 if (Net.IsClientOnly) { Toast((ms.target == me ? "내 기지" : ms.target.name + " 기지") + " 피격 -" + dmg, ms.target == me ? 1 : 0); continue; } // 체력은 방장이 정함
                 ms.target.baseHP = Mathf.Max(0, ms.target.baseHP - dmg);
                 BotOnHit(ms.target, ms.from); // 봇 복수용 (Bots.cs)
                 Toast((ms.target == me ? "내 기지" : ms.target.name + " 기지") + " 체력 -" + dmg + " (남은 " + ms.target.baseHP + ")", ms.target == me ? 1 : 0);
                 if (ms.target.baseHP <= 0) Eliminate(ms.target, ms.from);
+            }
+        }
+
+        // 봇이 상인 가게에서 사기: 미사일(돈 많으면 큰/지정) · 스캐너 · 방어막
+        void BotShop(Miner p)
+        {
+            int lv = BotLv;
+            if (BotCfg.Scanner[lv] && !p.SeesMeteor && p.coins >= Cfg.ScannerCost + 300) { p.coins -= Cfg.ScannerCost; p.scanner = true; }
+            if (lv > 0 && !p.shield && p.coins >= ShopCfg.ShieldCost + 1500 && p.baseHP < Cfg.BaseHP * 0.7f) BuyShield(p);
+            if (Alive(p).Count == 0 || gameT < BotCfg.Grace[lv] * 0.6f) return;
+            for (int n = 0; n < 2 && p.MissileStock < 2; n++)
+            {
+                if (p.coins >= p.BigMissileCost + 300 && U.Chance(lv == 0 ? 0.3f : 0.6f)) BuyMissile(p, 1);
+                else if (lv > 0 && p.coins >= p.TMissileCost + 300 && U.Chance(0.5f)) BuyMissile(p, 2);
+                else if (p.coins >= p.MissileCost + 100) BuyMissile(p, 0);
+                else break;
             }
         }
 
@@ -335,15 +352,20 @@ namespace Dopamin
             // 4) 코인 쓰기
             // 코인 넉넉하면 미사일 (이게 이기는 길). 기지 수리는 없음
             int lv = BotLv;
-            bool canFire = (p.coins >= p.MissileCost || p.freeMissiles > 0) && gameT - p.lastMissile > Cfg.MissileCool && Alive(p).Count > 0;
-            if (canFire && (p.coins >= p.MissileCost + 100 || p.freeMissiles > 0) && BotMayFire(p)) return BotRoomTask("launch", 3);
-            if (BotCfg.Scanner[lv] && !p.scanner && !p.SeesMeteor && p.coins >= Cfg.ScannerCost + 500) return BotRoomTask("sell", 1); // 상인에서 스캐너 삼
+            // 미사일은 상인 가게에서 사서(가방) → 발사 관제실로 걸어가 쏨
+            bool coolOk = gameT - p.lastMissile > Cfg.MissileCool - 6f && Alive(p).Count > 0;
+            if (p.MissileStock > 0 && coolOk && BotMayFire(p)) return BotRoomTask("launch", 3);
+            bool canBuy = p.MissileStock == 0 && p.coins >= p.MissileCost + 100 && Alive(p).Count > 0;
+            if (canBuy && BotMayFire(p)) return BotRoomTask("buy", 1);
+            bool canFire = p.MissileStock > 0 || canBuy;
+            if (BotCfg.Scanner[lv] && !p.scanner && !p.SeesMeteor && p.coins >= Cfg.ScannerCost + 500) return BotRoomTask("buy", 1); // 상인에서 스캐너 삼
             if (p.coins >= Cfg.GachaCost + 300 && p.gachas < BotGachaMax(p) && U.Chance(BotCfg.GachaChance[lv])) return BotRoomTask("gacha", 2);
             if (p.coins > 1500 && (p.betOn == null || U.Chance(0.08f)) && U.Chance(0.3f)) return BotRoomTask("bet", 4);
             // 너무 많이 쌓였으면 뭐라도 씀 (예전엔 기지 수리용으로 아끼던 버릇 때문에 쌓이기만 했음)
             if (p.coins > BotCfg.Rich[lv])
             {
-                if (canFire && gameT >= BotCfg.Grace[lv] && !(tutOn && gameT < BotCfg.TutorialHold)) return BotRoomTask("launch", 3);
+                if (canFire && gameT >= BotCfg.Grace[lv] && !(tutOn && gameT < BotCfg.TutorialHold)) return BotRoomTask(p.MissileStock > 0 ? "launch" : "buy", p.MissileStock > 0 ? 3 : 1);
+                if (lv > 0 && !p.shield && p.coins >= ShopCfg.ShieldCost + 1500 && p.baseHP < Cfg.BaseHP * 0.7f) return BotRoomTask("buy", 1); // 방어막
                 if (U.Chance(0.7f)) return BotRoomTask("gacha", 2);
                 return BotRoomTask("bet", 4);
             }
@@ -459,24 +481,28 @@ namespace Dopamin
                         foreach (var o in DB.Ores)
                             if (p.Get(o.id) > 0 && (GoodPrice(p, o.id) || nearFull || o.id == "stone")) tot += market.Sell(p, o.id, p.Get(o.id));
                         if (tot > 0 && (U.DistXZ(me.pos, p.pos) < 50f || me.room == p.room)) Toast(p.name + "이(가) 광석을 팔았어요 (+" + tot + ")");
-                        // 유성 스캐너 사기 (보통/어려움, 버섯족은 원래 보여서 안 삼)
-                        if (BotCfg.Scanner[BotLv] && !p.SeesMeteor && p.coins >= Cfg.ScannerCost + 300) { p.coins -= Cfg.ScannerCost; p.scanner = true; }
+                        BotShop(p); // 온 김에 살 것 사기
+                        break;
+                    }
+                case "buy": // 상인 가게에서 물건 사기 (BotShop)
+                    {
+                        int tot = 0;
+                        foreach (var o in DB.Ores)
+                            if (p.Get(o.id) > 0 && GoodPrice(p, o.id)) tot += market.Sell(p, o.id, p.Get(o.id));
+                        BotShop(p);
                         break;
                     }
                 case "launch":
-                    if ((p.coins >= p.MissileCost || p.freeMissiles > 0) && gameT - p.lastMissile > Cfg.MissileCool)
+                    if (p.MissileStock > 0 && gameT - p.lastMissile <= Cfg.MissileCool) { ai.wait = 1.4f; return; } // 콘솔 앞에서 재장전 기다림
+                    if (p.MissileStock > 0)
                     {
                         var opp = Alive(p);
                         if (opp.Count == 0) break;
-                        Miner target;
-                        if (p.targets > 0) { p.targets--; target = Weakest(opp); } // 타겟 심볼: 제일 약한 기지 마무리
-                        else target = BotTarget(p, opp); // 난이도별: 복수/마무리/1등 견제 (Bots.cs)
-                        // 코인이 아주 많으면 큰 미사일 (-30). 아니면 보통
-                        bool big = p.coins >= p.BigMissileCost + 300 && U.Chance(BotLv == 0 ? 0.3f : 0.7f);
-                        if (!big && p.freeMissiles > 0) p.freeMissiles--; // 원석에서 나온 공짜 미사일 먼저
-                        else p.coins -= big ? p.BigMissileCost : p.MissileCost;
-                        p.lastMissile = gameT;
-                        LaunchMissile(p, target, big);
+                        // 가진 것 중: 큰 미사일 > 지정 미사일(원하는 상대) > 정보 연구원 반격 > 보통(랜덤)
+                        if (p.bigMissiles > 0) FireOwnedMissile(p, U.Pick(opp), 1);
+                        else if (p.tMissiles > 0) FireOwnedMissile(p, BotTarget(p, opp), 2); // 난이도별: 복수/마무리/1등 견제 (Bots.cs)
+                        else if (p.revenge != null && !p.revenge.dead) { if (FireOwnedMissile(p, p.revenge, 0)) p.revenge = null; }
+                        else FireOwnedMissile(p, U.Pick(opp), 0);
                     }
                     break;
                 case "gacha":
@@ -502,7 +528,7 @@ namespace Dopamin
                             else if (r < 0.5f) { p.slotW["sap"] += 3; p.slotW["eme"] += 2; p.slotW["dia"] += 2; p.slotW["cu"] = Mathf.Max(6, p.slotW["cu"] - 7); }
                             else if (r < 0.65f) { p.chTime *= 0.75f; p.maxCh++; }
                             else if (r < 0.8f) p.cap += 8;
-                            else if (r < 0.92f) p.targets++;
+                            else if (r < 0.92f) { if (p.tMissiles < ShopCfg.HoldMax) p.tMissiles++; }
                             else p.coins += U.RI(15, 40) * 10;
                         }
                     }

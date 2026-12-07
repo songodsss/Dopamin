@@ -27,12 +27,30 @@ namespace Dopamin
             p.hotbar.Add(id);
         }
 
+        static int ItemStack(Miner p, string id)
+        {
+            switch (id)
+            {
+                case "missile": return p.missiles;
+                case "tmissile": return p.tMissiles;
+                case "bigmissile": return p.bigMissiles;
+                case "o2pack": return p.o2packs;
+            }
+            return 0;
+        }
+
         static string ItemName(Miner p, string id)
         {
             switch (id)
             {
                 case "drill": return "채굴 드릴";
                 case "shovel": return "탐사 삽";
+                case "scanner": return "유성 스캐너";
+                case "missile": return "미사일";
+                case "tmissile": return "지정 미사일";
+                case "bigmissile": return "큰 미사일";
+                case "shield": return "방어막";
+                case "o2pack": return "산소팩";
             }
             if (id.StartsWith("veh:")) { var v = p.V(id.Substring(4)); return v != null ? v.def.name : id; }
             return id;
@@ -44,6 +62,12 @@ namespace Dopamin
                 case "drill": return Keys.Name("drill") + " 꾹: 황무지 광석 · 노천 광맥 · 유성 덩이 캐기";
                 case "shovel": return "들고 탐사 → 3초가 0.8초, 광석 +1";
                 case "veh:beacon": return Keys.Name("use") + ": 내 기지로 순간이동";
+                case "scanner": return "떨어진 유성 위치가 보여요";
+                case "missile": return "발사 관제실에서 랜덤 상대에게 발사 (" + p.missiles + "개)";
+                case "tmissile": return "발사 관제실에서 상대를 골라 발사 (" + p.tMissiles + "개)";
+                case "bigmissile": return "발사 관제실에서 랜덤 상대에게 발사, 피해 " + Cfg.BigMissileMul + "배 (" + p.bigMissiles + "개)";
+                case "shield": return "켜져 있음: 다음에 맞는 미사일 피해 절반 (요격은 안 통함)";
+                case "o2pack": return Keys.Name("use") + ": 산소 가득 (" + p.o2packs + "개)";
                 case "veh:jet": return Keys.Name("use") + ": 착용/벗기 · 착용 중 " + Keys.Name("jump") + " 꾹 = 비행";
             }
             if (id.StartsWith("veh:")) return Keys.Name("use") + ": 설치 (멀리 있으면 불러오기) → " + Keys.Name("interact") + " 타기 → " + Keys.Name("use") + " 내리기";
@@ -55,6 +79,8 @@ namespace Dopamin
             {
                 case "drill": return DB.Hex(0xffb84d);
                 case "shovel": return DB.Hex(0xb07a5a);
+                case "o2pack": case "shield": return DB.Hex(0x9fe8ff);
+                case "missile": case "tmissile": case "bigmissile": return DB.Hex(0xe8505b);
             }
             if (id.StartsWith("veh:")) { Color c; return VehCol.TryGetValue(id.Substring(4), out c) ? c : Color.white; }
             return Color.white;
@@ -65,6 +91,9 @@ namespace Dopamin
             {
                 case "drill": return "▼";
                 case "shovel": return "♠";
+                case "o2pack": return "O₂";
+                case "shield": return "◎";
+                case "missile": case "tmissile": case "bigmissile": return "▲";
             }
             if (id.StartsWith("veh:")) { string g; return VehIcon.TryGetValue(id.Substring(4), out g) ? g : "?"; }
             return "?";
@@ -148,6 +177,7 @@ namespace Dopamin
                 {
                     string h = me.Held;
                     if (me.riding && (h == null || !h.StartsWith("veh:") || h == "veh:" + me.rideId)) Dismount(me);
+                    else if (h == "o2pack") UseO2Pack(me);
                     else if (h != null && h.StartsWith("veh:")) UseVehicleItem(h.Substring(4));
                     else if (me.riding) Dismount(me);
                 }
@@ -188,6 +218,8 @@ namespace Dopamin
                 var tex = ItemIcon(id);
                 if (tex != null) DrawIcon(new Rect(r.x + 5, r.y + 5 + bob, r.width - 10, r.height - 10), tex, c, null);
                 else DrawIcon(new Rect(r.center.x - 16, r.center.y - 14 + bob, 32, 32), null, c, ItemGlyph(id));
+                int hs = ItemStack(me, id);
+                if (hs > 1) GUI.Label(new Rect(r.x, r.yMax - 17, r.width - 4, 16), "<size=11><b>×" + hs + "</b></size>", new GUIStyle(sSmall) { alignment = TextAnchor.LowerRight });
                 if (id.StartsWith("veh:"))
                 {
                     var v = me.V(id.Substring(4));
@@ -227,7 +259,10 @@ namespace Dopamin
             // 도구 줄: 단축칸 물건(드릴·삽·탈것) + 유성 스캐너 + 지정 공격 표식
             var tools = new List<string>(me.hotbar);
             if (me.scanner) tools.Add("scanner");
-            if (me.targets > 0) tools.Add("target");
+            if (me.missiles > 0) tools.Add("missile");
+            if (me.tMissiles > 0) tools.Add("tmissile");
+            if (me.bigMissiles > 0) tools.Add("bigmissile");
+            if (me.shield) tools.Add("shield");
             float ts = 54f, tg = 12f;
             float w = Mathf.Max(cols * s + (cols - 1) * gap, tools.Count * (ts + tg) - tg) + 36f;
             float h = rows * (s + gap) + 150f + ts + 58f;
@@ -251,9 +286,10 @@ namespace Dopamin
                 DrawIcon(new Rect(c.x + 5, c.y + 5, c.width - 10, c.height - 10), ItemIcon(id), ItemCol(id), ItemGlyph(id));
                 int hi = me.hotbar.IndexOf(id);
                 if (hi >= 0) GUI.Label(new Rect(c.x + 4, c.y + 1, 20, 16), "<size=11>" + (hi + 1) + "</size>", sSmall);
-                if (id == "target" && me.targets > 1) GUI.Label(new Rect(c.x, c.yMax - 17, c.width - 4, 16), "<size=11><b>×" + me.targets + "</b></size>", new GUIStyle(sSmall) { alignment = TextAnchor.LowerRight });
+                int stack = ItemStack(me, id);
+                if (stack > 1) GUI.Label(new Rect(c.x, c.yMax - 17, c.width - 4, 16), "<size=11><b>×" + stack + "</b></size>", new GUIStyle(sSmall) { alignment = TextAnchor.LowerRight });
                 if (c.Contains(Event.current.mousePosition)) hover = id;
-                string nm = id == "scanner" ? "유성 스캐너" : id == "target" ? "지정 공격" : ItemName(me, id);
+                string nm = ItemName(me, id);
                 GUI.Label(new Rect(c.x - tg / 2, c.yMax + 1, ts + tg, 16), "<size=10>" + nm + "</size>", new GUIStyle(sSmall) { alignment = TextAnchor.UpperCenter, wordWrap = false });
             }
             gy += ts + 30;
@@ -299,8 +335,6 @@ namespace Dopamin
             {
                 string nm, ds;
                 if (hover.StartsWith("ore:")) { var o = DB.Ore(hover.Substring(4)); nm = o.name; ds = "지금 시세 " + Mathf.RoundToInt(market.m[o.id].price) + "코인"; }
-                else if (hover == "scanner") { nm = "유성 스캐너"; ds = "떨어진 유성 위치가 보여요"; }
-                else if (hover == "target") { nm = "지정 공격 표식"; ds = "미사일을 원하는 상대에게 쏠 수 있어요 (" + me.targets + "회)"; }
                 else { nm = ItemName(me, hover); ds = ItemHint(me, hover); }
                 Vector2 mp = Event.current.mousePosition;
                 var st = new GUIStyle(sSmall) { wordWrap = false, richText = true };

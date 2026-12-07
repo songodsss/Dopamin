@@ -61,7 +61,6 @@ namespace Dopamin
         public int charges = 5, maxCh = 5;
         public float chTime = 4f, chAcc;
         public bool scanner;
-        public int targets;
         public int roundEarn;
         public BotAI ai;
         public bool chargeMsg;

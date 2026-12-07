@@ -145,7 +145,7 @@ namespace Dopamin
             new[] { "gem", "보석 심볼", "9", "1" },
             new[] { "drill", "드릴 부품", "15", "1" },
             new[] { "bag", "큰 가방", "14", "0" },
-            new[] { "target", "타겟 심볼", "14", "0" },
+            new[] { "tmissile", "지정 미사일", "6", "1" },
             new[] { "scan", "유성 스캐너", "7", "1" },
             new[] { "coin", "코인 주머니", "23", "0" },
         };
@@ -176,7 +176,7 @@ namespace Dopamin
                 case "gem": me.slotW["sap"] += 3; me.slotW["eme"] += 2; me.slotW["dia"] += 2; me.slotW["cu"] = Mathf.Max(6, me.slotW["cu"] - 7); d = "슬롯에서 보석이 더 잘 나와요"; break;
                 case "drill": me.chTime *= 0.75f; me.maxCh += 1; me.charges++; d = "드릴 충전 빨라짐, 최대 +1"; break;
                 case "bag": me.cap += 8; d = "가방 " + me.cap + "칸"; break;
-                case "target": me.targets++; d = "미사일 지정 공격 1회"; break;
+                case "tmissile": if (me.tMissiles < ShopCfg.HoldMax) { me.tMissiles++; d = "상대를 골라 쏘는 미사일 (가방)"; } else { me.coins += 600; d = "가득 차서 600코인으로 바꿈"; } break;
                 case "scan":
                     if (me.scanner) { me.coins += 250; d = "이미 있어서 250코인으로 바꿈"; }
                     else { me.scanner = true; d = "유성 위치가 보여요"; }
@@ -362,8 +362,11 @@ namespace Dopamin
             GUI.Label(new Rect(r.x + 100, y, 136, 20), me.charges + "/" + me.maxCh + (me.charges < me.maxCh ? " (" + Mathf.CeilToInt(me.chTime - me.chAcc) + "초)" : ""), new GUIStyle(sSmall) { alignment = TextAnchor.UpperRight }); y += 18;
             var items = new List<string>();
             if (me.scanner) items.Add("스캐너");
-            if (me.targets > 0) items.Add("타겟 심볼 ×" + me.targets);
-            if (me.freeMissiles > 0) items.Add("공짜 미사일 ×" + me.freeMissiles);
+            if (me.tMissiles > 0) items.Add("지정 미사일 ×" + me.tMissiles);
+            if (me.shield) items.Add("방어막");
+            if (me.o2packs > 0) items.Add("산소팩 ×" + me.o2packs);
+            if (me.missiles > 0) items.Add("미사일 ×" + me.missiles);
+            if (me.bigMissiles > 0) items.Add("큰 미사일 ×" + me.bigMissiles);
             GUI.Label(new Rect(r.x + 14, y, 222, 20), "<color=" + Hx(CAccent) + ">" + string.Join(" · ", items) + "</color>", sSmall);
 
             // 남은 기지 + 지난 시간 (시간제한 없음)
@@ -390,7 +393,7 @@ namespace Dopamin
                 GUI.Label(new Rect(br.x + 150, by, 106, 22), p.dead ? "<color=" + Hx(CBad) + ">탈락</color>" : "<b>" + p.baseHP + "</b>", new GUIStyle(sLabel) { alignment = TextAnchor.UpperRight });
                 Bar(new Rect(br.x + 34, by + 25, 222, 4), p.baseHP / (float)Cfg.BaseHP, p.baseHP < Cfg.BaseHP * 0.4f ? CBad : CGood);
                 if (intel && p != me && !p.dead)
-                    GUI.Label(new Rect(br.x + 34, by + 30, 222, 18), "<color=" + Hx(CAccent) + ">" + p.coins + " 코인</color>" + (p.coins >= p.MissileCost ? "  <color=" + Hx(CBad) + ">미사일 살 돈 있음</color>" : ""), sSmall);
+                    GUI.Label(new Rect(br.x + 34, by + 30, 222, 18), "<color=" + Hx(CAccent) + ">" + p.coins + " 코인</color>" + (p.MissileStock > 0 ? "  <color=" + Hx(CBad) + ">미사일 " + p.MissileStock + "개 보유</color>" : p.coins >= p.MissileCost ? "  <color=" + Hx(CBad) + ">미사일 살 돈 있음</color>" : ""), sSmall);
                 by += rowH;
             }
             GUI.Label(new Rect(br.x + 14, by - 4, 250, 20), "숫자·막대 = 기지 체력 (0이면 탈락)", sSmall);
@@ -522,6 +525,7 @@ namespace Dopamin
         void DrawPanel()
         {
             if (panel == PanelType.RoundEnd) { DrawResultScreen(); return; } // 판 끝 결과 창 (ResultScreen.cs)
+            if (panel == PanelType.Merchant) { DrawMerchantWindow(); return; } // 상인 가게 창 (ShopWindow.cs)
             Fill(new Rect(0, 0, VW, VH), new Color(0, 0, 0, 0.35f));
             float w = Mathf.Min(panel == PanelType.Trade ? 780f : 660f, VW - 32f), h = Mathf.Min(panel == PanelType.Merchant ? 680f : panel == PanelType.Gacha ? 640f : 560f, VH - 40f);
             Rect r = new Rect((VW - w) / 2f, (VH - h) / 2f, w, h);
@@ -530,7 +534,6 @@ namespace Dopamin
             switch (panel)
             {
                 case PanelType.Slot: DrawSlot(); break;
-                case PanelType.Merchant: DrawMerchant(); break;
                 case PanelType.Gacha: DrawGacha(); break;
                 case PanelType.Launch: DrawLaunch(); break;
                 case PanelType.Lounge: DrawLounge(); break;
@@ -583,69 +586,6 @@ namespace Dopamin
             GUILayout.Label("내 슬롯 확률: " + string.Join(" · ", ps) + " (연구소 부품 뽑기로 바꿀 수 있음)", sSmall);
         }
 
-        void DrawMerchant()
-        {
-            bool isBot = me.Is("robot");
-            Header("상인", "팔면 전량 지금 가격으로 받고, 그 뒤 판 만큼 시세가 서서히 떨어져요. 안 팔리면 천천히 회복. 다른 광부가 팔아도 떨어져요.  " + CoinsLine());
-            GUILayout.BeginHorizontal();
-            GUILayout.Label("광석", sSmall, GUILayout.Width(120)); GUILayout.Label("보유", sSmall, GUILayout.Width(50));
-            GUILayout.Label("시세", sSmall, GUILayout.Width(60)); GUILayout.Label("최근 흐름", sSmall, GUILayout.Width(110));
-            if (isBot) GUILayout.Label("예측", sSmall, GUILayout.Width(44));
-            GUILayout.EndHorizontal();
-            foreach (var o in DB.Ores)
-            {
-                var e = market.m[o.id];
-                int n = me.Get(o.id), price = market.Price(o.id);
-                GUILayout.BeginHorizontal(GUILayout.Height(38));
-                GUILayout.Label("<color=" + Hx(o.col) + ">◆</color> " + o.name, sLabel, GUILayout.Width(120));
-                GUILayout.Label(n.ToString(), sLabel, GUILayout.Width(50));
-                GUILayout.Label("<color=" + Hx(price >= o.basePrice ? CGood : CBad) + ">" + price + "</color>", sLabel, GUILayout.Width(60));
-                Rect sr = GUILayoutUtility.GetRect(100, 26, GUILayout.Width(110));
-                DrawSpark(sr, e.hist, o.basePrice);
-                if (isBot)
-                {
-                    float v = market.Predict(o.id);
-                    string arrow = Mathf.Abs(v) < 0.4f ? "–" : (v > 0 ? "<color=" + Hx(CGood) + ">▲</color>" : "<color=" + Hx(CBad) + ">▼</color>");
-                    GUILayout.Label(arrow, sLabel, GUILayout.Width(44));
-                }
-                GUILayout.FlexibleSpace();
-                if (Btn(n > 0 ? "팔기 +" + Mathf.RoundToInt(n * e.price) : "팔기", n > 0, false, GUILayout.Width(130)))
-                {
-                    int got = market.Sell(me, o.id, n);
-                    if (got > 0) { Sfx.Coin(); Toast("+" + got + " 코인", 2); }
-                }
-                GUILayout.EndHorizontal();
-            }
-            GUILayout.Space(8);
-            GUILayout.BeginHorizontal();
-            if (Btn("전부 팔기", me.BagCount() > 0, true, GUILayout.Width(140)))
-            {
-                int t = 0;
-                foreach (var o in DB.Ores) t += market.Sell(me, o.id, me.Get(o.id));
-                if (t > 0) { Sfx.Coin(); Toast("+" + t + " 코인", 2); }
-            }
-            if (Btn(me.scanner ? "스캐너 보유 중" : "유성 스캐너 사기 (" + Cfg.ScannerCost + "코인)", !me.scanner && me.coins >= Cfg.ScannerCost, false, GUILayout.Width(250)))
-            {
-                me.coins -= Cfg.ScannerCost; me.scanner = true; Sfx.Win(); Toast("유성 스캐너 장착! 운석 위치가 보여요", 2);
-            }
-            GUILayout.EndHorizontal();
-            GUILayout.Label(isBot ? "기계족 시세 분석: ▲▼ 는 다음 시세 움직임 예측" : "기계족이면 다음 시세가 오를지 내릴지 화살표로 보여요", sSmall);
-        }
-
-        void DrawSpark(Rect r, List<float> hist, float b)
-        {
-            Fill(new Rect(r.x, r.y + r.height / 2, r.width, 1), new Color(1, 1, 1, 0.12f));
-            if (hist.Count < 2) return;
-            float mx = b * 1.3f, mn = b * 0.5f;
-            foreach (var v in hist) { mx = Mathf.Max(mx, v); mn = Mathf.Min(mn, v); }
-            for (int i = 0; i < hist.Count; i++)
-            {
-                float x = r.x + i / (float)(hist.Count - 1) * r.width;
-                float y = r.yMax - (hist[i] - mn) / (mx - mn) * r.height;
-                Fill(new Rect(x - 1.5f, y - 1.5f, 3, 3), CAccent, 1.5f);
-            }
-        }
-
         void DrawGacha()
         {
             DrawLabTabs();
@@ -665,52 +605,7 @@ namespace Dopamin
             if (Btn("뽑기", me.coins >= Cfg.GachaCost && !gachaSpin, true, GUILayout.Width(160))) DoGacha();
             GUILayout.FlexibleSpace(); GUILayout.EndHorizontal();
             GUILayout.Space(10);
-            GUILayout.Label("나올 수 있는 것: 황금 심볼(슬롯 금↑) · 보석 심볼(슬롯 사파이어·에메랄드·다이아↑) · 드릴 부품(충전 빨라짐, 최대 +1) · 큰 가방(+8) · 타겟 심볼(미사일 지정) · 유성 스캐너 · 코인 주머니", sSmall);
-        }
-
-        void DrawLaunch()
-        {
-            int nc = me.MissileCost, bc = me.BigMissileCost;
-            bool disc = nc < Cfg.MissileCost;
-            bool free = me.freeMissiles > 0; // 정체불명 원석에서 나온 공짜 미사일 (보통 미사일 대신 씀)
-            Header("발사대", "미사일 " + nc + "코인 (-" + MissileDmgOf(false) + ") · <b>큰 미사일</b> " + bc + "코인 (-" + MissileDmgOf(true) + ")" + (disc ? " <color=" + Hx(CGood) + ">(포병 연구원 할인)</color>" : "") + ". 기본은 랜덤 상대, 타겟 심볼이 있으면 지정 가능.  " + CoinsLine() + " · 타겟 심볼 " + me.targets + "개");
-            var opp = Alive(me);
-            float cool = Cfg.MissileCool - (gameT - me.lastMissile);
-            bool ready = cool <= 0f && opp.Count > 0;
-            if (!ready && opp.Count > 0) GUILayout.Label("<color=" + Hx(CBad) + ">재장전 중… " + Mathf.CeilToInt(cool) + "초</color>", sLabel);
-            GUILayout.BeginHorizontal();
-            if (Btn(free ? "공짜 미사일 랜덤 발사 (" + me.freeMissiles + "개)" : "랜덤 발사 (" + nc + ")", (free || me.coins >= nc) && ready, true, GUILayout.Width(free ? 260 : 200)))
-            {
-                if (free) me.freeMissiles--; else me.coins -= nc;
-                me.lastMissile = gameT; LaunchMissile(me, U.Pick(opp)); ClosePanel(); GUILayout.EndHorizontal(); return;
-            }
-            GUILayout.Space(10);
-            if (Btn("큰 미사일 랜덤 발사 (" + bc + ")", me.coins >= bc && ready, true, GUILayout.Width(250)))
-            {
-                me.coins -= bc; me.lastMissile = gameT; LaunchMissile(me, U.Pick(opp), true); ClosePanel(); GUILayout.EndHorizontal(); return;
-            }
-            GUILayout.EndHorizontal();
-            GUILayout.Space(14);
-            GUILayout.Label("지정 공격 (타겟 심볼 1개 사용)", sSmall);
-            for (int b = 0; b < 2; b++)
-            {
-                bool big = b == 1; int cost = big ? bc : (free ? 0 : nc);
-                GUILayout.BeginHorizontal();
-                GUILayout.Label(big ? "큰 미사일" : "미사일", sSmall, GUILayout.Width(70));
-                foreach (var q in opp)
-                {
-                    if (Btn(q.name + " (체력 " + q.baseHP + ")", me.coins >= cost && me.targets > 0 && ready))
-                    {
-                        if (!big && free) me.freeMissiles--; else me.coins -= cost;
-                        me.targets--; me.lastMissile = gameT; LaunchMissile(me, q, big); ClosePanel();
-                        GUILayout.EndHorizontal(); return;
-                    }
-                }
-                GUILayout.EndHorizontal();
-            }
-            GUILayout.Space(10);
-            GUILayout.Label("기지 체력 " + Cfg.BaseHP + " · 한 방 " + MissileDmgOf(false) + ", 큰 미사일 " + MissileDmgOf(true) + " (15분부터 ×2, 25분부터 ×3) · 다시 쏘려면 " + (int)Cfg.MissileCool + "초(둘 다 같이). 기지 수리는 없어요 (깎인 체력은 안 돌아옴)", sSmall);
-            GUILayout.Label("<color=" + Hx(CAccent) + ">운빨</color>: 쏠 때마다 " + Mathf.RoundToInt(Luck.CritChance * 100f) + "% 확률로 <b>대박 미사일</b> (피해 " + Luck.CritMul + "배). 맞을 때 터져 봐야 알아요.", sSmall);
+            GUILayout.Label("나올 수 있는 것: 황금 심볼(슬롯 금↑) · 보석 심볼(슬롯 사파이어·에메랄드·다이아↑) · 드릴 부품(충전 빨라짐, 최대 +1) · 큰 가방(+8) · 지정 미사일 · 유성 스캐너 · 코인 주머니", sSmall);
         }
 
         void DrawLounge()
