@@ -7,16 +7,16 @@ namespace Dopamin
     public partial class Game
     {
         // ===== 마우스 시점 =====
-        // 게임 중 창이 하나도 안 열려 있으면 커서를 숨기고 마우스 움직임으로 시점을 돌림.
-        // 창(슬롯/상인/가방/지도/메뉴/설정/거래)이 열리면 커서가 다시 나옴. Alt 를 누르는 동안에도 커서가 나옴.
+        // 게임 중엔 커서를 늘 화면 가운데에 잠그고 숨김 → 마우스 움직임은 전부 시점 돌리기.
+        // 커서가 나오는 건 클릭해야 하는 창뿐: 건물 창(슬롯/상인/연구소 뽑기/발사/라운지), 거래 창, 꾸미기, Esc 메뉴/설정,
+        // 탈락 후 관전 버튼, 판 끝 화면. 가방/큰 지도/튜토리얼은 키로 다루니까 잠근 채로 둠. (급할 땐 Alt 누르는 동안 커서)
         int lookFrames;
 
         bool WantMouseLook()
         {
             if (!Opt.MouseLook || !started || me == null || !Application.isFocused) return false;
-            if (panelOpen || menuOpen || keyMenuOpen || settingsOpen || bigMap || bagOpen || cosOpen) return false;
+            if (panelOpen || menuOpen || keyMenuOpen || settingsOpen || cosOpen) return false;
             if (gameOver || me.dead || tWith >= 0) return false;
-            if (tutOn && (tutStep == 0 || tutStep == 7 || tutStep >= TutLast)) return false; // 튜토리얼 버튼을 눌러야 하는 단계
             if (Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt)) return false;
             return true;
         }
