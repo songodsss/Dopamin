@@ -125,6 +125,7 @@ namespace Dopamin
         public class Entry
         {
             public float price, pressure, trend, nextTrend;
+            public float boost = 1f; // 시세 폭등 배수 (Luck.cs)
             public readonly List<float> hist = new List<float>();
         }
 
@@ -141,7 +142,7 @@ namespace Dopamin
         float Target(string k, float pressure, float trend)
         {
             float b = DB.Ore(k).basePrice;
-            return Mathf.Max(b * 0.25f, b * (1f - pressure + trend));
+            return Mathf.Max(b * 0.25f, b * (1f - pressure + trend)) * m[k].boost;
         }
 
         public void Update(float dt)

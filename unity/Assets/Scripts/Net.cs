@@ -517,10 +517,10 @@ namespace Dopamin
             return true;
         }
 
-        public void SendMissile(int from, int target, bool guard, bool big = false)
+        public void SendMissile(int from, int target, bool guard, bool big = false, bool crit = false)
         {
             var w = W();
-            try { w.WriteByteSafe(H_MISSILE); w.WriteValueSafe(from); w.WriteValueSafe(target); w.WriteValueSafe(guard); w.WriteValueSafe(big); ToClients(ref w, NetworkDelivery.ReliableSequenced); }
+            try { w.WriteByteSafe(H_MISSILE); w.WriteValueSafe(from); w.WriteValueSafe(target); w.WriteValueSafe(guard); w.WriteValueSafe(big); w.WriteValueSafe(crit); ToClients(ref w, NetworkDelivery.ReliableSequenced); }
             finally { w.Dispose(); }
         }
 
@@ -588,10 +588,10 @@ namespace Dopamin
             finally { w.Dispose(); }
         }
 
-        public void SendMeteor(Vector3 from, Vector3 to)
+        public void SendMeteor(Vector3 from, Vector3 to, bool gold = false)
         {
             var w = W();
-            try { w.WriteByteSafe(H_METEOR); w.WriteValueSafe(from); w.WriteValueSafe(to); ToClients(ref w, NetworkDelivery.ReliableSequenced); }
+            try { w.WriteByteSafe(H_METEOR); w.WriteValueSafe(from); w.WriteValueSafe(to); w.WriteValueSafe(gold); ToClients(ref w, NetworkDelivery.ReliableSequenced); }
             finally { w.Dispose(); }
         }
 
@@ -690,6 +690,7 @@ namespace Dopamin
                     case C_EXPLORE: { int idx; r.ReadValueSafe(out idx); g.NetExplored(idx); break; }
                     case C_PROFILE: { string s; r.ReadValueSafe(out s, false); knownProfile[slot] = s; g.NetApplyProfile(slot, s); SendProfile(slot, s, sender); break; }
                     case C_TRADE: { string s; r.ReadValueSafe(out s, false); g.TradeHandle(slot, s); break; } // 거래 (Trade.cs)
+                    case C_LUCK: { string s; r.ReadValueSafe(out s, false); g.LuckFromClient(slot, s); break; } // 운빨 이벤트 (Luck.cs)
                 }
                 return;
             }
@@ -743,7 +744,7 @@ namespace Dopamin
                         break;
                     }
                 case H_SNAP: if (inGame && g != null && g.started) g.NetReadSnap(ref r); break;
-                case H_MISSILE: { int f, t; bool gd, big; r.ReadValueSafe(out f); r.ReadValueSafe(out t); r.ReadValueSafe(out gd); r.ReadValueSafe(out big); if (g != null && g.started) g.NetMissile(f, t, gd, big); break; }
+                case H_MISSILE: { int f, t; bool gd, big, crit; r.ReadValueSafe(out f); r.ReadValueSafe(out t); r.ReadValueSafe(out gd); r.ReadValueSafe(out big); r.ReadValueSafe(out crit); if (g != null && g.started) g.NetMissile(f, t, gd, big, crit); break; }
                 case H_PICK:
                     {
                         byte t; int idx; bool alive; string k; float x, z;
@@ -755,9 +756,10 @@ namespace Dopamin
                 case H_PROFILE: { int s; string pf; r.ReadValueSafe(out s); r.ReadValueSafe(out pf, false); if (s >= 0 && s < MaxPlayers) knownProfile[s] = pf; if (inGame && g != null && g.started) g.NetApplyProfile(s, pf); break; }
                 case H_TOLOBBY: if (inGame) ToLobbyLocal(); break;
                 case H_MIGINFO: ReadMigInfo(ref r); break;
-                case H_METEOR: { Vector3 a, b; r.ReadValueSafe(out a); r.ReadValueSafe(out b); if (g != null && g.started) g.StartMeteorAt(a, b); break; }
+                case H_METEOR: { Vector3 a, b; bool gold; r.ReadValueSafe(out a); r.ReadValueSafe(out b); r.ReadValueSafe(out gold); if (g != null && g.started) g.StartMeteorAt(a, b, gold); break; }
                 case H_GRANT: { int got; r.ReadValueSafe(out got); if (g != null && g.started) g.NetGranted(got); break; }
                 case H_TRADE: { string s; r.ReadValueSafe(out s, false); if (g != null && g.started) g.TradeOnEvent(s); break; }
+                case H_LUCK: { string s; r.ReadValueSafe(out s, false); if (g != null && g.started) g.LuckFromHost(s); break; }
             }
         }
     }

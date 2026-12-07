@@ -437,6 +437,7 @@ namespace Dopamin
             Sfx.Win();
             Toast(me.race.name + "로 시작! 능력: " + me.race.abil, 2);
             Toast("광산에서 슬롯을 돌려 광석을 캐 보세요 (E)");
+            LuckBegin(); // 운빨 이벤트 (Luck.cs). 방장만 쓰는 Random 이 있어서 맨 끝에
         }
     }
 }

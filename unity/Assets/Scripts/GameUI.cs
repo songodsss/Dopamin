@@ -318,10 +318,11 @@ namespace Dopamin
             DrawHUD();
             DrawResearcherHUD();
             DrawRaceHUD();
+            DrawLuckHUD(); // 시세 폭등 띠 / 기계족 다음 폭등 예측 (Luck.cs)
             if (!panelOpen && !bigMap) DrawHotbar();
             if (bagOpen && !panelOpen && !bigMap) DrawBag();
             DrawMinimap();
-            if (me.room == null) DrawEdgeMarkers();
+            if (me.room == null) { DrawEdgeMarkers(); LuckEdgeMarkers(); }
             if (bigMap && !panelOpen) DrawBigMap();
             if (panelOpen) DrawPanel();
             DrawTradeHUD(); // 거래 안내/신청 알림 (Trade.cs)
@@ -347,7 +348,7 @@ namespace Dopamin
             float y = r.y + 10;
             GUI.Label(new Rect(r.x + 14, y, 200, 30), me.coins + " 코인", sBig);
             GUI.Label(new Rect(r.x + 140, y + 4, 100, 24), "<color=" + Hx(me.race.col) + ">" + me.race.name + "</color>", new GUIStyle(sLabel) { alignment = TextAnchor.UpperRight }); y += 34;
-            string o2t = me.stun > 0f && me.stun < 50f ? "패널티 " + Mathf.CeilToInt(me.stun) + "초" : Mathf.RoundToInt(me.o2).ToString();
+            string o2t = me.stun > 0f && gameT < me.luckStunUntil ? "기절 " + Mathf.CeilToInt(me.stun) + "초" : me.stun > 0f && me.stun < 50f ? "패널티 " + Mathf.CeilToInt(me.stun) + "초" : Mathf.RoundToInt(me.o2).ToString();
             GUI.Label(new Rect(r.x + 14, y, 100, 20), "산소", sSmall);
             GUI.Label(new Rect(r.x + 100, y, 136, 20), o2t, new GUIStyle(sSmall) { alignment = TextAnchor.UpperRight }); y += 18;
             bool low = me.o2 < 25f && Mathf.Repeat(T, 0.8f) < 0.4f;
@@ -362,6 +363,7 @@ namespace Dopamin
             var items = new List<string>();
             if (me.scanner) items.Add("스캐너");
             if (me.targets > 0) items.Add("타겟 심볼 ×" + me.targets);
+            if (me.freeMissiles > 0) items.Add("공짜 미사일 ×" + me.freeMissiles);
             GUI.Label(new Rect(r.x + 14, y, 222, 20), "<color=" + Hx(CAccent) + ">" + string.Join(" · ", items) + "</color>", sSmall);
 
             // 남은 기지 + 지난 시간 (시간제한 없음)
@@ -395,7 +397,8 @@ namespace Dopamin
 
             // 상호작용 안내
             string prompt = null;
-            if (me.stun > 0f && me.stun < 50f) prompt = "산소 바닥 패널티… " + Mathf.CeilToInt(me.stun) + "초";
+            if (me.stun > 0f && gameT < me.luckStunUntil) prompt = "쾅! 원석 폭발로 기절… " + Mathf.CeilToInt(me.stun) + "초";
+            else if (me.stun > 0f && me.stun < 50f) prompt = "산소 바닥 패널티… " + Mathf.CeilToInt(me.stun) + "초";
             else if (nearInter != null && !panelOpen) prompt = "<color=" + Hx(CAccent) + "><b>[E]</b></color> " + nearInter.text();
             if (prompt != null)
             {
@@ -472,6 +475,7 @@ namespace Dopamin
             if (me.SeesMeteor) foreach (var ck in chunks) Dot(P(ck.t.position.x, ck.t.position.z), ck.big ? 4f : 2.5f, DB.Hex(0xff5a2a));
             if (meteorIntel) { Vector2 mi = PeekMeteor(); Dot(P(mi.x, mi.y), 4.5f, DB.Hex(0xff8cf0)); }
             RaceMapMarks((x, z) => P(x, z), Dot, 1f); // 부엉이 광석 / 버섯 착지 지점
+            LuckMapMarks((x, z) => P(x, z), Dot, 1f); // 황금 유성 / 정체불명 원석 (Luck.cs)
             foreach (var p in players)
             {
                 Vector2 bp = P(p.site.pos.x, p.site.pos.z);
@@ -668,15 +672,17 @@ namespace Dopamin
         {
             int nc = me.MissileCost, bc = me.BigMissileCost;
             bool disc = nc < Cfg.MissileCost;
+            bool free = me.freeMissiles > 0; // 정체불명 원석에서 나온 공짜 미사일 (보통 미사일 대신 씀)
             Header("발사대", "미사일 " + nc + "코인 (-" + MissileDmgOf(false) + ") · <b>큰 미사일</b> " + bc + "코인 (-" + MissileDmgOf(true) + ")" + (disc ? " <color=" + Hx(CGood) + ">(포병 연구원 할인)</color>" : "") + ". 기본은 랜덤 상대, 타겟 심볼이 있으면 지정 가능.  " + CoinsLine() + " · 타겟 심볼 " + me.targets + "개");
             var opp = Alive(me);
             float cool = Cfg.MissileCool - (gameT - me.lastMissile);
             bool ready = cool <= 0f && opp.Count > 0;
             if (!ready && opp.Count > 0) GUILayout.Label("<color=" + Hx(CBad) + ">재장전 중… " + Mathf.CeilToInt(cool) + "초</color>", sLabel);
             GUILayout.BeginHorizontal();
-            if (Btn("랜덤 발사 (" + nc + ")", me.coins >= nc && ready, true, GUILayout.Width(200)))
+            if (Btn(free ? "공짜 미사일 랜덤 발사 (" + me.freeMissiles + "개)" : "랜덤 발사 (" + nc + ")", (free || me.coins >= nc) && ready, true, GUILayout.Width(free ? 260 : 200)))
             {
-                me.coins -= nc; me.lastMissile = gameT; LaunchMissile(me, U.Pick(opp)); ClosePanel(); GUILayout.EndHorizontal(); return;
+                if (free) me.freeMissiles--; else me.coins -= nc;
+                me.lastMissile = gameT; LaunchMissile(me, U.Pick(opp)); ClosePanel(); GUILayout.EndHorizontal(); return;
             }
             GUILayout.Space(10);
             if (Btn("큰 미사일 랜덤 발사 (" + bc + ")", me.coins >= bc && ready, true, GUILayout.Width(250)))
@@ -688,14 +694,15 @@ namespace Dopamin
             GUILayout.Label("지정 공격 (타겟 심볼 1개 사용)", sSmall);
             for (int b = 0; b < 2; b++)
             {
-                bool big = b == 1; int cost = big ? bc : nc;
+                bool big = b == 1; int cost = big ? bc : (free ? 0 : nc);
                 GUILayout.BeginHorizontal();
                 GUILayout.Label(big ? "큰 미사일" : "미사일", sSmall, GUILayout.Width(70));
                 foreach (var q in opp)
                 {
                     if (Btn(q.name + " (체력 " + q.baseHP + ")", me.coins >= cost && me.targets > 0 && ready))
                     {
-                        me.coins -= cost; me.targets--; me.lastMissile = gameT; LaunchMissile(me, q, big); ClosePanel();
+                        if (!big && free) me.freeMissiles--; else me.coins -= cost;
+                        me.targets--; me.lastMissile = gameT; LaunchMissile(me, q, big); ClosePanel();
                         GUILayout.EndHorizontal(); return;
                     }
                 }
@@ -703,6 +710,7 @@ namespace Dopamin
             }
             GUILayout.Space(10);
             GUILayout.Label("기지 체력 " + Cfg.BaseHP + " · 한 방 " + MissileDmgOf(false) + ", 큰 미사일 " + MissileDmgOf(true) + " (15분부터 ×2, 25분부터 ×3) · 다시 쏘려면 " + (int)Cfg.MissileCool + "초(둘 다 같이). 기지 수리는 없어요 (깎인 체력은 안 돌아옴)", sSmall);
+            GUILayout.Label("<color=" + Hx(CAccent) + ">운빨</color>: 쏠 때마다 " + Mathf.RoundToInt(Luck.CritChance * 100f) + "% 확률로 <b>대박 미사일</b> (피해 " + Luck.CritMul + "배). 맞을 때 터져 봐야 알아요.", sSmall);
         }
 
         void DrawLounge()

@@ -291,7 +291,7 @@ namespace Dopamin
             if (atBase && me.o2 < 100f && !me.chargeMsg) { me.chargeMsg = true; Toast("기지에서 산소 충전 중"); }
             if (!atBase) me.chargeMsg = false;
 
-            UpdateTrails(dt); UpdateNodes(dt); UpdateSpots(dt); UpdateMeteor(dt); UpdateChunks(dt); UpdateDrilling(dt); UpdateMissiles(dt); UpdateResearchers(dt); UpdateVehicles(dt);
+            UpdateTrails(dt); UpdateNodes(dt); UpdateSpots(dt); UpdateMeteor(dt); UpdateChunks(dt); UpdateDrilling(dt); UpdateMissiles(dt); UpdateResearchers(dt); UpdateVehicles(dt); UpdateLuck(dt);
 
             // 상호작용
             nearInter = null;

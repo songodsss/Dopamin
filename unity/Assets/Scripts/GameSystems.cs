@@ -79,7 +79,7 @@ namespace Dopamin
         }
 
         // ---------- 유성 ----------
-        public class Chunk { public Transform t; public int n; public bool big; public float warnT; public int id; }
+        public class Chunk { public Transform t; public int n; public bool big, gold; public float warnT; public int id; } // gold = 황금 유성 덩이 (Luck.cs)
         public readonly List<Chunk> chunks = new List<Chunk>();
         Transform meteorObj;
         Vector3 meteorFrom, meteorTo;
@@ -92,25 +92,29 @@ namespace Dopamin
             hasNextMeteor = false;
             float tx = nt.x, tz = nt.y;
             Vector3 from = new Vector3(tx + U.R(-120, 120), 260f, tz + U.R(-120, 120)), to = U.OnGround(tx, tz);
-            StartMeteorAt(from, to);
-            if (Net.IsHost) Net.I.SendMeteor(from, to);
+            bool gold = LuckRollGold(); // 아주 가끔 황금 유성 (Luck.cs)
+            StartMeteorAt(from, to, gold);
+            if (Net.IsHost) Net.I.SendMeteor(from, to, gold);
         }
 
-        public void StartMeteorAt(Vector3 from, Vector3 to)
+        public void StartMeteorAt(Vector3 from, Vector3 to, bool gold = false)
         {
             if (meteorObj != null) Destroy(meteorObj.gameObject);
             meteorIntel = false;
+            goldFalling = gold;
             var g = new GameObject("Meteor").transform;
             g.SetParent(world, false);
             MeteorRock(g, 6f, true); // 덩이와 같은 울퉁불퉁 바위 + 빛나는 금
             var glow = Toon.Prim(PrimitiveType.Sphere, g, Vector3.zero, Vector3.one * 8.5f, DB.Hex(0xff8a3a), 0f, DB.Hex(0xff6a1a));
             glow.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            if (gold) { glow.SetActive(false); GoldMeteorLook(g); }
             meteorFrom = from;
             meteorTo = to;
             g.position = meteorFrom;
             meteorObj = g;
             meteorT = 0f;
-            Toast("유성 낙하! 하늘을 봐요", 2);
+            if (gold) { Toast("황금 유성 낙하!! 가운데 황금 덩이를 먼저 깨면 +" + Luck.GoldCoins + " 코인", 2); Snd.Siren(0.6f); }
+            else Toast("유성 낙하! 하늘을 봐요", 2);
             Sfx.Bad();
             BotMeteorStart(to); // 버섯족 봇은 착지 지점으로 미리 출발 (Bots.cs)
         }
@@ -122,13 +126,13 @@ namespace Dopamin
             float k = Mathf.Min(1f, meteorT / MeteorDur), e = k * k;
             meteorObj.position = Vector3.Lerp(meteorFrom, meteorTo, e);
             meteorObj.Rotate(dt * 120f, 0, dt * 80f);
-            fx.Puff(meteorObj.position, U.Pick(new[] { DB.Hex(0xffc04d), DB.Hex(0xff6a1a), DB.Hex(0xffe9b0) }), U.R(1.5f, 3f), 1.6f, Random.insideUnitSphere, 1.2f);
+            fx.Puff(meteorObj.position, goldFalling ? U.Pick(new[] { DB.Hex(0xffd23c), DB.Hex(0xfff2a0), DB.Hex(0xffffff) }) : U.Pick(new[] { DB.Hex(0xffc04d), DB.Hex(0xff6a1a), DB.Hex(0xffe9b0) }), U.R(1.5f, 3f), 1.6f, Random.insideUnitSphere, 1.2f);
             if (k < 1f) return;
             Vector3 c = meteorTo;
             Destroy(meteorObj.gameObject); meteorObj = null;
             Boom(c + Vector3.up, 2.2f);
             for (int i = 0; i < 20; i++) fx.Puff(c + new Vector3(U.R(-3, 3), 1, U.R(-3, 3)), DB.Hex(0x6a4a4a), U.R(1.5f, 3f), U.R(3, 6), new Vector3(U.R(-1, 1), U.R(4, 9), U.R(-1, 1)), 3f);
-            if (Net.IsClientOnly) { Toast(me.SeesMeteor ? "유성 착지! 위치가 지도에 표시됐어요" : "유성 착지! 어디 떨어졌는지 기억나요?", 2); return; } // 파편은 방장이 보내 줌
+            if (Net.IsClientOnly) { Toast(goldFalling ? "황금 유성 착지! 빛기둥으로 가요" : me.SeesMeteor ? "유성 착지! 위치가 지도에 표시됐어요" : "유성 착지! 어디 떨어졌는지 기억나요?", 2); return; } // 파편은 방장이 보내 줌
             // 큰 덩이 3개 + 작은 덩이 7개, 빈 돌 없음
             for (int i = 0; i < 10; i++)
             {
@@ -138,9 +142,11 @@ namespace Dopamin
                 var m = MeteorChunk(U.OnGround(x, z, big ? 1f : 0.5f), big);
                 chunks.Add(new Chunk { t = m, n = big ? 4 : 1, big = big });
             }
-            Toast(me.SeesMeteor ? "유성 착지! 위치가 지도에 표시됐어요" : "유성 착지! 어디 떨어졌는지 기억나요?", 2);
+            bool gold = goldFalling;
+            if (gold) SpawnGoldChunk(c); // 황금 덩이 (Luck.cs)
+            Toast(gold ? "황금 유성 착지! 빛기둥으로 가요" : me.SeesMeteor ? "유성 착지! 위치가 지도에 표시됐어요" : "유성 착지! 어디 떨어졌는지 기억나요?", 2);
             foreach (var p in players)
-                if (p.isBot && !p.dead && U.Chance(BotMeteorChance(p))) p.ai = new BotAI { s = "meteor", tx = c.x + U.R(-3, 3), tz = c.z + U.R(-3, 3) };
+                if (p.isBot && !p.dead && !p.remote && U.Chance(BotMeteorChance(p) + (gold ? 0.5f : 0f))) p.ai = new BotAI { s = "meteor", tx = c.x + U.R(-3, 3), tz = c.z + U.R(-3, 3) };
         }
 
         // 유성 덩이 하나 (온라인 참가자도 이걸로 만듦: GameNet.cs)
@@ -189,7 +195,7 @@ namespace Dopamin
         }
 
         // ---------- 미사일 ----------
-        class Missile { public Transform t; public Vector3 a, b, c; public float time; public Miner from, target; public bool guard, intercepted, big; }
+        class Missile { public Transform t; public Vector3 a, b, c; public float time; public Miner from, target; public bool guard, intercepted, big, crit; } // crit = 대박 2배 (Luck.cs)
         readonly List<Missile> missiles = new List<Missile>();
         bool spawnBig; // SpawnMissile 에 넘김: 큰 미사일인지 (LaunchMissile/NetMissile 이 잠깐 켬)
         int MissileDmgOf(bool big) { return Cfg.Dmg(gameT) * (big ? Cfg.BigMissileMul : 1); }
@@ -206,6 +212,7 @@ namespace Dopamin
             g.position = a;
             if (big) g.localScale = Vector3.one * 1.9f; // 큰 미사일: 같은 스킨을 크게
             missiles.Add(new Missile { t = g, a = a, b = b, c = c, from = from, target = target, big = big, guard = forceGuard >= 0 ? forceGuard == 1 : U.Chance(target.GuardChance) }); // 방어 연구원 요격 여부는 발사 때 정해짐
+            LuckRollCrit(missiles[missiles.Count - 1]); // 가끔 대박 (맞을 때 공개)
             SpyTrace(from, target); // 정보 연구원
             for (int i = 0; i < 20; i++) fx.Puff(a, DB.Hex(0xd8d0e0), U.R(1, 2), U.R(1, 2), new Vector3(U.R(-5, 5), U.R(0, 3), U.R(-5, 5)), 2.5f);
             string who = target == me ? "내 기지" : target.name + " 기지";
@@ -247,7 +254,8 @@ namespace Dopamin
                 if (ms.big) { Shockwave(new Vector3(ms.b.x, U.H(ms.b.x, ms.b.z) + 0.3f, ms.b.z), DB.Hex(0xffe0a0), 26f, 1f); Snd.BigBoom(VolAt(ms.b, 260f)); }
                 if (ms.target.dead || gameOver) continue;
                 ms.from.cosHits++; // 판 끝 별조각
-                int dmg = MissileDmgOf(ms.big);
+                int dmg = MissileDmgFor(ms);
+                if (ms.crit) { LuckCritFx(ms); Toast("대박 미사일! 피해 " + Luck.CritMul + "배", 2); }
                 if (Net.IsClientOnly) { Toast((ms.target == me ? "내 기지" : ms.target.name + " 기지") + " 피격 -" + dmg, ms.target == me ? 1 : 0); continue; } // 체력은 방장이 정함
                 ms.target.baseHP = Mathf.Max(0, ms.target.baseHP - dmg);
                 BotOnHit(ms.target, ms.from); // 봇 복수용 (Bots.cs)
@@ -287,6 +295,7 @@ namespace Dopamin
         {
             float ratio = market.m[k].price / DB.Ore(k).basePrice;
             if (p.Is("robot") && market.Predict(k) > 0.4f && ratio < 1.15f) return false; // 기계족: 오를 것 같으면 기다림
+            if (BotHoldsForSpike(p, k)) return false; // 기계족: 다음 폭등 광석은 모아 둠 (Luck.cs)
             return ratio >= BotSellRatio(p); // 난이도별 (Bots.cs)
         }
         float BagValue(Miner p) { float v = 0; foreach (var o in DB.Ores) v += p.Get(o.id) * market.m[o.id].price; return v; }
@@ -303,6 +312,9 @@ namespace Dopamin
             bool full = bc >= p.cap;
             // 1) 산소
             if (p.o2 < O2Home(p) + 8f || (p.o2 < 45f && Dxz(p, p.site.pos.x, p.site.pos.z) < 25f)) return new BotAI { s = "home", tx = p.site.pos.x, tz = p.site.pos.z };
+            // 1.5) 운빨 이벤트: 황금 덩이 / 폭등 광석 팔기 / 정체불명 원석 (Luck.cs)
+            var lk = BotLuckThink(p);
+            if (lk != null) return lk;
             // 2) 유성 파편
             if (chunks.Count > 0 && !full)
             {
@@ -323,8 +335,8 @@ namespace Dopamin
             // 4) 코인 쓰기
             // 코인 넉넉하면 미사일 (이게 이기는 길). 기지 수리는 없음
             int lv = BotLv;
-            bool canFire = p.coins >= p.MissileCost && gameT - p.lastMissile > Cfg.MissileCool && Alive(p).Count > 0;
-            if (canFire && p.coins >= p.MissileCost + 100 && BotMayFire(p)) return BotRoomTask("launch", 3);
+            bool canFire = (p.coins >= p.MissileCost || p.freeMissiles > 0) && gameT - p.lastMissile > Cfg.MissileCool && Alive(p).Count > 0;
+            if (canFire && (p.coins >= p.MissileCost + 100 || p.freeMissiles > 0) && BotMayFire(p)) return BotRoomTask("launch", 3);
             if (BotCfg.Scanner[lv] && !p.scanner && !p.SeesMeteor && p.coins >= Cfg.ScannerCost + 500) return BotRoomTask("sell", 1); // 상인에서 스캐너 삼
             if (p.coins >= Cfg.GachaCost + 300 && p.gachas < BotGachaMax(p) && U.Chance(BotCfg.GachaChance[lv])) return BotRoomTask("gacha", 2);
             if (p.coins > 1500 && (p.betOn == null || U.Chance(0.08f)) && U.Chance(0.3f)) return BotRoomTask("bet", 4);
@@ -383,7 +395,7 @@ namespace Dopamin
             }
             if (ai.s == "meteor")
             {
-                if (chunks.Count == 0 || p.BagCount() >= p.cap) { p.ai = null; return; }
+                if (chunks.Count == 0 || (p.BagCount() >= p.cap && GoldChunk() == null)) { p.ai = null; return; }
                 Chunk best = null; float bd = 1e9f;
                 foreach (var c in chunks) { float d = Dxz(p, c.t.position.x, c.t.position.z); if (d < bd) { bd = d; best = c; } }
                 ai.tx = best.t.position.x; ai.tz = best.t.position.z;
@@ -394,6 +406,11 @@ namespace Dopamin
                 if (chunks.Count > 0) { ai = p.ai = new BotAI { s = "meteor", tx = ai.tx, tz = ai.tz }; }
                 else if (meteorObj == null && ai.wait > 12f) { p.ai = null; return; }
             }
+            if (ai.s == "odd")
+            {
+                var od = ai.node as OddRock;
+                if (od == null || od.t == null) { p.ai = null; return; }
+            }
             if (ai.s == "node")
             {
                 var nd = (Node)ai.node;
@@ -402,7 +419,7 @@ namespace Dopamin
             }
             // 건물 안 일이면 문으로 들어가고, 다른 일이면 방에서 먼저 나옴 (Bots.cs)
             if (BotRoomStep(p, ai, dt)) return;
-            float reach = (ai.s == "meteor" || ai.s == "node") ? 0.8f : (ai.s == "home" || ai.s == "repair") ? 6f : 2.2f; // 기지는 건물에 막히니 근처면 도착
+            float reach = (ai.s == "meteor" || ai.s == "node") ? 0.8f : ai.s == "odd" ? 2.2f : (ai.s == "home" || ai.s == "repair") ? 6f : 2.2f; // 기지는 건물에 막히니 근처면 도착
             if (!BotWalk(p, ai, ai.tx, ai.tz, reach, dt)) return;
             MovePlayer(p, 0, 0, false, false, dt);
             ai.wait += dt;
@@ -422,9 +439,15 @@ namespace Dopamin
                         return;
                     }
                 case "meteor": // 덩이 옆에서 드릴로 다 캘 때까지
-                    if (p.BagCount() >= p.cap || ai.wait > 9f || DrillTargetFor(p) == null) p.ai = null;
+                    if ((p.BagCount() >= p.cap && GoldChunk() == null) || ai.wait > 9f || DrillTargetFor(p) == null) p.ai = null;
                     return;
                 case "meteorWait": return; // 도착 후 파편 기다림 (위에서 처리)
+                case "odd": // 정체불명 원석: 깨질 때까지 드릴 (Luck.cs)
+                    {
+                        var od2 = ai.node as OddRock;
+                        if (od2 == null || od2.t == null || ai.wait > 10f || p.stun > 0f) p.ai = null;
+                        return;
+                    }
             }
             if (ai.wait < 1.5f) return;
             switch (ai.s)
@@ -441,7 +464,7 @@ namespace Dopamin
                         break;
                     }
                 case "launch":
-                    if (p.coins >= p.MissileCost && gameT - p.lastMissile > Cfg.MissileCool)
+                    if ((p.coins >= p.MissileCost || p.freeMissiles > 0) && gameT - p.lastMissile > Cfg.MissileCool)
                     {
                         var opp = Alive(p);
                         if (opp.Count == 0) break;
@@ -450,7 +473,9 @@ namespace Dopamin
                         else target = BotTarget(p, opp); // 난이도별: 복수/마무리/1등 견제 (Bots.cs)
                         // 코인이 아주 많으면 큰 미사일 (-30). 아니면 보통
                         bool big = p.coins >= p.BigMissileCost + 300 && U.Chance(BotLv == 0 ? 0.3f : 0.7f);
-                        p.coins -= big ? p.BigMissileCost : p.MissileCost; p.lastMissile = gameT;
+                        if (!big && p.freeMissiles > 0) p.freeMissiles--; // 원석에서 나온 공짜 미사일 먼저
+                        else p.coins -= big ? p.BigMissileCost : p.MissileCost;
+                        p.lastMissile = gameT;
                         LaunchMissile(p, target, big);
                     }
                     break;
