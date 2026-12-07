@@ -116,8 +116,47 @@ namespace Dopamin
             var inner = new GameObject("shape").transform;
             inner.SetParent(root, false);
             inner.localScale = Vector3.one * size * 1.05f;
-            IconOre(k, inner, true);
+            if (!RawOre(k, inner)) IconOre(k, inner, true);
             return root;
+        }
+
+        // 땅에서 캐는 원석: 바위 덩이에 광석이 박혀 삐죽 나옴 (괴·컷 보석은 가방 그림에만)
+        static bool RawOre(string k, Transform t)
+        {
+            var o = DB.Ore(k);
+            Color c = o != null ? o.col : Color.white;
+            Color rock = DB.Hex(0x8a7a70), rockD = DB.Hex(0x5e504c);
+            switch (k)
+            {
+                case "cu": Boulder(t, rock); Lump(t, new Vector3(0.22f, 0.22f, 0.3f), 0.26f, c); Lump(t, new Vector3(-0.28f, 0.12f, 0.26f), 0.2f, c * 1.08f); Lump(t, new Vector3(0.05f, 0.4f, -0.1f), 0.22f, c * 0.95f);
+                    Toon.Prim(PrimitiveType.Sphere, t, new Vector3(0.3f, 0.36f, 0.38f), Vector3.one * 0.08f, DB.Hex(0x5fd0a0), 0.01f); return true;
+                case "ag": Boulder(t, DB.Hex(0xa49c98)); Lump(t, new Vector3(0.2f, 0.25f, 0.3f), 0.18f, c); Lump(t, new Vector3(-0.22f, 0.32f, 0.18f), 0.14f, c); Lump(t, new Vector3(0.0f, 0.05f, 0.42f), 0.12f, c); Lump(t, new Vector3(-0.05f, 0.45f, -0.12f), 0.15f, c);
+                    IconSparkle(t, new Vector3(0.28f, 0.45f, 0.38f), 0.1f); return true;
+                case "au": Boulder(t, rockD); Lump(t, new Vector3(0.18f, 0.28f, 0.28f), 0.22f, c); Lump(t, new Vector3(-0.25f, 0.2f, 0.25f), 0.17f, c); Lump(t, new Vector3(0.02f, 0.47f, -0.05f), 0.16f, c); Lump(t, new Vector3(0.32f, 0.02f, 0.3f), 0.12f, c);
+                    IconSparkle(t, new Vector3(-0.1f, 0.55f, 0.3f), 0.13f); IconSparkle(t, new Vector3(0.4f, 0.3f, 0.35f), 0.08f); return true;
+                case "sap": Boulder(t, rockD); Crystal(t, new Vector3(0, 0.2f, 0.05f), new Vector3(0, 0, 8), 0.16f, 0.5f, c); Crystal(t, new Vector3(0.2f, 0.15f, 0.12f), new Vector3(20, 0, -30), 0.11f, 0.35f, c * 1.1f); Crystal(t, new Vector3(-0.2f, 0.15f, 0.1f), new Vector3(-10, 0, 35), 0.12f, 0.38f, c * 0.9f); return true;
+                case "eme": Boulder(t, rock); Crystal(t, new Vector3(0, 0.2f, 0), new Vector3(0, 0, -5), 0.13f, 0.62f, c); Crystal(t, new Vector3(0.18f, 0.15f, 0.12f), new Vector3(15, 0, -25), 0.1f, 0.42f, c * 1.1f); Crystal(t, new Vector3(-0.17f, 0.16f, -0.05f), new Vector3(-5, 0, 28), 0.09f, 0.36f, c * 0.9f); return true;
+                case "dia": Boulder(t, DB.Hex(0x4a4454)); Crystal(t, new Vector3(0, 0.2f, 0.05f), new Vector3(0, 0, 4), 0.14f, 0.48f, c); Crystal(t, new Vector3(0.2f, 0.14f, 0.1f), new Vector3(20, 0, -32), 0.09f, 0.3f, DB.Hex(0xbfefff)); Crystal(t, new Vector3(-0.18f, 0.15f, 0.14f), new Vector3(-12, 0, 30), 0.1f, 0.34f, DB.Hex(0xd8f8ff));
+                    IconSparkle(t, new Vector3(0.25f, 0.75f, 0.2f), 0.14f); IconSparkle(t, new Vector3(-0.35f, 0.5f, 0.25f), 0.09f); return true;
+            }
+            return false;
+        }
+        static void Boulder(Transform t, Color c)
+        {
+            CosBuild.MeshObj(CosBuild.Facet(CosBuild.Gem(0.55f, 0.38f)), t, Vector3.zero, new Vector3(0, 15, 6), new Vector3(1f, 0.8f, 0.95f), c, 0.035f);
+            CosBuild.MeshObj(CosBuild.Facet(CosBuild.Gem(0.3f, 0.25f)), t, new Vector3(-0.38f, -0.1f, -0.15f), new Vector3(0, 50, -12), Vector3.one, c * 0.9f, 0.03f);
+        }
+        static void Lump(Transform t, Vector3 p, float r, Color c)
+        {
+            CosBuild.MeshObj(CosBuild.Facet(CosBuild.Gem(r, r * 0.85f)), t, p, new Vector3(r * 300f, r * 500f, r * 200f), Vector3.one, c, 0.025f, c * 0.25f);
+        }
+        // 육각 결정: 기둥 + 뾰족 끝
+        static void Crystal(Transform t, Vector3 p, Vector3 euler, float r, float h, Color c)
+        {
+            var piv = new GameObject("crystal").transform; piv.SetParent(t, false);
+            piv.localPosition = p; piv.localRotation = Quaternion.Euler(euler);
+            CosBuild.MeshObj(CosBuild.Facet(CosBuild.Cone(r, r * 0.9f, h, 6)), piv, Vector3.zero, Vector3.zero, Vector3.one, c, 0.025f, c * 0.35f);
+            CosBuild.MeshObj(CosBuild.Facet(CosBuild.Cone(r * 0.9f, 0f, r * 1.4f, 6)), piv, new Vector3(0, h, 0), Vector3.zero, Vector3.one, c * 1.1f, 0.025f, c * 0.4f);
         }
 
         // 유성 덩이 / 떨어지는 유성: 어두운 바위 + 빛나는 용암 금

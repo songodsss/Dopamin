@@ -41,7 +41,7 @@ namespace Dopamin
                 if (!n.alive) { if (Net.IsClientOnly) continue; n.respawn -= dt; if (n.respawn <= 0f) { SpawnNode(n); NetPickSync(0, nodes.IndexOf(n)); } continue; } // 온라인: 방장이 되살리고 알려 줌
                 n.warnT -= dt;
                 Vector3 np = n.t.position;
-                n.t.rotation = Quaternion.Euler(Mathf.Sin(T * 1.3f + np.x) * 12f, T * 90f, 0f); // 빙글빙글 + 살짝 끄덕
+                n.t.rotation = Quaternion.Euler(Mathf.Sin(T * 1.3f + np.x) * 8f, T * 40f, 0f); // 빙글빙글 + 살짝 끄덕
                 // 줍기는 이제 드릴로 직접 캐야 함 (DrillMine.cs). 여기선 행성족 끌어당김만
                 if (!Net.IsClientOnly)
                     foreach (var p in players)

@@ -399,7 +399,7 @@ namespace Dopamin
             foreach (var g in gems)
             {
                 if (!g.alive) { if (Net.IsClientOnly) continue; g.respawn -= dt; if (g.respawn <= 0f) { RespawnGem(g); NetPickSync(1, gems.IndexOf(g)); } continue; } // 온라인: 방장이 되살리고 알려 줌
-                g.t.rotation = Quaternion.Euler(Mathf.Sin(T * 1.3f + g.p.x) * 12f, T * 90f, 0f);
+                g.t.rotation = Quaternion.Euler(Mathf.Sin(T * 1.3f + g.p.x) * 8f, T * 40f, 0f);
                 g.t.position = g.p + Vector3.up * Mathf.Sin(T * 2f + g.p.x) * 0.15f;
                 // 캐기는 드릴로 (DrillMine.cs)
             }
