@@ -443,7 +443,7 @@ namespace Dopamin
             if (spikeOre != null && spikeLeft > 10f && p.Get(spikeOre) > 0) return BotRoomTask("sell", 1);
             if (odds.Count > 0 && p.coins < 6000 && U.Chance(BotLv == 0 ? 0.25f : 0.5f))
             {
-                var o = NearOdd(p.pos, p.Is("owl") ? Abil.OwlRadar : 50f);
+                var o = NearOdd(BotOut(p), p.Is("owl") ? Abil.OwlRadar : 50f);
                 if (o != null && p.o2 > O2Trip(p, o.p.x, o.p.z)) return new BotAI { s = "odd", tx = o.p.x, tz = o.p.z, node = o };
             }
             return null;

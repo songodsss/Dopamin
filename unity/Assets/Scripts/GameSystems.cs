@@ -270,19 +270,28 @@ namespace Dopamin
         void BotShop(Miner p)
         {
             int lv = BotLv;
-            if (BotCfg.Scanner[lv] && !p.SeesMeteor && p.coins >= Cfg.ScannerCost + 300) { p.coins -= Cfg.ScannerCost; p.scanner = true; }
+            // 미사일 먼저 (예전엔 스캐너·탈것을 먼저 사서 미사일 살 돈이 모자랐음)
+            if (Alive(p).Count > 0 && gameT >= BotCfg.Grace[lv] * 0.6f && !(tutOn && gameT < BotCfg.TutorialHold))
+                for (int n = 0; n < 2 && p.MissileStock < 2; n++)
+                {
+                    if (p.coins >= p.BigMissileCost + 300 && U.Chance(lv == 0 ? 0.3f : 0.6f)) BuyMissile(p, 1);
+                    else if (lv > 0 && p.coins >= p.TMissileCost + 300 && U.Chance(0.5f)) BuyMissile(p, 2);
+                    else if (p.coins >= p.MissileCost + 100) BuyMissile(p, 0);
+                    else break;
+                    BotSay(p, "미사일을 샀어요");
+                }
             if (lv > 0 && !p.shield && p.coins >= ShopCfg.ShieldCost + 1500 && p.baseHP < Cfg.BaseHP * 0.7f) BuyShield(p);
+            if (BotCfg.Scanner[lv] && !p.SeesMeteor && p.coins >= Cfg.ScannerCost + 300) { p.coins -= Cfg.ScannerCost; p.scanner = true; }
             // 탈것 (상점에서 삼): 하나 없으면 호버보드/로버, 돈 많으면 가끔 등급 업
             if (p.veh.Count == 0 && p.coins >= 2200 && U.Chance(0.5f)) BuyVehicle(p, U.Chance(0.6f) ? "hover" : "rover");
             else if (p.rideId != null && p.coins > BotCfg.Rich[lv] && U.Chance(0.25f)) BuyVehicle(p, p.rideId);
-            if (Alive(p).Count == 0 || gameT < BotCfg.Grace[lv] * 0.6f) return;
-            for (int n = 0; n < 2 && p.MissileStock < 2; n++)
-            {
-                if (p.coins >= p.BigMissileCost + 300 && U.Chance(lv == 0 ? 0.3f : 0.6f)) BuyMissile(p, 1);
-                else if (lv > 0 && p.coins >= p.TMissileCost + 300 && U.Chance(0.5f)) BuyMissile(p, 2);
-                else if (p.coins >= p.MissileCost + 100) BuyMissile(p, 0);
-                else break;
-            }
+        }
+
+        // 근처(같은 방이거나 50m 안)에 있을 때만 봇이 뭘 했는지 작게 알림 → 봇이 일하는 게 보이게
+        void BotSay(Miner p, string what)
+        {
+            if (me == null || p == me) return;
+            if ((p.room != null && me.room == p.room) || (p.room == null && me.room == null && U.DistXZ(me.pos, p.pos) < 50f)) Toast(p.name + ": " + what);
         }
 
         // ---------- 슬롯 결과 (봇도 같이 씀) ----------
@@ -303,14 +312,20 @@ namespace Dopamin
         // ---------- 봇 (똑똑하게) ----------
         // 판단: 산소(돌아올 만큼 남았나) → 유성(갈 만한가) → 시세(좋을 때 팔기) → 코인(미사일/가챠/베팅) → 드릴 충전(슬롯) → 탐사/황무지 광석
         static float Dxz(Miner p, float x, float z) { float dx = p.pos.x - x, dz = p.pos.z - z; return Mathf.Sqrt(dx * dx + dz * dz); }
+        // 건물 안 방은 맵 멀리(x=1000~)에 있어서 p.pos 로 거리를 재면 1400m 떨어진 황무지로 계산됨
+        // → 방에 들어가자마자 "산소 모자라 집에 가야 해"가 돼서 봇이 팔기·사기·발사·뽑기를 하나도 못 했음 (2026-12-07 고침)
+        // 그래서 거리/산소 계산은 방 안이면 그 건물 문 앞에 서 있는 걸로 침
+        static Vector3 BotOut(Miner p) { return p.room != null ? p.room.outside : p.pos; }
+        static float DxzO(Miner p, float x, float z) { Vector3 o = BotOut(p); float dx = o.x - x, dz = o.z - z; return Mathf.Sqrt(dx * dx + dz * dz); }
+        static bool BotInWaste(Miner p) { Vector3 o = BotOut(p); return p.room == null && U.IsWaste(o.x, o.z); }
         static float BotSpd(Miner p) { return 9f * p.RaceSpeed; }
         static float O2Rate(Miner p, bool waste) { return (waste ? Cfg.O2Waste : Cfg.O2Village) * (p.Is("cactus") ? Abil.CactusO2 : 1f); }
         static float O2Trip(Miner p, float x, float z)
         {
-            float d1 = Dxz(p, x, z), d2 = Mathf.Sqrt((x - p.site.pos.x) * (x - p.site.pos.x) + (z - p.site.pos.z) * (z - p.site.pos.z));
-            return (d1 + d2) / BotSpd(p) * O2Rate(p, U.IsWaste(x, z) || U.IsWaste(p.pos.x, p.pos.z)) + 12f;
+            float d1 = DxzO(p, x, z), d2 = Mathf.Sqrt((x - p.site.pos.x) * (x - p.site.pos.x) + (z - p.site.pos.z) * (z - p.site.pos.z));
+            return (d1 + d2) / BotSpd(p) * O2Rate(p, U.IsWaste(x, z) || BotInWaste(p)) + 12f;
         }
-        static float O2Home(Miner p) { return Dxz(p, p.site.pos.x, p.site.pos.z) / BotSpd(p) * O2Rate(p, U.IsWaste(p.pos.x, p.pos.z)) + 10f; }
+        static float O2Home(Miner p) { return DxzO(p, p.site.pos.x, p.site.pos.z) / BotSpd(p) * O2Rate(p, BotInWaste(p)) + 10f; }
 
         bool GoodPrice(Miner p, string k)
         {
@@ -332,7 +347,7 @@ namespace Dopamin
             int bc = p.BagCount();
             bool full = bc >= p.cap;
             // 1) 산소
-            if (p.o2 < O2Home(p) + 8f || (p.o2 < 45f && Dxz(p, p.site.pos.x, p.site.pos.z) < 25f)) return new BotAI { s = "home", tx = p.site.pos.x, tz = p.site.pos.z };
+            if (p.o2 < O2Home(p) + 8f || (p.o2 < 45f && DxzO(p, p.site.pos.x, p.site.pos.z) < 25f)) return new BotAI { s = "home", tx = p.site.pos.x, tz = p.site.pos.z };
             // 1.5) 운빨 이벤트: 황금 덩이 / 폭등 광석 팔기 / 정체불명 원석 (Luck.cs)
             var lk = BotLuckThink(p);
             if (lk != null) return lk;
@@ -344,7 +359,7 @@ namespace Dopamin
                 {
                     float x = c.t.position.x, z = c.t.position.z;
                     if (p.o2 < O2Trip(p, x, z)) continue;
-                    float v = c.n / (Dxz(p, x, z) + 20f);
+                    float v = c.n / (DxzO(p, x, z) + 20f);
                     if (v > bv) { bv = v; best = c; }
                 }
                 if (best != null) return new BotAI { s = "meteor", tx = best.t.position.x, tz = best.t.position.z };
@@ -377,13 +392,13 @@ namespace Dopamin
             if (p.charges >= 2) return BotRoomTask("mine", 0);
             // 6) 충전 기다리는 동안 탐사 / 황무지 광석
             Spot bestSpot = null; float sd = 1e9f;
-            foreach (var sp in spots) { if (sp.cd > 0f || p.o2 < O2Trip(p, sp.x, sp.z)) continue; float d = Dxz(p, sp.x, sp.z); if (d < sd) { sd = d; bestSpot = sp; } }
+            foreach (var sp in spots) { if (sp.cd > 0f || p.o2 < O2Trip(p, sp.x, sp.z)) continue; float d = DxzO(p, sp.x, sp.z); if (d < sd) { sd = d; bestSpot = sp; } }
             if (bestSpot != null && U.Chance(0.55f)) return new BotAI { s = "explore", tx = bestSpot.x, tz = bestSpot.z, spot = bestSpot };
             Node node = null; float nd = 1e9f;
             foreach (var n in nodes)
             {
                 if (!n.alive) continue;
-                float d = Dxz(p, n.t.position.x, n.t.position.z);
+                float d = DxzO(p, n.t.position.x, n.t.position.z);
                 if (d < BotNodeRange(p) && d < nd && p.o2 > O2Trip(p, n.t.position.x, n.t.position.z)) { nd = d; node = n; }
             }
             if (node != null) return new BotAI { s = "node", tx = node.t.position.x, tz = node.t.position.z, node = node };
