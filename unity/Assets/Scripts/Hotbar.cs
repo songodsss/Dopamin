@@ -135,6 +135,7 @@ namespace Dopamin
         void UpdateHotbar(float dt)
         {
             if (me == null) return;
+            UpdateThumbs(); // 가방·단축칸 아이템 그림 찍기 (ItemIcons.cs)
             if (!me.dead && !menuOpen && !keyMenuOpen)
             {
                 for (int i = 0; i < HotbarSize; i++)
@@ -184,8 +185,9 @@ namespace Dopamin
                 string id = me.hotbar[i];
                 Color c = ItemCol(id);
                 float bob = sel ? Mathf.Sin(T * 6f) * 2f : 0f;
-                Fill(new Rect(r.center.x - 16, r.center.y - 14 + bob, 32, 32), c, 10f);
-                GUI.Label(new Rect(r.center.x - 16, r.center.y - 14 + bob, 32, 32), "<color=#2a1700><b>" + ItemGlyph(id) + "</b></color>", new GUIStyle(sCenter) { fontSize = 18 });
+                var tex = ItemIcon(id);
+                if (tex != null) DrawIcon(new Rect(r.x + 5, r.y + 5 + bob, r.width - 10, r.height - 10), tex, c, null);
+                else DrawIcon(new Rect(r.center.x - 16, r.center.y - 14 + bob, 32, 32), null, c, ItemGlyph(id));
                 if (id.StartsWith("veh:"))
                 {
                     var v = me.V(id.Substring(4));
@@ -222,15 +224,45 @@ namespace Dopamin
             int cols = 8, cap = me.cap;
             int rows = Mathf.CeilToInt(cap / (float)cols);
             float s = 46f, gap = 5f;
-            float w = cols * s + (cols - 1) * gap + 36f, h = rows * (s + gap) + 150f;
+            // 도구 줄: 단축칸 물건(드릴·삽·탈것) + 유성 스캐너 + 지정 공격 표식
+            var tools = new List<string>(me.hotbar);
+            if (me.scanner) tools.Add("scanner");
+            if (me.targets > 0) tools.Add("target");
+            float ts = 54f, tg = 12f;
+            float w = Mathf.Max(cols * s + (cols - 1) * gap, tools.Count * (ts + tg) - tg) + 36f;
+            float h = rows * (s + gap) + 150f + ts + 58f;
             Rect r = new Rect(VW / 2 - w / 2, VH / 2 - h / 2 - 40f, w, h);
             Box(r);
             GUI.Label(new Rect(r.x + 18, r.y + 12, w - 36, 30), "가방 " + me.BagCount() + "/" + cap, sBig);
             GUI.Label(new Rect(r.x + 18, r.y + 14, w - 36, 30), "<color=" + Hx(CDim) + ">B 닫기</color>", new GUIStyle(sSmall) { alignment = TextAnchor.UpperRight });
+
+            // 도구
+            float gx = r.x + 18, gy = r.y + 50;
+            GUI.Label(new Rect(gx, gy, w - 36, 18), "<color=" + Hx(CDim) + ">도구</color>", sSmall);
+            gy += 20;
+            string hover = null;
+            for (int i = 0; i < tools.Count; i++)
+            {
+                string id = tools[i];
+                Rect c = new Rect(gx + i * (ts + tg), gy, ts, ts);
+                bool held = me.Held == id;
+                Fill(c, held ? CAccent : CEdge, 10f);
+                Fill(new Rect(c.x + 2, c.y + 2, c.width - 4, c.height - 4), DB.Hex(0x14112a), 9f);
+                DrawIcon(new Rect(c.x + 5, c.y + 5, c.width - 10, c.height - 10), ItemIcon(id), ItemCol(id), ItemGlyph(id));
+                int hi = me.hotbar.IndexOf(id);
+                if (hi >= 0) GUI.Label(new Rect(c.x + 4, c.y + 1, 20, 16), "<size=11>" + (hi + 1) + "</size>", sSmall);
+                if (id == "target" && me.targets > 1) GUI.Label(new Rect(c.x, c.yMax - 17, c.width - 4, 16), "<size=11><b>×" + me.targets + "</b></size>", new GUIStyle(sSmall) { alignment = TextAnchor.LowerRight });
+                if (c.Contains(Event.current.mousePosition)) hover = id;
+                string nm = id == "scanner" ? "유성 스캐너" : id == "target" ? "지정 공격" : ItemName(me, id);
+                GUI.Label(new Rect(c.x - tg / 2, c.yMax + 1, ts + tg, 16), "<size=10>" + nm + "</size>", new GUIStyle(sSmall) { alignment = TextAnchor.UpperCenter, wordWrap = false });
+            }
+            gy += ts + 30;
+
             // 광석 하나 = 한 칸
+            GUI.Label(new Rect(gx, gy, w - 36, 18), "<color=" + Hx(CDim) + ">광석</color>", sSmall);
+            gy += 20;
             var cells = new List<string>();
             foreach (var o in DB.Ores) for (int i = 0; i < me.Get(o.id); i++) cells.Add(o.id);
-            float gx = r.x + 18, gy = r.y + 52;
             for (int i = 0; i < rows * cols; i++)
             {
                 Rect c = new Rect(gx + (i % cols) * (s + gap), gy + (i / cols) * (s + gap), s, s);
@@ -240,8 +272,14 @@ namespace Dopamin
                 if (i < cells.Count)
                 {
                     var o = DB.Ore(cells[i]);
-                    Fill(new Rect(c.center.x - 13, c.center.y - 13, 26, 26), o.col, 7f);
-                    Fill(new Rect(c.center.x - 9, c.center.y - 10, 8, 5), new Color(1, 1, 1, 0.55f), 2.5f);
+                    var tex = OreIcon(o.id);
+                    if (tex != null) GUI.DrawTexture(new Rect(c.x + 4, c.y + 4, c.width - 8, c.height - 8), tex, ScaleMode.ScaleToFit, true);
+                    else
+                    {
+                        Fill(new Rect(c.center.x - 13, c.center.y - 13, 26, 26), o.col, 7f);
+                        Fill(new Rect(c.center.x - 9, c.center.y - 10, 8, 5), new Color(1, 1, 1, 0.55f), 2.5f);
+                    }
+                    if (c.Contains(Event.current.mousePosition)) hover = "ore:" + o.id;
                 }
             }
             // 요약: 종류별 개수와 지금 팔면 얼마
@@ -255,6 +293,23 @@ namespace Dopamin
             float yy = gy + rows * (s + gap) + 4;
             GUI.Label(new Rect(r.x + 18, yy, w - 36, 40), parts.Count > 0 ? string.Join("  ", parts) : "비어 있음", new GUIStyle(sLabel) { fontSize = 13 });
             GUI.Label(new Rect(r.x + 18, yy + 40, w - 36, 22), "지금 다 팔면 약 <b>" + Mathf.RoundToInt(value) + "</b> 코인" + (me.StoreCount() > 0 ? " · 기지 창고 " + me.StoreCount() + "개" : ""), sSmall);
+
+            // 마우스 올린 칸 이름 (Alt 로 커서를 띄웠을 때)
+            if (hover != null)
+            {
+                string nm, ds;
+                if (hover.StartsWith("ore:")) { var o = DB.Ore(hover.Substring(4)); nm = o.name; ds = "지금 시세 " + Mathf.RoundToInt(market.m[o.id].price) + "코인"; }
+                else if (hover == "scanner") { nm = "유성 스캐너"; ds = "떨어진 유성 위치가 보여요"; }
+                else if (hover == "target") { nm = "지정 공격 표식"; ds = "미사일을 원하는 상대에게 쏠 수 있어요 (" + me.targets + "회)"; }
+                else { nm = ItemName(me, hover); ds = ItemHint(me, hover); }
+                Vector2 mp = Event.current.mousePosition;
+                var st = new GUIStyle(sSmall) { wordWrap = false, richText = true };
+                string txt = "<b>" + nm + "</b>  <color=" + Hx(CDim) + ">" + ds + "</color>";
+                float tw = st.CalcSize(new GUIContent(txt)).x + 20f;
+                Rect tr = new Rect(Mathf.Min(mp.x + 14, VW - tw - 4), mp.y + 16, tw, 26);
+                Fill(tr, new Color(0.08f, 0.07f, 0.16f, 0.95f), 8f);
+                GUI.Label(new Rect(tr.x + 10, tr.y + 4, tw - 10, 20), txt, st);
+            }
         }
     }
 }
