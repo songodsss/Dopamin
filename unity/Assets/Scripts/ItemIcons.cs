@@ -106,7 +106,33 @@ namespace Dopamin
         }
 
         // ----- 광석: 종류마다 모양이 다르게 -----
-        static void IconOre(string k, Transform t)
+        // ----- 맵 위 광석 모델: 아이콘과 같은 모양 (황무지 광석, 노천 광맥 보석, 유성 덩이) -----
+        // size = 옛 네모 한 변 길이쯤. 돌리기/크기 바꾸기는 돌려준 Transform 에 하면 됨
+        public static Transform OreModel(string k, Transform parent, Vector3 pos, float size)
+        {
+            var root = new GameObject("ore_" + k).transform;
+            root.SetParent(parent, false);
+            root.position = pos;
+            var inner = new GameObject("shape").transform;
+            inner.SetParent(root, false);
+            inner.localScale = Vector3.one * size * 1.05f;
+            IconOre(k, inner, true);
+            return root;
+        }
+
+        // 유성 덩이 / 떨어지는 유성: 어두운 바위 + 빛나는 용암 금
+        public static void MeteorRock(Transform t, float size, bool glowCore)
+        {
+            Color rock = DB.Hex(0x4a3036), lava = DB.Hex(0xff5a2a);
+            CosBuild.MeshObj(CosBuild.Facet(CosBuild.Gem(0.6f, 0.5f)), t, Vector3.zero, new Vector3(12, 25, 10), new Vector3(1f, 0.9f, 1f) * size, rock, 0.035f, glowCore ? DB.Hex(0x3a0a00) : (Color?)null);
+            CosBuild.MeshObj(CosBuild.Facet(CosBuild.Gem(0.4f, 0.36f)), t, new Vector3(0.32f, 0.18f, -0.1f) * size, new Vector3(-30, 60, 20), Vector3.one * size, rock * 1.15f, 0.03f);
+            Vector3[] spots = { new Vector3(0.18f, 0.2f, 0.36f), new Vector3(-0.22f, 0.02f, 0.38f), new Vector3(0.02f, -0.18f, 0.4f), new Vector3(0.36f, -0.05f, 0.25f), new Vector3(-0.1f, 0.34f, 0.2f),
+                                new Vector3(-0.2f, 0.1f, -0.38f), new Vector3(0.15f, -0.15f, -0.4f), new Vector3(-0.4f, -0.05f, 0.05f) };
+            for (int i = 0; i < spots.Length; i++)
+                Toon.Prim(PrimitiveType.Sphere, t, spots[i] * size, new Vector3(0.14f, 0.1f, 0.08f) * (i < 2 ? 1.2f : 0.85f) * size, lava, 0f, DB.Hex(0xffa040));
+        }
+
+        static void IconOre(string k, Transform t, bool world = false)
         {
             var o = DB.Ore(k);
             Color c = o != null ? o.col : Color.white;
@@ -161,13 +187,9 @@ namespace Dopamin
                     break;
                 case "met": // 운석: 어두운 바위에 빛나는 금
                     {
-                        Color rock = DB.Hex(0x4a3036);
-                        CosBuild.MeshObj(CosBuild.Facet(CosBuild.Gem(0.6f, 0.5f)), t, Vector3.zero, new Vector3(12, 25, 10), new Vector3(1f, 0.9f, 1f), rock, 0.035f);
-                        Vector3[] spots = { new Vector3(0.18f, 0.2f, 0.36f), new Vector3(-0.22f, 0.02f, 0.38f), new Vector3(0.02f, -0.18f, 0.4f), new Vector3(0.36f, -0.05f, 0.25f), new Vector3(-0.1f, 0.34f, 0.2f) };
-                        for (int i = 0; i < spots.Length; i++)
-                            Toon.Prim(PrimitiveType.Sphere, t, spots[i], new Vector3(0.14f, 0.1f, 0.06f) * (i < 2 ? 1.2f : 0.85f), c, 0f, DB.Hex(0xffa040));
-                        // 떨어질 때 꼬리
-                        CosBuild.MeshObj(CosBuild.Cone(0.32f, 0f, 0.7f, 10), t, new Vector3(0.55f, 0.55f, -0.2f), new Vector3(0, 0, -45), Vector3.one, DB.Hex(0xffb84d), 0f, DB.Hex(0xff8a3a));
+                        MeteorRock(t, 1f, false);
+                        // 떨어질 때 꼬리 (그림에만)
+                        if (!world) CosBuild.MeshObj(CosBuild.Cone(0.32f, 0f, 0.7f, 10), t, new Vector3(0.55f, 0.55f, -0.2f), new Vector3(0, 0, -45), Vector3.one, DB.Hex(0xffb84d), 0f, DB.Hex(0xff8a3a));
                         break;
                     }
                 default:

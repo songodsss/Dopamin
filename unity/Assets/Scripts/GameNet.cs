@@ -117,8 +117,7 @@ namespace Dopamin
                 var n = nodes[idx];
                 if (!alive) { n.alive = false; if (n.t != null) n.t.gameObject.SetActive(false); return; }
                 if (n.t != null) Destroy(n.t.gameObject);
-                var c = DB.Ore(k).col;
-                n.t = Toon.Prim(PrimitiveType.Cube, world, U.OnGround(x, z, 0.8f), Vector3.one * 0.7f, c, 0.04f, c * 0.35f).transform;
+                n.t = OreModel(k, world, U.OnGround(x, z, 0.8f), 0.8f);
                 n.k = k; n.alive = true; n.respawn = 0f;
             }
             else
@@ -416,9 +415,8 @@ namespace Dopamin
                 var ck = chunks.Find(c => c.id == id);
                 if (ck == null)
                 {
-                    var m = Toon.Prim(PrimitiveType.Cube, world, U.OnGround(x, z, big ? 1f : 0.5f), Vector3.one * (big ? 1.8f : 0.8f), DB.Hex(0xff5a2a), 0.06f, DB.Hex(0x7a1a00));
-                    m.transform.rotation = Random.rotation;
-                    ck = new Chunk { t = m.transform, big = big, id = id };
+                    var m = MeteorChunk(U.OnGround(x, z, big ? 1f : 0.5f), big);
+                    ck = new Chunk { t = m, big = big, id = id };
                     chunks.Add(ck);
                 }
                 ck.n = cn;
