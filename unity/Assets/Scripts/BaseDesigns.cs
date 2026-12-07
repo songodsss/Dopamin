@@ -95,31 +95,87 @@ namespace Dopamin
             return o;
         }
 
-        // 문: 종족 색 문틀 + 나무/색 문짝 + 손잡이. pos = 문 바닥 가운데, rotY = 바라보는 방향
-        static Transform Door(Transform r, Vector3 pos, float rotY, float w, float h, Color leaf, bool pcFrame = true)
+        // 문: 종족 색 문틀(또는 frame 색) + 나무/색 문짝 + 손잡이. pos = 문 바닥 가운데, rotY = 바라보는 방향
+        static Transform Door(Transform r, Vector3 pos, float rotY, float w, float h, Color leaf, bool pcFrame = true, Color? frame = null)
         {
             var d = Geo.Node(r, "door", pos, new Vector3(0, rotY, 0));
-            var fr = O(Geo.Slab("bd_doorF" + w + h, Arch(w + 0.18f, h + 0.18f), 0.22f), d, Vector3.zero, Vector3.zero, pcFrame ? Color.white : H(0x8a5a3a), 0.03f, null, "door_frame");
-            if (pcFrame) Pc(fr);
+            var fr = O(Geo.Slab("bd_doorF" + w + h, Arch(w + 0.18f, h + 0.18f), 0.22f), d, Vector3.zero, Vector3.zero, frame ?? (pcFrame ? Color.white : H(0x8a5a3a)), 0.03f, null, "door_frame");
+            if (pcFrame && frame == null) Pc(fr);
             O(Geo.Slab("bd_door" + w + h, Arch(w, h), 0.14f), d, new Vector3(0, 0.02f, 0.06f), Vector3.zero, leaf, 0.02f, null, "door_leaf");
+            // 나무 판자 줄
+            for (int k = -1; k <= 1; k += 2) P(PrimitiveType.Cube, d, new Vector3(k * w * 0.33f, h * 0.45f, 0.14f), new Vector3(0.04f, h * 0.8f, 0.02f), leaf * 0.75f, 0f, null, "door_plank");
             P(PrimitiveType.Sphere, d, new Vector3(w * 0.55f, h * 0.42f, 0.16f), Vector3.one * 0.16f, H(0xffd25a), 0.01f, null, "door_knob");
             return d;
         }
 
-        // 둥근 창 (불 켜진 유리 + 테두리). pos/rot 은 창이 바라보는 쪽 기준
-        static void Window(Transform r, Vector3 pos, Vector3 eul, float rad, Color rim, Color glass)
+        // 둥근 창 (불 켜진 유리 + 테두리, cross = 십자 창살). pos/rot 은 창이 바라보는 쪽 기준
+        static void Window(Transform r, Vector3 pos, Vector3 eul, float rad, Color rim, Color glass, bool cross = false)
         {
             var w = Geo.Node(r, "window", pos, eul);
             O(Geo.Tube("bd_winR" + rad, Geo.Circle(rad, 20), k => 0.07f + rad * 0.08f, 6, false, 1f, 1f, true), w, Vector3.zero, Vector3.zero, rim, 0.015f, null, "win_rim");
             O(Geo.Slab("bd_winG" + rad, Geo.Ellipse(rad, rad, 20), 0.06f), w, new Vector3(0, 0, -0.02f), Vector3.zero, glass, 0.01f, glass * 0.55f, "win_glass");
-            O(Geo.Slab("bd_winH" + rad, Geo.Ellipse(rad * 0.22f, rad * 0.32f, 10), 0.03f), w, new Vector3(-rad * 0.35f, rad * 0.3f, 0.03f), Vector3.zero, Color.white, 0f, Color.white * 0.5f, "win_shine");
+            if (cross)
+            {
+                P(PrimitiveType.Cube, w, new Vector3(0, 0, 0.03f), new Vector3(rad * 2f, 0.07f, 0.04f), rim, 0f, null, "win_bar");
+                P(PrimitiveType.Cube, w, new Vector3(0, 0, 0.03f), new Vector3(0.07f, rad * 2f, 0.04f), rim, 0f, null, "win_bar");
+            }
+            else O(Geo.Slab("bd_winH" + rad, Geo.Ellipse(rad * 0.22f, rad * 0.32f, 10), 0.03f), w, new Vector3(-rad * 0.35f, rad * 0.3f, 0.03f), Vector3.zero, Color.white, 0f, Color.white * 0.5f, "win_shine");
+        }
+
+        // 산소통: 기본 돔처럼 뒤에 두 개 (+ 옆에 하나). 호스가 몸통으로 들어감
+        //  back = 뒤 통 z(음수), wallZ = 호스가 들어가는 몸통 뒷면 z, hoseY = 들어가는 높이, sideX = 옆 통 x (0 이면 없음)
+        static void Tanks(Transform r, float back, float wallZ, float hoseY, float sideX = 0f, float sideWall = 0f)
+        {
+            Color body = H(0xdcecff), label = H(0x5b8fd8), hose = H(0x9aa0b0), valve = H(0x8a8f9c);
+            var tank = new[] { new Vector2(0f, 0f), new Vector2(0.38f, 0f), new Vector2(0.42f, 0.2f), new Vector2(0.42f, 1.15f), new Vector2(0.3f, 1.4f), new Vector2(0f, 1.45f) };
+            System.Action<Vector3, Vector3, Vector3> one = (at, wall, face) =>
+            {
+                O(Geo.Lathe("bd_tank", tank, 16), r, at, Vector3.zero, body, 0.02f, null, "o2_tank");
+                P(PrimitiveType.Cylinder, r, at + Vector3.up * 1.52f, new Vector3(0.22f, 0.1f, 0.22f), valve, 0.01f, null, "o2_valve");
+                var lb = P(PrimitiveType.Cube, r, at + Vector3.up * 0.75f + face * 0.42f, new Vector3(0.5f, 0.3f, 0.04f), label, 0f, null, "o2_label");
+                lb.transform.localRotation = Quaternion.LookRotation(face);
+                Vector3 a = at + Vector3.up * 1.6f, b = wall;
+                var path = Geo.Spline(new[] { a, a + Vector3.up * 0.45f, (a + b) * 0.5f + Vector3.up * 0.6f, b }, 5);
+                O(Geo.Tube("bd_hose" + at.x.ToString("0.0") + at.z.ToString("0.0") + wall.y.ToString("0.0"), path, k => 0.09f, 6, true), r, Vector3.zero, Vector3.zero, hose, 0.01f, null, "o2_hose");
+            };
+            for (int s = -1; s <= 1; s += 2) one(new Vector3(s * 0.5f, Y0, back), new Vector3(s * 0.2f, Y0 + hoseY, wallZ), Vector3.back);
+            if (sideX != 0f) one(new Vector3(sideX, Y0, 0.4f), new Vector3(sideWall, Y0 + hoseY, 0.4f), new Vector3(Mathf.Sign(sideX), 0, 0));
+        }
+
+        // 투명 유리 (UFO 돔): 파티클 셰이더 반투명 + 정점색 알파
+        static Material glassMat;
+        static Material GlassMat()
+        {
+            if (glassMat != null) return glassMat;
+            var sh = Resources.Load<Shader>("DopaminFx");
+            if (sh == null) sh = Shader.Find("Dopamin/Fx");
+            glassMat = new Material(sh);
+            glassMat.SetFloat("_SrcBlend", 5f);
+            glassMat.SetFloat("_DstBlend", 10f);
+            glassMat.SetFloat("_Boost", 1f);
+            glassMat.renderQueue = 3000;
+            return glassMat;
+        }
+        static GameObject Glass(Transform p, Mesh m, Vector3 pos, Color tint)
+        {
+            var cols = new Color[m.vertexCount];
+            for (int i = 0; i < cols.Length; i++) cols[i] = tint;
+            m.colors = cols;
+            var g = new GameObject("glass_dome");
+            g.transform.SetParent(p, false);
+            g.transform.localPosition = pos;
+            g.AddComponent<MeshFilter>().sharedMesh = m;
+            var rd = g.AddComponent<MeshRenderer>();
+            rd.sharedMaterial = GlassMat();
+            rd.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            return g;
         }
 
         // 깃대 + 흔들리는 종족색 깃발 (흰 줄)
         static void Flag(Transform r, Vector3 basePos, float pole, List<System.Action<float>> acts, float ph, float size = 1f)
         {
             P(PrimitiveType.Cylinder, r, basePos + Vector3.up * pole * 0.5f, new Vector3(0.14f, pole * 0.5f, 0.14f), H(0xa8adb8), 0.02f, null, "flag_pole");
-            P(PrimitiveType.Sphere, r, basePos + Vector3.up * (pole + 0.1f), Vector3.one * 0.32f, H(0xffd25a), 0.02f, null, "flag_ball");
+            P(PrimitiveType.Sphere, r, basePos + Vector3.up * (pole + 0.1f), Vector3.one * 0.32f, H(0x9aa0b0), 0.02f, null, "flag_ball");
             var fp = Geo.Node(r, "flag_pivot", basePos + Vector3.up * (pole - 0.55f * size));
             Pc(P(PrimitiveType.Cube, fp, new Vector3(0.8f * size, 0, 0), new Vector3(1.6f * size, 1f * size, 0.06f), Color.white, 0.02f, null, "pc_flag"));
             P(PrimitiveType.Cube, fp, new Vector3(0.8f * size, 0.05f * size, 0), new Vector3(1.6f * size, 0.28f * size, 0.08f), Color.white, 0f, null, "flag_stripe");
@@ -199,7 +255,7 @@ namespace Dopamin
             for (int s = -1; s <= 1; s += 2)
             {
                 float a = s * 52f;
-                Window(r, OnSurf(stem, Y0, a, 1.45f, 0.02f), new Vector3(0, a, 0), 0.38f, H(0x8a5a3a), H(0xffe98a));
+                Window(r, OnSurf(stem, Y0, a, 1.45f, 0.02f), new Vector3(0, a, 0), 0.4f, H(0x5a4a6a), H(0xffe98a), true);
             }
             // 문 옆 꼬마 버섯 두 개
             for (int s = -1; s <= 1; s += 2)
@@ -210,6 +266,7 @@ namespace Dopamin
                 O(Geo.Lathe("bd_mush_mini", Geo.Dome(0.42f, 0.36f, 8), 20), r, b + Vector3.up * 0.58f * k, Vector3.zero, Color.white, 0.02f, null, "pc_minicap", Vector3.one * k);
             }
             // 굴뚝 + 꼭대기 깃발
+            Tanks(r, -2.45f, -1.95f, 1.6f, -2.45f, -1.95f);
             Flag(r, new Vector3(0, cy + 2.45f, 0), 1.2f, acts, ph, 0.85f);
         }
 
@@ -241,13 +298,13 @@ namespace Dopamin
                 }
             }
             // 종족색 띠 + 꼭대기 방울
-            Pc(O(Geo.Tube("bd_igloo_band", Geo.Circle(2.95f, 44), k => 0.2f, 8, false, 1f, 0.8f, true), r, new Vector3(0, Y0 + 0.16f, 0), new Vector3(90, 0, 0), Color.white, 0.02f, null, "band"));
+            Pc(O(Geo.Lathe("bd_igloo_band2", new[] { new Vector2(3.05f, 0f), new Vector2(3.08f, 0.1f), new Vector2(3.0f, 0.75f), new Vector2(2.92f, 0.82f), new Vector2(0f, 0.82f) }, 44), r, new Vector3(0, Y0, 0), Vector3.zero, Color.white, 0.03f, null, "band"));
             Pc(P(PrimitiveType.Sphere, r, new Vector3(0, Y0 + 2.85f, 0), Vector3.one * 0.7f, Color.white, 0.03f, null, "pompom"));
             // 입구 터널
             var tunnel = new[] { new Vector2(1.25f, 0f), new Vector2(1.25f, 0.5f), new Vector2(1.1f, 1.2f), new Vector2(0.75f, 1.6f), new Vector2(0f, 1.75f) };
-            var tg = O(Geo.Lathe("bd_igloo_tun", tunnel, 28), r, new Vector3(0, Y0 - 0.1f, 2.3f), Vector3.zero, ice, 0.03f, null, "tunnel", new Vector3(1f, 1f, 1.1f));
-            O(Geo.Slab("bd_igloo_hole", Arch(0.72f, 1.45f), 0.1f), r, new Vector3(0, Y0 - 0.05f, 3.74f), Vector3.zero, H(0x2a3a6a), 0.01f, null, "entrance");
-            Pc(O(Geo.Tube("bd_igloo_arch", Geo.Arc(new Vector3(0, 0.73f, 0), 0.86f, -8f, 188f, 22), k => 0.12f, 6, true), r, new Vector3(0, Y0 - 0.05f, 3.74f), Vector3.zero, Color.white, 0.02f, null, "arch"));
+            var tg = O(Geo.Lathe("bd_igloo_tun", tunnel, 28), r, new Vector3(0, Y0 - 0.1f, 2.4f), Vector3.zero, Color.white, 0.03f, null, "pc_tunnel", new Vector3(1f, 1f, 1.1f));
+            O(Geo.Slab("bd_igloo_hole", Arch(0.72f, 1.45f), 0.1f), r, new Vector3(0, Y0 - 0.05f, 3.84f), Vector3.zero, H(0x2a2040), 0.01f, null, "entrance");
+            Pc(O(Geo.Tube("bd_igloo_arch", Geo.Arc(new Vector3(0, 0.73f, 0), 0.9f, -8f, 188f, 22), k => 0.16f, 6, true), r, new Vector3(0, Y0 - 0.05f, 3.8f), Vector3.zero, Color.white, 0.02f, null, "arch"));
             // 눈꽃 장식 (천천히 돎)
             var flake = O(Geo.Slab("bd_igloo_flake", Geo.StarPts(6, 0.55f, 0.16f), 0.08f), r, OnSurf(dome, Y0, 0f, 2.05f, 0.08f), Vector3.zero, H(0x9ae4ff), 0.015f, H(0x4ab0e0), "snowflake").transform;
             var fq = Normal(dome, 0f, 2.05f);
@@ -261,21 +318,22 @@ namespace Dopamin
                 float rad = a * Mathf.Deg2Rad;
                 P(PrimitiveType.Sphere, r, new Vector3(Mathf.Sin(rad) * 3.0f, Y0, Mathf.Cos(rad) * 3.0f), new Vector3(1.1f, 0.5f, 0.9f), Color.white, 0.02f, null, "snow");
             }
-            Flag(r, OnSurf(dome, Y0, -140f, 1.6f, -0.1f), 2.6f, acts, ph);
+            Tanks(r, -3.15f, -2.6f, 1.2f, -3.2f, -2.6f);
+            Flag(r, new Vector3(-0.55f, Y0 + 2.55f, -0.3f), 1.4f, acts, ph, 0.85f);
         }
 
         // ---------- 3. 케이크 기지 ----------
         static void Cake(Transform r, Color pc, List<System.Action<float>> acts, float ph)
         {
             Ground(r);
-            Color sponge = H(0xffe2b4), jam = H(0xff8aa8), cream = H(0xfffaf2), choco = H(0x7a4a32);
-            float[] rad = { 2.95f, 2.1f, 1.3f }, hgt = { 1.55f, 1.3f, 1.0f };
+            Color sponge = H(0xffe9a8), jam = H(0xd8506a), cream = H(0xfffaf2), choco = H(0x5a3a2a);
+            float[] rad = { 2.95f, 2.15f, 1.4f }, hgt = { 1.5f, 1.25f, 1.1f };
             float y = Y0;
             for (int i = 0; i < 3; i++)
             {
                 float R = rad[i], h = hgt[i];
                 O(Geo.Lathe("bd_cake_t" + i, new[] { new Vector2(R - 0.05f, 0f), new Vector2(R, 0.1f), new Vector2(R, h - 0.1f), new Vector2(R - 0.05f, h), new Vector2(0f, h) }, 40), r, new Vector3(0, y, 0), Vector3.zero, sponge, 0.03f, null, "sponge");
-                if (i == 0) P(PrimitiveType.Cylinder, r, new Vector3(0, y + h * 0.42f, 0), new Vector3(R * 2f + 0.06f, 0.09f, R * 2f + 0.06f), jam, 0.01f, null, "jam");
+                P(PrimitiveType.Cylinder, r, new Vector3(0, y + h * 0.3f, 0), new Vector3(R * 2f + 0.06f, 0.1f, R * 2f + 0.06f), jam, 0.01f, null, "jam");
                 // 종족색 크림 + 흘러내림
                 Pc(O(Geo.Lathe("bd_cake_ic" + i, new[] { new Vector2(R + 0.08f, -0.28f), new Vector2(R + 0.12f, 0f), new Vector2(R + 0.02f, 0.12f), new Vector2(0f, 0.14f) }, 40), r, new Vector3(0, y + h, 0), Vector3.zero, Color.white, 0.025f, null, "icing"));
                 int nd = 9 + i * -2;
@@ -309,54 +367,55 @@ namespace Dopamin
             P(PrimitiveType.Sphere, straw, Vector3.zero, new Vector3(0.62f, 0.7f, 0.62f), H(0xff3a5a), 0.02f, null, "berry");
             O(Geo.Slab("bd_cake_leaf", Geo.StarPts(5, 0.3f, 0.12f), 0.05f), straw, new Vector3(0, 0.33f, 0), new Vector3(90, 0, 0), H(0x5ac850), 0.01f, null, "berry_leaf");
             // 문 (초콜릿) + 2층 창
-            Door(r, new Vector3(0, Y0, 2.92f), 0f, 0.62f, 1.3f, choco);
+            Door(r, new Vector3(0, Y0, 2.92f), 0f, 0.62f, 1.25f, choco, false, choco * 0.7f);
             for (int s = -1; s <= 1; s += 2)
             {
-                float a = s * 40f, ar = a * Mathf.Deg2Rad;
-                Window(r, new Vector3(Mathf.Sin(ar) * 2.12f, Y0 + 1.67f + 0.6f, Mathf.Cos(ar) * 2.12f), new Vector3(0, a, 0), 0.3f, choco, H(0xffe98a));
+                float a = s * 24f, ar = a * Mathf.Deg2Rad;
+                Window(r, new Vector3(Mathf.Sin(ar) * 2.17f, Y0 + 1.62f + 0.62f, Mathf.Cos(ar) * 2.17f), new Vector3(0, a, 0), 0.32f, choco, H(0xfff08a));
             }
-            Flag(r, new Vector3(-1.45f, Y0 + 1.67f, -1.05f), 2.6f, acts, ph);
+            Tanks(r, -3.25f, -2.9f, 0.9f, -3.3f, -2.95f);
+            // 꼭대기 양옆 깃발 두 개 (그림처럼)
+            Flag(r, new Vector3(-1.0f, y, -0.2f), 1.5f, acts, ph, 0.7f);
+            Flag(r, new Vector3(1.0f, y, -0.2f), 1.5f, acts, ph + 1.3f, 0.7f);
         }
 
         // ---------- 4. 로켓 기지 ----------
         static void Rocket(Transform r, Color pc, List<System.Action<float>> acts, float ph)
         {
             Ground(r);
-            Color white = H(0xf4f2ff), metal = H(0x9aa0b5), dark = H(0x4a4e5c);
-            P(PrimitiveType.Cylinder, r, new Vector3(0, Y0 + 0.08f, 0), new Vector3(4.2f, 0.08f, 4.2f), dark, 0.02f, null, "pad");
-            for (int k = 0; k < 8; k++)
+            Color white = H(0xf2f0fa), metal = H(0x8a90a5), dark = H(0x3a3e4a);
+            P(PrimitiveType.Cylinder, r, new Vector3(0, Y0 + 0.08f, 0), new Vector3(5.0f, 0.08f, 5.0f), dark, 0.02f, null, "pad");
+            for (int k = 0; k < 10; k++)
             {
-                float a = k * 45f * Mathf.Deg2Rad;
-                var st = P(PrimitiveType.Cube, r, new Vector3(Mathf.Sin(a) * 1.85f, Y0 + 0.17f, Mathf.Cos(a) * 1.85f), new Vector3(0.5f, 0.04f, 0.22f), H(0xffd23c), 0.01f, null, "hazard");
-                st.transform.localRotation = Quaternion.Euler(0, k * 45f + 90f, 0);
+                float a = (k * 36f + 18f) * Mathf.Deg2Rad;
+                var st = P(PrimitiveType.Cube, r, new Vector3(Mathf.Sin(a) * 2.2f, Y0 + 0.17f, Mathf.Cos(a) * 2.2f), new Vector3(0.5f, 0.04f, 0.2f), H(0xffd23c), 0.01f, null, "hazard");
+                st.transform.localRotation = Quaternion.Euler(0, k * 36f + 18f + 90f, 0);
             }
-            var body = new[] { new Vector2(1.35f, 0f), new Vector2(1.55f, 0.35f), new Vector2(1.65f, 1.5f), new Vector2(1.6f, 2.8f), new Vector2(1.35f, 3.7f), new Vector2(0f, 3.7f) };
+            // 달걀 모양 몸통 + 종족색 코 + 가운데 띠
             float by = Y0 + 0.2f;
-            O(Geo.Lathe("bd_rk_body", body, 40), r, new Vector3(0, by, 0), Vector3.zero, white, 0.03f, null, "body");
-            var nose = new[] { new Vector2(1.38f, 0f), new Vector2(1.25f, 0.55f), new Vector2(0.9f, 1.1f), new Vector2(0.45f, 1.5f), new Vector2(0f, 1.7f) };
-            Pc(O(Geo.Lathe("bd_rk_nose", nose, 40), r, new Vector3(0, by + 3.66f, 0), Vector3.zero, Color.white, 0.03f, null, "nose"));
-            float[] bands = { 0.35f, 2.7f };
-            foreach (float b in bands) Pc(O(Geo.Tube("bd_rk_band" + b, Geo.Circle(RAt(body, b) + 0.04f, 40), k => 0.13f, 6, false, 1f, 1f, true), r, new Vector3(0, by + b, 0), new Vector3(90, 0, 0), Color.white, 0.02f, null, "band"));
-            // 날개 4개 (앞은 문 자리라 45도씩 돌림)
-            var fin = new List<Vector2> { new Vector2(0f, 0f), new Vector2(1.35f, -0.35f), new Vector2(1.1f, 1.0f), new Vector2(0f, 2.3f) };
-            for (int k = 0; k < 4; k++)
+            var body = new[] { new Vector2(1.5f, 0f), new Vector2(1.85f, 0.55f), new Vector2(2.0f, 1.6f), new Vector2(1.9f, 2.75f), new Vector2(1.6f, 3.5f), new Vector2(0f, 3.5f) };
+            O(Geo.Lathe("bd_rk2_body", body, 40), r, new Vector3(0, by, 0), Vector3.zero, white, 0.035f, null, "body");
+            var nose = new[] { new Vector2(1.63f, 0f), new Vector2(1.4f, 0.55f), new Vector2(0.95f, 1.05f), new Vector2(0.42f, 1.35f), new Vector2(0f, 1.42f) };
+            Pc(O(Geo.Lathe("bd_rk2_nose", nose, 40), r, new Vector3(0, by + 3.45f, 0), Vector3.zero, Color.white, 0.035f, null, "nose"));
+            Pc(O(Geo.Lathe("bd_rk2_band", new[] { new Vector2(2.08f, 0f), new Vector2(2.12f, 0.15f), new Vector2(2.06f, 0.4f), new Vector2(0f, 0.4f) }, 40), r, new Vector3(0, by + 1.75f, 0), Vector3.zero, Color.white, 0.02f, null, "band"));
+            // 동글동글한 날개 4개 (앞 문 자리 비움)
+            float[] fa = { 55f, 125f, 235f, 305f };
+            foreach (float a in fa)
             {
-                float a = 45f + k * 90f, ar = a * Mathf.Deg2Rad;
-                var f = O(Geo.Slab("bd_rk_fin", fin, 0.22f), r, new Vector3(Mathf.Sin(ar) * 1.45f, by + 0.05f, Mathf.Cos(ar) * 1.45f), Vector3.zero, Color.white, 0.025f, null, "pc_fin");
-                f.transform.localRotation = Quaternion.Euler(0, a - 90f, 0);
+                float ar = a * Mathf.Deg2Rad;
+                var f = P(PrimitiveType.Sphere, r, new Vector3(Mathf.Sin(ar) * 1.85f, by + 0.75f, Mathf.Cos(ar) * 1.85f), new Vector3(0.75f, 1.8f, 1.1f), Color.white, 0.03f, null, "pc_fin");
+                f.transform.localRotation = Quaternion.Euler(0, a + 90f, -12f);
             }
-            // 창 2개 + 문
-            Window(r, new Vector3(0, by + 2.0f, RAt(body, 2.0f) + 0.02f), Vector3.zero, 0.42f, metal, H(0x8af0ff));
-            Window(r, new Vector3(0, by + 3.25f, RAt(body, 3.25f) + 0.02f), new Vector3(-12f, 0, 0), 0.3f, metal, H(0x8af0ff));
-            Door(r, new Vector3(0, by + 0.05f, 1.55f), 0f, 0.55f, 1.35f, H(0xdcd8ec));
+            // 창 (앞 큰 창 + 양옆)
+            Window(r, OnSurf(body, by, 0f, 2.7f, 0.02f), Normal(body, 0f, 2.7f).eulerAngles, 0.5f, metal, H(0x45e8e0));
+            for (int s = -1; s <= 1; s += 2) Window(r, OnSurf(body, by, s * 90f, 2.7f, 0.02f), Normal(body, s * 90f, 2.7f).eulerAngles, 0.38f, metal, H(0x45e8e0));
+            Door(r, new Vector3(0, by + 0.05f, 1.95f), 0f, 0.5f, 1.2f, H(0x3a3044));
             // 꼭대기 안테나 불빛 (깜빡)
-            P(PrimitiveType.Cylinder, r, new Vector3(0, by + 5.45f, 0), new Vector3(0.06f, 0.15f, 0.06f), metal, 0.01f, null, "antenna");
-            var lamp = P(PrimitiveType.Sphere, r, new Vector3(0, by + 5.65f, 0), Vector3.one * 0.22f, H(0xff4d5a), 0.01f, H(0xff2a3a), "lamp").transform;
-            acts.Add(t => { if (lamp != null) lamp.localScale = Vector3.one * (Mathf.Repeat(t + ph, 1.2f) < 0.6f ? 0.26f : 0.12f); });
-            // 옆 연료 탱크 + 깃발
-            P(PrimitiveType.Capsule, r, new Vector3(2.3f, Y0 + 0.9f, -0.9f), new Vector3(0.75f, 0.75f, 0.75f), H(0xdcecff), 0.03f, null, "tank");
-            Pc(P(PrimitiveType.Cylinder, r, new Vector3(2.3f, Y0 + 1.0f, -0.9f), new Vector3(0.8f, 0.1f, 0.8f), Color.white, 0.02f, null, "tank_band"));
-            Flag(r, new Vector3(-2.2f, Y0, -1.2f), 4.2f, acts, ph);
+            P(PrimitiveType.Cylinder, r, new Vector3(0, by + 5.0f, 0), new Vector3(0.08f, 0.18f, 0.08f), metal, 0.01f, null, "antenna");
+            var lamp = P(PrimitiveType.Sphere, r, new Vector3(0, by + 5.25f, 0), Vector3.one * 0.24f, H(0xff4d5a), 0.01f, H(0xff2a3a), "lamp").transform;
+            acts.Add(t => { if (lamp != null) lamp.localScale = Vector3.one * (Mathf.Repeat(t + ph, 1.2f) < 0.6f ? 0.28f : 0.14f); });
+            Tanks(r, -2.75f, -1.95f, 1.2f, -2.5f, -1.95f);
+            Flag(r, new Vector3(-2.75f, Y0, 1.2f), 3.2f, acts, ph, 0.75f);
         }
 
         // ---------- 5. 고양이 집 ----------
@@ -405,7 +464,8 @@ namespace Dopamin
             O(Geo.Tube("bd_cat_tail", path, k => 0.3f - k * 0.06f, 10, true), tp, Vector3.zero, Vector3.zero, fur, 0.025f, null, "tail");
             Pc(P(PrimitiveType.Sphere, tp, path[path.Length - 1], Vector3.one * 0.55f, Color.white, 0.02f, null, "tail_tip"));
             acts.Add(t => { if (tp != null) tp.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(t * 2.2f + ph) * 14f); });
-            Flag(r, OnSurf(prof, Y0, 140f, 1.5f, -0.1f), 2.6f, acts, ph, 0.85f);
+            Tanks(r, -2.95f, -2.4f, 1.3f, -3.0f, -2.5f);
+            Flag(r, new Vector3(0, Y0 + 3.5f, 0.1f), 1.3f, acts, ph, 0.8f);
         }
 
         // ---------- 6. 풍차 오두막 ----------
@@ -415,14 +475,14 @@ namespace Dopamin
             Color wall = H(0xf6ecdc), wood = H(0xa8683e), sail = H(0xfff8ee), stone = H(0xd8c8b4);
             var tower = new[] { new Vector2(2.35f, 0f), new Vector2(2.25f, 1.5f), new Vector2(2.05f, 3.0f), new Vector2(0f, 3.0f) };
             O(Geo.Lathe("bd_mill_tower", tower, 36), r, new Vector3(0, Y0, 0), Vector3.zero, wall, 0.03f, null, "tower");
-            Pc(O(Geo.Lathe("bd_mill_roof", new[] { new Vector2(2.55f, 0f), new Vector2(2.45f, 0.25f), new Vector2(1.6f, 1.15f), new Vector2(0.7f, 1.8f), new Vector2(0f, 2.05f) }, 36), r, new Vector3(0, Y0 + 2.95f, 0), Vector3.zero, Color.white, 0.03f, null, "roof"));
+            Pc(O(Geo.Lathe("bd_mill_roof", new[] { new Vector2(2.6f, 0f), new Vector2(2.5f, 0.22f), new Vector2(1.5f, 1.15f), new Vector2(0.55f, 2.0f), new Vector2(0f, 2.4f) }, 36), r, new Vector3(0, Y0 + 2.95f, 0), Vector3.zero, Color.white, 0.03f, null, "roof"));
             // 돌 받침 띠
             O(Geo.Tube("bd_mill_stone", Geo.Circle(2.36f, 36), k => 0.22f, 6, false, 1f, 1f, true), r, new Vector3(0, Y0 + 0.15f, 0), new Vector3(90, 0, 0), stone, 0.02f, null, "stone");
             Door(r, new Vector3(0, Y0, 2.45f), 0f, 0.58f, 1.55f, wood);
             for (int s = -1; s <= 1; s += 2)
             {
                 float a = s * 55f;
-                Window(r, OnSurf(tower, Y0, a, 1.5f, 0.02f), new Vector3(0, a, 0), 0.34f, wood, H(0xffe98a));
+                Window(r, OnSurf(tower, Y0, a, 1.5f, 0.02f), new Vector3(0, a, 0), 0.36f, wood, H(0xffe98a), true);
                 // 꽃 상자
                 float ar = a * Mathf.Deg2Rad;
                 var box = P(PrimitiveType.Cube, r, OnSurf(tower, Y0, a, 0.98f, 0.18f), new Vector3(0.8f, 0.22f, 0.3f), wood, 0.015f, null, "flowerbox");
@@ -441,179 +501,190 @@ namespace Dopamin
             {
                 var arm = Geo.Node(rot, "arm", Vector3.zero, new Vector3(0, 0, k * 90f + 45f));
                 P(PrimitiveType.Cube, arm, new Vector3(0, 1.3f, 0.12f), new Vector3(0.16f, 2.6f, 0.1f), wood, 0.015f, null, "spar");
-                P(PrimitiveType.Cube, arm, new Vector3(0.36f, 1.55f, 0.14f), new Vector3(0.62f, 1.9f, 0.05f), sail, 0.015f, null, "sail");
-                Pc(P(PrimitiveType.Cube, arm, new Vector3(0.36f, 2.42f, 0.16f), new Vector3(0.64f, 0.2f, 0.06f), Color.white, 0.01f, null, "sail_tip"));
+                P(PrimitiveType.Cube, arm, new Vector3(0.38f, 1.55f, 0.14f), new Vector3(0.62f, 1.85f, 0.05f), sail, 0.015f, null, "sail");
+                P(PrimitiveType.Cube, arm, new Vector3(0.72f, 1.55f, 0.16f), new Vector3(0.09f, 1.95f, 0.08f), wood, 0.01f, null, "sail_frame");
+                for (int b = 0; b < 4; b++) P(PrimitiveType.Cube, arm, new Vector3(0.38f, 0.75f + b * 0.55f, 0.17f), new Vector3(0.7f, 0.07f, 0.06f), wood, 0f, null, "sail_slat");
+                Pc(P(PrimitiveType.Cube, arm, new Vector3(0.38f, 2.55f, 0.16f), new Vector3(0.8f, 0.3f, 0.1f), Color.white, 0.01f, null, "sail_tip"));
             }
             Pc(P(PrimitiveType.Sphere, hub, new Vector3(0, 0, 0.22f), Vector3.one * 0.42f, Color.white, 0.02f, null, "hub_cap"));
             acts.Add(t => { if (rot != null) rot.localRotation = Quaternion.Euler(0, 0, -(t + ph) * 40f); });
-            Flag(r, new Vector3(0, Y0 + 4.95f, 0), 1.0f, acts, ph, 0.75f);
+            Tanks(r, -2.75f, -2.2f, 1.1f, -2.75f, -2.25f);
+            Flag(r, new Vector3(0, Y0 + 5.3f, 0), 0.9f, acts, ph, 0.7f);
         }
 
         // ---------- 7. UFO 기지 (금 업적) ----------
         static void Ufo(Transform r, Color pc, List<System.Action<float>> acts, float ph)
         {
             Ground(r);
-            Color silver = H(0xc8cee0), metal = H(0x8a90a5), glass = H(0x8af0ff), beam = H(0x7dff8a);
-            float sy = Y0 + 1.55f;
-            // 다리 3개
-            for (int k = 0; k < 3; k++)
+            Color silver = H(0xcdd2e2), metal = H(0x9aa0b5), beam = H(0x7dff8a), green = H(0x8ee070);
+            // 바닥 초록 착륙 고리
+            O(Geo.Tube("bd_ufo2_ring", Geo.Circle(2.3f, 40), k => 0.09f, 6, false, 1f, 1f, true), r, new Vector3(0, Y0 + 0.05f, 0), new Vector3(90, 0, 0), beam, 0f, beam * 0.7f, "landing_ring");
+            float sy = Y0 + 0.75f;
+            // 짧고 동그란 다리 4개
+            for (int k = 0; k < 4; k++)
             {
-                float a = (k * 120f + 180f) * Mathf.Deg2Rad;
-                Vector3 top = new Vector3(Mathf.Sin(a) * 1.9f, sy + 0.3f, Mathf.Cos(a) * 1.9f), foot = new Vector3(Mathf.Sin(a) * 2.75f, Y0 + 0.05f, Mathf.Cos(a) * 2.75f);
-                O(Geo.Tube("bd_ufo_leg", new[] { Vector3.zero, Vector3.forward * Vector3.Distance(top, foot) }, k2 => 0.12f, 6, true), r, top, Quaternion.LookRotation(foot - top).eulerAngles, metal, 0.015f, null, "leg");
-                P(PrimitiveType.Cylinder, r, foot, new Vector3(0.6f, 0.06f, 0.6f), metal, 0.015f, null, "foot");
+                float a = (k * 90f + 45f) * Mathf.Deg2Rad;
+                var leg = P(PrimitiveType.Capsule, r, new Vector3(Mathf.Sin(a) * 1.55f, Y0 + 0.5f, Mathf.Cos(a) * 1.55f), new Vector3(0.6f, 0.5f, 0.6f), silver, 0.03f, null, "leg");
+                leg.transform.localRotation = Quaternion.Euler(0, k * 90f + 45f, 0) * Quaternion.Euler(-14f, 0, 0);
             }
-            // 바닥 빛 (착륙 빛)
-            P(PrimitiveType.Cylinder, r, new Vector3(0, Y0 + 0.03f, 0), new Vector3(2.6f, 0.03f, 2.6f), beam, 0f, beam * 0.6f, "beam_pad");
-            // 접시
-            var dish = new[] { new Vector2(0f, 0f), new Vector2(1.3f, 0.05f), new Vector2(2.9f, 0.5f), new Vector2(3.3f, 0.8f), new Vector2(3.15f, 1.02f), new Vector2(2.0f, 1.3f), new Vector2(0f, 1.38f) };
-            O(Geo.Lathe("bd_ufo_dish", dish, 48), r, new Vector3(0, sy, 0), Vector3.zero, silver, 0.035f, null, "dish");
-            P(PrimitiveType.Cylinder, r, new Vector3(0, sy + 0.02f, 0), new Vector3(1.4f, 0.04f, 1.4f), beam, 0f, beam * 0.8f, "under_light");
-            Pc(O(Geo.Tube("bd_ufo_rim", Geo.Circle(3.3f, 48), k => 0.12f, 6, false, 1f, 1f, true), r, new Vector3(0, sy + 0.8f, 0), new Vector3(90, 0, 0), Color.white, 0.02f, null, "rim"));
-            Pc(O(Geo.Lathe("bd_ufo_ring2", new[] { new Vector2(2.05f, 0f), new Vector2(2.05f, 0.18f), new Vector2(0f, 0.18f) }, 40), r, new Vector3(0, sy + 1.28f, 0), Vector3.zero, Color.white, 0.02f, null, "top_ring"));
-            // 유리 돔 + 꼭대기 안테나
-            O(Geo.Lathe("bd_ufo_glass", Geo.Dome(1.75f, 1.55f, 12), 40), r, new Vector3(0, sy + 1.42f, 0), Vector3.zero, glass, 0.025f, glass * 0.35f, "glass");
-            P(PrimitiveType.Cylinder, r, new Vector3(0, sy + 3.15f, 0), new Vector3(0.07f, 0.25f, 0.07f), metal, 0.01f, null, "antenna");
-            Pc(P(PrimitiveType.Sphere, r, new Vector3(0, sy + 3.45f, 0), Vector3.one * 0.32f, Color.white, 0.01f, null, "antenna_ball"));
-            // 테두리 불빛 (돌아감)
-            var ring = Geo.Node(r, "lights", new Vector3(0, sy + 0.8f, 0));
-            Color[] lc = { H(0xfff38a), H(0xff7ac0), H(0x7dff8a), H(0x5ab8ff) };
-            for (int k = 0; k < 12; k++)
+            // 둥근 은색 몸통 (그릇 모양)
+            var dish = new[] { new Vector2(0f, 0f), new Vector2(1.0f, 0.05f), new Vector2(1.9f, 0.35f), new Vector2(2.5f, 0.9f), new Vector2(2.72f, 1.45f), new Vector2(2.6f, 1.85f), new Vector2(2.0f, 2.1f), new Vector2(0f, 2.15f) };
+            O(Geo.Lathe("bd_ufo2_body", dish, 48), r, new Vector3(0, sy, 0), Vector3.zero, silver, 0.035f, null, "body");
+            // 종족색 두꺼운 띠 + 띠 위 불빛 (돌아감)
+            float ry = sy + 1.4f;
+            Pc(O(Geo.Tube("bd_ufo2_band", Geo.Circle(2.78f, 48), k => 0.3f, 10, false, 1f, 1f, true), r, new Vector3(0, ry, 0), new Vector3(90, 0, 0), Color.white, 0.025f, null, "band"));
+            var ring = Geo.Node(r, "lights", new Vector3(0, ry, 0));
+            Color[] lc = { H(0xfff38a), H(0x7af0ff) };
+            for (int k = 0; k < 16; k++)
             {
-                float a = k * 30f * Mathf.Deg2Rad;
-                Color c = lc[k % lc.Length];
-                P(PrimitiveType.Sphere, ring, new Vector3(Mathf.Sin(a) * 3.0f, -0.12f, Mathf.Cos(a) * 3.0f), Vector3.one * 0.26f, c, 0.01f, c * 0.8f, "light");
+                float a = k * 22.5f * Mathf.Deg2Rad;
+                Color c = lc[k % 2];
+                P(PrimitiveType.Sphere, ring, new Vector3(Mathf.Sin(a) * 3.07f, 0f, Mathf.Cos(a) * 3.07f), Vector3.one * 0.2f, c, 0.01f, c * 0.8f, "light");
             }
-            acts.Add(t => { if (ring != null) ring.localRotation = Quaternion.Euler(0, (t + ph) * 50f, 0); });
-            // 앞 경사로
-            var ramp = P(PrimitiveType.Cube, r, new Vector3(0, Y0 + 0.85f, 2.35f), new Vector3(1.2f, 0.12f, 2.1f), metal, 0.02f, null, "ramp");
-            ramp.transform.localRotation = Quaternion.Euler(38f, 0, 0);
+            acts.Add(t => { if (ring != null) ring.localRotation = Quaternion.Euler(0, (t + ph) * 40f, 0); });
+            // 유리 돔 (투명) 안에 손 흔드는 새싹 외계인
+            float gy = sy + 2.05f;
+            O(Geo.Lathe("bd_ufo2_rim", new[] { new Vector2(1.85f, 0f), new Vector2(1.88f, 0.12f), new Vector2(1.6f, 0.22f), new Vector2(0f, 0.22f) }, 40), r, new Vector3(0, gy - 0.1f, 0), Vector3.zero, metal, 0.02f, null, "dome_rim");
+            var alien = Geo.Node(r, "alien", new Vector3(0, gy + 0.1f, 0.2f));
+            P(PrimitiveType.Sphere, alien, new Vector3(0, 0.55f, 0), new Vector3(0.95f, 1.1f, 0.9f), green, 0.02f, null, "alien_body");
             for (int s = -1; s <= 1; s += 2)
             {
-                var rail = P(PrimitiveType.Cube, r, new Vector3(s * 0.62f, Y0 + 0.95f, 2.35f), new Vector3(0.1f, 0.2f, 2.1f), Color.white, 0.01f, null, "pc_ramp_rail");
-                rail.transform.localRotation = Quaternion.Euler(38f, 0, 0);
+                P(PrimitiveType.Sphere, alien, new Vector3(s * 0.17f, 0.72f, 0.42f), new Vector3(0.12f, 0.15f, 0.08f), H(0x2a2440), 0f, null, "alien_eye");
+                var leaf = O(Geo.Slab("bd_ufo2_leaf", Geo.Leaf(0.42f, 0.55f, 14), 0.06f), alien, new Vector3(s * 0.05f, 1.05f, 0), new Vector3(0, 0, -s * 50f), H(0x5ac850), 0.01f, null, "alien_leaf");
             }
-            // 유리 안에 귀여운 외계 화분
-            P(PrimitiveType.Sphere, r, new Vector3(0, sy + 1.8f, 0), new Vector3(0.7f, 0.6f, 0.7f), H(0x9ae86a), 0.015f, null, "plant");
-            for (int s = -1; s <= 1; s += 2) P(PrimitiveType.Sphere, r, new Vector3(s * 0.15f, sy + 1.88f, 0.31f), Vector3.one * 0.1f, H(0x2a2440), 0f, null, "plant_eye");
+            O(Geo.Tube("bd_ufo2_smile", Geo.Arc(new Vector3(0, 0.62f, 0.45f), 0.12f, 200f, 340f, 8), k => 0.025f, 4, true), alien, Vector3.zero, Vector3.zero, H(0x2a2440), 0f, null, "alien_smile");
+            var arm = Geo.Node(alien, "alien_arm", new Vector3(-0.42f, 0.5f, 0.1f));
+            P(PrimitiveType.Capsule, arm, new Vector3(0, 0.22f, 0), new Vector3(0.18f, 0.22f, 0.18f), green, 0.01f, null, "arm");
+            acts.Add(t => { if (arm != null) arm.localRotation = Quaternion.Euler(0, 0, 30f + Mathf.Sin((t + ph) * 6f) * 25f); });
+            var gm = Geo.Lathe("bd_ufo2_glass" + (glassN++), Geo.Dome(1.75f, 1.6f, 12), 36);
+            Glass(r, gm, new Vector3(0, gy, 0), new Color(0.55f, 0.95f, 1f, 0.35f));
+            // 안테나 공 + 깃발
+            P(PrimitiveType.Cylinder, r, new Vector3(0, gy + 1.75f, 0), new Vector3(0.07f, 0.2f, 0.07f), metal, 0.01f, null, "antenna");
+            Pc(P(PrimitiveType.Sphere, r, new Vector3(0, gy + 2.0f, 0), Vector3.one * 0.36f, Color.white, 0.01f, null, "antenna_ball"));
+            Flag(r, new Vector3(0.6f, gy + 1.3f, -0.4f), 1.1f, acts, ph, 0.7f);
+            // 앞 경사로 (종족색 난간)
+            var ramp = Geo.Node(r, "ramp", new Vector3(0, Y0 + 0.75f, 2.35f), new Vector3(30f, 0, 0));
+            P(PrimitiveType.Cube, ramp, Vector3.zero, new Vector3(1.1f, 0.1f, 1.9f), metal, 0.02f, null, "ramp_plate");
+            for (int s = -1; s <= 1; s += 2) P(PrimitiveType.Cube, ramp, new Vector3(s * 0.6f, 0.25f, 0), new Vector3(0.1f, 0.1f, 1.9f), Color.white, 0.01f, null, "pc_ramp_rail");
+            P(PrimitiveType.Cube, r, new Vector3(0, sy + 0.65f, 2.2f), new Vector3(1.0f, 0.8f, 0.3f), H(0x3a3044), 0.01f, null, "hatch");
+            Tanks(r, -2.85f, -2.3f, 1.6f);
         }
+        static int glassN;
+        static float Smooth(float a, float b, float x) { float t = Mathf.Clamp01((x - a) / (b - a)); return t * t * (3f - 2f * t); }
 
         // ---------- 8. 꼬마 성 (전설 업적) ----------
         static void Castle(Transform r, Color pc, List<System.Action<float>> acts, float ph)
         {
             Ground(r, 3.4f);
-            Color stone = H(0xf6ecd8), stoneD = H(0xd8c8ae), gold = H(0xffc93c), wood = H(0x8a5636);
-            float w = 4.0f, d = 3.4f, h = 2.3f;
-            P(PrimitiveType.Cube, r, new Vector3(0, Y0 + h / 2f, 0), new Vector3(w, h, d), stone, 0.03f, null, "keep");
-            // 성가퀴 (톱니)
+            Color stone = H(0xf6ead0), stoneD = H(0xdcc8a4), gold = H(0xffc93c), wood = H(0x8a5636), glow = H(0xffe98a);
+            // 둥근 성벽 + 성가퀴 + 종족색 띠
+            float wr = 2.35f, wh = 1.9f;
+            O(Geo.Lathe("bd_cs2_wall", new[] { new Vector2(wr, 0f), new Vector2(wr, wh), new Vector2(0f, wh) }, 40), r, new Vector3(0, Y0, 0), Vector3.zero, stone, 0.03f, null, "wall");
             var bl = new Geo.BoxList();
-            for (int i = 0; i < 6; i++)
+            for (int i = 0; i < 18; i++) { float a = i * 20f; bl.Add(new Vector3(Mathf.Sin(a * Mathf.Deg2Rad) * (wr - 0.15f), 0, Mathf.Cos(a * Mathf.Deg2Rad) * (wr - 0.15f)), new Vector3(0.45f, 0.42f, 0.35f), a); }
+            O(Geo.Boxes("bd_cs2_cren", bl), r, new Vector3(0, Y0 + wh + 0.2f, 0), Vector3.zero, stone, 0.02f, null, "crenels");
+            Pc(O(Geo.Tube("bd_cs2_band", Geo.Circle(wr + 0.03f, 40), k => 0.1f, 6, false, 1f, 1f, true), r, new Vector3(0, Y0 + wh - 0.25f, 0), new Vector3(90, 0, 0), Color.white, 0.015f, null, "band"));
+            O(Geo.Tube("bd_cs2_gold", Geo.Circle(wr + 0.03f, 40), k => 0.07f, 6, false, 1f, 1f, true), r, new Vector3(0, Y0 + 0.25f, 0), new Vector3(90, 0, 0), gold, 0.01f, gold * 0.15f, "gold_band");
+            // 탑: 종족색 고깔 + 금 꼭지 + 띠
+            System.Action<Vector3, float, float, float> Tower = (at, rad, th, coneH) =>
             {
-                float x = -w / 2f + 0.3f + i * (w - 0.6f) / 5f;
-                bl.Add(new Vector3(x, 0, d / 2f - 0.2f), new Vector3(0.42f, 0.42f, 0.4f));
-                bl.Add(new Vector3(x, 0, -d / 2f + 0.2f), new Vector3(0.42f, 0.42f, 0.4f));
-            }
-            for (int i = 1; i < 4; i++)
+                O(Geo.Lathe("bd_cs2_tw" + rad + th, new[] { new Vector2(rad, 0f), new Vector2(rad, th), new Vector2(0f, th) }, 24), r, at, Vector3.zero, stone, 0.03f, null, "tower");
+                Pc(O(Geo.Tube("bd_cs2_twb" + rad, Geo.Circle(rad + 0.03f, 24), k => 0.08f, 6, false, 1f, 1f, true), r, at + Vector3.up * 0.4f, new Vector3(90, 0, 0), Color.white, 0.01f, null, "tower_band"));
+                Pc(O(Geo.Tube("bd_cs2_twb" + rad, Geo.Circle(rad + 0.03f, 24), k => 0.08f, 6, false, 1f, 1f, true), r, at + Vector3.up * (th - 0.35f), new Vector3(90, 0, 0), Color.white, 0.01f, null, "tower_band"));
+                var cone = new[] { new Vector2(rad + 0.25f, 0f), new Vector2(rad + 0.15f, 0.15f), new Vector2(rad * 0.6f, coneH * 0.55f), new Vector2(0.18f, coneH * 0.9f), new Vector2(0f, coneH) };
+                Pc(O(Geo.Lathe("bd_cs2_cone" + rad + coneH, cone, 24), r, at + Vector3.up * (th - 0.05f), Vector3.zero, Color.white, 0.025f, null, "cone"));
+                O(Geo.Lathe("bd_cs2_tip", new[] { new Vector2(0.17f, 0f), new Vector2(0.1f, 0.25f), new Vector2(0f, 0.42f) }, 12), r, at + Vector3.up * (th + coneH - 0.15f), Vector3.zero, gold, 0.01f, gold * 0.25f, "gold_tip");
+            };
+            float[] ta = { 55f, -55f, 140f, -140f };
+            foreach (float a in ta)
             {
-                float z = -d / 2f + i * d / 4f;
-                bl.Add(new Vector3(w / 2f - 0.2f, 0, z), new Vector3(0.4f, 0.42f, 0.42f));
-                bl.Add(new Vector3(-w / 2f + 0.2f, 0, z), new Vector3(0.4f, 0.42f, 0.42f));
+                float ar = a * Mathf.Deg2Rad;
+                Vector3 at = new Vector3(Mathf.Sin(ar) * 2.25f, Y0, Mathf.Cos(ar) * 2.25f);
+                Tower(at, 0.68f, 2.55f, 1.3f);
+                Window(r, at + new Vector3(Mathf.Sin(ar) * 0.69f, 1.55f, Mathf.Cos(ar) * 0.69f), new Vector3(0, a, 0), 0.2f, stoneD, glow);
             }
-            O(Geo.Boxes("bd_castle_crenel", bl), r, new Vector3(0, Y0 + h + 0.2f, 0), Vector3.zero, stoneD, 0.02f, null, "crenels");
-            Pc(P(PrimitiveType.Cube, r, new Vector3(0, Y0 + h - 0.1f, 0), new Vector3(w + 0.1f, 0.18f, d + 0.1f), Color.white, 0.02f, null, "trim"));
-            // 모서리 탑 4개: 종족색 고깔 지붕 + 금 꼭지
-            var cone = new[] { new Vector2(0.95f, 0f), new Vector2(0.88f, 0.15f), new Vector2(0.5f, 0.8f), new Vector2(0.15f, 1.3f), new Vector2(0f, 1.45f) };
-            for (int i = 0; i < 4; i++)
-            {
-                float x = (i % 2 == 0 ? -1 : 1) * w / 2f, z = (i < 2 ? -1 : 1) * d / 2f, th = 2.9f;
-                O(Geo.Lathe("bd_castle_tw", new[] { new Vector2(0.72f, 0f), new Vector2(0.72f, th), new Vector2(0f, th) }, 24), r, new Vector3(x, Y0, z), Vector3.zero, stone, 0.03f, null, "tower");
-                Pc(O(Geo.Lathe("bd_castle_cone", cone, 24), r, new Vector3(x, Y0 + th - 0.05f, z), Vector3.zero, Color.white, 0.025f, null, "cone"));
-                P(PrimitiveType.Sphere, r, new Vector3(x, Y0 + th + 1.45f, z), Vector3.one * 0.2f, gold, 0.01f, gold * 0.2f, "finial");
-                Window(r, new Vector3(x, Y0 + 1.9f, z + 0.72f), Vector3.zero, 0.2f, stoneD, H(0xffe98a));
-            }
-            // 가운데 큰 탑
-            float cth = 3.3f;
-            O(Geo.Lathe("bd_castle_main", new[] { new Vector2(1.05f, 0f), new Vector2(1.05f, cth), new Vector2(0f, cth) }, 28), r, new Vector3(0, Y0 + 0.5f, -0.3f), Vector3.zero, stone, 0.03f, null, "main_tower");
-            Pc(O(Geo.Lathe("bd_castle_mcone", new[] { new Vector2(1.35f, 0f), new Vector2(1.25f, 0.2f), new Vector2(0.7f, 1.1f), new Vector2(0.2f, 1.75f), new Vector2(0f, 1.9f) }, 28), r, new Vector3(0, Y0 + 0.5f + cth - 0.05f, -0.3f), Vector3.zero, Color.white, 0.03f, null, "main_cone"));
-            Window(r, new Vector3(0, Y0 + 3.0f, 0.77f), Vector3.zero, 0.32f, gold, H(0xffe98a));
-            // 성문 (금테 + 나무 문 + 쇠창살 느낌)
-            Door(r, new Vector3(0, Y0, 1.72f), 0f, 0.62f, 1.55f, wood);
-            O(Geo.Tube("bd_castle_gate", Geo.Arc(new Vector3(0, 0.95f, 0), 0.85f, -5f, 185f, 20), k => 0.09f, 6, true), r, new Vector3(0, Y0, 1.92f), Vector3.zero, gold, 0.01f, gold * 0.2f, "gate_trim");
-            // 깃발 (가운데 탑 꼭대기)
-            Flag(r, new Vector3(0, Y0 + 0.5f + cth + 1.85f, -0.3f), 0.95f, acts, ph, 0.8f);
+            Tower(new Vector3(0, Y0, -0.3f), 1.0f, 3.5f, 1.75f);
+            Window(r, new Vector3(0, Y0 + 2.8f, 0.71f), Vector3.zero, 0.3f, gold, glow);
+            // 금테 성문
+            Door(r, new Vector3(0, Y0, wr - 0.02f), 0f, 0.62f, 1.45f, wood, false, gold);
+            Tanks(r, -3.0f, -2.3f, 1.0f, -3.05f, -2.3f);
+            Flag(r, new Vector3(0, Y0 + 3.45f + 1.65f, -0.3f), 0.9f, acts, ph, 0.75f);
         }
-        static float Smooth(float a, float b, float x) { float t = Mathf.Clamp01((x - a) / (b - a)); return t * t * (3f - 2f * t); }
 
         // ---------- 9. 소라 껍데기 집 ----------
         static void Shell(Transform r, Color pc, List<System.Action<float>> acts, float ph)
         {
             Ground(r);
-            Color peach = H(0xffe4cc), pearl = H(0xffd0dc), dark = H(0x6a4a5a);
-            var prof = new[] { new Vector2(2.55f, 0f), new Vector2(2.8f, 0.6f), new Vector2(2.65f, 1.5f), new Vector2(2.1f, 2.5f), new Vector2(1.4f, 3.3f), new Vector2(0.7f, 4.05f), new Vector2(0f, 4.6f) };
-            O(Geo.Lathe("bd_shell_body", prof, 40), r, new Vector3(0, Y0, 0), Vector3.zero, peach, 0.035f, null, "body");
-            // 종족색 나선 줄무늬 + 혹
-            var sp = new List<Vector3>();
-            for (int i = 0; i <= 90; i++)
+            Color peach = H(0xffdcc0), pearl = H(0xfbe4f0), metal = H(0x8a8f9c);
+            // 층층이 부푼 나선 껍데기
+            var prof = new[] { new Vector2(2.55f, 0f), new Vector2(2.85f, 0.7f), new Vector2(2.75f, 1.55f), new Vector2(2.25f, 2.15f), new Vector2(2.05f, 2.3f), new Vector2(1.95f, 2.65f), new Vector2(1.5f, 3.15f), new Vector2(1.35f, 3.3f), new Vector2(1.25f, 3.6f), new Vector2(0.85f, 3.95f), new Vector2(0.72f, 4.1f), new Vector2(0.55f, 4.35f), new Vector2(0.2f, 4.7f), new Vector2(0f, 4.75f) };
+            O(Geo.Lathe("bd_sh2_body", prof, 40), r, new Vector3(0, Y0, 0), Vector3.zero, peach, 0.035f, null, "body");
+            // 종족색 사선 줄무늬
+            for (int k = 0; k < 8; k++)
             {
-                float t = i / 90f, y = 0.35f + t * 4.05f, a = t * 3.3f * 360f + 200f;
-                sp.Add(OnSurf(prof, Y0, a, y, 0.02f));
+                var sp = new List<Vector3>();
+                for (int i = 0; i <= 24; i++)
+                {
+                    float t = i / 24f, y = 0.15f + t * 4.4f, a = k * 45f + t * 140f;
+                    sp.Add(OnSurf(prof, Y0, a, y, 0.015f));
+                }
+                Pc(O(Geo.Tube("bd_sh2_stripe" + k, sp.ToArray(), kk => 0.2f * (1f - kk * 0.6f), 6, true), r, Vector3.zero, Vector3.zero, Color.white, 0.01f, null, "stripe"));
             }
-            Pc(O(Geo.Tube("bd_shell_spiral", sp.ToArray(), k => 0.2f - k * 0.12f, 7, true), r, Vector3.zero, Vector3.zero, Color.white, 0.02f, null, "spiral"));
-            for (int i = 0; i < 9; i++)
-            {
-                float t = (i + 0.5f) / 9f, y = 0.6f + t * 3.4f, a = t * 3.3f * 360f + 200f + 60f;
-                if (y < 2.2f && Mathf.Abs(Mathf.DeltaAngle(a, 0f)) < 40f) continue;
-                P(PrimitiveType.Sphere, r, OnSurf(prof, Y0, a, y, 0.05f), Vector3.one * (0.42f - t * 0.2f), peach, 0.02f, null, "knob");
-            }
-            // 진주빛 입구 (둥근 문틀)
-            float dz = RAt(prof, 1.0f);
-            O(Geo.Tube("bd_shell_lip", Geo.Circle(1.0f, 28), k => 0.22f, 8, false, 1f, 1f, true), r, new Vector3(0, Y0 + 1.05f, dz - 0.05f), Vector3.zero, pearl, 0.02f, null, "lip");
-            O(Geo.Slab("bd_shell_in", Geo.Ellipse(0.95f, 0.95f, 24), 0.1f), r, new Vector3(0, Y0 + 1.05f, dz - 0.18f), Vector3.zero, H(0xf49ab0), 0.01f, null, "inside");
-            Door(r, new Vector3(0, Y0 + 0.2f, dz - 0.1f), 0f, 0.5f, 1.5f, H(0xc88a5a));
-            for (int s = -1; s <= 1; s += 2)
-                Window(r, OnSurf(prof, Y0, s * 60f, 2.2f, 0.02f), Normal(prof, s * 60f, 2.2f).eulerAngles, 0.3f, pearl, H(0xffe98a));
+            // 진주빛 말굽 아치 + 나무 문
+            float dz = RAt(prof, 0.9f);
+            var arch = new List<Vector3> { new Vector3(0.95f, 0f, 0) };
+            for (int i = 0; i <= 14; i++) { float a = Mathf.PI * i / 14f; arch.Add(new Vector3(Mathf.Cos(a) * 0.95f, 1.2f + Mathf.Sin(a) * 0.95f, 0)); }
+            arch.Add(new Vector3(-0.95f, 0f, 0));
+            O(Geo.Tube("bd_sh2_arch", arch.ToArray(), k => 0.26f, 10, true), r, new Vector3(0, Y0, dz + 0.05f), Vector3.zero, pearl, 0.025f, null, "pearl_arch");
+            Door(r, new Vector3(0, Y0, dz - 0.05f), 0f, 0.66f, 1.95f, H(0xb8784a), false, H(0xf0c8d8));
+            // 동그란 창 (노란 불빛)
+            Window(r, OnSurf(prof, Y0, 55f, 1.5f, 0.02f), Normal(prof, 55f, 1.5f).eulerAngles, 0.36f, metal, H(0xfff08a));
+            Window(r, OnSurf(prof, Y0, -20f, 3.2f, 0.02f), Normal(prof, -20f, 3.2f).eulerAngles, 0.28f, metal, H(0xfff08a));
+            Window(r, OnSurf(prof, Y0, -75f, 1.6f, 0.02f), Normal(prof, -75f, 1.6f).eulerAngles, 0.32f, metal, H(0xfff08a));
             // 불가사리 + 조약돌
-            var star = O(Geo.Slab("bd_shell_star", Geo.StarPts(5, 0.5f, 0.22f), 0.14f), r, new Vector3(1.9f, Y0 + 0.08f, 2.2f), new Vector3(90, 0, 20), H(0xff9a5a), 0.015f, null, "starfish");
-            P(PrimitiveType.Sphere, r, new Vector3(-1.7f, Y0 + 0.05f, 2.4f), new Vector3(0.6f, 0.35f, 0.5f), H(0xc8c0d8), 0.015f, null, "pebble");
-            P(PrimitiveType.Sphere, r, new Vector3(-2.2f, Y0 + 0.05f, 1.9f), new Vector3(0.4f, 0.25f, 0.35f), H(0xf0e0e8), 0.015f, null, "pebble");
-            Flag(r, new Vector3(0, Y0 + 4.5f, 0), 1.1f, acts, ph, 0.8f);
+            O(Geo.Slab("bd_shell_star", Geo.StarPts(5, 0.5f, 0.22f), 0.14f), r, new Vector3(1.9f, Y0 + 0.08f, 2.25f), new Vector3(90, 0, 20), H(0xff8a6a), 0.015f, null, "starfish");
+            O(Geo.Slab("bd_shell_star", Geo.StarPts(5, 0.5f, 0.22f), 0.14f), r, new Vector3(-2.3f, Y0 + 0.08f, 1.6f), new Vector3(90, 0, -30), H(0xff8a6a), 0.015f, null, "starfish", Vector3.one * 0.7f);
+            P(PrimitiveType.Sphere, r, new Vector3(-1.5f, Y0 + 0.05f, 2.55f), new Vector3(0.55f, 0.32f, 0.45f), H(0xc8c0d8), 0.015f, null, "pebble");
+            P(PrimitiveType.Sphere, r, new Vector3(1.2f, Y0 + 0.05f, 2.75f), new Vector3(0.4f, 0.25f, 0.35f), H(0xb8a8a0), 0.015f, null, "pebble");
+            Tanks(r, -3.1f, -2.6f, 1.1f, -3.15f, -2.65f);
+            Flag(r, new Vector3(0, Y0 + 4.65f, 0), 1.1f, acts, ph, 0.8f);
         }
 
         // ---------- 10. 등대 ----------
         static void Lighthouse(Transform r, Color pc, List<System.Action<float>> acts, float ph)
         {
             Ground(r);
-            Color white = H(0xf8f6ff), metal = H(0x6a6f7c), glow = H(0xfff08a);
-            var prof = new[] { new Vector2(1.55f, 0f), new Vector2(1.05f, 3.5f) };
-            float[] cuts = { 0f, 0.7f, 1.4f, 2.1f, 2.8f, 3.5f };
+            Color white = H(0xf2f0fa), rail = H(0x4a4060), glow = H(0xfff08a), cream = H(0xfff2d8);
+            var prof = new[] { new Vector2(1.75f, 0f), new Vector2(1.15f, 3.4f) };
+            float[] cuts = { 0f, 0.65f, 1.3f, 1.95f, 2.6f, 3.4f };
             for (int i = 0; i < cuts.Length - 1; i++)
             {
                 float y0 = cuts[i], y1 = cuts[i + 1], r0 = RAt(prof, y0), r1 = RAt(prof, y1);
-                var g = O(Geo.Lathe("bd_lh_seg" + i, new[] { new Vector2(r0, 0f), new Vector2(r1, y1 - y0), new Vector2(0f, y1 - y0) }, 32), r, new Vector3(0, Y0 + y0, 0), Vector3.zero, i % 2 == 0 ? white : Color.white, 0.03f, null, i % 2 == 0 ? "stripe_w" : "pc_stripe");
+                O(Geo.Lathe("bd_lh2_seg" + i, new[] { new Vector2(r0, 0f), new Vector2(r1, y1 - y0), new Vector2(0f, y1 - y0) }, 32), r, new Vector3(0, Y0 + y0, 0), Vector3.zero, i % 2 == 0 ? white : Color.white, 0.03f, null, i % 2 == 0 ? "stripe_w" : "pc_stripe");
             }
-            float ty = Y0 + 3.5f;
-            P(PrimitiveType.Cylinder, r, new Vector3(0, ty + 0.06f, 0), new Vector3(2.5f, 0.06f, 2.5f), metal, 0.02f, null, "balcony");
-            O(Geo.Tube("bd_lh_rail", Geo.Circle(1.2f, 28), k => 0.05f, 5, false, 1f, 1f, true), r, new Vector3(0, ty + 0.5f, 0), new Vector3(90, 0, 0), metal, 0.01f, null, "rail");
-            for (int k = 0; k < 10; k++) { float a = k * 36f * Mathf.Deg2Rad; P(PrimitiveType.Cylinder, r, new Vector3(Mathf.Sin(a) * 1.2f, ty + 0.3f, Mathf.Cos(a) * 1.2f), new Vector3(0.05f, 0.22f, 0.05f), metal, 0f, null, "rail_post"); }
-            // 등불 방: 기둥 4개 + 빛나는 전구 + 도는 렌즈
-            for (int k = 0; k < 4; k++) { float a = (k * 90f + 45f) * Mathf.Deg2Rad; P(PrimitiveType.Cylinder, r, new Vector3(Mathf.Sin(a) * 0.62f, ty + 0.55f, Mathf.Cos(a) * 0.62f), new Vector3(0.12f, 0.45f, 0.12f), metal, 0.01f, null, "post"); }
-            P(PrimitiveType.Sphere, r, new Vector3(0, ty + 0.55f, 0), Vector3.one * 0.6f, glow, 0f, glow * 0.9f, "bulb");
-            var lens = Geo.Node(r, "lens", new Vector3(0, ty + 0.55f, 0));
-            P(PrimitiveType.Cube, lens, new Vector3(0, 0, 0.35f), new Vector3(0.5f, 0.42f, 0.12f), Color.white, 0f, glow, "lens_a");
-            P(PrimitiveType.Cube, lens, new Vector3(0, 0, -0.35f), new Vector3(0.5f, 0.42f, 0.12f), Color.white, 0f, glow, "lens_b");
-            acts.Add(t => { if (lens != null) lens.localRotation = Quaternion.Euler(0, (t + ph) * 90f, 0); });
-            Pc(O(Geo.Lathe("bd_lh_cap", Geo.Dome(0.85f, 0.65f, 8), 28), r, new Vector3(0, ty + 1.0f, 0), Vector3.zero, Color.white, 0.025f, null, "cap"));
-            P(PrimitiveType.Sphere, r, new Vector3(0, ty + 1.75f, 0), Vector3.one * 0.24f, H(0xffc93c), 0.01f, H(0x5a4010), "tip");
-            // 옆 오두막 + 문
-            var hut = Geo.Node(r, "hut", new Vector3(1.6f, Y0, 0.3f), new Vector3(0, -15f, 0));
-            P(PrimitiveType.Cube, hut, new Vector3(0, 0.65f, 0), new Vector3(1.6f, 1.3f, 1.6f), white, 0.03f, null, "hut_wall");
-            O(Geo.Slab("bd_lh_roof", new List<Vector2> { new Vector2(-1.0f, 0f), new Vector2(1.0f, 0f), new Vector2(0f, 0.9f) }, 1.85f), hut, new Vector3(0, 1.28f, 0), new Vector3(0, 90f, 0), Color.white, 0.03f, null, "pc_hut_roof");
-            Window(hut, new Vector3(0, 0.75f, 0.81f), Vector3.zero, 0.26f, metal, glow);
-            Door(r, new Vector3(0, Y0, RAt(prof, 0.6f) + 0.02f), 0f, 0.5f, 1.3f, H(0x5a8ad8));
-            Window(r, new Vector3(0, Y0 + 2.3f, RAt(prof, 2.3f) + 0.02f), new Vector3(-8f, 0, 0), 0.25f, metal, glow);
-            P(PrimitiveType.Sphere, r, new Vector3(-2.0f, Y0 + 0.1f, 1.6f), new Vector3(0.9f, 0.6f, 0.8f), H(0xa898b8), 0.02f, null, "rock");
-            P(PrimitiveType.Sphere, r, new Vector3(-2.4f, Y0 + 0.05f, 0.6f), new Vector3(0.6f, 0.4f, 0.6f), H(0x8a7a9a), 0.02f, null, "rock");
-            Flag(r, new Vector3(-0.85f, ty + 0.1f, -0.85f), 1.7f, acts, ph, 0.75f);
+            float ty = Y0 + 3.4f;
+            // 발코니 (종족색) + 난간
+            Pc(O(Geo.Lathe("bd_lh2_balc", new[] { new Vector2(1.45f, 0f), new Vector2(1.5f, 0.12f), new Vector2(1.45f, 0.24f), new Vector2(0f, 0.24f) }, 32), r, new Vector3(0, ty - 0.05f, 0), Vector3.zero, Color.white, 0.02f, null, "balcony"));
+            O(Geo.Tube("bd_lh2_rail", Geo.Circle(1.35f, 32), k => 0.06f, 5, false, 1f, 1f, true), r, new Vector3(0, ty + 0.65f, 0), new Vector3(90, 0, 0), rail, 0.01f, null, "rail");
+            for (int k = 0; k < 14; k++) { float a = k * (360f / 14f) * Mathf.Deg2Rad; P(PrimitiveType.Cylinder, r, new Vector3(Mathf.Sin(a) * 1.35f, ty + 0.42f, Mathf.Cos(a) * 1.35f), new Vector3(0.06f, 0.24f, 0.06f), rail, 0f, null, "rail_post"); }
+            // 등불 방: 빛나는 유리 + 창살 + 종족색 테
+            P(PrimitiveType.Cylinder, r, new Vector3(0, ty + 0.65f, 0), new Vector3(1.5f, 0.45f, 1.5f), glow, 0.01f, glow * 0.75f, "lantern_glass");
+            for (int k = 0; k < 8; k++) { float a = k * 45f * Mathf.Deg2Rad; P(PrimitiveType.Cylinder, r, new Vector3(Mathf.Sin(a) * 0.76f, ty + 0.65f, Mathf.Cos(a) * 0.76f), new Vector3(0.08f, 0.45f, 0.08f), rail, 0f, null, "mullion"); }
+            Pc(O(Geo.Lathe("bd_lh2_lrim", new[] { new Vector2(1.0f, 0f), new Vector2(1.0f, 0.2f), new Vector2(0f, 0.2f) }, 28), r, new Vector3(0, ty + 1.1f, 0), Vector3.zero, Color.white, 0.02f, null, "lantern_rim"));
+            Pc(O(Geo.Lathe("bd_lh2_cap", Geo.Dome(0.95f, 0.8f, 8), 28), r, new Vector3(0, ty + 1.3f, 0), Vector3.zero, Color.white, 0.025f, null, "cap"));
+            P(PrimitiveType.Sphere, r, new Vector3(0, ty + 2.15f, 0), Vector3.one * 0.26f, H(0xffc93c), 0.01f, H(0x5a4010), "tip");
+            var glassT = r.Find("lantern_glass");
+            acts.Add(t => { if (glassT != null) { float k = 0.9f + Mathf.Sin((t + ph) * 3f) * 0.1f; glassT.localScale = new Vector3(1.5f * k, 0.45f, 1.5f * k); } });
+            // 앞 오두막 (문은 여기)
+            var hut = Geo.Node(r, "hut", new Vector3(0, Y0, 1.75f));
+            P(PrimitiveType.Cube, hut, new Vector3(0, 0.6f, 0), new Vector3(1.5f, 1.2f, 1.1f), cream, 0.03f, null, "hut_wall");
+            O(Geo.Slab("bd_lh_roof", new List<Vector2> { new Vector2(-1.0f, 0f), new Vector2(1.0f, 0f), new Vector2(0f, 0.9f) }, 1.3f), hut, new Vector3(0, 1.18f, 0), Vector3.zero, Color.white, 0.03f, null, "pc_hut_roof");
+            Door(hut, new Vector3(0, 0.02f, 0.56f), 0f, 0.36f, 0.85f, H(0xc8905a), false, H(0x8a5a3a));
+            Window(r, new Vector3(0, Y0 + 2.4f, RAt(prof, 2.4f) + 0.02f), new Vector3(-10f, 0, 0), 0.26f, rail, glow);
+            float[][] rocks = { new[] { -1.9f, 1.8f, 0.9f }, new[] { 2.0f, 1.5f, 0.7f }, new[] { -2.4f, 0.2f, 0.6f }, new[] { 1.4f, 2.6f, 0.5f } };
+            foreach (var k in rocks) P(PrimitiveType.Sphere, r, new Vector3(k[0], Y0 + 0.05f, k[1]), new Vector3(k[2] * 1.2f, k[2] * 0.7f, k[2]), H(0xb89a7a), 0.02f, null, "rock");
+            Tanks(r, -2.6f, -1.6f, 1.0f, -2.55f, -1.65f);
+            Flag(r, new Vector3(0, ty + 2.25f, 0), 0.9f, acts, ph, 0.7f);
         }
 
         // ---------- 11. 찻주전자 집 ----------
@@ -623,13 +694,14 @@ namespace Dopamin
             Color china = H(0xfbf8ff), gold = H(0xffd25a);
             var prof = new[] { new Vector2(1.7f, 0f), new Vector2(2.45f, 0.45f), new Vector2(2.75f, 1.45f), new Vector2(2.5f, 2.45f), new Vector2(1.75f, 3.05f), new Vector2(0f, 3.1f) };
             O(Geo.Lathe("bd_tp_body", prof, 44), r, new Vector3(0, Y0, 0), Vector3.zero, china, 0.035f, null, "body");
-            Pc(O(Geo.Tube("bd_tp_band", Geo.Circle(2.77f, 44), k => 0.16f, 6, false, 1f, 1.3f, true), r, new Vector3(0, Y0 + 1.45f, 0), new Vector3(90, 0, 0), Color.white, 0.02f, null, "band"));
-            for (int k = 0; k < 8; k++)
+            foreach (float by in new[] { 2.12f, 2.62f })
+                Pc(O(Geo.Tube("bd_tp_band" + by, Geo.Circle(RAt(prof, by) + 0.02f, 44), k => 0.06f, 5, false, 1f, 1f, true), r, new Vector3(0, Y0 + by, 0), new Vector3(90, 0, 0), Color.white, 0.01f, null, "band"));
+            for (int k = 0; k < 4; k++) { float a = k * 90f + 45f, ar = a * Mathf.Deg2Rad; P(PrimitiveType.Cylinder, r, new Vector3(Mathf.Sin(ar) * 1.55f, Y0 + 0.1f, Mathf.Cos(ar) * 1.55f), new Vector3(0.3f, 0.2f, 0.3f), H(0x9aa0b0), 0.01f, null, "leg"); }
+            for (int k = 0; k < 16; k++)
             {
-                float a = k * 45f + 22.5f;
-                if (Mathf.Abs(Mathf.DeltaAngle(a, 0f)) < 30f) continue;
-                var fl = O(Geo.Slab("bd_tp_flower", Geo.StarPts(5, 0.26f, 0.15f), 0.06f), r, OnSurf(prof, Y0, a, 2.05f, 0.03f), Vector3.zero, Color.white, 0.01f, null, "pc_flower");
-                fl.transform.localRotation = Normal(prof, a, 2.05f);
+                float a = k * 22.5f;
+                var fl = O(Geo.Slab("bd_tp_flower", Geo.StarPts(5, 0.2f, 0.11f), 0.06f), r, OnSurf(prof, Y0, a, 2.37f, 0.03f), Vector3.zero, Color.white, 0.01f, null, "pc_flower");
+                fl.transform.localRotation = Normal(prof, a, 2.37f);
             }
             // 뚜껑 + 손잡이 꼭지
             Pc(O(Geo.Lathe("bd_tp_lid", new[] { new Vector2(1.85f, 0f), new Vector2(1.7f, 0.25f), new Vector2(1.1f, 0.6f), new Vector2(0f, 0.7f) }, 36), r, new Vector3(0, Y0 + 3.0f, 0), Vector3.zero, Color.white, 0.03f, null, "lid"));
@@ -652,15 +724,16 @@ namespace Dopamin
             });
             // 손잡이 (-X)
             O(Geo.Tube("bd_tp_handle", Geo.Arc(new Vector3(-2.6f, 1.75f, 0), 0.95f, 75f, 285f, 18), k => 0.2f, 8, true), r, new Vector3(0, Y0, 0), Vector3.zero, Color.white, 0.025f, null, "pc_handle");
-            Door(r, new Vector3(0, Y0 + 0.05f, RAt(prof, 0.6f) - 0.02f), 0f, 0.55f, 1.3f, H(0x8ad8ff));
+            Door(r, new Vector3(0, Y0 + 0.05f, RAt(prof, 0.6f) - 0.02f), 0f, 0.55f, 1.25f, H(0xb8784a), false, H(0x5a4a7a));
             for (int s = -1; s <= 1; s += 2)
-                Window(r, OnSurf(prof, Y0, s * 38f, 2.1f, 0.02f), Normal(prof, s * 38f, 2.1f).eulerAngles, 0.3f, gold, H(0xffe98a));
+                Window(r, OnSurf(prof, Y0, s * 36f, 1.45f, 0.02f), Normal(prof, s * 36f, 1.45f).eulerAngles, 0.38f, H(0x5a4a7a), H(0xfff08a), true);
             // 옆 찻잔 창고
             var cup = Geo.Node(r, "cup", new Vector3(-1.75f, Y0, 2.25f));
             O(Geo.Lathe("bd_tp_saucer", new[] { new Vector2(0.9f, 0f), new Vector2(0.95f, 0.08f), new Vector2(0f, 0.1f) }, 24), cup, Vector3.zero, Vector3.zero, china, 0.015f, null, "saucer");
             O(Geo.Lathe("bd_tp_cup", new[] { new Vector2(0.4f, 0.08f), new Vector2(0.62f, 0.4f), new Vector2(0.68f, 0.75f), new Vector2(0f, 0.75f) }, 24), cup, Vector3.zero, Vector3.zero, china, 0.015f, null, "cup");
             Pc(O(Geo.Tube("bd_tp_cupband", Geo.Circle(0.66f, 24), k => 0.05f, 5, false, 1f, 1f, true), cup, new Vector3(0, 0.6f, 0), new Vector3(90, 0, 0), Color.white, 0f, null, "cup_band"));
             P(PrimitiveType.Cylinder, cup, new Vector3(0, 0.74f, 0), new Vector3(1.15f, 0.02f, 1.15f), H(0xc8844a), 0f, null, "tea");
+            Tanks(r, -3.05f, -2.55f, 1.2f);
             Flag(r, new Vector3(0, Y0 + 4.05f, 0), 1.0f, acts, ph, 0.7f);
         }
 
@@ -668,54 +741,64 @@ namespace Dopamin
         static void Balloon(Transform r, Color pc, List<System.Action<float>> acts, float ph)
         {
             Ground(r);
-            Color wicker = H(0xd09a5e), wickD = H(0xa8743e), cream = H(0xfff6e8), rope = H(0x8a6a4a);
-            O(Geo.Lathe("bd_bl_basket", new[] { new Vector2(1.85f, 0f), new Vector2(2.05f, 1.5f), new Vector2(2.2f, 1.62f), new Vector2(2.15f, 1.78f), new Vector2(0f, 1.78f) }, 36), r, new Vector3(0, Y0, 0), Vector3.zero, wicker, 0.03f, null, "basket");
-            for (int k = 0; k < 3; k++)
+            Color wicker = H(0xc8945a), wickD = H(0x9a6a3a), cream = H(0xfff2dc), rope = H(0x9a7a50);
+            // 작은 바구니 집
+            float bh = 1.45f;
+            O(Geo.Lathe("bd_bl2_basket", new[] { new Vector2(1.5f, 0f), new Vector2(1.68f, bh - 0.1f), new Vector2(1.82f, bh), new Vector2(1.76f, bh + 0.15f), new Vector2(0f, bh + 0.15f) }, 32), r, new Vector3(0, Y0, 0), Vector3.zero, wicker, 0.03f, null, "basket");
+            for (int k = 0; k < 4; k++)
             {
-                float y = 0.35f + k * 0.4f;
-                O(Geo.Tube("bd_bl_weave" + k, Geo.Circle(1.88f + y * 0.11f, 36), kk => 0.05f, 5, false, 1f, 1f, true), r, new Vector3(0, Y0 + y, 0), new Vector3(90, 0, 0), wickD, 0f, null, "weave");
+                float y = 0.25f + k * 0.3f;
+                O(Geo.Tube("bd_bl2_weave" + k, Geo.Circle(1.52f + y * 0.12f, 32), kk => 0.04f, 5, false, 1f, 1f, true), r, new Vector3(0, Y0 + y, 0), new Vector3(90, 0, 0), wickD, 0f, null, "weave");
             }
-            Door(r, new Vector3(0, Y0, 1.98f), 0f, 0.48f, 1.2f, H(0x8a5636));
-            Window(r, new Vector3(-1.2f, Y0 + 1.0f, 1.62f), new Vector3(0, -38f, 0), 0.26f, wickD, H(0xffe98a));
+            Door(r, new Vector3(0, Y0, 1.58f), 0f, 0.42f, 1.05f, H(0x8a5636), false, wickD);
+            Window(r, new Vector3(-1.2f, Y0 + 0.85f, 1.05f), new Vector3(0, -48f, 0), 0.24f, wickD, H(0xfff08a), true);
             for (int k = 0; k < 4; k++)
             {
                 float a = (k * 90f + 45f) * Mathf.Deg2Rad;
-                P(PrimitiveType.Sphere, r, new Vector3(Mathf.Sin(a) * 2.18f, Y0 + 1.15f, Mathf.Cos(a) * 2.18f), new Vector3(0.42f, 0.55f, 0.42f), H(0xe8d4b0), 0.015f, null, "sandbag");
+                P(PrimitiveType.Sphere, r, new Vector3(Mathf.Sin(a) * 1.85f, Y0 + bh - 0.35f, Mathf.Cos(a) * 1.85f), new Vector3(0.38f, 0.5f, 0.38f), H(0xd8c49a), 0.015f, null, "sandbag");
             }
-            // 풍선 (살랑 흔들림): 종족색 바탕 + 크림 세로 줄
-            var bp = Geo.Node(r, "balloon", new Vector3(0, Y0 + 1.78f, 0));
-            float by = 0.85f;
-            var prof = new[] { new Vector2(0.5f, 0f), new Vector2(0.95f, 0.5f), new Vector2(1.5f, 1.3f), new Vector2(1.68f, 2.05f), new Vector2(1.5f, 2.75f), new Vector2(0.9f, 3.2f), new Vector2(0f, 3.35f) };
-            Pc(O(Geo.Lathe("bd_bl_env", prof, 32), bp, new Vector3(0, by, 0), Vector3.zero, Color.white, 0.03f, null, "envelope"));
+            // 큰 풍선 (살랑): 종족색/크림 세로 줄, 그물 띠, 깃발은 꼭대기
+            var bp = Geo.Node(r, "balloon", new Vector3(0, Y0 + bh + 0.15f, 0));
+            float by = 1.15f;
+            var prof = new[] { new Vector2(0.6f, 0f), new Vector2(1.1f, 0.35f), new Vector2(1.9f, 1.1f), new Vector2(2.3f, 2.0f), new Vector2(2.2f, 2.75f), new Vector2(1.6f, 3.35f), new Vector2(0.7f, 3.6f), new Vector2(0f, 3.65f) };
+            Pc(O(Geo.Lathe("bd_bl2_env", prof, 40), bp, new Vector3(0, by, 0), Vector3.zero, Color.white, 0.035f, null, "envelope"));
             for (int k = 0; k < 6; k++)
             {
-                float a = k * 60f;
+                float a = k * 60f + 30f;
                 var pts = new List<Vector3>();
-                for (int i = 0; i <= 14; i++) { float y = 0.05f + i / 14f * 3.22f; pts.Add(OnSurf(prof, by, a, y, 0.02f)); }
-                O(Geo.Tube("bd_bl_strip" + k, pts.ToArray(), kk => 0.08f + Mathf.Sin(kk * Mathf.PI) * 0.36f, 6, true, 1f, 0.25f), bp, Vector3.zero, Vector3.zero, cream, 0.01f, null, "strip");
+                for (int i = 0; i <= 16; i++) { float y = 0.04f + i / 16f * 3.55f; pts.Add(OnSurf(prof, by, a, y, 0.02f)); }
+                O(Geo.Tube("bd_bl2_strip" + k, pts.ToArray(), kk => 0.1f + Mathf.Sin(kk * Mathf.PI) * 0.55f, 6, true, 1f, 0.22f), bp, Vector3.zero, Vector3.zero, cream, 0.01f, null, "strip");
             }
-            // 줄 4개 + 버너 불꽃
+            float ny = 1.2f;
+            O(Geo.Tube("bd_bl2_net", Geo.Circle(RAt(prof, ny) + 0.05f, 40), kk => 0.06f, 5, false, 1f, 1f, true), bp, new Vector3(0, by + ny, 0), new Vector3(90, 0, 0), rope, 0f, null, "net");
+            Color[] bc = { H(0x7af0ff), H(0xfff38a), H(0x9ae86a), H(0xff9ad0) };
+            for (int k = 0; k < 10; k++)
+            {
+                float a = k * 36f, rr = RAt(prof, ny) + 0.08f, ar = a * Mathf.Deg2Rad;
+                var tri = O(Geo.Slab("bd_bl2_bunt", new List<Vector2> { new Vector2(-0.14f, 0f), new Vector2(0.14f, 0f), new Vector2(0f, -0.25f) }, 0.03f), bp, new Vector3(Mathf.Sin(ar) * rr, by + ny - 0.04f, Mathf.Cos(ar) * rr), new Vector3(0, a, 0), bc[k % 4], 0f, null, "bunting");
+            }
             for (int k = 0; k < 4; k++)
             {
                 float a = (k * 90f) * Mathf.Deg2Rad;
-                Vector3 a0 = new Vector3(Mathf.Sin(a) * 1.8f, 0f, Mathf.Cos(a) * 1.8f), a1 = new Vector3(Mathf.Sin(a) * 0.5f, by, Mathf.Cos(a) * 0.5f);
-                O(Geo.Tube("bd_bl_rope", new[] { Vector3.zero, Vector3.forward * Vector3.Distance(a0, a1) }, kk => 0.04f, 4, true), bp, a0, Quaternion.LookRotation(a1 - a0).eulerAngles, rope, 0f, null, "rope");
+                Vector3 a0 = new Vector3(Mathf.Sin(a) * 1.65f, 0f, Mathf.Cos(a) * 1.65f), a1 = new Vector3(Mathf.Sin(a) * (RAt(prof, ny) - 0.1f), by + ny, Mathf.Cos(a) * (RAt(prof, ny) - 0.1f));
+                O(Geo.Tube("bd_bl2_rope" + k, new[] { Vector3.zero, Vector3.forward * Vector3.Distance(a0, a1) }, kk => 0.05f, 4, true), bp, a0, Quaternion.LookRotation(a1 - a0).eulerAngles, rope, 0f, null, "rope");
             }
-            P(PrimitiveType.Cylinder, bp, new Vector3(0, by - 0.25f, 0), new Vector3(0.5f, 0.12f, 0.5f), H(0x6a6f7c), 0.01f, null, "burner");
+            P(PrimitiveType.Cylinder, bp, new Vector3(0, by - 0.15f, 0), new Vector3(0.7f, 0.15f, 0.7f), H(0x9aa0b0), 0.01f, null, "burner");
             var fl = O(Geo.Slab("bd_bl_flame", Geo.Leaf(0.45f, 0.6f, 16), 0.12f), bp, new Vector3(0, by + 0.45f, 0), new Vector3(0, 0, 180f), H(0xffb03a), 0f, H(0xff8a1a), "flame").transform;
+            Flag(bp, new Vector3(0, by + 3.6f, 0), 0.9f, acts, ph, 0.7f);
             acts.Add(t =>
             {
-                if (bp != null) bp.localRotation = Quaternion.Euler(Mathf.Sin((t + ph) * 0.9f) * 3f, 0, Mathf.Sin((t + ph) * 0.7f) * 4f);
+                if (bp != null) bp.localRotation = Quaternion.Euler(Mathf.Sin((t + ph) * 0.9f) * 2.5f, 0, Mathf.Sin((t + ph) * 0.7f) * 3f);
                 if (fl != null) fl.localScale = new Vector3(1f, 0.8f + Mathf.Abs(Mathf.Sin(t * 7f + ph)) * 0.4f, 1f);
             });
-            Flag(r, new Vector3(-1.5f, Y0 + 1.75f, -1.0f), 1.1f, acts, ph, 0.65f);
+            Tanks(r, -2.3f, -1.6f, 0.9f, -2.3f, -1.62f);
         }
 
         // ---------- 13. 크리스탈 동굴 ----------
         static void Crystal(Transform r, Color pc, List<System.Action<float>> acts, float ph)
         {
             Ground(r);
-            Color rock = H(0x9a8aae), rockD = H(0x7a6a8e), wood = H(0x9a6440), cyan = H(0x7af0ff);
+            Color rock = H(0x8a82a6), rockD = H(0x6e6690), wood = H(0x9a6440), cyan = H(0x7af0ff);
             var prof = new[] { new Vector2(2.95f, 0f), new Vector2(3.05f, 0.6f), new Vector2(2.7f, 1.6f), new Vector2(1.9f, 2.5f), new Vector2(0.9f, 2.95f), new Vector2(0f, 3.05f) };
             O(Geo.Lathe("bd_cr_mound", prof, 36), r, new Vector3(0, Y0, 0), Vector3.zero, rock, 0.035f, null, "mound");
             float[][] lumps = { new[] { 60f, 1.2f, 1.1f }, new[] { -70f, 0.9f, 1.2f }, new[] { 150f, 1.4f, 1.3f }, new[] { -140f, 1.9f, 1.0f }, new[] { 100f, 2.3f, 0.9f }, new[] { -30f, 2.5f, 0.8f } };
@@ -737,7 +820,7 @@ namespace Dopamin
             {
                 Vector3 at = c[1] >= 2.9f ? new Vector3(Mathf.Sin(c[0] * Mathf.Deg2Rad) * 0.4f, Y0 + c[1] - 0.15f, Mathf.Cos(c[0] * Mathf.Deg2Rad) * 0.4f) : OnSurf(prof, Y0, c[0], c[1], -0.2f);
                 bool isPc = c[4] < 0.5f;
-                var g = O(Geo.Lathe("bd_cr_gem", cry, 6), r, at, Vector3.zero, isPc ? Color.white : cyan, 0.02f, isPc ? (Color?)null : cyan * 0.45f, isPc ? "pc_gem" : "gem", Vector3.one * c[3]);
+                var g = O(Geo.Lathe("bd_cr_gem", cry, 6), r, at, Vector3.zero, isPc ? Color.white : cyan, 0.02f, isPc ? (Color?)null : cyan * 0.45f, isPc ? "pc_gem" : "gem", Vector3.one * c[3] * 1.35f);
                 g.transform.localRotation = Quaternion.Euler(0, c[0], 0) * Quaternion.Euler(c[2], 0, 0);
                 if (!isPc) { glows.Add(g.transform); glowSc.Add(g.transform.localScale); }
             }
@@ -751,7 +834,10 @@ namespace Dopamin
             P(PrimitiveType.Cube, cart, new Vector3(0, 0.55f, 0), new Vector3(1.0f, 0.55f, 0.7f), H(0x6a6f7c), 0.02f, null, "cart_body");
             for (int k = 0; k < 4; k++) P(PrimitiveType.Cylinder, cart, new Vector3(k < 2 ? -0.32f : 0.32f, 0.2f, k % 2 == 0 ? -0.38f : 0.38f), new Vector3(0.36f, 0.05f, 0.36f), H(0x3a3e4a), 0.01f, null, "wheel").transform.localRotation = Quaternion.Euler(90, 0, 0);
             for (int k = 0; k < 4; k++) P(PrimitiveType.Sphere, cart, new Vector3(-0.25f + (k % 2) * 0.5f, 0.88f, -0.12f + (k / 2) * 0.24f), Vector3.one * 0.32f, k == 1 ? cyan : H(0xffc93c), 0.01f, k == 1 ? cyan * 0.4f : (Color?)null, "ore");
-            Flag(r, new Vector3(-0.6f, Y0 + 2.8f, -0.5f), 1.3f, acts, ph, 0.8f);
+            for (int s2 = -1; s2 <= 1; s2 += 2) P(PrimitiveType.Cube, cart, new Vector3(0, 0.04f, s2 * 0.38f), new Vector3(1.8f, 0.06f, 0.08f), H(0x6a6f7c), 0f, null, "rail");
+            for (int k = 0; k < 4; k++) P(PrimitiveType.Cube, cart, new Vector3(-0.75f + k * 0.5f, 0.02f, 0), new Vector3(0.14f, 0.05f, 1.0f), wood, 0f, null, "tie");
+            Tanks(r, -3.1f, -2.6f, 1.0f, -3.2f, -2.7f);
+            Flag(r, new Vector3(-0.3f, Y0 + 2.85f, -0.3f), 1.3f, acts, ph, 0.8f);
         }
 
         // ---------- 14. 슬롯머신 기지 (금 업적) ----------
@@ -794,12 +880,11 @@ namespace Dopamin
             for (int k = 0; k < 7; k++)
             {
                 float x = (k - 3) * 0.42f;
-                bulbs.Add(P(PrimitiveType.Sphere, r, new Vector3(x, cy + h / 2f + 0.12f, fz - 0.35f), Vector3.one * 0.3f, k % 2 == 0 ? H(0xfff38a) : H(0xff7ac0), 0.01f, k % 2 == 0 ? H(0xfff38a) * 0.8f : H(0xff7ac0) * 0.8f, "bulb").transform);
+                bulbs.Add(P(PrimitiveType.Sphere, r, new Vector3(x * 0.82f, cy + 1.28f, fz + 0.1f), Vector3.one * 0.3f, k % 2 == 0 ? H(0xfff38a) : H(0xff7ac0), 0.01f, k % 2 == 0 ? H(0xfff38a) * 0.8f : H(0xff7ac0) * 0.8f, "bulb").transform);
             }
-            O(Geo.Slab("bd_slot_sign", Geo.RoundRect(2.2f, 0.7f, 0.3f, 4), 0.14f), r, new Vector3(0, cy + 1.45f, fz + 0.04f), Vector3.zero, dark, 0.01f, null, "sign");
-            O(Geo.Slab("bd_slot_signstar", Geo.StarPts(5, 0.24f, 0.1f), 0.06f), r, new Vector3(0, cy + 1.45f, fz + 0.13f), Vector3.zero, gold, 0.005f, gold * 0.4f, "sign_star");
+            O(Geo.Slab("bd_slot_sign", Geo.RoundRect(2.75f, 0.55f, 0.25f, 4), 0.1f), r, new Vector3(0, cy + 1.28f, fz + 0.02f), Vector3.zero, gold, 0.01f, gold * 0.15f, "sign");
             // 레버 (+X)
-            var lever = Geo.Node(r, "lever", new Vector3(w / 2f + 0.15f, cy - 0.2f, 0.3f));
+            var lever = Geo.Node(r, "lever", new Vector3(-w / 2f - 0.15f, cy + 0.1f, 0.45f), new Vector3(0, 180f, 0));
             P(PrimitiveType.Cylinder, lever, Vector3.zero, new Vector3(0.36f, 0.12f, 0.36f), gold, 0.01f, null, "lever_base").transform.localRotation = Quaternion.Euler(0, 0, 90f);
             var arm = Geo.Node(lever, "arm", new Vector3(0.15f, 0, 0));
             P(PrimitiveType.Cylinder, arm, new Vector3(0, 0.75f, 0), new Vector3(0.1f, 0.75f, 0.1f), H(0xc8ccd8), 0.005f, null, "lever_rod");
@@ -811,7 +896,7 @@ namespace Dopamin
                 var c = P(PrimitiveType.Cylinder, r, new Vector3(-0.6f + k * 0.24f, Y0 + 0.75f + (k % 2) * 0.05f, fz + 0.3f + (k % 3) * 0.06f), new Vector3(0.3f, 0.03f, 0.3f), gold, 0.005f, gold * 0.2f, "coin");
                 c.transform.localRotation = Quaternion.Euler(10f * (k - 3), 0, 15f * (k % 3 - 1));
             }
-            Door(r, new Vector3(-w / 2f - 0.02f, Y0 + 0.15f, 0.1f), -90f, 0.5f, 1.35f, gold);
+            Door(r, new Vector3(-w / 2f - 0.02f, Y0 + 0.15f, -0.55f), -90f, 0.45f, 1.25f, H(0xb8784a), false, H(0x6a6f7c));
             acts.Add(t =>
             {
                 float u = Mathf.Repeat(t + ph, 4f);
@@ -820,7 +905,8 @@ namespace Dopamin
                 if (arm != null) arm.localRotation = Quaternion.Euler(0, 0, -50f * (Smooth(0f, 0.15f, u) - Smooth(0.25f, 0.6f, u)));
                 for (int k = 0; k < bulbs.Count; k++) if (bulbs[k] != null) bulbs[k].localScale = Vector3.one * (((int)((t + ph) * 4f) + k) % 2 == 0 ? 0.32f : 0.22f);
             });
-            Flag(r, new Vector3(-1.2f, cy + h / 2f, -0.6f), 1.1f, acts, ph, 0.7f);
+            Tanks(r, -1.9f, -1.3f, 1.4f);
+            Flag(r, new Vector3(0, cy + h / 2f - 0.05f, -0.3f), 1.2f, acts, ph, 0.7f);
         }
     }
 }

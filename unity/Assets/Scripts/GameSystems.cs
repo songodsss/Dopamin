@@ -504,7 +504,7 @@ namespace Dopamin
             for (int i = 0; i < 25; i++) fx.Puff(p.site.pos + Vector3.up * 2f, DB.Hex(0x3a3040), U.R(1.5f, 3f), U.R(3, 6), new Vector3(U.R(-2, 2), U.R(3, 8), U.R(-2, 2)), 4f);
             StartCoroutine(BaseDestroyFX(p)); // 연쇄 폭발 + 무너짐 + 연기
             StartKillCam(p, by); // 모두의 카메라가 그 기지로 가서 슬로모션 (KillCam.cs)
-            if (p.site.tr != null) foreach (var r in p.site.tr.GetComponentsInChildren<Renderer>()) r.material.color = r.material.color * 0.35f;
+            if (p.site.tr != null) foreach (var r in p.site.tr.GetComponentsInChildren<Renderer>()) if (r.sharedMaterial != null && r.sharedMaterial.HasProperty("_Color")) r.material.color = r.material.color * 0.35f; // 유리(반투명) 재질은 건너뜀
             p.tr.gameObject.SetActive(false);
             Toast((p == me ? "내 기지" : p.name + " 기지") + " 파괴! " + (by == me ? "내가" : by.name + "이(가)") + " 탈락시켰어요", p == me ? 1 : 2);
             if (p == me)
