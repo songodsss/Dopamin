@@ -39,8 +39,8 @@ namespace Dopamin
             if (KillCamOn) return; // 이미 다른 탈락 연출 중
             // 먼저 꽂힐 다른 미사일까지 셈 (그 미사일들이 깎은 뒤에도 남는 체력)
             int hp = ms.target.baseHP;
-            foreach (var o in missiles) if (o != ms && o.target == ms.target && !o.guard) hp -= MissileDmgOf(o.big);
-            if (hp <= 0 || hp > MissileDmgOf(ms.big)) return; // 이미 다른 미사일이 끝내거나, 이걸로는 안 끝남
+            foreach (var o in missiles) if (o != ms && o.target == ms.target && !o.guard) hp -= MissileDmgFor(o);
+            if (hp <= 0 || hp > MissileDmgFor(ms)) return; // 이미 다른 미사일이 끝내거나, 이걸로는 안 끝남
             kcRestoreScale = Time.timeScale > 1f ? Time.timeScale : 1f;
             kcTarget = ms.target; kcBy = ms.from; kcMissile = ms; kcT = 0f; kcHitT = -1f;
             kcSmooth = false;

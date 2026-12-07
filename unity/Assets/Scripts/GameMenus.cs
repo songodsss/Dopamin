@@ -123,6 +123,7 @@ namespace Dopamin
             if (me.SeesMeteor) foreach (var ck in chunks) Dot(P(ck.t.position.x, ck.t.position.z), ck.big ? 6f : 4f, DB.Hex(0xff5a2a));
             if (meteorIntel) { Vector2 mi = PeekMeteor(); var mp_ = P(mi.x, mi.y); Dot(mp_, 9f, DB.Hex(0xff8cf0)); Dot(mp_, 5f, DB.Hex(0x2a0a2a)); Tag(mp_, "예언된 유성", DB.Hex(0xff8cf0)); }
             RaceMapMarks((x, z) => P(x, z), (pt, rad, col) => Dot(pt, rad, col), 1.6f);
+            LuckMapMarks((x, z) => P(x, z), (pt, rad, col) => Dot(pt, rad, col), 1.6f); // 황금 유성 / 정체불명 원석
             foreach (var p in players)
             {
                 Vector2 bp = P(p.site.pos.x, p.site.pos.z);

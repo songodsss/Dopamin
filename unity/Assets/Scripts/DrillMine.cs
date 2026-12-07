@@ -107,7 +107,13 @@ namespace Dopamin
             {
                 if (ck.t == null || ck.n <= 0) continue;
                 float d = U.DistXZ(p.pos, ck.t.position) - (ck.big ? DrillFx.ReachBig - DrillFx.Reach : 0f);
-                if (d < DrillFx.Reach && d < bd) { bd = d; best = ck; at = ck.t.position; ore = "met"; }
+                if (d < DrillFx.Reach && d < bd) { bd = d; best = ck; at = ck.t.position; ore = ck.gold ? "au" : "met"; }
+            }
+            foreach (var o in odds) // 정체불명 원석 (Luck.cs)
+            {
+                if (o.t == null) continue;
+                float d = U.DistXZ(p.pos, o.p) - (DrillFx.ReachBig - DrillFx.Reach);
+                if (d < DrillFx.Reach && d < bd) { bd = d; best = o; at = o.p; ore = "rare"; }
             }
             return best;
         }
@@ -154,7 +160,7 @@ namespace Dopamin
                     }
                     if (want && me.riding) { if (Keys.Down("drill")) Toast("탈것에서 내려야 드릴을 쓸 수 있어요 (" + Keys.Name("use") + ")", 1); want = false; }
                 }
-                else want = p.isBot && p.ai != null && (p.ai.s == "node" || p.ai.s == "meteor" || p.ai.s == "meteorWait");
+                else want = p.isBot && p.ai != null && (p.ai.s == "node" || p.ai.s == "meteor" || p.ai.s == "meteorWait" || p.ai.s == "odd");
                 DrillStep(p, want, dt);
                 UpdateHandDrill(p, dt);
             }
@@ -177,7 +183,7 @@ namespace Dopamin
             if (tg == null)
             {
                 // 허공에 드릴: 살짝 먼지만. 처음 한 번 안내
-                if (p == me && Keys.Down("drill") && !NearDrillable(me, 7f)) Toast("근처에 캘 게 없어요. 황무지 광석 · 노천 광맥 · 유성 덩이 옆에서 꾹!");
+                if (p == me && Keys.Down("drill") && !NearDrillable(me, 7f)) Toast("근처에 캘 게 없어요. 황무지 광석 · 노천 광맥 · 유성 덩이 · 정체불명 원석 옆에서 꾹!");
                 DrillFxStep(p, p.pos + p.tr.forward * 1.5f + Vector3.up * 0.7f, false, DB.Hex(0x8a7a6a), dt);
                 return;
             }
@@ -186,7 +192,7 @@ namespace Dopamin
             p.yaw = Mathf.LerpAngle(p.yaw, ty, Mathf.Min(1f, dt * 10f));
             Vector3 tip = DrillTip(p, at);
             Color oc = DB.Ore(ore).col;
-            if (p.BagCount() >= p.cap)
+            if (p.BagCount() >= p.cap && !(tg is OddRock) && !(tg is Chunk && ((Chunk)tg).gold)) // 원석/황금 덩이는 가방 상관없음
             {
                 p.drillT = 0f;
                 if (p == me && drillWarn <= 0f) { drillWarn = 3f; Toast("가방이 꽉 찼어요. 상인에게 팔고 오세요", 1); }
@@ -217,6 +223,7 @@ namespace Dopamin
             var n = tg as Node; if (n != null) return n.t;
             var g = tg as Gem; if (g != null) return g.t;
             var c = tg as Chunk; if (c != null) return c.t;
+            var od = tg as OddRock; if (od != null) return od.t;
             return null;
         }
 
@@ -225,6 +232,7 @@ namespace Dopamin
             foreach (var n in nodes) if (n.alive && n.t != null && U.DistXZ(p.pos, n.t.position) < r) return true;
             foreach (var g in gems) if (g.alive && g.t != null && U.DistXZ(p.pos, g.p) < r) return true;
             foreach (var c in chunks) if (c.t != null && U.DistXZ(p.pos, c.t.position) < r) return true;
+            foreach (var o in odds) if (o.t != null && U.DistXZ(p.pos, o.p) < r) return true;
             return false;
         }
 
@@ -257,10 +265,13 @@ namespace Dopamin
                 }
                 return;
             }
+            var od = tg as OddRock;
+            if (od != null) { OddHit(p, od); return; } // 정체불명 원석 (Luck.cs)
             var ck = tg as Chunk;
             if (ck != null)
             {
                 if (Net.IsClientOnly) { if (p == me) ClaimChunk(ck, 1); return; }
+                if (ck.gold) { GoldHit(p, ck); return; } // 황금 덩이 (Luck.cs)
                 int got = p.AddOre("met", 1); // 드릴 한 번에 1개 (큰 덩이는 4번)
                 if (got <= 0) return;
                 ck.n -= got;

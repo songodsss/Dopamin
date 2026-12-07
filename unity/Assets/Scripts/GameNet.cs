@@ -43,7 +43,7 @@ namespace Dopamin
         {
             if (!Net.Online) { spawnBig = big; SpawnMissile(from, target); spawnBig = false; return; }
             int fi = players.IndexOf(from), ti = players.IndexOf(target);
-            if (Net.IsHost) { spawnBig = big; SpawnMissile(from, target); spawnBig = false; Net.I.SendMissile(fi, ti, missiles[missiles.Count - 1].guard, big); }
+            if (Net.IsHost) { spawnBig = big; SpawnMissile(from, target); spawnBig = false; Net.I.SendMissile(fi, ti, missiles[missiles.Count - 1].guard, big, missiles[missiles.Count - 1].crit); }
             else Net.I.RequestMissile(ti, big); // 방장이 확인하고 모두에게 쏴 줌
         }
 
@@ -53,15 +53,15 @@ namespace Dopamin
             var from = players[fromSlot]; var target = players[targetSlot];
             if (from.dead || target.dead) return;
             spawnBig = big; SpawnMissile(from, target); spawnBig = false;
-            Net.I.SendMissile(fromSlot, targetSlot, missiles[missiles.Count - 1].guard, big);
+            Net.I.SendMissile(fromSlot, targetSlot, missiles[missiles.Count - 1].guard, big, missiles[missiles.Count - 1].crit);
         }
 
-        public void NetMissile(int fromSlot, int targetSlot, bool guard, bool big = false)
+        public void NetMissile(int fromSlot, int targetSlot, bool guard, bool big = false, bool crit = false)
         {
             if (fromSlot < 0 || fromSlot >= players.Count || targetSlot < 0 || targetSlot >= players.Count) return;
-            forceGuard = guard ? 1 : 0; spawnBig = big;
+            forceGuard = guard ? 1 : 0; forceCrit = crit ? 1 : 0; spawnBig = big;
             SpawnMissile(players[fromSlot], players[targetSlot]);
-            forceGuard = -1; spawnBig = false;
+            forceGuard = -1; forceCrit = -1; spawnBig = false;
         }
 
         // ---------- 황무지 광석(0) / 노천 광맥 광석(1): 방장이 주인 ----------
@@ -232,6 +232,7 @@ namespace Dopamin
                 var ck = chunks[i];
                 if (ck.id != chunkId) continue;
                 if (U.DistXZ(p.pos, ck.t.position) > 4f) return; // 너무 멀면 무시
+                if (ck.gold) { GoldHit(p, ck); return; } // 황금 덩이 (Luck.cs)
                 int got = Mathf.Min(ck.n, Mathf.Max(0, space));
                 if (got <= 0) return;
                 ck.n -= got;
@@ -247,7 +248,7 @@ namespace Dopamin
         {
             if (Time.time < claimCd || ck.id == 0) return;
             claimCd = Time.time + 0.5f;
-            int space = Mathf.Min(want, me.cap - me.BagCount());
+            int space = ck.gold ? 1 : Mathf.Min(want, me.cap - me.BagCount()); // 황금 덩이는 가방 상관없음
             if (space <= 0) { if (ck.warnT <= 0f) { ck.warnT = 4f; Toast("가방 꽉 참! 운석을 못 담아요", 1); } return; }
             Net.I.SendClaim(ck.id, space);
         }
@@ -285,6 +286,7 @@ namespace Dopamin
             foreach (var ck in chunks) chunkSeq = Mathf.Max(chunkSeq, ck.id);
             foreach (var n in nodes) if (!n.alive && n.respawn <= 0f) n.respawn = U.R(10f, 60f);
             foreach (var g in gems) if (!g.alive && g.respawn <= 0f) g.respawn = U.R(10f, 50f);
+            LuckBecameHost(); // 시세 폭등 / 정체불명 원석 이어받기
             Toast("내가 새 방장이 됐어요! 게임은 그대로 이어져요", 2);
         }
 
@@ -364,6 +366,7 @@ namespace Dopamin
                 w.WriteValueSafe(ck.t.position.x); w.WriteValueSafe(ck.t.position.z);
                 w.WriteByteSafe((byte)Mathf.Clamp(ck.n, 0, 255));
                 w.WriteValueSafe(ck.big);
+                w.WriteValueSafe(ck.gold);
             }
         }
 
@@ -409,18 +412,21 @@ namespace Dopamin
             var seen = new HashSet<int>();
             for (int i = 0; i < nc; i++)
             {
-                int id; float x, z; byte cn; bool big;
-                r.ReadValueSafe(out id); r.ReadValueSafe(out x); r.ReadValueSafe(out z); r.ReadByteSafe(out cn); r.ReadValueSafe(out big);
+                int id; float x, z; byte cn; bool big, gold;
+                r.ReadValueSafe(out id); r.ReadValueSafe(out x); r.ReadValueSafe(out z); r.ReadByteSafe(out cn); r.ReadValueSafe(out big); r.ReadValueSafe(out gold);
                 seen.Add(id);
                 var ck = chunks.Find(c => c.id == id);
                 if (ck == null)
                 {
-                    var m = MeteorChunk(U.OnGround(x, z, big ? 1f : 0.5f), big);
-                    ck = new Chunk { t = m, big = big, id = id };
+                    Transform m;
+                    if (gold) { m = new GameObject("meteor_gold").transform; m.SetParent(world, false); m.position = U.OnGround(x, z, 1.2f); GoldChunkLook(m); }
+                    else m = MeteorChunk(U.OnGround(x, z, big ? 1f : 0.5f), big);
+                    ck = new Chunk { t = m, big = big, gold = gold, id = id };
                     chunks.Add(ck);
                 }
                 ck.n = cn;
                 var cp = ck.t.position; cp.x = x; cp.z = z; ck.t.position = cp;
+                if (gold) ck.t.localScale = Vector3.one * (0.7f + 0.3f * cn / Luck.GoldHits); // 캘수록 작아짐
             }
             for (int i = chunks.Count - 1; i >= 0; i--)
                 if (!seen.Contains(chunks[i].id)) { Destroy(chunks[i].t.gameObject); chunks.RemoveAt(i); }
