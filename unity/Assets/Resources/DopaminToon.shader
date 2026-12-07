@@ -8,6 +8,7 @@ Shader "Dopamin/Toon"
         _VCol ("Use Vertex Color", Float) = 0
         _Outline ("Outline Width", Float) = 0.03
         _OutlineColor ("Outline Color", Color) = (0.1,0.08,0.15,1)
+        _Fade ("Fade (camera see-through)", Range(0,1)) = 0
     }
     SubShader
     {
@@ -19,11 +20,21 @@ Shader "Dopamin/Toon"
             CGPROGRAM
             #pragma vertex vert
             #pragma fragment frag
+            #pragma target 3.0
             #pragma multi_compile_fwdbase
             #pragma multi_compile_fog
             #include "UnityCG.cginc"
             #include "Lighting.cginc"
             #include "AutoLight.cginc"
+
+            // 카메라와 캐릭터 사이를 가리는 건물: 점무늬로 구멍을 뚫어 반투명처럼 보이게 (Game.UpdateOccluders 가 _Fade 를 넣음)
+            float _Fade;
+            void FadeClip(float4 sp)
+            {
+                if (_Fade <= 0.001) return;
+                float n = frac(52.9829189 * frac(dot(floor(sp.xy), float2(0.06711056, 0.00583715))));
+                clip(n - _Fade);
+            }
 
             fixed4 _Color;
             fixed4 _Emission;
@@ -51,6 +62,7 @@ Shader "Dopamin/Toon"
 
             fixed4 frag (v2f i) : SV_Target
             {
+                FadeClip(i.pos);
                 float3 n = normalize(i.n);
                 float d = dot(n, normalize(_WorldSpaceLightPos0.xyz));
                 float sh = SHADOW_ATTENUATION(i);
@@ -75,11 +87,21 @@ Shader "Dopamin/Toon"
             CGPROGRAM
             #pragma vertex vert
             #pragma fragment frag
+            #pragma target 3.0
             #pragma multi_compile_fwdadd
             #pragma multi_compile_fog
             #include "UnityCG.cginc"
             #include "Lighting.cginc"
             #include "AutoLight.cginc"
+
+            // 카메라와 캐릭터 사이를 가리는 건물: 점무늬로 구멍을 뚫어 반투명처럼 보이게 (Game.UpdateOccluders 가 _Fade 를 넣음)
+            float _Fade;
+            void FadeClip(float4 sp)
+            {
+                if (_Fade <= 0.001) return;
+                float n = frac(52.9829189 * frac(dot(floor(sp.xy), float2(0.06711056, 0.00583715))));
+                clip(n - _Fade);
+            }
 
             fixed4 _Color;
             float _VCol;
@@ -108,6 +130,7 @@ Shader "Dopamin/Toon"
 
             fixed4 frag (v2f i) : SV_Target
             {
+                FadeClip(i.pos);
                 float3 n = normalize(i.n);
                 float3 l = normalize(UnityWorldSpaceLightDir(i.wp));
                 float d = dot(n, l);
@@ -129,8 +152,18 @@ Shader "Dopamin/Toon"
             CGPROGRAM
             #pragma vertex vert
             #pragma fragment frag
+            #pragma target 3.0
             #pragma multi_compile_fog
             #include "UnityCG.cginc"
+
+            // 카메라와 캐릭터 사이를 가리는 건물: 점무늬로 구멍을 뚫어 반투명처럼 보이게 (Game.UpdateOccluders 가 _Fade 를 넣음)
+            float _Fade;
+            void FadeClip(float4 sp)
+            {
+                if (_Fade <= 0.001) return;
+                float n = frac(52.9829189 * frac(dot(floor(sp.xy), float2(0.06711056, 0.00583715))));
+                clip(n - _Fade);
+            }
             float _Outline;
             fixed4 _OutlineColor;
             struct v2f { float4 pos : SV_POSITION; UNITY_FOG_COORDS(0) };
@@ -144,6 +177,7 @@ Shader "Dopamin/Toon"
             }
             fixed4 frag (v2f i) : SV_Target
             {
+                FadeClip(i.pos);
                 fixed4 c = _OutlineColor;
                 UNITY_APPLY_FOG(i.fogCoord, c);
                 return c;

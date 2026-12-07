@@ -23,6 +23,10 @@ namespace Dopamin
 
         // ---- 조작 ----
         public static float MouseSens { get { return F("opt_mouse", 1f); } set { SF("opt_mouse", Mathf.Clamp(value, 0.2f, 3f)); } }
+        // 마우스 시점: 켜면 커서를 숨기고 마우스만 움직여도 시점이 돎 (끄면 예전처럼 드래그)
+        public static bool MouseLook { get { return N("opt_mlook", 1) == 1; } set { SN("opt_mlook", value ? 1 : 0); } }
+        // 카메라와 내 캐릭터 사이를 가리는 건물을 반투명하게
+        public static bool SeeThrough { get { return N("opt_seethru", 1) == 1; } set { SN("opt_seethru", value ? 1 : 0); } }
         public static bool InvertY { get { return N("opt_invy", 0) == 1; } set { SN("opt_invy", value ? 1 : 0); } }
 
         // ---- 화면 ----

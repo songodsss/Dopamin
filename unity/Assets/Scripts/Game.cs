@@ -43,7 +43,8 @@ namespace Dopamin
         Camera cam;
         Transform skyDome;
         float camYaw = Mathf.PI, camPitch = 0.38f, camDist = 15f, shake;
-        Vector3 lastMouse;
+        Vector3 lastMouse, camFollow;
+        float camLift;
         bool dragging;
         public bool bigMap, menuOpen, atHome = true;
         float T;
@@ -165,23 +166,21 @@ namespace Dopamin
             else
             {
                 var ct = CamTarget();
-                tgt = ct.pos + Vector3.up * 1.6f;
+                Vector3 want = ct.pos + Vector3.up * 1.6f;
+                if (snapCam || (camFollow - want).sqrMagnitude > 400f) camFollow = want;
+                else
+                {
+                    // 옆으로는 빠르게, 위아래(점프/언덕)는 조금 느긋하게 따라감 → 흔들리지 않음
+                    float kx = Mathf.Min(1f, Time.deltaTime * 16f), ky = Mathf.Min(1f, Time.deltaTime * 7f);
+                    camFollow = new Vector3(Mathf.Lerp(camFollow.x, want.x, kx), Mathf.Lerp(camFollow.y, want.y, ky), Mathf.Lerp(camFollow.z, want.z, kx));
+                }
+                tgt = camFollow;
                 var room = ct.room;
                 float pitch = room != null ? Mathf.Max(camPitch, 0.35f) : camPitch;
                 float dist = room != null ? Mathf.Min(camDist, 9f) : camDist;
                 Vector3 off = new Vector3(Mathf.Sin(camYaw) * Mathf.Cos(pitch), Mathf.Sin(pitch), Mathf.Cos(camYaw) * Mathf.Cos(pitch)) * dist;
-                // 카메라가 건물 속에 들어가지 않게 당겨옴
-                float cd = dist;
-                for (int i = 1; i <= 10 && room == null; i++)
-                {
-                    Vector3 q = tgt + off * (i / 10f);
-                    float gh = U.H(q.x, q.z);
-                    bool hit = false;
-                    foreach (var c in colls)
-                        if (c.z > 2.5f && Mathf.Sqrt((q.x - c.x) * (q.x - c.x) + (q.z - c.y) * (q.z - c.y)) < c.z + 0.5f && q.y < gh + c.z * 0.9f) { hit = true; break; }
-                    if (hit) { cd = Mathf.Max(3f, dist * (i - 1) / 10f); break; }
-                }
-                Vector3 cp = tgt + off * (cd / dist);
+                // 건물이 가리면 카메라를 당기지 않고 그 건물을 반투명하게 함 (GameControls.cs UpdateOccluders)
+                Vector3 cp = tgt + off;
                 if (room != null)
                 {
                     ClampRoom(room, ref cp, 0.6f);
@@ -199,16 +198,20 @@ namespace Dopamin
                         float need = U.H(q.x, q.z) + 0.9f - q.y;
                         if (need > 0f) lift = Mathf.Max(lift, need / sk);
                     }
-                    cp.y += lift;
+                    // 들어 올릴 땐 빨리, 내릴 땐 천천히 (언덕을 지날 때 카메라가 출렁이지 않게)
+                    camLift = lift > camLift || snapCam ? lift : Mathf.Lerp(camLift, lift, Mathf.Min(1f, Time.deltaTime * 3f));
+                    cp.y += camLift;
                 }
-                if (snapCam) { cam.transform.position = cp; snapCam = false; }
-                else cam.transform.position = Vector3.Lerp(cam.transform.position, cp, Mathf.Min(1f, Time.deltaTime * 10f));
+                // 마우스로 돌릴 땐 바로 따라가야 답답하지 않음 → 위치는 따라가는 점(tgt) 기준으로 바로 놓음
+                cam.transform.position = cp;
+                snapCam = false;
                 if (shake > 0f)
                 {
                     cam.transform.position += Random.insideUnitSphere * shake * 0.5f;
                     shake = Mathf.Max(0f, shake - Time.deltaTime * 1.5f);
                 }
                 cam.transform.LookAt(tgt);
+                UpdateOccluders(cam.transform.position, ct.pos, room, Time.deltaTime);
 
                 // 안개: 황무지는 시야 좁음, 부엉이는 넓음
                 float w = room != null ? 0f : U.Sstep(Cfg.VillageR, Cfg.VillageR + 40f, new Vector2(ct.pos.x, ct.pos.z).magnitude);
@@ -221,18 +224,31 @@ namespace Dopamin
 
         void HandleCameraInput()
         {
+            bool look = UpdateCursorLock(); // 마우스 시점 중이면 커서 숨김 (GameControls.cs)
             if (!started || panelOpen || menuOpen || keyMenuOpen || settingsOpen) { dragging = false; return; }
-            if (Input.GetMouseButtonDown(0) || Input.GetMouseButtonDown(1)) { dragging = true; lastMouse = Input.mousePosition; }
-            if (!Input.GetMouseButton(0) && !Input.GetMouseButton(1)) dragging = false;
-            if (dragging)
+            float ms = Opt.MouseSens; // 설정: 마우스 감도 / 위아래 반전
+            float inv = Opt.InvertY ? -1f : 1f;
+            if (look)
             {
-                Vector3 d = Input.mousePosition - lastMouse;
-                lastMouse = Input.mousePosition;
-                float ms = Opt.MouseSens; // 설정: 마우스 감도 / 위아래 반전
-                camYaw += d.x * 0.006f * ms;
-                camPitch = Mathf.Clamp(camPitch - d.y * 0.004f * ms * (Opt.InvertY ? -1f : 1f), 0.05f, 1.2f);
+                // 마우스만 움직여도 시점이 돎 (보통 3D 액션 게임 방식)
+                dragging = false;
+                float mx = Input.GetAxisRaw("Mouse X"), my = Input.GetAxisRaw("Mouse Y");
+                camYaw += mx * 0.045f * ms;
+                camPitch = Mathf.Clamp(camPitch - my * 0.03f * ms * inv, 0.05f, 1.2f);
             }
-            camDist = Mathf.Clamp(camDist - Input.mouseScrollDelta.y * 1.2f, 7f, 40f);
+            else
+            {
+                if (Input.GetMouseButtonDown(0) || Input.GetMouseButtonDown(1)) { dragging = true; lastMouse = Input.mousePosition; }
+                if (!Input.GetMouseButton(0) && !Input.GetMouseButton(1)) dragging = false;
+                if (dragging && GUIUtility.hotControl == 0)
+                {
+                    Vector3 d = Input.mousePosition - lastMouse;
+                    lastMouse = Input.mousePosition;
+                    camYaw += d.x * 0.006f * ms;
+                    camPitch = Mathf.Clamp(camPitch - d.y * 0.004f * ms * inv, 0.05f, 1.2f);
+                }
+            }
+            if (!bigMap) camDist = Mathf.Clamp(camDist - Input.mouseScrollDelta.y * 1.2f, 7f, 40f);
         }
 
         void Step(float dt)
@@ -252,11 +268,10 @@ namespace Dopamin
             {
                 float f = (Keys.Held("forward") ? 1f : 0f) - (Keys.Held("back") ? 1f : 0f);
                 float r = (Keys.Held("turnRight") ? 1f : 0f) - (Keys.Held("turnLeft") ? 1f : 0f);
-                // A/D = 시점(과 캐릭터) 돌리기. 마우스 없이 키보드만으로 편하게
-                camYaw -= r * 2.3f * dt;
+                // W/S = 카메라가 보는 쪽 앞뒤, A/D = 옆으로. 캐릭터는 가는 쪽을 바라봄
                 float fx_ = -Mathf.Sin(camYaw), fz = -Mathf.Cos(camYaw);
-                dx = fx_ * f; dz = fz * f;
-                if (f == 0f && r != 0f) me.yaw = Mathf.LerpAngle(me.yaw, Mathf.Atan2(fx_, fz) * Mathf.Rad2Deg, Mathf.Min(1f, dt * 12f));
+                float rx = fz, rz = -fx_;
+                dx = fx_ * f + rx * r; dz = fz * f + rz * r;
             }
             bool running = canMove && Keys.Held("run") && (dx != 0f || dz != 0f);
             bool jump = canMove && Keys.Held("jump");
@@ -290,14 +305,59 @@ namespace Dopamin
         // ---------- 이동 ----------
         public void PushOut(ref Vector3 pos, float rad = 0.7f, Room room = null)
         {
-            foreach (var c in colls)
+            // 원끼리 붙어 있는 곳(건물 사이, 돌 옆)에서 한 번만 밀면 서로 밀어 넣어서 끼임 → 몇 번 반복
+            for (int it = 0; it < 4; it++)
             {
-                float dx = pos.x - c.x, dz = pos.z - c.y, d = Mathf.Sqrt(dx * dx + dz * dz), m = c.z + rad;
-                if (d < m && d > 0.0001f) { pos.x = c.x + dx / d * m; pos.z = c.y + dz / d * m; }
+                bool any = false;
+                foreach (var c in colls)
+                {
+                    float dx = pos.x - c.x, dz = pos.z - c.y, m = c.z + rad;
+                    float d2 = dx * dx + dz * dz;
+                    if (d2 >= m * m) continue;
+                    float d = Mathf.Sqrt(d2);
+                    if (d < 0.0001f) { dx = 1f; dz = 0f; d = 1f; }
+                    pos.x = c.x + dx / d * (m + 0.001f); pos.z = c.y + dz / d * (m + 0.001f);
+                    any = true;
+                }
+                if (!any) break;
             }
             if (room != null) { ClampRoom(room, ref pos, rad); return; }
             float r = new Vector2(pos.x, pos.z).magnitude;
             if (r > Cfg.WorldR - 8f) { pos.x *= (Cfg.WorldR - 8f) / r; pos.z *= (Cfg.WorldR - 8f) / r; }
+        }
+
+        // 건물(원)에 막히면 표면을 따라 미끄러져 돌아 나감. 정면으로 박아도 멈추지 않고 옆으로 비켜 감
+        void SlideMove(Miner p, float mx, float mz)
+        {
+            Vector3 from = p.pos;
+            float want = Mathf.Sqrt(mx * mx + mz * mz);
+            if (want < 1e-5f) return;
+            p.pos.x += mx; p.pos.z += mz;
+            PushOut(ref p.pos, 0.7f, p.room);
+            float gx = p.pos.x - from.x, gz = p.pos.z - from.z;
+            float along = (gx * mx + gz * mz) / want;
+            if (along > want * 0.45f) return; // 잘 가고 있음
+            // 가장 가까이 막고 있는 원 찾기
+            float best = 1e9f; Vector3 bc = Vector3.zero; bool found = false;
+            foreach (var c in colls)
+            {
+                float ddx = from.x - c.x, ddz = from.z - c.y;
+                float gap = Mathf.Sqrt(ddx * ddx + ddz * ddz) - c.z - 0.7f;
+                if (gap < 0.25f && gap < best) { best = gap; bc = c; found = true; }
+            }
+            if (!found) return;
+            float nx = from.x - bc.x, nz = from.z - bc.y, nl = Mathf.Sqrt(nx * nx + nz * nz);
+            if (nl < 1e-4f) return;
+            nx /= nl; nz /= nl;
+            float tx = nz, tz = -nx; // 원 둘레 방향
+            float side = (mx * tx + mz * tz) / want;
+            if (Mathf.Abs(side) > 0.12f) p.slideSide = Mathf.Sign(side); // 조금이라도 비스듬하면 그쪽으로
+            float into = -(mx * nx + mz * nz) / want; // 원 안쪽으로 미는 정도 (1 = 정면)
+            if (into <= 0.05f) return;
+            float k = want * Mathf.Lerp(0.55f, 0.9f, into);
+            p.pos = from;
+            p.pos.x += tx * p.slideSide * k; p.pos.z += tz * p.slideSide * k;
+            PushOut(ref p.pos, 0.7f, p.room);
         }
 
         public void MovePlayer(Miner p, float dx, float dz, bool run, bool jump, float dt)
@@ -310,7 +370,7 @@ namespace Dopamin
                 dx /= len; dz /= len;
                 float ahead = Ground(p, p.pos.x + dx, p.pos.z + dz) - Ground(p, p.pos.x, p.pos.z);
                 spd *= Mathf.Clamp(1f - ahead * 0.25f, 0.55f, 1.25f); // 오르막은 느리게
-                p.pos.x += dx * spd * dt; p.pos.z += dz * spd * dt;
+                SlideMove(p, dx * spd * dt, dz * spd * dt);
                 float ty = Mathf.Atan2(dx, dz) * Mathf.Rad2Deg;
                 p.yaw = Mathf.LerpAngle(p.yaw, ty, Mathf.Min(1f, dt * 12f));
                 p.moving = Mathf.Min(1f, p.moving + dt * 5f);

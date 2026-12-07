@@ -247,7 +247,7 @@ namespace Dopamin
                     Toon.Prim(PrimitiveType.Cylinder, t, new Vector3(-6, 4, 3), new Vector3(1, 4, 1), DB.Hex(0x9aa0b5));
                 }, "Mine");
                 Place(g, s.x, s.z, 0);
-                colls.Add(new Vector3(s.x, s.z, 11.5f));
+                colls.Add(new Vector3(s.x, s.z, 11.5f)); AddOccluder(g);
                 doors[0] = new Vector3(s.x, 0, s.z + 13f);
                 AddLabel("광산", U.OnGround(s.x, s.z, 12f));
             }
@@ -261,7 +261,7 @@ namespace Dopamin
                     Toon.Prim(PrimitiveType.Sphere, t, new Vector3(0, 1.8f, -1.5f), Vector3.one * 1.8f, DB.Hex(0xffe0a0));
                 }, "Merchant");
                 Place(g, s.x, s.z, rot);
-                colls.Add(new Vector3(s.x, s.z, 4f));
+                colls.Add(new Vector3(s.x, s.z, 4f)); AddOccluder(g);
                 doors[1] = Front(s, rot, 5f);
                 AddLabel("상인", U.OnGround(s.x, s.z, 12.5f));
             }
@@ -274,7 +274,7 @@ namespace Dopamin
                     Toon.Prim(PrimitiveType.Cylinder, t, new Vector3(3.5f, 0.8f, 6.5f), new Vector3(2, 0.8f, 2), DB.Hex(0xff7eb6));
                 }, "Lab");
                 Place(g, s.x, s.z, rot);
-                colls.Add(new Vector3(s.x, s.z, 6.2f));
+                colls.Add(new Vector3(s.x, s.z, 6.2f)); AddOccluder(g);
                 doors[2] = Front(s, rot, 8.5f);
                 AddLabel("연구소", U.OnGround(s.x, s.z, 14f));
             }
@@ -288,7 +288,7 @@ namespace Dopamin
                 }, "LaunchPad");
                 Place(g, s.x, s.z, rot);
                 padPos = U.OnGround(s.x, s.z, 2f);
-                colls.Add(new Vector3(s.x, s.z, 5.6f));
+                colls.Add(new Vector3(s.x, s.z, 5.6f)); AddOccluder(g);
                 doors[3] = Front(s, rot, 8.5f);
                 AddLabel("발사대", U.OnGround(s.x, s.z, 14.5f));
             }
@@ -301,15 +301,15 @@ namespace Dopamin
                     Toon.Prim(PrimitiveType.Cube, t, new Vector3(0, 5.3f, 0), new Vector3(12, 0.6f, 8), DB.Hex(0xffc93c));
                 }, "Lounge");
                 Place(g, s.x, s.z, rot);
-                colls.Add(new Vector3(s.x, s.z, 5.8f));
+                colls.Add(new Vector3(s.x, s.z, 5.8f)); AddOccluder(g);
                 doors[4] = Front(s, rot, 6.5f);
                 AddLabel("베팅 라운지", U.OnGround(s.x, s.z, 12f));
             }
             // 장식: 광장, 통신탑
             var plaza = ModelLib.Spawn("spawn_plaza");
-            if (plaza != null) { Place(plaza, 0, 0, 0); colls.Add(new Vector3(0, 0, 3f)); }
+            if (plaza != null) { Place(plaza, 0, 0, 0); colls.Add(new Vector3(0, 0, 3f)); AddOccluder(plaza); }
             var tower = ModelLib.Spawn("comm_tower");
-            if (tower != null) { Place(tower, -10, -40, 30); colls.Add(new Vector3(-10, -40, 2.5f)); }
+            if (tower != null) { Place(tower, -10, -40, 30); colls.Add(new Vector3(-10, -40, 2.5f)); AddOccluder(tower); }
             BuildInteriors(doors[0], doors[1], doors[2], doors[3], doors[4]);
         }
 
@@ -349,6 +349,7 @@ namespace Dopamin
                 anim.Add(tt => flag.transform.localRotation = Quaternion.Euler(0, Mathf.Sin(tt * 3f + i) * 18f, 0));
             }
             colls.Add(new Vector3(bp.x, bp.y, 3.6f));
+            AddOccluder(g);
             return new BaseSite { idx = i, pos = tr.position, tr = tr };
         }
 
@@ -367,7 +368,7 @@ namespace Dopamin
                 float sc = U.Chance(0.15f) ? U.R(2, 4) : U.R(0.3f, 1.4f);
                 var r = Toon.Prim(PrimitiveType.Cube, t, U.OnGround(x, z, sc * 0.2f), new Vector3(sc * 1.6f, sc * 1.2f, sc * 1.4f), U.Chance(0.5f) ? a : b, 0.06f);
                 r.transform.rotation = Quaternion.Euler(U.R(0, 60), U.R(0, 360), U.R(0, 60));
-                if (sc > 1.5f) colls.Add(new Vector3(x, z, sc * 0.9f));
+                if (sc > 1.5f) { colls.Add(new Vector3(x, z, sc * 0.9f)); AddOccluder(r); }
             }
         }
 
