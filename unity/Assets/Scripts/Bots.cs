@@ -20,12 +20,15 @@ namespace Dopamin
         };
         public static readonly float[] NapMin = { 1.6f, 0.3f, 0f };     // 일 하나 끝내고 멍때리는 시간(초)
         public static readonly float[] NapMax = { 4.0f, 1.0f, 0.25f };
-        public static readonly float[] Grace = { 360f, 180f, 90f };      // 판 시작 후 이 시간 전엔 미사일 안 쏨(초)
-        public static readonly float[] FireChance = { 0.35f, 0.75f, 0.95f }; // 코인 모이면 미사일 쏠 확률
+        public static readonly float[] Grace = { 240f, 120f, 60f };      // 판 시작 후 이 시간 전엔 미사일 안 쏨(초). 돈만 쌓고 안 쓴다고 해서 줄임 (2026-12-07)
+        public static readonly float[] FireChance = { 0.5f, 0.85f, 1f }; // 코인 모이면 미사일 쏠 확률
         public static readonly float[] MeteorChance = { 0.3f, 0.55f, 0.85f }; // 유성 떨어지면 주우러 갈 확률
         public static readonly float[] SellRatio = { 0.75f, 0.93f, 1.0f };  // 시세가 기본값의 이 배 이상이면 "팔 만함"
         public static readonly float[] Revenge = { 0f, 0.4f, 0.5f };        // 나를 친 사람에게 되갚을 확률
         public static readonly float[] DrillSpeed = { 0.7f, 0.9f, 1f };      // 봇 드릴 캐는 속도 (DrillMine.cs)
+        public static readonly float[] GachaChance = { 0.35f, 0.6f, 0.75f }; // 코인 있으면 연구소 뽑기 갈 확률
+        public static readonly int[] Rich = { 2600, 2000, 1600 };           // 이보다 많으면 뭐라도 씀 (미사일 > 뽑기 > 베팅)
+        public static readonly bool[] Scanner = { false, true, true };      // 상인에서 유성 스캐너 살지
         public const float TutorialHold = 480f; // 튜토리얼 중엔 봇이 이 시간(초) 전엔 미사일 안 쏨
     }
 
@@ -85,7 +88,7 @@ namespace Dopamin
         float BotNodeRange(Miner p) { return p.Is("owl") && BotLv > 0 ? Abil.OwlRadar * 0.8f : 45f; }
 
         // 뽑기를 몇 번까지 할지: 별족(행운)은 더 많이
-        int BotGachaMax(Miner p) { return 2 + (int)(gameT / 180f) + (p.Is("star") && BotLv > 0 ? 3 : 0); }
+        int BotGachaMax(Miner p) { return 3 + (int)(gameT / 120f) + (p.Is("star") && BotLv > 0 ? 3 : 0); }
 
         // 달릴지: 유성 쫓을 때 + 불꽃족(질주)은 멀리 갈 때 늘 달림
         bool BotRun(Miner p, BotAI ai, float dist)
@@ -130,6 +133,126 @@ namespace Dopamin
         {
             if (target == null || from == null || target == from) return;
             target.lastHitBy = from; target.lastHitAt = gameT;
+        }
+
+        // ---------- 길 찾기: 건물 문으로 드나들기 + 막힘 풀기 ----------
+        // 건물 안 일: 목표는 문 발판. 들어가면 안쪽 기계 앞이 목표가 됨
+        BotAI BotRoomTask(string s, int idx)
+        {
+            var ai = new BotAI { s = s };
+            if (idx >= 0 && idx < rooms.Count) { ai.room = rooms[idx]; ai.tx = ai.room.door.x; ai.tz = ai.room.door.z; }
+            else { var st = Sites[idx]; ai.tx = st.x; ai.tz = st.z; }
+            return ai;
+        }
+
+        // 방 드나들기를 처리했으면 true (이번 프레임 이동 끝)
+        bool BotRoomStep(Miner p, BotAI ai, float dt)
+        {
+            Room want = ai.room;
+            // 1) 다른 일인데 방 안에 있음 → 출구 발판으로 걸어가서 나감
+            if (p.room != null && p.room != want)
+            {
+                Vector3 ex = p.room.ExitPad;
+                if (Dxz(p, ex.x, ex.z) < 1.4f || BotWalk(p, ai, ex.x, ex.z, 1.4f, dt)) BotExitRoom(p);
+                return true;
+            }
+            // 2) 방 안 일인데 밖에 있음 → 문 발판으로 걸어가서 들어감
+            if (want != null && p.room == null)
+            {
+                Vector3 d = want.door;
+                if (Dxz(p, d.x, d.z) < 2f || BotWalk(p, ai, d.x, d.z, 2f, dt)) BotEnterRoom(p, want);
+                return true;
+            }
+            // 3) 방 안 → 기계 앞으로 (서는 곳 한 번만 고름)
+            if (want != null && !ai.stSet)
+            {
+                ai.stSet = true;
+                Vector3 st = want.stations.Count > 0 ? want.stations[Random.Range(0, want.stations.Count)] : want.c;
+                ai.tx = st.x + U.R(-0.8f, 0.8f); ai.tz = st.z + U.R(-0.5f, 0.5f);
+                ai.bestD = 1e9f; ai.noProg = 0f; ai.fails = 0; ai.detourT = 0f;
+            }
+            return false;
+        }
+
+        void BotEnterRoom(Miner p, Room R)
+        {
+            if (p.riding) Dismount(p); // 탈것은 문 앞에 세워 둠 (Vehicles.cs)
+            p.room = R;
+            p.pos = R.inside + new Vector3(U.R(-1.5f, 1.5f), 0f, U.R(-0.5f, 0.5f));
+            p.vy = 0f; p.onGround = true; p.yaw = 0f;
+            PushOut(ref p.pos, 0.7f, R);
+            if (p.ai != null) { p.ai.bestD = 1e9f; p.ai.noProg = 0f; p.ai.fails = 0; p.ai.detourT = 0f; }
+        }
+
+        void BotExitRoom(Miner p)
+        {
+            Room R = p.room;
+            p.room = null;
+            if (R == null) return;
+            p.pos = R.outside + new Vector3(U.R(-1f, 1f), 0f, U.R(-1f, 1f));
+            p.vy = 0f; p.onGround = true;
+            p.yaw = Mathf.Atan2(R.outside.x - R.site.x, R.outside.z - R.site.z) * Mathf.Rad2Deg;
+            PushOut(ref p.pos, 0.7f, null);
+            p.pos.y = U.H(p.pos.x, p.pos.z);
+            if (p.ai != null) { p.ai.bestD = 1e9f; p.ai.noProg = 0f; p.ai.fails = 0; p.ai.detourT = 0f; }
+        }
+
+        // 목표 쪽으로 걷기. 도착하면 true.
+        // 앞에 건물(원)이 있으면 가까운 쪽으로 비켜 돌고, 2초 동안 가까워지지 않으면 옆으로 우회/반대쪽으로 돌기.
+        // 목표가 건물 안쪽에 박혀 있어서 못 가면(근처까지 왔는데 막힘) 도착한 걸로 침. 계속 안 되면 일을 포기하고 다시 생각.
+        bool BotWalk(Miner p, BotAI ai, float gx, float gz, float reach, float dt)
+        {
+            if ((gx - ai.lgx) * (gx - ai.lgx) + (gz - ai.lgz) * (gz - ai.lgz) > 9f) { ai.lgx = gx; ai.lgz = gz; ai.bestD = 1e9f; ai.noProg = 0f; ai.fails = 0; ai.detourT = 0f; }
+            float dist = Dxz(p, gx, gz);
+            if (dist <= reach) return true;
+            if (dist < ai.bestD - 0.35f) { ai.bestD = dist; ai.noProg = 0f; }
+            else ai.noProg += dt;
+            if (ai.noProg > 1.4f && dist < reach + 3.5f) return true; // 목표가 막힌 곳 → 거의 왔으면 도착
+            bool jump = false;
+            if (ai.detourT <= 0f && ai.noProg > 2f)
+            {
+                ai.fails++; ai.noProg = 0f; ai.bestD = dist;
+                if (ai.fails >= 6) { p.ai = null; MovePlayer(p, 0, 0, false, false, dt); return false; } // 포기 → 다른 일
+                p.slideSide = -p.slideSide;
+                float ux = (gx - p.pos.x) / dist, uz = (gz - p.pos.z) / dist, sd = (ai.fails % 2 == 0) ? 1f : -1f;
+                float len = 5f + ai.fails * 1.5f;
+                ai.dtx = p.pos.x - ux * 2f - uz * sd * len; ai.dtz = p.pos.z - uz * 2f + ux * sd * len;
+                ai.detourT = 1.2f + ai.fails * 0.3f;
+                jump = true;
+            }
+            float tx = gx, tz = gz;
+            if (ai.detourT > 0f) { ai.detourT -= dt; tx = ai.dtx; tz = ai.dtz; }
+            float dx = tx - p.pos.x, dz = tz - p.pos.z, dl = Mathf.Sqrt(dx * dx + dz * dz);
+            if (dl < 0.3f) { ai.detourT = 0f; dx = gx - p.pos.x; dz = gz - p.pos.z; dl = Mathf.Max(0.01f, Mathf.Sqrt(dx * dx + dz * dz)); }
+            float mx = dx / dl, mz = dz / dl;
+            BotSteer(p, ref mx, ref mz, dl);
+            MovePlayer(p, mx, mz, BotRun(p, ai, dist), jump, dt); // 달리기: 유성·불꽃족 등
+            return false;
+        }
+
+        // 가는 길 위에 있는 원(건물/돌)을 피해서 방향을 살짝 꺾음. 원 중심이 길 왼쪽이면 오른쪽으로, 오른쪽이면 왼쪽으로 (가까운 쪽)
+        void BotSteer(Miner p, ref float mx, ref float mz, float dist)
+        {
+            float nx = -mz, nz = mx; // 길의 왼쪽 방향
+            float ax = 0f, az = 0f;
+            foreach (var c in colls)
+            {
+                float ox = c.x - p.pos.x, oz = c.y - p.pos.z;
+                float along = ox * mx + oz * mz;
+                if (along <= 0f || along > dist + c.z) continue; // 뒤에 있거나 목표보다 멀리
+                float gap = Mathf.Sqrt(ox * ox + oz * oz) - c.z;
+                if (gap > 7f) continue;
+                float lat = ox * nx + oz * nz;
+                float clear = c.z + 0.7f + 0.9f;
+                if (Mathf.Abs(lat) >= clear) continue; // 길에서 비켜 있음
+                float w = (1f - Mathf.Abs(lat) / clear) * Mathf.Clamp01(1.3f - gap / 7f);
+                float side = lat >= 0f ? -1f : 1f;
+                ax += nx * side * w; az += nz * side * w;
+            }
+            if (ax == 0f && az == 0f) return;
+            mx += ax * 1.6f; mz += az * 1.6f;
+            float l = Mathf.Sqrt(mx * mx + mz * mz);
+            if (l > 1e-4f) { mx /= l; mz /= l; }
         }
     }
 }

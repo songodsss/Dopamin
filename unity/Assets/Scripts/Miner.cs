@@ -20,6 +20,12 @@ namespace Dopamin
         public Spot spot;
         public object node;
         public bool metChecked;
+        // 건물 안 일(팔기/뽑기/발사/베팅/슬롯): 문 발판까지 걸어가서 들어감 (Bots.cs BotRoomStep)
+        public Room room;
+        public bool stSet;
+        // 길 막힘 감지 (Bots.cs BotWalk)
+        public float bestD = 1e9f, noProg, detourT, dtx, dtz, lgx = 1e9f, lgz = 1e9f;
+        public int fails;
     }
 
     // 플레이어 / 봇 공용 데이터
