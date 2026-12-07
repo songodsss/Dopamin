@@ -132,14 +132,15 @@ namespace Dopamin
         }
 
         // 카메라 → 캐릭터(가슴/머리) 선을 가리는 건물은 점점 비우고, 안 가리면 다시 채움
-        void UpdateOccluders(Vector3 camPos, Vector3 feet, Room room, float dt)
+        // skip: 빼고 볼 것(탈락 연출에서 터지는 기지 자신), force: 설정과 상관없이 비움(탈락 연출)
+        void UpdateOccluders(Vector3 camPos, Vector3 feet, Room room, float dt, Occ skip = null, bool force = false)
         {
             if (occs.Count == 0) return;
             if (occMpb == null) occMpb = new MaterialPropertyBlock();
             Vector3 chest = feet + Vector3.up * 1.0f, head = feet + Vector3.up * 1.8f;
             foreach (var o in occs)
             {
-                bool hide = room == null && Opt.SeeThrough && (OccHits(o, camPos, chest) || OccHits(o, camPos, head));
+                bool hide = o != skip && room == null && (force || Opt.SeeThrough) && (OccHits(o, camPos, chest) || OccHits(o, camPos, head));
                 o.fade = Mathf.MoveTowards(o.fade, hide ? OccFade : 0f, dt * 4f);
                 if (Mathf.Abs(o.fade - o.shown) < 0.01f && !(o.fade == 0f && o.shown != 0f)) continue;
                 o.shown = o.fade;

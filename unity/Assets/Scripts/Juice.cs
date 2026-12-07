@@ -415,17 +415,23 @@ namespace Dopamin
         }
 
         // ---------- 기지 파괴 ----------
-        System.Collections.IEnumerator BaseDestroyFX(Miner p)
+        // delay: 마지막 미사일 스킨 터짐이 먼저 다 보이도록 기다리는 시간(게임 시간). theme: 그 미사일 스킨 id (색을 맞춤)
+        System.Collections.IEnumerator BaseDestroyFX(Miner p, float delay = 0f, string theme = null)
         {
+            for (float w = 0f; w < delay; w += Time.deltaTime) yield return null;
             Vector3 c = p.site.pos;
             bool mine = p == me;
+            Color[] tc = SkinnedTrail(theme) ? SkinCols(theme) : null; // 스킨 색 (기본 미사일이면 null → 주황 불꽃)
+            ThemedBoom(c + Vector3.up * 3f, 2.5f, tc);
+            for (int i = 0; i < 25; i++) fx.Puff(c + Vector3.up * 2f, DB.Hex(0x3a3040), U.R(1.5f, 3f), U.R(3, 6), new Vector3(U.R(-2, 2), U.R(3, 8), U.R(-2, 2)), 4f);
+            if (p.site.tr != null) foreach (var r in p.site.tr.GetComponentsInChildren<Renderer>()) if (r.sharedMaterial != null && r.sharedMaterial.HasProperty("_Color")) r.material.color = r.material.color * 0.35f; // 유리(반투명) 재질은 건너뜀
             // 슬로모션·카메라는 KillCam.cs가 모두에게 똑같이 (이 연출은 게임 시간 기준이라 같이 느려짐)
-            Flash(mine ? DB.Hex(0xff3a3a) : DB.Hex(0xfff2c0), mine ? 0.8f : 0.45f);
+            Flash(mine ? DB.Hex(0xff3a3a) : tc != null ? Color.Lerp(tc[0], Color.white, 0.5f) : DB.Hex(0xfff2c0), mine ? 0.8f : 0.45f);
             Snd.BigBoom(Mathf.Max(0.6f, VolAt(c, 260f)));
             Snd.Crumble(VolAt(c, 220f));
-            Shockwave(new Vector3(c.x, U.H(c.x, c.z) + 0.3f, c.z), DB.Hex(0xffe0a0), 22f, 1.1f);
-            LightFlash(c + Vector3.up * 4f, DB.Hex(0xff9040), 10f, 50f, 1.2f);
-            var cols = new[] { p.race.col, DB.Hex(0xf4f0ff), DB.Hex(0x6a6e7c), DB.Hex(0xffb050) };
+            Shockwave(new Vector3(c.x, U.H(c.x, c.z) + 0.3f, c.z), tc != null ? tc[Mathf.Min(1, tc.Length - 1)] : DB.Hex(0xffe0a0), 22f, 1.1f);
+            LightFlash(c + Vector3.up * 4f, tc != null ? tc[0] : DB.Hex(0xff9040), 10f, 50f, 1.2f);
+            var cols = tc != null ? new[] { p.race.col, DB.Hex(0x6a6e7c), tc[0], tc[tc.Length - 1] } : new[] { p.race.col, DB.Hex(0xf4f0ff), DB.Hex(0x6a6e7c), DB.Hex(0xffb050) };
             Shards(c + Vector3.up * 3f, 40, cols, 14f, 0.6f);
             Transform tr = p.site.tr;
             Vector3 p0 = tr != null ? tr.position : c; Quaternion r0 = tr != null ? tr.rotation : Quaternion.identity;
@@ -439,7 +445,7 @@ namespace Dopamin
                 if (stage < at.Length && t >= at[stage])
                 {
                     Vector3 o = c + new Vector3(U.R(-3, 3), U.R(1, 5), U.R(-3, 3));
-                    Boom(o, stage == at.Length - 1 ? 2f : 1.1f);
+                    ThemedBoom(o, stage == at.Length - 1 ? 2f : 1.1f, tc);
                     Shards(o, 10, cols, 10f, 0.45f);
                     stage++;
                 }
@@ -453,7 +459,7 @@ namespace Dopamin
                 yield return null;
             }
             // 버섯구름
-            for (int i = 0; i < 30; i++) fx.Puff(c + new Vector3(U.R(-2, 2), U.R(2, 6), U.R(-2, 2)), U.Pick(new[] { DB.Hex(0x5a4a5a), DB.Hex(0x7a5a5a), DB.Hex(0xff9040) }), U.R(2f, 3.5f), U.R(2.5f, 4.5f), new Vector3(U.R(-1.5f, 1.5f), U.R(5, 10), U.R(-1.5f, 1.5f)), 2.5f);
+            for (int i = 0; i < 30; i++) fx.Puff(c + new Vector3(U.R(-2, 2), U.R(2, 6), U.R(-2, 2)), U.Pick(new[] { DB.Hex(0x5a4a5a), DB.Hex(0x7a5a5a), tc != null ? tc[0] : DB.Hex(0xff9040) }), U.R(2f, 3.5f), U.R(2.5f, 4.5f), new Vector3(U.R(-1.5f, 1.5f), U.R(5, 10), U.R(-1.5f, 1.5f)), 2.5f);
             Shockwave(new Vector3(c.x, U.H(c.x, c.z) + 0.3f, c.z), DB.Hex(0x7a5a5a), 14f, 0.9f);
             if (!ruins.Contains(p)) ruins.Add(p);
         }
