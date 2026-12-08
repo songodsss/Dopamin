@@ -61,6 +61,7 @@ namespace Dopamin
             // ---- 제목 ----
             string title = winner == me ? "승리! 마지막까지 기지를 지켰어요" : winner.name + " 승리!";
             UiFonts.ShadowLabel(new Rect(x0, y, w, 56f), "<color=" + Hx(winner == me ? CAccent : Color.white) + ">" + title + "</color>", rsTitle);
+            if (GUI.Button(new Rect(RW - 14 - 150, 12, 150, 34), "시상식 다시 보기", new GUIStyle(sBtn) { fontSize = 14 })) StartCeremony(); // Ceremony.cs
             y += 56f;
             GUI.Label(new Rect(x0, y, w, 32f), "걸린 시간 " + Mathf.FloorToInt(gameT / 60) + "분 " + Mathf.FloorToInt(gameT % 60) + "초", rsSub);
             y += 32f + 18f;

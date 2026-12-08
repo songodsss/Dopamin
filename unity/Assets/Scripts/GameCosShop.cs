@@ -434,7 +434,7 @@ namespace Dopamin
                 Shadowed(new Rect(info.x, info.y + 8, info.width, 30), "아이템을 누르면 왼쪽에서 미리 볼 수 있어요", St(18, TextAnchor.MiddleLeft), cream, new Color(0.3f, 0.15f, 0.35f, 0.6f), 1.5f);
                 var ds = St(14, TextAnchor.UpperLeft, false); ds.wordWrap = true;
                 Shadowed(new Rect(info.x, info.y + 42, info.width, 54),
-                    slot == "skin" ? "종족 전용은 " + DB.Race(race).name + "에만 적용돼요. ◀ ▶ 로 종족마다 따로 골라둘 수 있어요."
+                    slot == "skin" ? "종족 스킨은 종족마다 따로예요. 지금은 " + DB.Race(race).name + " 것만 바뀌고, 판에서 " + DB.Race(race).name + "을(를) 고를 때 보여요. ◀ ▶ 로 다른 종족도 골라 두세요. 종족 레벨 = 그 종족으로 한 판 수"
                     : "판에서 어떤 종족이 걸려도 자동으로 적용돼요. 별조각은 판이 끝나면 순위, 잭팟, 명중, 버틴 시간만큼 받아요.", ds, new Color(1, 1, 1, 0.9f), new Color(0.3f, 0.15f, 0.35f, 0.5f), 1f);
                 BigBtn(buy, "사기", DB.Hex(0xffe27a), DB.Hex(0xffa53c), DB.Hex(0x7a3a10), false);
             }
