@@ -19,12 +19,12 @@ namespace Dopamin
             switch (k)
             {
                 case "cube": m = Prim(PrimitiveType.Cube); break;
-                case "sphere": m = Prim(PrimitiveType.Sphere); break;
+                case "sphere": m = Ball(12, 7, 0f); break;    // 기본 구(768면)보다 가벼운 구
                 case "cyl": m = Prim(PrimitiveType.Cylinder); break;
-                case "capsule": m = Prim(PrimitiveType.Capsule); break;
+                case "capsule": m = Ball(10, 8, 0.5f); break; // 가벼운 캡슐 (높이 2, 반지름 0.5)
                 case "crys": m = Crystal(6); break;
                 case "crys4": m = Crystal(4); break;
-                case "dome": m = Dome(18, 7); break;
+                case "dome": m = Dome(14, 6); break;
                 case "cone": m = Cone(16, 0.2f); break;
                 case "spike": m = Cone(8, 0f); break;
                 case "torus": m = Torus(18, 8, 0.36f, 0.14f); break;
@@ -93,6 +93,30 @@ namespace Dopamin
             var L = new List<Vector3>();
             for (int i = 0; i < f.Length; i += 3) { L.Add(p[f[i]]); L.Add(p[f[i + 1]]); L.Add(p[f[i + 2]]); }
             return Flat(L);
+        }
+
+        // 구 / 캡슐 (stretch: 위아래로 늘리는 길이)
+        static Mesh Ball(int seg, int rings, float stretch)
+        {
+            var v = new List<Vector3>(); var n = new List<Vector3>(); var t = new List<int>();
+            for (int r = 0; r <= rings; r++)
+            {
+                float phi = -Mathf.PI / 2f + Mathf.PI * r / rings;
+                for (int s = 0; s <= seg; s++)
+                {
+                    float th = s / (float)seg * Mathf.PI * 2f;
+                    Vector3 d = new Vector3(Mathf.Cos(th) * Mathf.Cos(phi), Mathf.Sin(phi), Mathf.Sin(th) * Mathf.Cos(phi));
+                    v.Add(d * 0.5f + Vector3.up * (d.y >= 0f ? stretch : -stretch)); n.Add(d);
+                }
+            }
+            for (int r = 0; r < rings; r++)
+                for (int s = 0; s < seg; s++)
+                {
+                    int a = r * (seg + 1) + s, b = a + 1, c = a + seg + 1, d = c + 1;
+                    t.Add(a); t.Add(c); t.Add(b); t.Add(b); t.Add(c); t.Add(d);
+                }
+            var m = new Mesh(); m.SetVertices(v); m.SetNormals(n); m.SetTriangles(t, 0); m.RecalculateBounds();
+            return m;
         }
 
         // 반구 (바닥 y=0, 반지름 0.5) + 바닥 뚜껑
@@ -210,7 +234,8 @@ namespace Dopamin
                 float a = seeded ? RR(0, Mathf.PI * 2f) : U.R(0, Mathf.PI * 2f), d = (seeded ? RR(minD, maxD) : U.R(minD, maxD)) * g.r;
                 x = g.x + Mathf.Cos(a) * d; z = g.z + Mathf.Sin(a) * d;
                 if (Region.W(g, x, z) < minW) continue;
-                if (Mathf.Sqrt(x * x + z * z) < Cfg.VillageR + 10f) continue;
+                float rr = Mathf.Sqrt(x * x + z * z);
+                if (rr < Cfg.VillageR + 10f || rr > Cfg.WorldR - 18f) continue; // 마을 안, 바깥 산맥 비탈은 빼고
                 bool bad = false;
                 foreach (var s in spots) if (U.DistXZ(new Vector3(x, 0, z), new Vector3(s.x, 0, s.z)) < (s.id == "ruin" ? 14f : s.id == "ice" ? 12f : 10f)) bad = true;
                 if (bad) continue;
@@ -447,15 +472,16 @@ namespace Dopamin
             {
                 float a = i / 22f * Mathf.PI * 2f + RR(-0.1f, 0.1f), d = g.r * RR(0.72f, 0.95f);
                 x = g.x + Mathf.Cos(a) * d; z = g.z + Mathf.Sin(a) * d;
-                if (Mathf.Sqrt(x * x + z * z) < Cfg.VillageR + 14f) continue;
+                float rr0 = Mathf.Sqrt(x * x + z * z);
+                if (rr0 < Cfg.VillageR + 14f || rr0 > Cfg.WorldR - 16f) continue;
                 if (U.DistXZ(new Vector3(x, 0, z), new Vector3(g.x, 0, g.z) * 0.85f) < 6f) continue; // 마을 쪽 입구는 비움
                 float s = RR(2.4f, 4.4f);
                 PRock(B, G(x, z, -0.4f), new Vector3(s * RR(1.2f, 1.7f), s, s * RR(1.0f, 1.4f)), Color.Lerp(RHex(0x9a94b8), RHex(0x8486a8), RR(0, 1)), R, true, RR(0, 1) < 0.6f);
-                if (RR(0, 1) < 0.55f) PCrystals(B, G(x + RR(-2, 2), z + RR(-2, 2)), RR(1.4f, 2.4f), RR(0, 1) < 0.35f ? RHex(0xc7a6f5) : RHex(0x72dcff), 0.3f, 5, R);
+                if (RR(0, 1) < 0.65f) PCrystals(B, G(x + RR(-2, 2), z + RR(-2, 2)), RR(2.0f, 3.4f), RR(0, 1) < 0.35f ? RHex(0xc7a6f5) : RHex(0x72dcff), 0.3f, 5, R);
                 colls.Add(new Vector3(x, z, s * 0.7f));
             }
             // 안쪽: 크리스탈 무리 + 작은 눈 바위
-            for (int i = 0; i < 14; i++) if (RegPoint(g, 0.35f, out x, out z, true)) PCrystals(B, G(x, z), RR(0.8f, 1.8f), i % 3 == 0 ? RHex(0xc7a6f5) : RHex(0x7fe0ff), 0.3f, 5, R);
+            for (int i = 0; i < 16; i++) if (RegPoint(g, 0.3f, out x, out z, true)) PCrystals(B, G(x, z), RR(1.4f, 2.8f), i % 3 == 0 ? RHex(0xc7a6f5) : RHex(0x7fe0ff), 0.35f, 5, R);
             for (int i = 0; i < 10; i++) if (RegPoint(g, 0.25f, out x, out z, true)) { float s = RR(0.8f, 1.5f); PRock(B, G(x, z), new Vector3(s * 1.3f, s, s * 1.1f), RHex(0x9a94b8), R, true); }
             for (int i = 0; i < 18; i++) if (RegPoint(g, 0.15f, out x, out z, true)) B.Add("dome", G(x, z, -0.1f), Yaw(RR(0, 180)), new Vector3(RR(2f, 4.5f), RR(0.5f, 1.0f), RR(1.6f, 3.4f)), SnowC); // 눈 더미
             for (int i = 0; i < 24; i++) if (RegPoint(g, 0.2f, out x, out z, true)) B.Add("rock" + (int)RR(0, 6), G(x, z, 0.1f), Yaw(RR(0, 360)), Vector3.one * RR(0.4f, 0.8f), RHex(0x8a86a8)); // 자갈
@@ -471,11 +497,11 @@ namespace Dopamin
                 if (RegPoint(g, 0.3f, out x, out z, true))
                 {
                     Vector3 p = G(x, z);
-                    PVent(B, p, RR(0.8f, 1.2f), RHex(0xb09aa6), RHex(0xe8c860), RHex(0x4a3a40), 0f);
+                    PVent(B, p, RR(1.1f, 1.6f), RHex(0xb09aa6), RHex(0xe8c860), RHex(0x4a3a40), 0f);
                     for (int k = 0; k < 3; k++) B.Add("rock" + (int)RR(0, 6), p + Yaw(RR(0, 360)) * new Vector3(0, 0.2f, 1.3f), Quaternion.identity, Vector3.one * RR(0.35f, 0.6f), RHex(0xffd84a), 0.25f); // 노란 광물
                     vents.Add(new Vent { p = p + Vector3.up * 1.3f, ph = RR(0, 7f) });
                 }
-            for (int i = 0; i < 8; i++) if (RegPoint(g, 0.35f, out x, out z, true)) PCrystals(B, G(x, z), RR(0.8f, 1.5f), RHex(0xffe066), 0.3f, 5, R);
+            for (int i = 0; i < 10; i++) if (RegPoint(g, 0.3f, out x, out z, true)) PCrystals(B, G(x, z), RR(1.3f, 2.4f), RHex(0xffe066), 0.35f, 5, R);
             for (int i = 0; i < 12; i++) if (RegPoint(g, 0.2f, out x, out z, true)) { float s = RR(1.2f, 2.6f); B.Add("rock" + (int)RR(0, 6), G(x, z, s * 0.15f), Yaw(RR(0, 360)), new Vector3(s * 1.4f, s * 0.6f, s * 1.2f), Color.Lerp(CreamC, RHex(0xd8c8b0), RR(0, 1))); } // 크림색 광물 바위
             for (int i = 0; i < 10; i++) if (RegPoint(g, 0.1f, out x, out z, true, 0.75f, 1.1f)) { float s = RR(2f, 3.5f); B.Add("rock" + (int)RR(0, 6), G(x, z, s * 0.2f), Yaw(RR(0, 360)), new Vector3(s * 1.5f, s * 0.8f, s * 1.3f), RHex(0xc89a8a)); } // 바깥 바위
         }
@@ -528,7 +554,7 @@ namespace Dopamin
         {
             System.Func<float, float, float> R = RR;
             float x, z;
-            for (int i = 0; i < 6; i++) if (RegPoint(g, 0.3f, out x, out z, true)) { PScrapPile(B, G(x, z), RR(1.2f, 1.8f), R); colls.Add(new Vector3(x, z, 1.4f)); }
+            for (int i = 0; i < 9; i++) if (RegPoint(g, 0.3f, out x, out z, true)) { float s = RR(1.8f, 2.8f); PScrapPile(B, G(x, z), s, R); colls.Add(new Vector3(x, z, s * 0.9f)); }
             for (int i = 0; i < 18; i++)
                 if (RegPoint(g, 0.2f, out x, out z, true))
                 {
@@ -538,8 +564,8 @@ namespace Dopamin
                     B.Add("cube", p + Vector3.up * 0.08f, q, new Vector3(s * 1.1f, 0.04f, s * 0.8f), RHex(0x9aa0b0));
                     for (int k = 0; k < 4; k++) B.Add("cyl", p + q * new Vector3((k % 2 - 0.5f) * s * 1.1f, 0.1f, (k / 2 - 0.5f) * s * 0.78f), q, new Vector3(0.16f, 0.04f, 0.16f), RHex(0x6a6f7e));
                 }
-            for (int i = 0; i < 8; i++) if (RegPoint(g, 0.2f, out x, out z, true)) B.Add("torus", G(x, z, 0.35f), Quaternion.Euler(RR(55, 88), RR(0, 180), 0), Vector3.one * RR(1.2f, 1.8f), RHex(0x7a7f8e)); // 굴러다니는 톱니/타이어
-            for (int i = 0; i < 8; i++) if (RegPoint(g, 0.1f, out x, out z, true, 0.7f, 1.1f)) { float s = RR(2.5f, 4.5f); B.Add("cube", G(x, z, s * 0.25f), Quaternion.Euler(0, RR(0, 90), 0), new Vector3(s * 1.6f, s * 0.9f, s * 1.3f), RHex(0xd88a66)); colls.Add(new Vector3(x, z, s * 0.7f)); } // 바깥 바위 단
+            for (int i = 0; i < 8; i++) if (RegPoint(g, 0.2f, out x, out z, true)) B.Add("torus", G(x, z, 0.5f), Quaternion.Euler(RR(55, 88), RR(0, 180), 0), Vector3.one * RR(1.8f, 2.6f), RHex(0x7a7f8e)); // 굴러다니는 톱니/타이어
+            for (int i = 0; i < 10; i++) if (RegPoint(g, 0.1f, out x, out z, true, 0.7f, 1.1f)) { float s = RR(3f, 5f); B.Add("rock" + (int)RR(0, 6), G(x, z, s * 0.15f), Yaw(RR(0, 360)), new Vector3(s * 1.7f, s * 0.8f, s * 1.4f), Color.Lerp(RHex(0xd88a66), RHex(0xc07a62), RR(0, 1))); colls.Add(new Vector3(x, z, s * 0.75f)); } // 바깥 바위 단
             // 충전 발판
             if (RegPoint(g, 0.5f, out x, out z, true))
             {
@@ -569,7 +595,7 @@ namespace Dopamin
                 if (RegPoint(g, 0.3f, out x, out z, true))
                 {
                     bool broken = i % 4 == 3;
-                    PPillar(B, G(x, z, -0.1f), broken ? RR(1.2f, 2f) : RR(3.4f, 5f), RR(0, 90), broken, R);
+                    PPillar(B, G(x, z, -0.1f), broken ? RR(1.5f, 2.5f) : RR(4.5f, 7f), RR(0, 90), broken, R);
                     colls.Add(new Vector3(x, z, 1.1f));
                 }
             for (int i = 0; i < 3; i++)
@@ -581,7 +607,7 @@ namespace Dopamin
                     for (int s = -1; s <= 1; s += 2) { Vector3 c = new Vector3(x, 0, z) + q * new Vector3(s * w * 0.5f, 0, 0); colls.Add(new Vector3(c.x, c.z, 0.9f)); }
                 }
             for (int i = 0; i < 16; i++) if (RegPoint(g, 0.2f, out x, out z, true)) { float s = RR(0.6f, 1.4f); B.Add("cube", G(x, z, s * 0.3f), Quaternion.Euler(RR(-12, 12), RR(0, 90), RR(-12, 12)), new Vector3(s * 1.5f, s * 0.8f, s), Color.Lerp(RHex(0xf0dcc0), RHex(0xdcc4a2), RR(0, 1))); } // 무너진 돌
-            for (int i = 0; i < 8; i++) if (RegPoint(g, 0.3f, out x, out z, true)) PCrystals(B, G(x, z), RR(0.7f, 1.4f), RHex(0xffe066), 0.3f, 4, R);
+            for (int i = 0; i < 9; i++) if (RegPoint(g, 0.3f, out x, out z, true)) PCrystals(B, G(x, z), RR(1.2f, 2.2f), RHex(0xffe066), 0.35f, 5, R);
             for (int i = 0; i < 8; i++) if (RegPoint(g, 0.1f, out x, out z, true, 0.7f, 1.1f)) { float s = RR(2.5f, 4f); B.Add("cube", G(x, z, s * 0.3f), Quaternion.Euler(0, RR(0, 90), 0), new Vector3(s * 1.5f, s, s * 1.2f), RHex(0xe8cfb0)); colls.Add(new Vector3(x, z, s * 0.65f)); } // 바깥 돌 블록
         }
 
@@ -594,14 +620,14 @@ namespace Dopamin
             for (int i = 0; i < 12; i++)
                 if (RegPoint(g, 0.2f, out x, out z, true))
                 {
-                    float s = RR(1.8f, 3.6f), yaw = RR(0, 360); Vector3 p = G(x, z);
+                    float s = RR(2.6f, 4.6f), yaw = RR(0, 360); Vector3 p = G(x, z);
                     B.Add("rock" + (int)RR(0, 6), p + Vector3.up * s * 0.3f, Yaw(yaw), new Vector3(s * 1.4f, s, s * 1.2f), Color.Lerp(rock, RHex(0x9a6a62), RR(0, 1)));
                     // 바위를 타고 흐르는 금 줄기
                     for (int k = 0; k < 3; k++) B.Add("rock" + (int)RR(0, 6), p + Yaw(yaw + k * 40f) * new Vector3(0, s * (0.25f + k * 0.12f), s * 0.55f), Yaw(RR(0, 360)), new Vector3(s * 0.45f, s * 0.22f, s * 0.3f), RHex(0xffcf3a), 0.35f);
                     if (s > 2.4f) colls.Add(new Vector3(x, z, s * 0.6f));
                 }
-            for (int i = 0; i < 22; i++) if (RegPoint(g, 0.2f, out x, out z, true)) B.Add("rock" + (int)RR(0, 6), G(x, z, 0.15f), Yaw(RR(0, 360)), Vector3.one * RR(0.35f, 0.7f), RHex(0xffd84a), 0.3f); // 굴러다니는 금 조각
-            for (int i = 0; i < 7; i++) if (RegPoint(g, 0.3f, out x, out z, true)) PCrystals(B, G(x, z), RR(0.7f, 1.3f), RHex(0x3fe08a), 0.3f, 5, R);
+            for (int i = 0; i < 22; i++) if (RegPoint(g, 0.2f, out x, out z, true)) B.Add("rock" + (int)RR(0, 6), G(x, z, 0.2f), Yaw(RR(0, 360)), Vector3.one * RR(0.5f, 1.1f), RHex(0xffd84a), 0.3f); // 굴러다니는 금 조각
+            for (int i = 0; i < 9; i++) if (RegPoint(g, 0.3f, out x, out z, true)) PCrystals(B, G(x, z), RR(1.2f, 2.2f), RHex(0x3fe08a), 0.35f, 5, R);
             // 레일 한 줄 + 광차
             if (RegPoint(g, 0.45f, out x, out z, true))
             {
@@ -642,7 +668,7 @@ namespace Dopamin
         {
             System.Func<float, float, float> R = RR;
             float cy = U.H(g.x, g.z);
-            B.Add("cyl", new Vector3(g.x, cy + 0.3f, g.z), Quaternion.identity, new Vector3(5.2f, 0.08f, 5.2f), RHex(0xffa030), 0.85f); // 꼭대기 용암
+            B.Add("cyl", new Vector3(g.x, cy + 0.3f, g.z), Quaternion.identity, new Vector3(5.2f, 0.08f, 5.2f), RHex(0xffa030), 0.7f); // 꼭대기 용암
             for (int k = 0; k < 8; k++) B.Add("rock" + (k % 6), new Vector3(g.x, cy, g.z) + Yaw(k * 45f) * new Vector3(0, 0.5f, 3.2f), Yaw(RR(0, 360)), new Vector3(1.6f, 1.2f, 1.4f), RHex(0x5a4e60)); // 화구 테두리
             vents.Add(new Vent { p = new Vector3(g.x, cy + 0.6f, g.z), ph = 0f, lava = true });
             // 용암 줄기 (빛나는 띠, 땅을 따라감)
@@ -653,8 +679,8 @@ namespace Dopamin
                 float yaw = Mathf.Atan2(x2 - x1, z2 - z1) * Mathf.Rad2Deg, pitch = -Mathf.Atan2(y2 - y1, len) * Mathf.Rad2Deg;
                 var q = Quaternion.Euler(pitch, yaw, 0);
                 Vector3 mid = new Vector3((x1 + x2) / 2f, (y1 + y2) / 2f + 0.08f, (z1 + z2) / 2f);
-                B.Add("cube", mid, q, new Vector3(Region.LavaW * 2f, 0.16f, len + 0.9f), RHex(0xffb03a), 0.85f);
-                B.Add("cube", mid + Vector3.up * 0.04f, q, new Vector3(Region.LavaW * 0.9f, 0.16f, len + 0.9f), RHex(0xffe070), 0.9f); // 가운데 밝은 줄
+                B.Add("cube", mid, q, new Vector3(Region.LavaW * 2f, 0.16f, len + 0.9f), RHex(0xff8a1a), 0.6f);
+                B.Add("cube", mid + Vector3.up * 0.04f, q, new Vector3(Region.LavaW * 0.8f, 0.16f, len + 0.9f), RHex(0xffc040), 0.7f); // 가운데 밝은 줄
                 for (int sd = -1; sd <= 1; sd += 2) B.Add("cube", mid + q * new Vector3(sd * (Region.LavaW + 0.15f), 0.02f, 0), q, new Vector3(0.4f, 0.22f, len + 0.6f), RHex(0x3a3040)); // 굳은 가장자리
             }
             float x, z;
@@ -666,7 +692,7 @@ namespace Dopamin
                     vents.Add(new Vent { p = p + Vector3.up * 1.4f, ph = RR(0, 6.5f), lava = true });
                     colls.Add(new Vector3(x, z, 1.0f));
                 }
-            for (int i = 0; i < 9; i++) if (RegPoint(g, 0.3f, out x, out z, true)) PCrystals(B, G(x, z), RR(0.8f, 1.6f), RHex(0x5a2a8a), 0.12f, 5, R);
+            for (int i = 0; i < 10; i++) if (RegPoint(g, 0.3f, out x, out z, true)) PCrystals(B, G(x, z), RR(1.3f, 2.4f), RHex(0x5a2a8a), 0.12f, 5, R);
             for (int i = 0; i < 10; i++) if (RegPoint(g, 0.1f, out x, out z, true, 0.7f, 1.1f)) { float s = RR(2.5f, 4.2f); B.Add("cube", G(x, z, s * 0.2f), Quaternion.Euler(RR(-4, 4), RR(0, 60), RR(-4, 4)), new Vector3(s * 1.7f, s * 0.8f, s * 1.4f), RHex(0x6a5e72)); colls.Add(new Vector3(x, z, s * 0.7f)); } // 바깥 현무암 단
             for (int i = 0; i < 16; i++) if (RegPoint(g, 0.2f, out x, out z, true)) B.Add("rock" + (int)RR(0, 6), G(x, z, 0.1f), Yaw(RR(0, 360)), Vector3.one * RR(0.4f, 0.9f), RHex(0x4e4458)); // 돌 부스러기
         }

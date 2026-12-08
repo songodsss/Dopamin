@@ -153,9 +153,9 @@ namespace Dopamin
             float w = W(g, x, z);
             if (w <= 0.05f) return 1f;
             float e, id; Vor(x, z, 5.5f, out e, out id);
-            float crack = (1f - U.Sstep(0.25f, 0.6f, e)) * U.Sstep(0.3f, 0.6f, w);
+            float crack = (1f - U.Sstep(0.12f, 0.38f, e)) * U.Sstep(0.3f, 0.6f, w);
             float stream = 1f - U.Sstep(LavaW + 0.2f, LavaW + 1.2f, LavaDist(x, z));
-            return 1f - Mathf.Max(crack * 0.8f, stream * 0.85f);
+            return 1f - Mathf.Max(crack * 0.55f, stream * 0.6f);
         }
 
         static float Terrace(float h, float step)
@@ -331,7 +331,7 @@ namespace Dopamin
                 if (p == me && p.regId != null && w > 0.5f && regSeen.Add(p.regId)) Toast(g.name + " — " + g.tip, 2);
                 if (p.remote) continue; // 효과는 자기 캐릭터(와 방장 봇)에만
                 p.lavaCd -= dt; p.ventCd -= dt;
-                p.iceK = p.regId == "ice" && !p.riding ? U.Sstep(0.5f, 0.72f, w) : 0f;
+                p.iceK = p.regId == "ice" && !p.riding ? U.Sstep(0.42f, 0.62f, w) : 0f;
                 // 잠김: 온천물 / 유사
                 var c = p.onGround ? Region.CircAt(p.pos.x, p.pos.z) : null;
                 float before = p.sink;
@@ -495,12 +495,12 @@ namespace Dopamin
                     case "ice":
                         {
                             float e, id; Region.Vor(x, z, 4.5f, out e, out id);
-                            Color plate = Color.Lerp(DB.Hex(0xaedcf6), DB.Hex(0xcdeefc), id);
-                            Color frost = Color.Lerp(DB.Hex(0xf0eefa), DB.Hex(0xdcd8f2), n1);
-                            float iceK = U.Sstep(0.5f, 0.72f, w + (n1 - 0.5f) * 0.2f);
-                            if (e < 0.32f) plate = DB.Hex(0x88bfe8); // 얼음 판 금
+                            Color plate = Color.Lerp(DB.Hex(0x96cdf0), DB.Hex(0xb6e0f8), id);
+                            Color frost = Color.Lerp(DB.Hex(0xeceaf8), DB.Hex(0xd6d2ee), n1);
+                            float iceK = U.Sstep(0.42f, 0.62f, w + (n1 - 0.5f) * 0.2f);
+                            if (e < 0.3f) plate = DB.Hex(0xe6f4ff); // 얼음 판 사이 하얀 금 (그림처럼)
                             k = Color.Lerp(frost, plate, iceK);
-                            k = Color.Lerp(k, DB.Hex(0xfafaff), U.Sstep(0.35f, 0.8f, sl) * 0.85f); // 비탈은 눈
+                            k = Color.Lerp(k, DB.Hex(0xfafaff), U.Sstep(0.5f, 1.0f, sl) * 0.8f); // 가파른 비탈은 눈
                             if (iceK < 0.5f && n2 > 0.62f) k = Color.Lerp(k, DB.Hex(0xffffff), 0.6f); // 눈 무더기
                             a = U.Sstep(0f, 0.55f, w);
                             break;
@@ -547,7 +547,7 @@ namespace Dopamin
                     case "vein":
                         {
                             k = Color.Lerp(DB.Hex(0xc89080), DB.Hex(0xa87068), n1);
-                            if (n2 > 0.72f || (sl > 0.6f && n2 > 0.58f)) k = Color.Lerp(k, DB.Hex(0xffcf3a), 0.85f); // 금빛 반점, 절벽 금 줄기
+                            if (n2 > 0.76f || (sl > 0.7f && Mathf.Abs(n2 - 0.5f) < 0.06f)) k = Color.Lerp(k, DB.Hex(0xffcf3a), 0.85f); // 금빛 반점, 절벽 금 줄기
                             a = w * 0.9f;
                             break;
                         }
@@ -556,10 +556,10 @@ namespace Dopamin
                             float e, id; Region.Vor(x, z, 5.5f, out e, out id);
                             k = Color.Lerp(DB.Hex(0x6c6074), DB.Hex(0x8c8090), id);
                             k = Color.Lerp(k, DB.Hex(0x9a8e9c), U.Sstep(0.5f, 1.5f, e) * 0.35f); // 판 가운데는 밝게
-                            float crack = (1f - U.Sstep(0.25f, 0.6f, e)) * U.Sstep(0.3f, 0.6f, w);
-                            k = Color.Lerp(k, DB.Hex(0xffa020), crack);                               // 빛나는 틈
+                            float crack = (1f - U.Sstep(0.12f, 0.38f, e)) * U.Sstep(0.3f, 0.6f, w);
+                            k = Color.Lerp(k, DB.Hex(0xff8a1a), crack);                               // 빛나는 틈
                             float stream = 1f - U.Sstep(Region.LavaW + 0.2f, Region.LavaW + 1.2f, Region.LavaDist(x, z));
-                            k = Color.Lerp(k, DB.Hex(0xffb030), stream);
+                            k = Color.Lerp(k, DB.Hex(0xff9a2a), stream);
                             if (w < 0.45f && n2 > 0.55f) k = Color.Lerp(k, DB.Hex(0xe87a3a), 0.5f); // 바깥은 주황 흙 섞임
                             a = U.Sstep(0f, 0.55f, w);
                             break;
