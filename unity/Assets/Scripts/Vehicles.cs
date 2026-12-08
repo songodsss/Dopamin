@@ -19,7 +19,7 @@ namespace Dopamin
             var v = p.V(id);
             int step = v == null ? 0 : v.grade + 1;
             if (step > 2) return 0;
-            return Mathf.RoundToInt(Price(id) * UpMul[step] / 10f) * 10;
+            return Mathf.RoundToInt(Price(id) * UpMul[step] * p.ShopMul / 10f) * 10; // 소라족 할인
         }
     }
 
