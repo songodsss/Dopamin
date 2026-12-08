@@ -9,8 +9,8 @@ using Unity.Services.Multiplayer;
 
 namespace Dopamin
 {
-    public class NetMember { public ulong id; public string name; }
-    public class RosterEntry { public string name, race; public bool bot; public ulong owner; }
+    public class NetMember { public ulong id; public string name; public string race = "", look = ""; public bool ready, dressing; } // race/look/ready/dressing: 모선 대기실 (MothershipLobby.cs)
+    public class RosterEntry { public string name, race; public bool bot; public ulong owner; public string look = ""; } // look: 대기실에서 입은 꾸미기 (출발 장면 기지 우주선)
 
     // 온라인 멀티플레이 (친구끼리 코드로 참가)
     // - 방 만들기/참가: Unity 세션 + Relay (포트포워딩 필요 없음)
@@ -25,7 +25,7 @@ namespace Dopamin
         const float SendRate = 1f / 15f;
 
         // 메시지 종류
-        const byte C_HELLO = 1, C_STATE = 2, C_MISSILE = 3, C_REPAIR = 4, C_SELL = 5, C_CLAIM = 6, C_PICK = 7, C_EXPLORE = 8, C_PROFILE = 9, C_RACE = 10, C_REJOIN = 11, C_TRADE = 12;
+        const byte C_HELLO = 1, C_STATE = 2, C_MISSILE = 3, C_REPAIR = 4, C_SELL = 5, C_CLAIM = 6, C_PICK = 7, C_EXPLORE = 8, C_PROFILE = 9, C_RACE = 10, C_REJOIN = 11, C_TRADE = 12, C_LOBBYME = 14; // 13 = C_LUCK (Luck.cs)
         const byte H_LOBBY = 20, H_START = 21, H_SNAP = 22, H_MISSILE = 23, H_METEOR = 24, H_GRANT = 25, H_REJECT = 26, H_PICK = 27, H_GIVE = 28, H_PROFILE = 29, H_TOLOBBY = 30, H_PICKS = 31, H_MIGINFO = 32, H_TRADE = 33;
 
         // 게임 안에서 쓰는 상태
@@ -209,6 +209,7 @@ namespace Dopamin
             session = null;
             inGame = false; startPending = false; helloSent = false; wasConnected = false;
             members.Clear(); roster.Clear(); mySlot = -1; code = ""; status = "";
+            lobbyMeSent = null; myReady = false;
             if (!had) return;
             if (s != null)
             {
@@ -270,6 +271,7 @@ namespace Dopamin
             if (registered && !nm.IsHost && nm.IsConnectedClient && !helloSent)
             {
                 helloSent = true;
+                lobbyMeSent = null;
                 status = "";
                 if (rejoinPending) SendRejoin(); // 방장 넘기기 뒤 새 방장에게 "나 원래 몇 번 자리"
                 else
@@ -349,6 +351,58 @@ namespace Dopamin
             }
         }
 
+        // ---------- 모선 대기실: 내 모습/준비 (MothershipLobby.cs 가 매 프레임 부름, 바뀔 때만 보냄) ----------
+        public string myLobbyRace = "", myLobbyLook = "";
+        public bool myReady, myDressing;
+        string lobbyMeSent;
+
+        public bool IsMe(NetMember m) { return m != null && nm != null && (nm.IsHost ? m.id == nm.LocalClientId : m.id == nm.LocalClientId && m.id != 0); }
+
+        // 방장 말고 모두 준비 완료?
+        public bool AllReady
+        {
+            get
+            {
+                if (nm == null) return false;
+                foreach (var m in members) if (m.id != nm.LocalClientId && !m.ready) return false;
+                return true;
+            }
+        }
+
+        public void SetLobbyMe(string race, string look, bool ready, bool dressing)
+        {
+            myLobbyRace = race ?? ""; myLobbyLook = look ?? ""; myReady = ready; myDressing = dressing;
+            if (session == null || inGame || nm == null || !registered) { if (session == null) lobbyMeSent = null; return; }
+            string key = myLobbyRace + "|" + myLobbyLook + "|" + (ready ? "1" : "0") + (dressing ? "1" : "0");
+            if (key == lobbyMeSent) return;
+            if (nm.IsHost)
+            {
+                var m = members.Find(x => x.id == nm.LocalClientId);
+                if (m == null) return;
+                ApplyLobbyMe(m, key);
+                lobbyMeSent = key;
+                SendLobby();
+            }
+            else
+            {
+                if (!nm.IsConnectedClient || !helloSent) return;
+                var w = W(512);
+                try { w.WriteByteSafe(C_LOBBYME); w.WriteValueSafe(key, false); ToHost(ref w, NetworkDelivery.ReliableSequenced); }
+                finally { w.Dispose(); }
+                lobbyMeSent = key;
+            }
+        }
+
+        static bool ApplyLobbyMe(NetMember m, string key)
+        {
+            var f = (key ?? "").Split('|');
+            if (f.Length < 3 || f[2].Length < 2) return false;
+            m.race = f[0].Length > 20 ? f[0].Substring(0, 20) : f[0];
+            m.look = f[1].Length > 400 ? "" : f[1];
+            m.ready = f[2][0] == '1'; m.dressing = f[2][1] == '1';
+            return true;
+        }
+
         // ---------- 보내기 ----------
         static FastBufferWriter W(int size = 256) { return new FastBufferWriter(size, Allocator.Temp, 60000); }
 
@@ -374,14 +428,19 @@ namespace Dopamin
         void SendLobby()
         {
             if (!registered || !nm.IsHost) return;
-            var w = W(512);
+            var w = W(2048);
             try
             {
                 w.WriteByteSafe(H_LOBBY);
                 w.WriteValueSafe(botCount);
                 w.WriteValueSafe(members.Count);
-                foreach (var m in members) w.WriteValueSafe(m.name, false);
-                ToClients(ref w, NetworkDelivery.ReliableSequenced);
+                foreach (var m in members)
+                {
+                    w.WriteValueSafe(m.name, false); w.WriteValueSafe(m.id);
+                    w.WriteValueSafe(m.race ?? "", false); w.WriteValueSafe(m.look ?? "", false);
+                    w.WriteValueSafe(m.ready); w.WriteValueSafe(m.dressing);
+                }
+                ToClients(ref w, NetworkDelivery.ReliableFragmentedSequenced);
             }
             finally { w.Dispose(); }
         }
@@ -395,7 +454,7 @@ namespace Dopamin
         // 방장: 게임 시작 → 먼저 종족 선택 (모두 같은 화면). 끝나면 FinishDraft 가 실제로 판을 시작
         public void StartMatch()
         {
-            if (!AmHost || inGame || drafting || members.Count + botCount < 2) return;
+            if (!AmHost || inGame || drafting || members.Count + botCount < 2 || !AllReady) return;
             draftMembers.Clear(); draftPicks.Clear();
             foreach (var m in members) { draftMembers.Add(new NetMember { id = m.id, name = m.name }); draftPicks.Add(""); }
             drafting = true;
@@ -454,7 +513,7 @@ namespace Dopamin
             for (int i = 0; i < draftPicks.Count; i++) if (string.IsNullOrEmpty(draftPicks[i])) draftPicks[i] = free[k++];
             int seed = Random.Range(1, int.MaxValue);
             roster.Clear();
-            for (int i = 0; i < draftMembers.Count; i++) roster.Add(new RosterEntry { name = draftMembers[i].name, race = draftPicks[i], bot = false, owner = draftMembers[i].id });
+            for (int i = 0; i < draftMembers.Count; i++) { var mm = members.Find(x => x.id == draftMembers[i].id); roster.Add(new RosterEntry { name = draftMembers[i].name, race = draftPicks[i], bot = false, owner = draftMembers[i].id, look = mm != null ? mm.look ?? "" : "" }); }
             for (int b = 0; b < botCount && roster.Count < MaxPlayers && k < free.Count; b++) { var id = free[k++]; roster.Add(new RosterEntry { name = DB.Race(id).name, race = id, bot = true, owner = nm.LocalClientId }); }
             SendPicks(); // drafting=false 알림
             var w = W(1024);
@@ -463,7 +522,7 @@ namespace Dopamin
                 w.WriteByteSafe(H_START);
                 w.WriteValueSafe(seed);
                 w.WriteValueSafe(roster.Count);
-                foreach (var r in roster) { w.WriteValueSafe(r.name, false); w.WriteValueSafe(r.race, false); w.WriteValueSafe(r.bot); w.WriteValueSafe(r.owner); }
+                foreach (var r in roster) { w.WriteValueSafe(r.name, false); w.WriteValueSafe(r.race, false); w.WriteValueSafe(r.bot); w.WriteValueSafe(r.owner); w.WriteValueSafe(r.look ?? "", false); }
                 ToClients(ref w, NetworkDelivery.ReliableFragmentedSequenced);
             }
             finally { w.Dispose(); }
@@ -497,6 +556,8 @@ namespace Dopamin
             Game.NetBotLv = -1;
             inGame = false; roster.Clear(); mySlot = -1;
             lobbyReturn = true;
+            foreach (var m in members) m.ready = false; // 대기실로 돌아오면 다시 준비
+            myReady = false; lobbyMeSent = null;
             if (Game.I != null) Game.I.Restart(true);
         }
 
@@ -663,6 +724,13 @@ namespace Dopamin
                     return;
                 }
                 if (op == C_REJOIN) { HandleRejoin(sender, ref r); return; }
+                if (op == C_LOBBYME)
+                {
+                    string ls; r.ReadValueSafe(out ls, false);
+                    var lm = members.Find(m => m.id == sender);
+                    if (lm != null && !inGame && ApplyLobbyMe(lm, ls)) SendLobby();
+                    return;
+                }
                 if (op == C_RACE)
                 {
                     string rid; r.ReadValueSafe(out rid, false);
@@ -703,7 +771,14 @@ namespace Dopamin
                         int bots, n; r.ReadValueSafe(out bots); r.ReadValueSafe(out n);
                         botCount = bots;
                         members.Clear();
-                        for (int i = 0; i < n; i++) { string s; r.ReadValueSafe(out s, false); members.Add(new NetMember { name = s }); }
+                        for (int i = 0; i < n; i++)
+                        {
+                            var m = new NetMember();
+                            r.ReadValueSafe(out m.name, false); r.ReadValueSafe(out m.id);
+                            r.ReadValueSafe(out m.race, false); r.ReadValueSafe(out m.look, false);
+                            r.ReadValueSafe(out m.ready); r.ReadValueSafe(out m.dressing);
+                            members.Add(m);
+                        }
                         break;
                     }
                 case H_PICKS:
@@ -728,7 +803,7 @@ namespace Dopamin
                         for (int i = 0; i < n; i++)
                         {
                             var e = new RosterEntry();
-                            r.ReadValueSafe(out e.name, false); r.ReadValueSafe(out e.race, false); r.ReadValueSafe(out e.bot); r.ReadValueSafe(out e.owner);
+                            r.ReadValueSafe(out e.name, false); r.ReadValueSafe(out e.race, false); r.ReadValueSafe(out e.bot); r.ReadValueSafe(out e.owner); r.ReadValueSafe(out e.look, false);
                             roster.Add(e);
                         }
                         BeginLocal(seed);

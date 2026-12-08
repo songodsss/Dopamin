@@ -25,6 +25,7 @@ namespace Dopamin
         void DrawHome()
         {
             if (cosOpen) { DrawCosRoom(); return; } // 꾸미기 방 (GameCos.cs)
+            if (netLobby) { DrawNetLobby(); return; } // 모선 대기실: 3D 방이 배경 (MothershipLobby.cs)
             // 배경: 유저가 뽑은 제미나이 광장 그림 (12종족 + 별하늘). 없으면 3D 광장이 보임
             if (homeBg == null) homeBg = Resources.Load<Texture2D>("home_bg");
             if (homeBg != null) GUI.DrawTexture(new Rect(0, 0, VW, VH), homeBg, ScaleMode.ScaleAndCrop, false);
@@ -44,7 +45,6 @@ namespace Dopamin
             GUI.color = old;
             GUI.Label(new Rect(0, VH * 0.12f + 112, VW, 30), "<color=" + Hx(CDim) + ">우주 광부 파티 게임 · 슬롯은 운, 승부는 말빨</color>", new GUIStyle(sLabel) { alignment = TextAnchor.MiddleCenter, fontSize = 20 });
 
-            if (netLobby) { DrawNetLobby(); return; }
             // 버튼: 종족들이 서 있는 가운데를 가리지 않게 아래쪽에 (큰 시작 버튼 + 한 줄)
             var big = new GUIStyle(sBtnPri) { fontSize = 26, padding = new RectOffset(14, 14, 14, 14) };
             var nrm = new GUIStyle(sBtn) { fontSize = 18, padding = new RectOffset(10, 10, 8, 8), richText = true };
