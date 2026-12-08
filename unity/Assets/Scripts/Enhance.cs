@@ -111,7 +111,7 @@ namespace Dopamin
             int lv = E(id);
             if (lv >= EnhCfg.MaxLv) return 0f;
             int f; enhFail.TryGetValue(id, out f);
-            return Mathf.Min(1f, EnhCfg.Chance[lv] + EnhCfg.Pity * f);
+            return Mathf.Min(1f, EnhCfg.Chance[lv] + EnhCfg.Pity * f + (Is("star") ? Abil.StarEnhance : 0f)); // 별족 보너스
         }
         public int EnhCost(string id) { int lv = E(id); return lv >= EnhCfg.MaxLv ? 0 : EnhCfg.Cost[lv]; }
 

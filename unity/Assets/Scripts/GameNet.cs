@@ -105,7 +105,7 @@ namespace Dopamin
                 g.alive = false; g.respawn = 50f; g.t.gameObject.SetActive(false);
             }
             NetPickSync(type, idx);
-            Net.I.SendGive(slot, k, 1, type == 1 ? " (노천 광맥)" : "");
+            Net.I.SendGive(slot, k, type == 0 && p.Is("owl") ? Abil.OwlNodeMul : 1, type == 1 ? " (노천 광맥)" : type == 0 && p.Is("owl") ? " (부엉이족)" : "");
         }
 
         // 참가자: 방장이 알려 준 상태 적용

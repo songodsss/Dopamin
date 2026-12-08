@@ -29,7 +29,13 @@ namespace Dopamin
         public int o2packs;     // 산소팩
         public Miner revenge;   // 정보 연구원: 나를 쏜 사람 (보통 미사일을 이 사람에게 지정해서 쏠 수 있음)
         public int MissileStock { get { return missiles + bigMissiles + tMissiles; } }
-        public int TMissileCost { get { return Mathf.RoundToInt(ShopCfg.TMissileCost * (MissileCost / (float)Cfg.MissileCost) / 10f) * 10; } } // 포병 할인 같이
+        public int TMissileCost { get { return Mathf.RoundToInt(ShopCfg.TMissileCost * (MissileCost / (float)Cfg.MissileCost) / 10f) * 10; } } // 포병·소라 할인 같이
+        // 소라족 단골 흥정: 상인 가게 물건 전부 할인 (Abil.ShellShop)
+        public float ShopMul { get { return Is("shell") ? Abil.ShellShop : 1f; } }
+        public int Disc(int baseCost) { return Mathf.RoundToInt(baseCost * ShopMul / 10f) * 10; }
+        public int ShieldCost { get { return Disc(ShopCfg.ShieldCost); } }
+        public int O2PackCost { get { return Disc(ShopCfg.O2PackCost); } }
+        public int ScannerCost { get { return Disc(Cfg.ScannerCost); } }
     }
 
     public partial class Game
@@ -49,8 +55,8 @@ namespace Dopamin
 
         bool BuyShield(Miner p)
         {
-            if (p.shield || p.coins < ShopCfg.ShieldCost) return false;
-            p.coins -= ShopCfg.ShieldCost;
+            if (p.shield || p.coins < p.ShieldCost) return false;
+            p.coins -= p.ShieldCost;
             SetShield(p, true);
             return true;
         }
@@ -67,9 +73,9 @@ namespace Dopamin
 
         bool BuyO2Pack(Miner p)
         {
-            if (p.o2packs >= ShopCfg.O2PackMax || p.coins < ShopCfg.O2PackCost) return false;
+            if (p.o2packs >= ShopCfg.O2PackMax || p.coins < p.O2PackCost) return false;
             if (p == me && !p.hotbar.Contains("o2pack") && p.hotbar.Count >= HotbarSize) { Toast("단축칸이 꽉 찼어요", 1); return false; }
-            p.coins -= ShopCfg.O2PackCost;
+            p.coins -= p.O2PackCost;
             p.o2packs++;
             if (p == me) AddHotbar(p, "o2pack");
             return true;

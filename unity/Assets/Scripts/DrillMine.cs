@@ -244,11 +244,12 @@ namespace Dopamin
             {
                 int idx = nodes.IndexOf(n);
                 if (Net.IsClientOnly) { if (p == me) ClaimPick(0, idx, n.k, ref n.warnT); return; }
-                if (p.AddOre(n.k, 1) > 0)
+                int got = p.AddOre(n.k, p.Is("owl") ? Abil.OwlNodeMul : 1); // 부엉이족은 2개
+                if (got > 0)
                 {
                     n.alive = false; n.respawn = 60f; n.t.gameObject.SetActive(false);
                     NetPickSync(0, idx);
-                    if (p == me) { Sfx.Pick(); Toast("+1 " + DB.Ore(n.k).name); }
+                    if (p == me) { Sfx.Pick(); Toast("+" + got + " " + DB.Ore(n.k).name + (got > 1 ? " (부엉이족)" : "")); }
                 }
                 return;
             }

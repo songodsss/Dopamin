@@ -285,8 +285,8 @@ namespace Dopamin
                     else break;
                     BotSay(p, "미사일을 샀어요");
                 }
-            if (lv > 0 && !p.shield && p.coins >= ShopCfg.ShieldCost + 1500 && p.baseHP < Cfg.BaseHP * 0.7f) BuyShield(p);
-            if (BotCfg.Scanner[lv] && !p.SeesMeteor && p.coins >= Cfg.ScannerCost + 300) { p.coins -= Cfg.ScannerCost; p.scanner = true; }
+            if (lv > 0 && !p.shield && p.coins >= p.ShieldCost + 1500 && p.baseHP < Cfg.BaseHP * 0.7f) BuyShield(p);
+            if (BotCfg.Scanner[lv] && !p.SeesMeteor && p.coins >= p.ScannerCost + 300) { p.coins -= p.ScannerCost; p.scanner = true; }
             // 탈것 (상점에서 삼): 하나 없으면 호버보드/로버, 돈 많으면 가끔 등급 업
             if (p.veh.Count == 0 && p.coins >= 2200 && U.Chance(0.5f)) BuyVehicle(p, U.Chance(0.6f) ? "hover" : "rover");
             else if (p.rideId != null && p.coins > BotCfg.Rich[lv] && U.Chance(0.25f)) BuyVehicle(p, p.rideId);
@@ -382,14 +382,14 @@ namespace Dopamin
             bool canBuy = p.MissileStock == 0 && p.coins >= p.MissileCost + 100 && Alive(p).Count > 0;
             if (canBuy && BotMayFire(p)) return BotRoomTask("buy", 1);
             bool canFire = p.MissileStock > 0 || canBuy;
-            if (BotCfg.Scanner[lv] && !p.scanner && !p.SeesMeteor && p.coins >= Cfg.ScannerCost + 500) return BotRoomTask("buy", 1); // 상인에서 스캐너 삼
+            if (BotCfg.Scanner[lv] && !p.scanner && !p.SeesMeteor && p.coins >= p.ScannerCost + 500) return BotRoomTask("buy", 1); // 상인에서 스캐너 삼
             if (p.coins >= ResCfg.Cost + 300 && (p.gachas < BotGachaMax(p) || (p.enhTries < 6 && p.coins >= 1500)) && U.Chance(BotCfg.GachaChance[lv])) return BotRoomTask("gacha", 2);
             if (p.coins > 1500 && (p.betOn == null || U.Chance(0.08f)) && U.Chance(0.3f)) return BotRoomTask("bet", 4);
             // 너무 많이 쌓였으면 뭐라도 씀 (예전엔 기지 수리용으로 아끼던 버릇 때문에 쌓이기만 했음)
             if (p.coins > BotCfg.Rich[lv])
             {
                 if (canFire && gameT >= BotCfg.Grace[lv] && !(tutOn && gameT < BotCfg.TutorialHold)) return BotRoomTask(p.MissileStock > 0 ? "launch" : "buy", p.MissileStock > 0 ? 3 : 1);
-                if (lv > 0 && !p.shield && p.coins >= ShopCfg.ShieldCost + 1500 && p.baseHP < Cfg.BaseHP * 0.7f) return BotRoomTask("buy", 1); // 방어막
+                if (lv > 0 && !p.shield && p.coins >= p.ShieldCost + 1500 && p.baseHP < Cfg.BaseHP * 0.7f) return BotRoomTask("buy", 1); // 방어막
                 if (U.Chance(0.7f)) return BotRoomTask("gacha", 2);
                 return BotRoomTask("bet", 4);
             }
