@@ -86,9 +86,9 @@ namespace Dopamin
             var title = new GUIStyle(sHuge) { fontSize = 92 };
             Color old = GUI.color;
             GUI.color = new Color(0.16f, 0.09f, 0.0f, 0.75f);
-            GUI.Label(new Rect(4, VH * 0.12f + 5 + bob, VW, 120), "도파민게임", title);
+            GUI.Label(new Rect(4, VH * 0.12f + 5 + bob, VW, 120), "잭팟 서바이벌", title);
             GUI.color = CAccent;
-            GUI.Label(new Rect(0, VH * 0.12f + bob, VW, 120), "도파민게임", title);
+            GUI.Label(new Rect(0, VH * 0.12f + bob, VW, 120), "잭팟 서바이벌", title);
             GUI.color = old;
             GUI.Label(new Rect(0, VH * 0.12f + 112, VW, 30), "<color=" + Hx(CDim) + ">변신 이주민들의 새 행성 적응 테스트 · 슬롯은 운, 승부는 말빨</color>", new GUIStyle(sLabel) { alignment = TextAnchor.MiddleCenter, fontSize = 20 });
 
