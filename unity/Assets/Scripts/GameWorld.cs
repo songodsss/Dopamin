@@ -390,6 +390,7 @@ namespace Dopamin
             U.Shuffle(others);
             for (int i = 0; i < botCount; i++) MakePlayer(others[i], true, i + 1);
             BeginMatch();
+            LaunchBegin(); // 혼자 하기도 모선에서 기지 우주선 타고 출발 (LaunchSeq.cs)
         }
 
         // 혼자/온라인 공통: 판 시작

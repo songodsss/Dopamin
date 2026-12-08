@@ -22,14 +22,66 @@ namespace Dopamin
         // ---------- 홈 화면 ----------
         Texture2D homeBg;
 
-        // 홈 배경에 은은한 움직임 (유저 2026-12-08): 아주 천천히 다가갔다 물러나며 흘러가는 그림 + 반짝이는 별 + 가끔 별똥별
+        // 홈 배경 (유저 2026-12-08 다시): 그림은 가만히, 그림 속 12종족만 제자리에서 말랑말랑 꿈틀 + 별이 반짝이고 흘러가고 별똥별
+        // 꿈틀은 Dopamin/HomeWiggle 셰이더 (Resources/DopaminHomeWiggle.shader). 셰이더가 없으면 그냥 그림
+        Material homeWiggleMat;
+        bool homeWiggleTried;
+        // 그림(1672x941)의 절반 크기 기준 픽셀: 가운데 x, 머리 위 y, 발밑 y, 반폭
+        static readonly float[,] HomeChars =
+        {
+            { 160, 222, 318, 50 }, { 265, 243, 322, 52 }, { 360, 212, 312, 42 }, { 458, 230, 318, 50 }, { 555, 232, 320, 45 }, { 650, 230, 318, 50 }, // 앞줄: 바위 젤리 기계 버섯 소라 솜털
+            { 248, 168, 248, 46 }, { 330, 168, 246, 32 }, { 410, 160, 240, 38 }, { 492, 175, 240, 34 }, { 578, 180, 250, 38 }, { 663, 178, 248, 36 }, // 뒷줄: 별 선인장 불꽃 행성 부엉이 유령
+        };
+
         void DrawHomeBgMoving()
         {
-            float sc = 1.07f + Mathf.Sin(T * 0.11f) * 0.03f;                 // 1.04~1.10배 사이 천천히 숨쉬듯
-            float iw = VW * sc, ih = VH * sc;
-            float ox = (VW - iw) * (0.5f + Mathf.Sin(T * 0.067f) * 0.45f);    // 남는 폭 안에서 좌우로 흘러감
-            float oy = (VH - ih) * (0.5f + Mathf.Cos(T * 0.053f) * 0.45f);
-            GUI.DrawTexture(new Rect(ox, oy, iw, ih), homeBg, ScaleMode.ScaleAndCrop, false);
+            // 화면을 꽉 채우는 자리 (그림 비율 유지, 넘치는 쪽은 잘림) - 움직이지 않음
+            float aspect = homeBg.width / (float)Mathf.Max(1, homeBg.height);
+            float iw = VW, ih = VW / aspect;
+            if (ih < VH) { ih = VH; iw = VH * aspect; }
+            float ox = (VW - iw) * 0.5f, oy = (VH - ih) * 0.5f;
+            Rect bgR = new Rect(ox, oy, iw, ih);
+            if (!homeWiggleTried)
+            {
+                homeWiggleTried = true;
+                var sh = Shader.Find("Dopamin/HomeWiggle");
+                if (sh != null && sh.isSupported)
+                {
+                    homeWiggleMat = new Material(sh) { name = "HomeWiggle" };
+                    var ch = new Vector4[12]; var ch2 = new Vector4[12];
+                    for (int c = 0; c < 12; c++)
+                    {
+                        float cx = HomeChars[c, 0], top = HomeChars[c, 1], bot = HomeChars[c, 2], hw = HomeChars[c, 3];
+                        ch[c] = new Vector4(cx / 836f, 1f - bot / 470f, hw / 836f, (bot - top) / 470f);
+                        ch2[c] = new Vector4(c * 1.37f, 2.1f + (c % 4) * 0.33f + (c % 3) * 0.11f, 0.045f, 0.08f); // 위상, 속도, 찌부, 기울기
+                    }
+                    homeWiggleMat.SetVectorArray("_Ch", ch);
+                    homeWiggleMat.SetVectorArray("_Ch2", ch2);
+                    homeWiggleMat.SetFloat("_N", 12f);
+                }
+            }
+            if (homeWiggleMat != null)
+            {
+                if (Event.current.type == EventType.Repaint)
+                {
+                    homeWiggleMat.SetFloat("_T", T);
+                    Graphics.DrawTexture(bgR, homeBg, homeWiggleMat);
+                }
+            }
+            else GUI.DrawTexture(bgR, homeBg, ScaleMode.StretchToFill, false);
+
+            // 하늘에 아주 천천히 흘러가는 작은 별들 (오른쪽 → 왼쪽, 화면 밖으로 나가면 다시 오른쪽에서)
+            for (int i = 0; i < 18; i++)
+            {
+                float hx = Mathf.Repeat(Mathf.Sin(i * 31.7f) * 9631.3f, 1f);
+                float hy = Mathf.Repeat(Mathf.Sin(i * 17.3f) * 4127.9f, 1f);
+                float spd = 0.006f + (i % 4) * 0.004f;
+                float x = ox + Mathf.Repeat(hx - T * spd, 1f) * iw;
+                float y = oy + (0.02f + hy * 0.36f) * ih + Mathf.Sin(T * 0.4f + i) * 2f;
+                float a = 0.45f + 0.35f * Mathf.Sin(T * (1.6f + (i % 3) * 0.5f) + i);
+                float sz = i % 5 == 0 ? 3.2f : 2f;
+                Fill(new Rect(x - sz / 2, y - sz / 2, sz, sz), new Color(0.85f, 0.9f, 1f, a), sz / 2);
+            }
 
             // 위쪽 하늘에 반짝이는 별 (자리는 고정 씨앗, 밝기만 깜빡)
             for (int i = 0; i < 46; i++)
@@ -49,8 +101,8 @@ namespace Dopamin
                 }
             }
 
-            // 별똥별: 9초마다 하나, 1.1초 동안 오른쪽 위 → 왼쪽 아래로
-            float cyc = 9f, k = Mathf.Repeat(T, cyc) / 1.1f;
+            // 별똥별: 6초마다 하나, 1.1초 동안 오른쪽 위 → 왼쪽 아래로
+            float cyc = 6f, k = Mathf.Repeat(T, cyc) / 1.1f;
             if (k < 1f)
             {
                 int n = Mathf.FloorToInt(T / cyc);
@@ -72,7 +124,7 @@ namespace Dopamin
         void DrawHome()
         {
             if (cosOpen) { DrawCosRoom(); return; } // 꾸미기 방 (GameCos.cs)
-            if (netLobby) { DrawNetLobby(); return; } // 모선 대기실: 3D 방이 배경 (MothershipLobby.cs)
+            if (InLobby) { DrawNetLobby(); return; } // 모선 대기실 (온라인/혼자 하기): 3D 방이 배경 (MothershipLobby.cs)
             // 배경: 유저가 뽑은 제미나이 광장 그림 (12종족 + 별하늘). 없으면 3D 광장이 보임
             if (homeBg == null) homeBg = Resources.Load<Texture2D>("home_bg");
             if (homeBg != null) DrawHomeBgMoving();
@@ -96,7 +148,7 @@ namespace Dopamin
             var big = new GUIStyle(sBtnPri) { fontSize = 26, padding = new RectOffset(14, 14, 14, 14) };
             var nrm = new GUIStyle(sBtn) { fontSize = 18, padding = new RectOffset(10, 10, 8, 8), richText = true };
             float bw = 320f, by = VH - 158f;
-            if (GUI.Button(new Rect(VW / 2 - bw / 2, by, bw, 64), "게임 시작", big)) { Sfx.Tick(); tutForce = false; OpenSoloPick(); }
+            if (GUI.Button(new Rect(VW / 2 - bw / 2, by, bw, 64), "게임 시작", big)) { Sfx.Tick(); tutForce = false; soloLobby = true; homeHelp = false; } // 혼자 하기도 모선 대기실부터 (MothershipLobby.cs)
             string[] labels = { "친구와 온라인", "꾸미기  <color=#fff38a>★ " + Cos.Shards + "</color>", homeHelp ? "게임 방법 닫기" : "게임 방법", "설정", "튜토리얼" + (TutDone ? "" : "  <color=#fff38a>NEW</color>"), "나가기" };
             float sw = Mathf.Min(200f, (VW - 60f - 5 * 10f) / 6f), rowX = VW / 2 - (sw * 6 + 50f) / 2, ry = by + 76;
             for (int i = 0; i < labels.Length; i++)
@@ -105,7 +157,7 @@ namespace Dopamin
                 Sfx.Tick();
                 switch (i)
                 {
-                    case 0: netLobby = true; homeHelp = false; break;
+                    case 0: netLobby = true; soloLobby = false; homeHelp = false; break;
                     case 1: OpenCos(); break;
                     case 2: homeHelp = !homeHelp; break;
                     case 3: OpenSettings(); homeHelp = false; break;

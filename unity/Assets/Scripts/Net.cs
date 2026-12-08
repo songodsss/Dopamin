@@ -9,7 +9,7 @@ using Unity.Services.Multiplayer;
 
 namespace Dopamin
 {
-    public class NetMember { public ulong id; public string name; public string race = "", look = ""; public bool ready, dressing; } // race/look/ready/dressing: 모선 대기실 (MothershipLobby.cs)
+    public class NetMember { public ulong id; public string name; public string race = "", look = ""; public bool ready, dressing; public Vector3 lpos; public float lyaw; public bool lhas; } // race/look/ready/dressing/lpos: 모선 대기실 (MothershipLobby.cs)
     public class RosterEntry { public string name, race; public bool bot; public ulong owner; public string look = ""; } // look: 대기실에서 입은 꾸미기 (출발 장면 기지 우주선)
 
     // 온라인 멀티플레이 (친구끼리 코드로 참가)
@@ -25,8 +25,8 @@ namespace Dopamin
         const float SendRate = 1f / 15f;
 
         // 메시지 종류
-        const byte C_HELLO = 1, C_STATE = 2, C_MISSILE = 3, C_REPAIR = 4, C_SELL = 5, C_CLAIM = 6, C_PICK = 7, C_EXPLORE = 8, C_PROFILE = 9, C_RACE = 10, C_REJOIN = 11, C_TRADE = 12, C_LOBBYME = 14; // 13 = C_LUCK (Luck.cs)
-        const byte H_LOBBY = 20, H_START = 21, H_SNAP = 22, H_MISSILE = 23, H_METEOR = 24, H_GRANT = 25, H_REJECT = 26, H_PICK = 27, H_GIVE = 28, H_PROFILE = 29, H_TOLOBBY = 30, H_PICKS = 31, H_MIGINFO = 32, H_TRADE = 33;
+        const byte C_HELLO = 1, C_STATE = 2, C_MISSILE = 3, C_REPAIR = 4, C_SELL = 5, C_CLAIM = 6, C_PICK = 7, C_EXPLORE = 8, C_PROFILE = 9, C_RACE = 10, C_REJOIN = 11, C_TRADE = 12, C_LOBBYME = 14, C_LOBBYPOS = 15; // 13 = C_LUCK (Luck.cs)
+        const byte H_LOBBY = 20, H_START = 21, H_SNAP = 22, H_MISSILE = 23, H_METEOR = 24, H_GRANT = 25, H_REJECT = 26, H_PICK = 27, H_GIVE = 28, H_PROFILE = 29, H_TOLOBBY = 30, H_PICKS = 31, H_MIGINFO = 32, H_TRADE = 33, H_LOBBYPOS = 35; // 34 = H_LUCK (Luck.cs)
 
         // 게임 안에서 쓰는 상태
         public static bool Online { get { return I != null && I.inGame; } }
@@ -393,6 +393,41 @@ namespace Dopamin
             }
         }
 
+        // 대기실에서 걸어 다니는 자리 (방 기준 x,z + 바라보는 방향). 1초에 10번까지, 바뀌었을 때만. 빠른 대신 잃어버려도 되는 길로
+        Vector3 lposSent = new Vector3(9999f, 0f, 0f); float lyawSent, lposAcc; bool lposDirty;
+        public void SetLobbyPos(Vector3 pos, float yaw)
+        {
+            if (session == null || inGame || nm == null || !registered) return;
+            lposAcc += Time.unscaledDeltaTime;
+            if (lposAcc < 0.1f) return;
+            if (nm.IsHost)
+            {
+                var me = members.Find(x => x.id == nm.LocalClientId);
+                if (me != null && ((me.lpos - pos).sqrMagnitude > 0.0004f || Mathf.Abs(Mathf.DeltaAngle(me.lyaw, yaw)) > 2f || !me.lhas)) { me.lpos = pos; me.lyaw = yaw; me.lhas = true; lposDirty = true; }
+                if (!lposDirty && lposAcc < 1f) return; // 안 바뀌어도 1초마다 한 번 (잃어버린 소식 메우기)
+                lposAcc = 0f; lposDirty = false;
+                var w = W(512);
+                try
+                {
+                    w.WriteByteSafe(H_LOBBYPOS);
+                    int cnt = 0; foreach (var m in members) if (m.lhas) cnt++;
+                    w.WriteValueSafe(cnt);
+                    foreach (var m in members) if (m.lhas) { w.WriteValueSafe(m.id); w.WriteValueSafe(m.lpos.x); w.WriteValueSafe(m.lpos.z); w.WriteValueSafe(m.lyaw); }
+                    ToClients(ref w, NetworkDelivery.UnreliableSequenced);
+                }
+                finally { w.Dispose(); }
+            }
+            else
+            {
+                if (!nm.IsConnectedClient || !helloSent) return;
+                if ((lposSent - pos).sqrMagnitude < 0.0004f && Mathf.Abs(Mathf.DeltaAngle(lyawSent, yaw)) < 2f && lposAcc < 1f) return;
+                lposAcc = 0f; lposSent = pos; lyawSent = yaw;
+                var w = W(64);
+                try { w.WriteByteSafe(C_LOBBYPOS); w.WriteValueSafe(pos.x); w.WriteValueSafe(pos.z); w.WriteValueSafe(yaw); ToHost(ref w, NetworkDelivery.UnreliableSequenced); }
+                finally { w.Dispose(); }
+            }
+        }
+
         static bool ApplyLobbyMe(NetMember m, string key)
         {
             var f = (key ?? "").Split('|');
@@ -731,6 +766,13 @@ namespace Dopamin
                     if (lm != null && !inGame && ApplyLobbyMe(lm, ls)) SendLobby();
                     return;
                 }
+                if (op == C_LOBBYPOS)
+                {
+                    float x, z, yw; r.ReadValueSafe(out x); r.ReadValueSafe(out z); r.ReadValueSafe(out yw);
+                    var lm = members.Find(m => m.id == sender);
+                    if (lm != null && !inGame && !float.IsNaN(x) && !float.IsNaN(z)) { lm.lpos = new Vector3(Mathf.Clamp(x, -20f, 20f), 0.2f, Mathf.Clamp(z, -20f, 20f)); lm.lyaw = yw; lm.lhas = true; lposDirty = true; }
+                    return;
+                }
                 if (op == C_RACE)
                 {
                     string rid; r.ReadValueSafe(out rid, false);
@@ -770,6 +812,7 @@ namespace Dopamin
                     {
                         int bots, n; r.ReadValueSafe(out bots); r.ReadValueSafe(out n);
                         botCount = bots;
+                        var oldM = new List<NetMember>(members); // 걷는 자리는 H_LOBBYPOS 로 따로 오니 그대로 둠
                         members.Clear();
                         for (int i = 0; i < n; i++)
                         {
@@ -777,7 +820,21 @@ namespace Dopamin
                             r.ReadValueSafe(out m.name, false); r.ReadValueSafe(out m.id);
                             r.ReadValueSafe(out m.race, false); r.ReadValueSafe(out m.look, false);
                             r.ReadValueSafe(out m.ready); r.ReadValueSafe(out m.dressing);
+                            var om = oldM.Find(x => x.id == m.id);
+                            if (om != null) { m.lpos = om.lpos; m.lyaw = om.lyaw; m.lhas = om.lhas; }
                             members.Add(m);
+                        }
+                        break;
+                    }
+                case H_LOBBYPOS:
+                    {
+                        int n; r.ReadValueSafe(out n);
+                        for (int i = 0; i < n && i < 16; i++)
+                        {
+                            ulong id; float x, z, yw;
+                            r.ReadValueSafe(out id); r.ReadValueSafe(out x); r.ReadValueSafe(out z); r.ReadValueSafe(out yw);
+                            var m = members.Find(q => q.id == id);
+                            if (m != null) { m.lpos = new Vector3(x, 0.2f, z); m.lyaw = yw; m.lhas = true; }
                         }
                         break;
                     }
