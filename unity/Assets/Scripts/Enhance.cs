@@ -255,8 +255,8 @@ namespace Dopamin
                 Fill(new Rect(cr.x - 2, cr.y - 2, cr.width + 4, cr.height + 4), sel ? c : new Color(1, 1, 1, 0.08f), 14f);
                 Fill(cr, DB.Hex(0x1c1838), 12f);
                 Fill(new Rect(cr.center.x - 22, cr.y + 8, 44, 44), new Color(c.r, c.g, c.b, 0.9f), 22f);
-                GUI.Label(new Rect(cr.center.x - 22, cr.y + 8, 44, 44), "<b>" + EnhCfg.Glyph(id) + "</b>", new GUIStyle(sHuge) { fontSize = 24 });
-                GUI.Label(new Rect(cr.x, cr.y + 54, cr.width, 20), EnhCfg.Name(id), new GUIStyle(sSmall) { alignment = TextAnchor.MiddleCenter, fontSize = 12 });
+                GUI.Label(new Rect(cr.center.x - 22, cr.y + 8, 44, 44), "<b>" + EnhCfg.Glyph(id) + "</b>", St(sHuge, size: 24));
+                GUI.Label(new Rect(cr.x, cr.y + 54, cr.width, 20), EnhCfg.Name(id), St(sSmall, align: TextAnchor.MiddleCenter, size: 12));
                 int lv = me.E(id);
                 for (int s = 0; s < EnhCfg.MaxLv; s++)
                 {
@@ -301,12 +301,12 @@ namespace Dopamin
                 float R0 = 40f * (1f + Mathf.Sin(pop * Mathf.PI) * 0.3f) * pop + (enhLast == 0 ? Mathf.Sin(T * 30f) * Mathf.Max(0f, 0.4f - enhRevealT) * 8f : 0f);
                 Fill(new Rect(ctr.x - R0, ctr.y - R0, R0 * 2, R0 * 2), rc, R0);
                 string big = enhLast == 0 ? "…" : "+" + me.E(enhLastId);
-                GUI.Label(new Rect(ctr.x - 60, ctr.y - 40, 120, 80), "<b>" + big + "</b>", new GUIStyle(sHuge) { fontSize = Mathf.Max(1, Mathf.RoundToInt(38 * pop)) });
+                GUI.Label(new Rect(ctr.x - 60, ctr.y - 40, 120, 80), "<b>" + big + "</b>", St(sHuge, size: Mathf.Max(1, Mathf.RoundToInt(38 * pop))));
             }
             else
             {
                 Fill(new Rect(ctr.x - 40, ctr.y - 40, 80, 80), new Color(sc.r, sc.g, sc.b, 0.85f), 40f);
-                GUI.Label(new Rect(ctr.x - 60, ctr.y - 40, 120, 80), "<b>+" + me.E(enhSel) + "</b>", new GUIStyle(sHuge) { fontSize = 38 });
+                GUI.Label(new Rect(ctr.x - 60, ctr.y - 40, 120, 80), "<b>+" + me.E(enhSel) + "</b>", St(sHuge, size: 38));
             }
 
             string msg;
@@ -323,13 +323,13 @@ namespace Dopamin
             bool maxed = cur >= EnhCfg.MaxLv;
             GUILayout.Label(maxed
                 ? "<color=" + Hx(CGood) + ">최대 강화!</color>  지금: " + EnhCfg.Effect(enhSel, cur)
-                : "지금 +" + cur + ": <color=" + Hx(CDim) + ">" + EnhCfg.Effect(enhSel, cur) + "</color>   →   +" + (cur + 1) + ": <b>" + EnhCfg.Effect(enhSel, cur + 1) + "</b>", new GUIStyle(sSmall) { alignment = TextAnchor.MiddleCenter }, GUILayout.Height(22));
+                : "지금 +" + cur + ": <color=" + Hx(CDim) + ">" + EnhCfg.Effect(enhSel, cur) + "</color>   →   +" + (cur + 1) + ": <b>" + EnhCfg.Effect(enhSel, cur + 1) + "</b>", St(sSmall, align: TextAnchor.MiddleCenter), GUILayout.Height(22));
             GUILayout.BeginHorizontal(); GUILayout.FlexibleSpace();
             string bl = maxed ? "최대 강화" : "강화하기 (" + me.EnhCost(enhSel) + "코인 · 성공 " + Mathf.RoundToInt(me.EnhChance(enhSel) * 100) + "%)";
             if (Btn(bl, !maxed && !enhSpin && me.coins >= me.EnhCost(enhSel), true, GUILayout.Width(330))) DoEnhance();
             GUILayout.FlexibleSpace(); GUILayout.EndHorizontal();
             GUILayout.Space(4);
-            GUILayout.Label("성공 확률: +1 " + P(0) + " · +2 " + P(1) + " · +3 " + P(2) + " · +4 " + P(3) + " · +5 " + P(4) + "   (값 " + string.Join("/", System.Array.ConvertAll(EnhCfg.Cost, x => x.ToString())) + "코인)", new GUIStyle(sSmall) { alignment = TextAnchor.MiddleCenter });
+            GUILayout.Label("성공 확률: +1 " + P(0) + " · +2 " + P(1) + " · +3 " + P(2) + " · +4 " + P(3) + " · +5 " + P(4) + "   (값 " + string.Join("/", System.Array.ConvertAll(EnhCfg.Cost, x => x.ToString())) + "코인)", St(sSmall, align: TextAnchor.MiddleCenter));
         }
         static string P(int i) { return Mathf.RoundToInt(EnhCfg.Chance[i] * 100) + "%"; }
     }

@@ -437,7 +437,7 @@ namespace Dopamin
                 }
                 else
                 {
-                    GUILayout.Label(ResLine(r) + "  <color=" + Hx(CDim) + ">" + EffectText(d.id, r.grade, me.L(r)) + "</color>", new GUIStyle(sLabel) { fontSize = 13 });
+                    GUILayout.Label(ResLine(r) + "  <color=" + Hx(CDim) + ">" + EffectText(d.id, r.grade, me.L(r)) + "</color>", St(sLabel, size: 13));
                     int price = ResCfg.SellPrice(r.grade, r.lv);
                     bool confirm = sellAsk == d.id && T < sellAskT;
                     if (Btn(confirm ? "정말 팔기?" : "되팔기 +" + price, !resSpin, confirm, GUILayout.Width(118)))
@@ -501,7 +501,7 @@ namespace Dopamin
                 if (rs == null) continue;
                 string extra = d.id == "mine" ? "  창고 " + me.StoreCount() + "/" + Miner.StoreCap(rs.grade, me.L(rs)) : "";
                 var rc = DB.Race(rs.race);
-                GUI.Label(new Rect(r.x + 14, y, 230, 20), "<color=" + Hx(ResCfg.GradeCol[rs.grade]) + ">" + new string('★', rs.grade + 1) + "</color> " + d.name.Replace(" 연구원", "") + " Lv" + rs.lv + " <color=" + Hx(rc.col) + ">" + rc.name.Replace("족", "") + (me.Kin(rs) ? "+" : "") + "</color><color=" + Hx(CDim) + ">" + extra + "</color>", new GUIStyle(sLabel) { fontSize = 13 });
+                GUI.Label(new Rect(r.x + 14, y, 230, 20), "<color=" + Hx(ResCfg.GradeCol[rs.grade]) + ">" + new string('★', rs.grade + 1) + "</color> " + d.name.Replace(" 연구원", "") + " Lv" + rs.lv + " <color=" + Hx(rc.col) + ">" + rc.name.Replace("족", "") + (me.Kin(rs) ? "+" : "") + "</color><color=" + Hx(CDim) + ">" + extra + "</color>", St(sLabel, size: 13));
                 y += 20;
             }
         }

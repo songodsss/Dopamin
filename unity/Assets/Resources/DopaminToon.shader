@@ -22,6 +22,7 @@ Shader "Dopamin/Toon"
             #pragma fragment frag
             #pragma target 3.0
             #pragma multi_compile_fwdbase
+            #pragma multi_compile_instancing
             #pragma multi_compile_fog
             #include "UnityCG.cginc"
             #include "Lighting.cginc"
@@ -52,6 +53,7 @@ Shader "Dopamin/Toon"
             v2f vert (appdata_full v)
             {
                 v2f o;
+                UNITY_SETUP_INSTANCE_ID(v);
                 o.pos = UnityObjectToClipPos(v.vertex);
                 o.n = UnityObjectToWorldNormal(v.normal);
                 o.col = lerp(fixed4(1,1,1,1), v.color, _VCol);
@@ -89,6 +91,7 @@ Shader "Dopamin/Toon"
             #pragma fragment frag
             #pragma target 3.0
             #pragma multi_compile_fwdadd
+            #pragma multi_compile_instancing
             #pragma multi_compile_fog
             #include "UnityCG.cginc"
             #include "Lighting.cginc"
@@ -119,6 +122,7 @@ Shader "Dopamin/Toon"
             v2f vert (appdata_full v)
             {
                 v2f o;
+                UNITY_SETUP_INSTANCE_ID(v);
                 o.pos = UnityObjectToClipPos(v.vertex);
                 o.n = UnityObjectToWorldNormal(v.normal);
                 o.wp = mul(unity_ObjectToWorld, v.vertex).xyz;
@@ -154,6 +158,7 @@ Shader "Dopamin/Toon"
             #pragma fragment frag
             #pragma target 3.0
             #pragma multi_compile_fog
+            #pragma multi_compile_instancing
             #include "UnityCG.cginc"
 
             // 카메라와 캐릭터 사이를 가리는 건물: 점무늬로 구멍을 뚫어 반투명처럼 보이게 (Game.UpdateOccluders 가 _Fade 를 넣음)
@@ -170,8 +175,11 @@ Shader "Dopamin/Toon"
             v2f vert (appdata_base v)
             {
                 v2f o;
+                UNITY_SETUP_INSTANCE_ID(v);
                 float3 p = v.vertex.xyz + v.normal * _Outline;
                 o.pos = UnityObjectToClipPos(float4(p, 1));
+                // 외곽선 두께 0 (glb 모델, 땅, 파티클): 점 하나로 접어서 픽셀을 하나도 안 그림 (최적화)
+                if (_Outline <= 0.00001) o.pos = float4(0, 0, -10, 1);
                 UNITY_TRANSFER_FOG(o, o.pos);
                 return o;
             }
@@ -181,6 +189,33 @@ Shader "Dopamin/Toon"
                 fixed4 c = _OutlineColor;
                 UNITY_APPLY_FOG(i.fogCoord, c);
                 return c;
+            }
+            ENDCG
+        }
+
+        // 그림자 그리기 (예전엔 VertexLit 에서 빌려 씀). 같은 모양·재질은 GPU 인스턴싱으로 한 번에
+        Pass
+        {
+            Name "ShadowCaster"
+            Tags { "LightMode"="ShadowCaster" }
+            CGPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            #pragma target 3.0
+            #pragma multi_compile_shadowcaster
+            #pragma multi_compile_instancing
+            #include "UnityCG.cginc"
+            struct v2f { V2F_SHADOW_CASTER; };
+            v2f vert (appdata_base v)
+            {
+                v2f o;
+                UNITY_SETUP_INSTANCE_ID(v);
+                TRANSFER_SHADOW_CASTER_NORMALOFFSET(o)
+                return o;
+            }
+            float4 frag (v2f i) : SV_Target
+            {
+                SHADOW_CASTER_FRAGMENT(i)
             }
             ENDCG
         }

@@ -216,7 +216,7 @@ namespace Dopamin
             if (panelOpen)
             {
                 string tip = tutStep == 3 ? K("spin") + " 또는 버튼으로 돌려요!" : tutStep == 4 ? "팔 광석을 골라 팔아 보세요" : tutStep == 8 ? (panel == PanelType.Merchant ? "'물건 사기'에서 미사일을 사요" : "골라서 발사!") : title;
-                var st = new GUIStyle(sLabel) { fontSize = 15, alignment = TextAnchor.MiddleCenter, wordWrap = false, richText = true };
+                var st = St(sLabel, size: 15, align: TextAnchor.MiddleCenter, wrap: false, rich: true);
                 Vector2 sz = st.CalcSize(new GUIContent("튜토리얼 · " + tip));
                 Rect tr = new Rect(VW - sz.x - 44, 10, sz.x + 30, 30);
                 Fill(tr, CAccent, 15f);
@@ -228,13 +228,13 @@ namespace Dopamin
 
             // 오른쪽 안내 상자 (기지 체력판 아래)
             float w = 340f, x = VW - w - 14f, y = 14f + 30f + players.Count * 40f + 26f;
-            var bs = new GUIStyle(sSmall) { fontSize = 14, wordWrap = true, richText = true, normal = { textColor = Color.white } };
+            var bs = St(sSmall, size: 14, wrap: true, rich: true, col: Color.white);
             float bh = bs.CalcHeight(new GUIContent(body), w - 28f);
             Rect r = new Rect(x, y, w, bh + 104f);
             Fill(r, CAccent, 14f);
             Fill(new Rect(r.x + 2, r.y + 2, r.width - 4, r.height - 4), new Color(0.09f, 0.08f, 0.18f, 0.96f), 12f);
-            GUI.Label(new Rect(r.x + 14, r.y + 8, w - 100, 20), "<color=" + Hx(CDim) + ">튜토리얼 " + Mathf.Min(tutStep, TutLast) + "/" + (TutLast - 1) + "</color>", new GUIStyle(sSmall) { fontSize = 12 });
-            GUI.Label(new Rect(r.x + 14, r.y + 24, w - 28, 28), "<b>" + title + "</b>", new GUIStyle(sBig) { fontSize = 19, wordWrap = false, richText = true });
+            GUI.Label(new Rect(r.x + 14, r.y + 8, w - 100, 20), "<color=" + Hx(CDim) + ">튜토리얼 " + Mathf.Min(tutStep, TutLast) + "/" + (TutLast - 1) + "</color>", St(sSmall, size: 12));
+            GUI.Label(new Rect(r.x + 14, r.y + 24, w - 28, 28), "<b>" + title + "</b>", St(sBig, size: 19, wrap: false, rich: true));
             GUI.Label(new Rect(r.x + 14, r.y + 56, w - 28, bh), body, bs);
 
             // 진행 점

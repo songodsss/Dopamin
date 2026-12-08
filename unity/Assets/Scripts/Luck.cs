@@ -463,7 +463,7 @@ namespace Dopamin
             {
                 var o = DB.Ore(spikeOre);
                 string t = "<b>시세 폭등!</b>  <color=" + Hx(o.col) + ">◆</color> " + o.name + " ×" + (int)Luck.SpikeMul + "  ·  " + Mathf.CeilToInt(Mathf.Max(0f, spikeLeft)) + "초 · 지금 " + market.Price(spikeOre) + "코인";
-                var st = new GUIStyle(sCenter) { fontSize = 18, richText = true };
+                var st = St(sCenter, size: 18, rich: true);
                 Vector2 sz = st.CalcSize(new GUIContent(t));
                 float pulse = 0.75f + 0.25f * Mathf.Sin(T * 6f);
                 Rect r = new Rect(VW / 2 - sz.x / 2 - 22, 108 + toasts.Count * 38, sz.x + 44, 36);
@@ -479,7 +479,7 @@ namespace Dopamin
                 string t = "<color=" + Hx(CAccent) + ">다음 폭등 예측</color>  <color=" + Hx(o.col) + ">◆</color> <b>" + o.name + "</b> ×" + (int)Luck.SpikeMul + " · 약 " + Mathf.CeilToInt(left / 10f) * 10 + "초 뒤";
                 Rect r = new Rect(14, VH - 240, 300, 30);
                 Box(r);
-                GUI.Label(new Rect(r.x + 12, r.y + 5, r.width - 20, 22), t, new GUIStyle(sSmall) { richText = true, wordWrap = false });
+                GUI.Label(new Rect(r.x + 12, r.y + 5, r.width - 20, 22), t, St(sSmall, rich: true, wrap: false));
             }
         }
 

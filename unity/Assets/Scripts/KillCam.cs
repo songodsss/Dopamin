@@ -338,8 +338,8 @@ namespace Dopamin
 
             float tk = Mathf.Clamp01((kcT - (fly ? 0f : kcExtra) - 0.25f) / 0.5f) * outK; // 자막은 살짝 늦게, 아래에서 떠오름 (스킨 터짐을 보는 동안은 비워 둠)
             if (tk <= 0f) return;
-            var stT = new GUIStyle(sHuge) { fontSize = fly ? 44 : 54, richText = true };
-            var stS = new GUIStyle(sCenter) { fontSize = 22, richText = true };
+            var stT = St(sHuge, size: fly ? 44 : 54, rich: true);
+            var stS = St(sCenter, size: 22, rich: true);
             Color old = GUI.color;
             GUI.color = new Color(1f, 1f, 1f, tk);
             float y = VH - bar - 120f + (1f - tk) * 24f;

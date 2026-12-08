@@ -744,13 +744,13 @@ namespace Dopamin
                 var it = Cos.Item(me.look != null ? me.look.drill : "drill_base");
                 Fill(pr, new Color(0.08f, 0.07f, 0.16f, 0.9f), 13f);
                 Bar(new Rect(pr.x + 8, pr.y + 17, pr.width - 16, 5), k, DB.Ore(ore).col);
-                GUI.Label(new Rect(pr.x, pr.y - 1, pr.width, 20), DB.Ore(ore).name + " 캐는 중…" + (it != null && it.id != "drill_base" ? "  <color=" + Hx(CDim) + ">" + it.name + "</color>" : ""), new GUIStyle(sLabel) { fontSize = 13, alignment = TextAnchor.UpperCenter });
+                GUI.Label(new Rect(pr.x, pr.y - 1, pr.width, 20), DB.Ore(ore).name + " 캐는 중…" + (it != null && it.id != "drill_base" ? "  <color=" + Hx(CDim) + ">" + it.name + "</color>" : ""), St(sLabel, size: 13, align: TextAnchor.UpperCenter));
                 return;
             }
             if (!me.drilling && !panelOpen && DrillTargetFor(me) != null)
             {
                 Fill(pr, new Color(0.08f, 0.07f, 0.16f, 0.8f), 13f);
-                GUI.Label(pr, "<b>" + Keys.Name("drill") + "</b> 꾹: 드릴로 캐기", new GUIStyle(sLabel) { fontSize = 13, alignment = TextAnchor.MiddleCenter });
+                GUI.Label(pr, "<b>" + Keys.Name("drill") + "</b> 꾹: 드릴로 캐기", St(sLabel, size: 13, align: TextAnchor.MiddleCenter));
             }
         }
     }

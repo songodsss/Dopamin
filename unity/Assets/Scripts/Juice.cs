@@ -346,8 +346,8 @@ namespace Dopamin
                 Fill(new Rect(0, 0, VW, th), rc); Fill(new Rect(0, VH - th, VW, th), rc);
                 Fill(new Rect(0, 0, th, VH), rc); Fill(new Rect(VW - th, 0, th, VH), rc);
                 string w = "⚠ 내 기지로 미사일 접근!" + (incomingToMe > 1 ? " ×" + incomingToMe : "") + (me.GuardChance > 0f ? "  (방어 연구원 요격 " + Mathf.RoundToInt(me.GuardChance * 100) + "%)" : "");
-                var st = new GUIStyle(sCenter) { fontSize = 22 };
-                Vector2 sz = st.CalcSize(new GUIContent(w));
+                var st = St(sCenter, size: 22);
+                Vector2 sz = st.CalcSize(Tmp(w));
                 Rect r = new Rect(VW / 2 - sz.x / 2 - 18, 128, sz.x + 36, 40);
                 Fill(r, new Color(0.6f, 0.05f, 0.1f, 0.85f), 20f);
                 GUI.Label(r, w, st);
@@ -364,14 +364,13 @@ namespace Dopamin
                 float k = 1f - bannerT / bannerMax;
                 float pop = k < 0.12f ? Mathf.Lerp(2.2f, 1f, k / 0.12f) : 1f + Mathf.Sin(T * 10f) * 0.04f;
                 float a = Mathf.Clamp01(bannerT / 0.35f);
-                var st = new GUIStyle(sHuge) { fontSize = Mathf.RoundToInt(70 * pop) };
+                var st = St(sHuge, size: Mathf.RoundToInt(70 * pop));
                 Rect r = new Rect(0, VH * 0.3f - 60, VW, 120);
                 Color old = GUI.color;
                 GUI.color = new Color(0, 0, 0, 0.6f * a);
                 GUI.Label(new Rect(r.x + 4, r.y + 5, r.width, r.height), bannerText, st);
                 GUI.color = new Color(1, 1, 1, a);
-                st.normal.textColor = Color.Lerp(bannerCol, Color.white, Mathf.Repeat(T * 5f, 1f) < 0.5f ? 0.35f : 0f);
-                GUI.Label(r, bannerText, st);
+                GUI.Label(r, bannerText, St(st, col: Color.Lerp(bannerCol, Color.white, Mathf.Repeat(T * 5f, 1f) < 0.5f ? 0.35f : 0f)));
                 GUI.color = old;
             }
             if (flashT > 0f)
