@@ -56,6 +56,7 @@ namespace Dopamin
         {
             if (!keepNet && Net.I != null) Net.I.Leave();
             Time.timeScale = 1f;
+            DestroyLobby(); // 모선 대기실 창 화면(RenderTexture) 정리
             if (world != null) Destroy(world.gameObject);
             shieldBubbles.Clear();
             if (sunObj != null) Destroy(sunObj);
@@ -134,18 +135,20 @@ namespace Dopamin
             Keys.CaptureUpdate(); // 키 설정에서 새 키를 기다리는 중이면 여기서 받음
             if (keyMenuOpen && !wasCapturing && Input.GetKeyDown(KeyCode.Escape)) keyMenuOpen = false;
             else if (settingsOpen && !wasCapturing && Input.GetKeyDown(KeyCode.Escape)) settingsOpen = false; // 설정 창 (GameSettings.cs)
-            else if (started && !panelOpen && !keyMenuOpen && !wasCapturing && Input.GetKeyDown(KeyCode.Escape))
+            else if (started && !LaunchOn && !panelOpen && !keyMenuOpen && !wasCapturing && Input.GetKeyDown(KeyCode.Escape))
             {
                 if (bigMap) bigMap = false; else menuOpen = !menuOpen;
             }
-            if (started && !menuOpen && Keys.Down("map")) bigMap = !bigMap;
+            if (started && !LaunchOn && !menuOpen && Keys.Down("map")) bigMap = !bigMap;
             if (started && me != null && me.dead && Keys.Down("spectate")) specIdx++;
             for (int i = 0; i < homeChars.Count; i++) homeChars[i].Animate(T + i * 0.37f, Mathf.Repeat(T * 0.25f + i * 0.21f, 1f) < 0.35f ? 1f : 0f, false);
             HandleCameraInput();
             UpdateRacePick(Time.unscaledDeltaTime);
-            if (started && !paused && ((!menuOpen && !keyMenuOpen) || Net.Online)) Step(dt); // 온라인은 메뉴를 열어도 게임이 계속 돎
-            if (started && !paused) UpdateHotbar(dt);
-            if (started && !paused) UpdateTrade(dt); // 플레이어끼리 거래 (Trade.cs)
+            UpdateLobby(dt); // 모선 대기실 (MothershipLobby.cs)
+            UpdateLaunch(dt); // 출발 장면: 그동안은 게임이 멈춤 (LaunchSeq.cs)
+            if (started && !paused && !LaunchOn && ((!menuOpen && !keyMenuOpen) || Net.Online)) Step(dt); // 온라인은 메뉴를 열어도 게임이 계속 돎
+            if (started && !paused && !LaunchOn) UpdateHotbar(dt);
+            if (started && !paused && !LaunchOn) UpdateTrade(dt); // 플레이어끼리 거래 (Trade.cs)
             TutUpdate(dt); // 첫 판 튜토리얼 (Tutorial.cs)
             UpdatePanels(dt);
             foreach (var p in players) if (!p.dead) PlaceChar(p);
@@ -153,18 +156,22 @@ namespace Dopamin
             UpdateJuice(dt);
             UpdateCos(dt); // 꾸미기 (GameCos.cs)
             UpdateKillCam(); // 탈락 연출 (KillCam.cs)
+            UpdateCeremony(Time.unscaledDeltaTime); // 판 끝 시상식 (Ceremony.cs)
         }
 
         void LateUpdate()
         {
             Vector3 tgt;
-            if (me == null)
+            if (me == null && LobbyCamera()) { } // 모선 대기실 (MothershipLobby.cs)
+            else if (me == null)
             {
                 // 홈 화면: 광장의 종족들 주위를 천천히 돎
                 float hr = atHome ? 19f : 90f, hy = atHome ? 7f : 45f;
                 cam.transform.position = new Vector3(Mathf.Sin(T * 0.08f) * hr, hy, Mathf.Cos(T * 0.08f) * hr);
                 cam.transform.LookAt(new Vector3(0f, atHome ? 2.2f : 0f, 0f));
             }
+            else if (LaunchCamera()) { } // 출발 장면 (LaunchSeq.cs)
+            else if (CeremonyCamera()) { } // 판 끝 시상식 무대 (Ceremony.cs)
             else if (KillCamCamera()) { } // 기지 파괴 연출 중: 모두의 카메라가 그 기지를 봄 (KillCam.cs)
             else
             {

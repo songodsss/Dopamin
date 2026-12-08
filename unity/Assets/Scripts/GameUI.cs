@@ -30,6 +30,7 @@ namespace Dopamin
         public void OpenPanel(PanelType t, bool force = false)
         {
             if (!force && me != null && me.stun > 0f) return;
+            if (t == PanelType.Merchant && panel != PanelType.Merchant) merchTab = 0; // 상인 가게는 열 때마다 '광석 팔기'부터 (유저 2026-12-08)
             panel = t;
             panelOpenedFrame = Time.frameCount;
             if (t == PanelType.Slot) { slotMsg = ""; reelWin = new bool[3]; }
@@ -251,6 +252,8 @@ namespace Dopamin
             uiScale = Mathf.Clamp(Screen.height / 900f, 0.7f, 2.2f) * Opt.UiSize; // 설정: UI 크기
             GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(uiScale, uiScale, 1f));
             if (!started) { if (OnlinePicking) DrawOnlinePick(); else if (atHome) { if (!settingsOpen || cosOpen) DrawHome(); } else DrawSoloPick(); if (keyMenuOpen) DrawKeySettings(); else if (settingsOpen) DrawSettings(); return; }
+            if (LaunchOn) { DrawLaunchSeq(); return; } // 출발 장면 (LaunchSeq.cs)
+            if (CeremonyOn && !keyMenuOpen && !settingsOpen) { DrawCeremony(); return; } // 판 끝 시상식 (Ceremony.cs)
             if (KillCamOn && !menuOpen && !keyMenuOpen && !settingsOpen)
             {
                 // 기지 파괴 연출 중: HUD·상점 창은 잠깐 숨기고 영화처럼 보여 줌 (KillCam.cs)
@@ -540,7 +543,7 @@ namespace Dopamin
 
         void DrawLounge()
         {
-            Header("베팅 라운지", CoinsLine());
+            Header("베팅 라운지", "대기 이주민들의 내기판 · 누가 끝까지 버틸까?   " + CoinsLine());
             GUILayout.BeginHorizontal();
             string[] tabs = { "룰렛", "주사위", "우승자 베팅" };
             for (int i = 0; i < 3; i++) if (Btn(tabs[i], !loungeBusy, loungeTab == i)) { loungeTab = i; loungeMsg = ""; }

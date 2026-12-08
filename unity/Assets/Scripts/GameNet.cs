@@ -35,6 +35,7 @@ namespace Dopamin
             if (me == null) me = players[0]; // 혹시 몰라서
             market.remote = Net.IsClientOnly;
             BeginMatch();
+            LaunchBegin(); // 각자 기지 우주선을 타고 모선에서 행성으로 (LaunchSeq.cs)
             Toast("온라인 게임! 말빨로 협상하고 미사일로 끝내요", 2);
         }
 
@@ -433,75 +434,6 @@ namespace Dopamin
             for (int i = chunks.Count - 1; i >= 0; i--)
                 if (!seen.Contains(chunks[i].id)) { Destroy(chunks[i].t.gameObject); chunks.RemoveAt(i); }
         }
-
-        // ---------- 로비 화면 ----------
-        void DrawNetLobby()
-        {
-            var net = Net.Ensure();
-            if (nameInput == null) nameInput = net.myName;
-            Fill(new Rect(0, 0, VW, VH), new Color(0.06f, 0.05f, 0.13f, 0.55f));
-            float w = Mathf.Min(620f, VW - 40f), h = 560f;
-            Rect r = new Rect(VW / 2 - w / 2, Mathf.Max(20f, VH / 2 - h / 2), w, h);
-            Box(r);
-            var field = new GUIStyle(GUI.skin.textField) { font = font, fontSize = 20, padding = new RectOffset(10, 10, 8, 8) };
-            GUILayout.BeginArea(new Rect(r.x + 26, r.y + 20, r.width - 52, r.height - 36));
-            GUILayout.Label("친구와 온라인", sTitle);
-            GUILayout.Space(6);
-
-            if (!net.InSession)
-            {
-                GUILayout.Label("내 이름", sSmall);
-                GUILayout.BeginHorizontal();
-                nameInput = GUILayout.TextField(nameInput ?? "", 10, field, GUILayout.Width(260), GUILayout.Height(42));
-                GUILayout.EndHorizontal();
-                GUILayout.Space(14);
-                GUILayout.Label("<b>방 만들기</b> · 만들면 나오는 코드를 친구에게 보내 주세요 (최대 " + Net.MaxPlayers + "명)", sLabel);
-                if (Btn(net.busy ? "기다리는 중…" : "방 만들기", !net.busy, true, GUILayout.Width(220), GUILayout.Height(50))) { net.SetName(nameInput); net.Host(); }
-                GUILayout.Space(16);
-                GUILayout.Label("<b>코드로 참가</b>", sLabel);
-                GUILayout.BeginHorizontal();
-                joinInput = GUILayout.TextField(joinInput ?? "", 12, field, GUILayout.Width(220), GUILayout.Height(46));
-                if (Btn("참가", !net.busy, true, GUILayout.Width(120), GUILayout.Height(46))) { net.SetName(nameInput); net.Join(joinInput); }
-                GUILayout.EndHorizontal();
-            }
-            else
-            {
-                GUILayout.BeginHorizontal();
-                GUILayout.Label("방 코드  <size=34><b><color=" + Hx(CAccent) + ">" + (net.code.Length > 0 ? net.code : "…") + "</color></b></size>", sLabel, GUILayout.Height(48));
-                if (Btn("복사", net.code.Length > 0, false, GUILayout.Width(80))) GUIUtility.systemCopyBuffer = net.code;
-                GUILayout.EndHorizontal();
-                GUILayout.Label("디스코드/카톡으로 이 코드를 보내면 친구가 '코드로 참가'로 들어와요.", sSmall);
-                GUILayout.Space(10);
-                GUILayout.Label("참가자 " + net.members.Count + "명", sLabel);
-                foreach (var m in net.members) GUILayout.Label("  · " + m.name, sLabel);
-                GUILayout.Space(8);
-                if (net.AmHost)
-                {
-                    GUILayout.BeginHorizontal();
-                    GUILayout.Label("봇 추가", sLabel, GUILayout.Width(70));
-                    int maxB = Net.MaxPlayers - net.members.Count;
-                    for (int b = 0; b <= maxB; b++) if (Btn(b.ToString(), true, net.botCount == b, GUILayout.Width(44))) net.SetBots(b);
-                    GUILayout.EndHorizontal();
-                    if (net.botCount > 0) { GUILayout.BeginHorizontal(); BotLvButtons(30); GUILayout.EndHorizontal(); } // 봇 난이도 (방장 컴퓨터가 봇을 움직임, Bots.cs)
-                    GUILayout.Space(8);
-                    bool ok = net.members.Count + net.botCount >= 2;
-                    if (Btn(ok ? "게임 시작" : "2명 이상이어야 시작 (봇 추가 가능)", ok, true, GUILayout.Width(320), GUILayout.Height(52))) net.StartMatch();
-                    GUILayout.Label("시작하면 모두 종족을 골라요 (" + (int)Abil.PickTime + "초, 겹치기 없음, 안 고르면 자동).", sSmall);
-                }
-                else
-                {
-                    GUILayout.Label(net.members.Count == 0 ? "방장 컴퓨터에 연결 중…" : "방장이 시작하길 기다리는 중… (봇 " + net.botCount + ")", sLabel);
-                }
-            }
-            if (net.status.Length > 0) GUILayout.Label("<color=" + Hx(CDim) + ">" + net.status + "</color>", sLabel);
-            if (net.error.Length > 0) GUILayout.Label("<color=" + Hx(CBad) + ">" + net.error + "</color>", sLabel);
-            GUILayout.FlexibleSpace();
-            if (Btn(net.InSession ? "방 나가기" : "← 홈으로", !net.busy, false, GUILayout.Width(160)))
-            {
-                if (net.InSession) net.Leave(); else netLobby = false;
-                net.error = "";
-            }
-            GUILayout.EndArea();
-        }
+        // 로비 화면은 MothershipLobby.cs (모선 대기실)
     }
 }

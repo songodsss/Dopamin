@@ -618,6 +618,7 @@ namespace Dopamin
             // 미사일로 끝났으면 스킨 터짐을 먼저 다 보여 주고, 잠깐 뒤에 기지가 (그 스킨 색으로) 무너짐 (KillCam.cs)
             float delay; string theme;
             KcCollapseDelay(p, out delay, out theme);
+            if (Alive().Count > 1) delay *= 0.6f; // 중간 탈락은 짧게 (KillCam.cs)
             StartCoroutine(BaseDestroyFX(p, delay, theme)); // 큰 폭발 + 연쇄 폭발 + 무너짐 + 연기 (기지 어두워짐도 여기서)
             StartKillCam(p, by, delay); // 모두의 카메라가 그 기지로 가서 슬로모션 (KillCam.cs)
             p.tr.gameObject.SetActive(false);
@@ -676,6 +677,7 @@ namespace Dopamin
             OpenPanel(PanelType.RoundEnd, true);
             WinFX();
             CosOnGameOver(); // 별조각 정산 + 우승자 승리 춤
+            StartCeremony(); // 결과 창 전에 1·2·3등 시상식 (Ceremony.cs)
         }
     }
 }

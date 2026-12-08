@@ -28,7 +28,7 @@ namespace Dopamin
             if (pickLeft > 0f) return;
             pickLeft = -1f;
             string id = myPickId ?? U.Pick(DB.Races).id;
-            if (myPickId == null) Toast("시간 끝! 자동으로 " + DB.Race(id).name + "이 됐어요", 2);
+            if (myPickId == null) Toast("시간 끝! 자동으로 " + DB.Race(id).name + "으로 변신했어요", 2);
             StartGame(id);
         }
 
@@ -53,14 +53,14 @@ namespace Dopamin
         {
             Fill(new Rect(0, 0, VW, VH), new Color(0.06f, 0.05f, 0.13f, 0.86f));
             float W = Mathf.Min(1180f, VW - 30f), x0 = (VW - W) / 2f, y = 18f;
-            GUI.Label(new Rect(0, y, VW, 44), "종족 고르기", new GUIStyle(sTitle) { alignment = TextAnchor.MiddleCenter }); y += 46;
+            GUI.Label(new Rect(0, y, VW, 44), "이번 판 변신 DNA 고르기", new GUIStyle(sTitle) { alignment = TextAnchor.MiddleCenter }); y += 46;
 
             // 남은 시간
             int sec = Mathf.Max(0, Mathf.CeilToInt(left));
             bool hurry = left < 5f;
             string sub = mine != null
-                ? "<b>" + DB.Race(mine).name + "</b> 선택! " + (solo ? "곧 시작해요 (다른 걸 누르면 바꿀 수 있음)" : "다른 사람을 기다리는 중… 아직 바꿀 수 있어요")
-                : "<b>" + sec + "초</b> 안에 골라요. 안 고르면 남은 종족 중에서 자동으로 정해져요" + (solo ? "" : " · 먼저 고른 사람이 임자");
+                ? "<b>" + DB.Race(mine).name + "</b> DNA 선택! " + (solo ? "곧 변신해요 (다른 걸 누르면 바꿀 수 있음)" : "다른 이주민을 기다리는 중… 아직 바꿀 수 있어요")
+                : "<b>" + sec + "초</b> 안에 골라요. 이 몸으로 새 행성에서 버텨 봐요! 안 고르면 남은 DNA로 자동 변신" + (solo ? "" : " · 먼저 고른 사람이 임자");
             GUI.Label(new Rect(0, y, VW, 24), "<color=" + Hx(hurry && mine == null ? CBad : CDim) + ">" + sub + "</color>", new GUIStyle(sLabel) { alignment = TextAnchor.MiddleCenter }); y += 28;
             Bar(new Rect(x0 + W * 0.2f, y, W * 0.6f, 10), left / Abil.PickTime, hurry ? CBad : CAccent); y += 22;
 
@@ -125,7 +125,7 @@ namespace Dopamin
                 GUILayout.Label("<color=" + Hx(CDim) + ">" + BotCfg.Descs[BotLv] + "</color>", new GUIStyle(sSmall) { wordWrap = false }, GUILayout.Height(32));
                 GUILayout.FlexibleSpace(); GUILayout.EndHorizontal();
             }
-            GUILayout.Label("<color=" + Hx(CDim) + ">한 판에 같은 종족은 한 명만. " + (solo ? "봇은 남은 종족 중에서 정해져요." : "봇은 사람이 다 고른 뒤 남은 종족을 가져가요.") + " 능력 숫자는 Data.cs 의 Abil 에서 바꿀 수 있어요.</color>", new GUIStyle(sSmall) { alignment = TextAnchor.MiddleCenter });
+            GUILayout.Label("<color=" + Hx(CDim) + ">DNA는 종족마다 한 개뿐이라 한 판에 같은 종족은 한 명만. " + (solo ? "봇은 남은 DNA로 변신해요." : "봇은 사람이 다 고른 뒤 남은 DNA를 가져가요.") + " 꾸미기와 기지 우주선은 변신해도 그대로!</color>", new GUIStyle(sSmall) { alignment = TextAnchor.MiddleCenter });
             GUILayout.EndArea();
         }
 
