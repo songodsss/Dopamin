@@ -90,12 +90,11 @@ namespace Dopamin
         // 뽑기를 몇 번까지 할지: 별족(행운)은 더 많이
         int BotGachaMax(Miner p) { return 3 + (int)(gameT / 120f) + (p.Is("star") && BotLv > 0 ? 3 : 0); }
 
-        // 달릴지: 유성 쫓을 때 + 불꽃족(질주)은 멀리 갈 때 늘 달림
+        // 달릴지: 유성 쫓을 때 (불꽃족 질주는 2026-12-08 불붙은 미사일로 바뀜)
         bool BotRun(Miner p, BotAI ai, float dist)
         {
             if (p.o2 <= O2Home(p) + 25f) return false;
             if (ai.s == "meteor") return true;
-            if (p.Is("flame") && BotLv > 0 && dist > 15f) return true;
             return BotLv == 2 && dist > 40f && p.o2 > 60f;
         }
 

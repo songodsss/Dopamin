@@ -54,7 +54,7 @@ namespace Dopamin
 
             Rect body = new Rect(r.x + 24, ty + 66, r.width - 48, r.yMax - (ty + 66) - 92);
             if (merchTab == 0) DrawSellList(body, r);
-            else if (merchTab == 1) DrawBuyGrid(body, r, ShopItems(), "산 물건은 가방(" + Keys.Name("bag") + ")에 들어가요 · 미사일은 <b>발사 관제실</b>에서 쏴요" + (me.MissileCost < Cfg.MissileCost ? " · <color=" + Hx(CGood) + ">포병 연구원 할인 중</color>" : ""));
+            else if (merchTab == 1) DrawBuyGrid(body, r, ShopItems(), "산 물건은 가방(" + Keys.Name("bag") + ")에 들어가요 · 미사일은 <b>발사 관제실</b>에서 쏴요" + (me.Is("shell") ? " · <color=" + Hx(CGood) + ">소라족 단골 할인 " + Mathf.RoundToInt((1f - Abil.ShellShop) * 100) + "%</color>" : "") + (me.R("gun") != null ? " · <color=" + Hx(CGood) + ">포병 연구원 할인 중</color>" : ""));
             else DrawBuyGrid(body, r, VehShopItems(), "탈것은 단축칸에 들어가요 · <b>배터리</b>만큼 달릴 수 있고(빠르게 달리면 2배로 닳음) 내 기지 근처에서 충전 · 또 사면 등급 업");
         }
 
@@ -235,9 +235,9 @@ namespace Dopamin
                 new ShopItem { id = "missile", name = "미사일", cost = me.MissileCost, have = me.missiles + "/" + M, more = me.missiles < M, desc = "상대 기지 -" + MissileDmgOf(false) + " · 랜덤 상대에게 날아가요. 발사 관제실에서 쏴요", buy = () => BuyMissile(me, 0) },
                 new ShopItem { id = "tmissile", name = "지정 미사일", cost = me.TMissileCost, have = me.tMissiles + "/" + M, more = me.tMissiles < M, desc = "상대 기지 -" + MissileDmgOf(false) + " · 맞힐 상대를 골라서 쏴요", buy = () => BuyMissile(me, 2) },
                 new ShopItem { id = "bigmissile", name = "큰 미사일", cost = me.BigMissileCost, have = me.bigMissiles + "/" + M, more = me.bigMissiles < M, desc = "상대 기지 -" + MissileDmgOf(true) + " (보통의 " + Cfg.BigMissileMul + "배) · 랜덤 상대. 쿨타임은 같이 써요", buy = () => BuyMissile(me, 1) },
-                new ShopItem { id = "shield", name = "방어막", cost = ShopCfg.ShieldCost, have = me.shield ? "켜짐" : "", more = !me.shield, desc = "다음에 맞는 미사일 한 발 피해 절반. 켜져 있는 동안은 방어 연구원 요격이 안 통해요", buy = () => BuyShield(me) },
-                new ShopItem { id = "o2pack", name = "산소팩", cost = ShopCfg.O2PackCost, have = me.o2packs + "/" + ShopCfg.O2PackMax, more = me.o2packs < ShopCfg.O2PackMax, desc = "단축칸에서 들고 " + Keys.Name("use") + " → 산소 가득. 먼 황무지 탐사용", buy = () => BuyO2Pack(me) },
-                new ShopItem { id = "scanner", name = "유성 스캐너", cost = Cfg.ScannerCost, have = me.scanner ? "보유" : "", more = !me.scanner, desc = me.Is("shroom") ? "버섯족은 원래 유성이 보여요" : "떨어진 유성 위치가 보여요 (한 번 사면 끝)", buy = () => { if (me.coins < Cfg.ScannerCost || me.scanner) return false; me.coins -= Cfg.ScannerCost; me.scanner = true; return true; } },
+                new ShopItem { id = "shield", name = "방어막", cost = me.ShieldCost, have = me.shield ? "켜짐" : "", more = !me.shield, desc = "다음에 맞는 미사일 한 발 피해 절반. 켜져 있는 동안은 방어 연구원 요격이 안 통해요", buy = () => BuyShield(me) },
+                new ShopItem { id = "o2pack", name = "산소팩", cost = me.O2PackCost, have = me.o2packs + "/" + ShopCfg.O2PackMax, more = me.o2packs < ShopCfg.O2PackMax, desc = "단축칸에서 들고 " + Keys.Name("use") + " → 산소 가득. 먼 황무지 탐사용", buy = () => BuyO2Pack(me) },
+                new ShopItem { id = "scanner", name = "유성 스캐너", cost = me.ScannerCost, have = me.scanner ? "보유" : "", more = !me.scanner, desc = me.Is("shroom") ? "버섯족은 원래 유성이 보여요" : "떨어진 유성 위치가 보여요 (한 번 사면 끝)", buy = () => { if (me.coins < me.ScannerCost || me.scanner) return false; me.coins -= me.ScannerCost; me.scanner = true; return true; } },
             };
         }
 

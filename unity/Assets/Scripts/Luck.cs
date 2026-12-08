@@ -88,7 +88,12 @@ namespace Dopamin
             ms.crit = forceCrit >= 0 ? forceCrit == 1 : (!ms.guard && U.Chance(Luck.CritChance));
         }
 
-        int MissileDmgFor(Missile ms) { return MissileDmgOf(ms.big) * (ms.crit ? Luck.CritMul : 1); }
+        int MissileDmgFor(Missile ms)
+        {
+            int d = MissileDmgOf(ms.big) * (ms.crit ? Luck.CritMul : 1);
+            if (ms.from != null && ms.from.Is("flame")) d += Mathf.RoundToInt(d * Abil.FlameMissile); // 불꽃족: 불붙은 미사일
+            return d;
+        }
 
         void LuckCritFx(Missile ms)
         {

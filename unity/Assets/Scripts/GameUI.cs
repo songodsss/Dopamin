@@ -123,6 +123,7 @@ namespace Dopamin
                 for (int j = 0; j < 3; j++) { int c = 0; foreach (var r in slotRes) if (r == slotRes[j]) c++; reelWin[j] = c == max; }
             }
             string joined = string.Join(", ", parts);
+            if (me.fluffLuck) joined = "<color=#ffd76a>솜털 행운! 꽝이 날아가고 한 번 더</color> → " + joined;
             if (max == 3) { me.cosJack++; JackpotFX(slotRes[0]); slotMsg = "잭팟! " + joined; }
             else if (max == 2) { string pk = slotRes[0] == slotRes[1] || slotRes[0] == slotRes[2] ? slotRes[0] : slotRes[1]; PairFX(pk); slotMsg = "두 개 일치! " + joined; }
             else { Sfx.Bad(); slotMsg = "꽝… " + (joined.Length > 0 ? joined : "돌멩이"); }

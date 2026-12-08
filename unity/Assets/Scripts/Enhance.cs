@@ -101,6 +101,7 @@ namespace Dopamin
 
     public partial class Miner
     {
+        public bool fluffLuck; // 이번 슬롯에서 솜털 행운으로 다시 돌렸는지 (메시지용)
         public readonly Dictionary<string, int> enh = new Dictionary<string, int>();      // 강화 단계
         public readonly Dictionary<string, int> enhFail = new Dictionary<string, int>();  // 연속 실패 (확률 보정)
         public int enhTries;
@@ -111,7 +112,7 @@ namespace Dopamin
             int lv = E(id);
             if (lv >= EnhCfg.MaxLv) return 0f;
             int f; enhFail.TryGetValue(id, out f);
-            return Mathf.Min(1f, EnhCfg.Chance[lv] + EnhCfg.Pity * f);
+            return Mathf.Min(1f, EnhCfg.Chance[lv] + (EnhCfg.Pity + (Is("star") ? Abil.StarPity : 0f)) * f + (Is("star") ? Abil.StarEnhance : 0f)); // 별족: 기본 +5%p, 실패할 때마다 +5%p 더
         }
         public int EnhCost(string id) { int lv = E(id); return lv >= EnhCfg.MaxLv ? 0 : EnhCfg.Cost[lv]; }
 
@@ -165,6 +166,12 @@ namespace Dopamin
         {
             var res = new string[3];
             for (int i = 0; i < 3; i++) res[i] = U.WPick(p.slotW);
+            p.fluffLuck = false;
+            if (p.Is("fluff") && res[0] != res[1] && res[1] != res[2] && res[0] != res[2] && U.Chance(Abil.FluffReroll))
+            { // 솜털족 행운: 꽝이면 솜털이 날려서 한 번 더 (2026-12-08)
+                for (int i = 0; i < 3; i++) res[i] = U.WPick(p.slotW);
+                p.fluffLuck = true;
+            }
             if (p.E("slot") > 0 && U.Chance(EnhCfg.SlotJack(p.E("slot")))) { res[1] = res[0]; res[2] = res[0]; }
             return res;
         }
