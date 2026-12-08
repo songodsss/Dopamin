@@ -218,7 +218,7 @@ namespace Dopamin
         };
 
         public static readonly string[] Slots = { "hat", "face", "drill", "base", "trail", "emote", "title", "skin" };
-        public static readonly string[] SlotNames = { "모자", "얼굴", "드릴", "기지", "미사일 테마", "승리 춤", "칭호", "종족 전용" };
+        public static readonly string[] SlotNames = { "모자", "얼굴", "드릴", "기지", "미사일 테마", "승리 춤", "칭호", "종족 스킨" };
         public static readonly int[] LvXp = { 0, 2, 5, 9, 15 }; // Lv1~5 에 필요한 누적 경험치
 
         public static CosItem Item(string id) { foreach (var it in Items) if (it.id == id) return it; return null; }
@@ -344,7 +344,7 @@ namespace Dopamin
         }
         public static string Skin(string race) { string s = Data.raceSkin[RaceIdx(race)]; return OwnsFor(s, race) ? s : "skin_base"; }
         public static void SetSkin(string race, string skin) { Data.raceSkin[RaceIdx(race)] = skin; Save(); }
-        public static bool Aura(string race) { return Data.auraOn.Contains(race) && Level(race) >= 2; }
+        public static bool Aura(string race) { return Data.auraOn.Contains(race) && OwnsFor("aura", race); } // 예전엔 레벨만 봐서 테스트 모드에선 켜도 안 켜졌음
         public static void SetAura(string race, bool on) { Data.auraOn.Remove(race); if (on) Data.auraOn.Add(race); Save(); }
 
         // 그 종족으로 판에 나갈 때의 내 겉모습
@@ -1024,7 +1024,7 @@ namespace Dopamin
                     float ol = m.HasProperty("_Outline") ? m.GetFloat("_Outline") : 0f;
                     float h, s, v; Color.RGBToHSV(c, out h, out s, out v);
                     if (s < 0.12f && (v < 0.25f || v > 0.9f)) { ms[k] = m; continue; } // 눈, 흰자, 하이라이트
-                    if (skin == "skin_pastel") c = Color.Lerp(c, Color.white, 0.45f);
+                    if (skin == "skin_pastel") { c = Color.Lerp(c, new Color(1f, 0.86f, 0.95f), 0.55f); e = new Color(0.08f, 0.05f, 0.08f); } // 연분홍 쪽으로 확 밝게 (예전 0.45 흰색은 티가 잘 안 났음)
                     else if (skin == "skin_gold")
                     {
                         float lum = c.r * 0.3f + c.g * 0.59f + c.b * 0.11f;

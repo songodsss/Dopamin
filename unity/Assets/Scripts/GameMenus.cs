@@ -22,12 +22,60 @@ namespace Dopamin
         // ---------- 홈 화면 ----------
         Texture2D homeBg;
 
+        // 홈 배경에 은은한 움직임 (유저 2026-12-08): 아주 천천히 다가갔다 물러나며 흘러가는 그림 + 반짝이는 별 + 가끔 별똥별
+        void DrawHomeBgMoving()
+        {
+            float sc = 1.07f + Mathf.Sin(T * 0.11f) * 0.03f;                 // 1.04~1.10배 사이 천천히 숨쉬듯
+            float iw = VW * sc, ih = VH * sc;
+            float ox = (VW - iw) * (0.5f + Mathf.Sin(T * 0.067f) * 0.45f);    // 남는 폭 안에서 좌우로 흘러감
+            float oy = (VH - ih) * (0.5f + Mathf.Cos(T * 0.053f) * 0.45f);
+            GUI.DrawTexture(new Rect(ox, oy, iw, ih), homeBg, ScaleMode.ScaleAndCrop, false);
+
+            // 위쪽 하늘에 반짝이는 별 (자리는 고정 씨앗, 밝기만 깜빡)
+            for (int i = 0; i < 46; i++)
+            {
+                float hx = Mathf.Repeat(Mathf.Sin(i * 12.9898f) * 43758.55f, 1f);
+                float hy = Mathf.Repeat(Mathf.Sin(i * 78.233f) * 12543.21f, 1f);
+                float tw = Mathf.Sin(T * (1.1f + (i % 5) * 0.37f) + i * 1.7f);
+                float a = Mathf.Clamp01(tw * 0.9f - 0.15f);
+                if (a <= 0.02f) continue;
+                float sz = (i % 7 == 0 ? 4.5f : 2.5f) * (0.7f + a * 0.5f);
+                float sx = ox + hx * iw, sy = oy + hy * ih * 0.42f;
+                Fill(new Rect(sx - sz / 2, sy - sz / 2, sz, sz), new Color(1f, 0.97f, 0.85f, a * 0.85f), sz / 2);
+                if (i % 7 == 0) // 큰 별은 십자 빛
+                {
+                    Fill(new Rect(sx - sz * 1.6f, sy - 0.6f, sz * 3.2f, 1.2f), new Color(1f, 0.95f, 0.8f, a * 0.5f));
+                    Fill(new Rect(sx - 0.6f, sy - sz * 1.6f, 1.2f, sz * 3.2f), new Color(1f, 0.95f, 0.8f, a * 0.5f));
+                }
+            }
+
+            // 별똥별: 9초마다 하나, 1.1초 동안 오른쪽 위 → 왼쪽 아래로
+            float cyc = 9f, k = Mathf.Repeat(T, cyc) / 1.1f;
+            if (k < 1f)
+            {
+                int n = Mathf.FloorToInt(T / cyc);
+                float sx0 = VW * (0.55f + Mathf.Repeat(n * 0.37f, 0.4f)), sy0 = VH * (0.04f + Mathf.Repeat(n * 0.23f, 0.15f));
+                Vector2 dir = new Vector2(-0.82f, 0.57f);
+                float travel = VW * 0.28f;
+                Vector2 head = new Vector2(sx0, sy0) + dir * travel * k;
+                float fade = Mathf.Sin(k * Mathf.PI);
+                for (int j = 0; j < 14; j++)
+                {
+                    Vector2 q = head - dir * j * 9f;
+                    float aa = fade * (1f - j / 14f);
+                    float s2 = 4f * (1f - j / 16f);
+                    Fill(new Rect(q.x - s2 / 2, q.y - s2 / 2, s2, s2), new Color(1f, 0.95f, 0.8f, aa), s2 / 2);
+                }
+            }
+        }
+
         void DrawHome()
         {
             if (cosOpen) { DrawCosRoom(); return; } // 꾸미기 방 (GameCos.cs)
+            if (netLobby) { DrawNetLobby(); return; } // 모선 대기실: 3D 방이 배경 (MothershipLobby.cs)
             // 배경: 유저가 뽑은 제미나이 광장 그림 (12종족 + 별하늘). 없으면 3D 광장이 보임
             if (homeBg == null) homeBg = Resources.Load<Texture2D>("home_bg");
-            if (homeBg != null) GUI.DrawTexture(new Rect(0, 0, VW, VH), homeBg, ScaleMode.ScaleAndCrop, false);
+            if (homeBg != null) DrawHomeBgMoving();
             // 아래쪽만 어둡게 (버튼 잘 보이게, 종족들은 가리지 않게)
             for (int i = 0; i < 10; i++)
                 Fill(new Rect(0, VH * (0.72f + i * 0.028f), VW, VH * 0.028f + 1), new Color(0.06f, 0.05f, 0.13f, 0.07f * i));
@@ -42,9 +90,8 @@ namespace Dopamin
             GUI.color = CAccent;
             GUI.Label(new Rect(0, VH * 0.12f + bob, VW, 120), "도파민게임", title);
             GUI.color = old;
-            GUI.Label(new Rect(0, VH * 0.12f + 112, VW, 30), "<color=" + Hx(CDim) + ">우주 광부 파티 게임 · 슬롯은 운, 승부는 말빨</color>", new GUIStyle(sLabel) { alignment = TextAnchor.MiddleCenter, fontSize = 20 });
+            GUI.Label(new Rect(0, VH * 0.12f + 112, VW, 30), "<color=" + Hx(CDim) + ">변신 이주민들의 새 행성 적응 테스트 · 슬롯은 운, 승부는 말빨</color>", new GUIStyle(sLabel) { alignment = TextAnchor.MiddleCenter, fontSize = 20 });
 
-            if (netLobby) { DrawNetLobby(); return; }
             // 버튼: 종족들이 서 있는 가운데를 가리지 않게 아래쪽에 (큰 시작 버튼 + 한 줄)
             var big = new GUIStyle(sBtnPri) { fontSize = 26, padding = new RectOffset(14, 14, 14, 14) };
             var nrm = new GUIStyle(sBtn) { fontSize = 18, padding = new RectOffset(10, 10, 8, 8), richText = true };
@@ -70,13 +117,14 @@ namespace Dopamin
             if (homeHelp)
             {
                 float w = Mathf.Min(560f, VW - 40f);
-                Rect r = new Rect(VW / 2 - w / 2, VH * 0.24f + 60, w, 260);
+                Rect r = new Rect(VW / 2 - w / 2, VH * 0.24f + 60, w, 300);
                 Box(r);
                 GUI.Label(new Rect(r.x + 22, r.y + 16, r.width - 44, r.height - 30),
-                    "<b>목표</b>: 미사일로 상대 기지를 전부 부수기. 시간제한 없음\n" +
-                    "기지 체력 " + Cfg.BaseHP + ", 0이 되면 탈락 (관전하면서 베팅 가능)\n\n" +
+                    "<b>이주 적응 테스트</b>: 고향 별을 잃은 우리는 변신 이주민! 판마다 다른 종족으로 변신해 새 행성에서 살아 봐요\n" +
+                    "<b>목표</b>: 정착권은 한정! 미사일로 상대 기지를 전부 부수고 끝까지 버티기. 시간제한 없음\n" +
+                    "기지 체력 " + Cfg.BaseHP + ", 0이 되면 탈락 (모선에서 관전하면서 베팅 가능)\n\n" +
                     "1. <b>광산</b>에 들어가 슬롯 드릴로 광석 캐기\n" +
-                    "2. <b>상인 가게</b>에서 팔기 (많이 팔리면 시세가 내려가요)\n" +
+                    "2. <b>상인 가게</b>(모선 보급관)에서 팔기 (많이 팔리면 시세가 내려가요)\n" +
                     "3. 코인으로 <b>발사 관제실</b> 미사일, <b>연구소</b> 연구원 뽑기(채굴 연구원은 기지에서 자동 채굴)·운빨 강화, <b>베팅 라운지</b> 도박\n" +
                     "4. 산소는 계속 닳아요. <b>내 기지</b>에서 충전\n" +
                     "5. 유성이 떨어지면 드릴(" + Keys.Name("drill") + " 꾹)로 먼저 캐는 사람이 임자\n\n" +
