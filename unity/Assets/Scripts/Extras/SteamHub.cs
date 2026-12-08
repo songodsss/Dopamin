@@ -15,7 +15,7 @@ namespace Dopamin
     // - 친구 초대: 온라인 방에 있으면 "스팀 친구 초대" 버튼이 뜸. 친구가 초대를 받거나
     //   친구 목록에서 "게임 참가"를 누르면 그 방 코드로 바로 들어옴.
     // - 게임 안 친구 목록: 방에 있으면 온라인 친구 옆 "초대" 버튼(스팀 오버레이 없이 바로 초대 보냄).
-    //   방에 없으면 "도파민게임 방에 있는 친구" 목록이 떠서 "참가"로 바로 들어감.
+    //   방에 없으면 "잭팟 서바이벌 방에 있는 친구" 목록이 떠서 "참가"로 바로 들어감.
     // - 다른 방 로비에 있을 때 초대를 받으면 그 방에서 나와서 초대한 방으로 감. 게임 중이면 판이 끝난 뒤 들어감.
     // - 지금은 테스트용 앱 번호 480(Valve 의 Spacewar)을 씀 (unity/steam_appid.txt).
     //   480 에는 우리 업적이 등록돼 있지 않아서 스팀 쪽 업적은 안 뜨고 게임 안 업적으로만 기록됨.
@@ -113,7 +113,7 @@ namespace Dopamin
                 if (code != null)
                 {
                     SteamFriends.SetRichPresence("connect", "+dopjoin " + code);
-                    SteamFriends.SetRichPresence("status", "도파민게임 온라인 방에서 노는 중");
+                    SteamFriends.SetRichPresence("status", "잭팟 서바이벌 온라인 방에서 노는 중");
                 }
                 else SteamFriends.ClearRichPresence();
             }
@@ -245,7 +245,7 @@ namespace Dopamin
                 if (!inRoom && f.room == null) continue; // 방 밖: 참가할 수 있는 친구만
                 shown++;
                 GUILayout.BeginHorizontal();
-                string tag = f.room != null ? "<color=#7dffa8>도파민 방에 있음</color>" : f.playing ? "<color=#ffd166>도파민 하는 중</color>" : dim + "온라인</color>";
+                string tag = f.room != null ? "<color=#7dffa8>잭팟 서바이벌 방에 있음</color>" : f.playing ? "<color=#ffd166>잭팟 서바이벌 하는 중</color>" : dim + "온라인</color>";
                 GUILayout.Label(f.name + "\n<size=13>" + tag + "</size>", g.UiSmall, GUILayout.Width(160));
                 GUILayout.FlexibleSpace();
                 if (inRoom)
@@ -262,7 +262,7 @@ namespace Dopamin
                 GUILayout.Space(4);
             }
             if (shown == 0)
-                GUILayout.Label(dim + (inRoom ? "지금 온라인인 스팀 친구가 없어요." : "도파민게임 방에 있는 친구가 없어요.\n친구가 방을 만들면 여기 떠요.") + "</color>", g.UiSmall);
+                GUILayout.Label(dim + (inRoom ? "지금 온라인인 스팀 친구가 없어요." : "잭팟 서바이벌 방에 있는 친구가 없어요.\n친구가 방을 만들면 여기 떠요.") + "</color>", g.UiSmall);
             GUILayout.EndScrollView();
             GUILayout.EndArea();
         }

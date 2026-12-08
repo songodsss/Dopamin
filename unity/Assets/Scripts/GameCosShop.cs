@@ -292,7 +292,7 @@ namespace Dopamin
             Shadowed(new Rect(sp.x + 8, sp.y + 5, 52, 52), "★", St(38), DB.Hex(0xffc93c), DB.Hex(0xa06a10), 1.5f);
             Shadowed(new Rect(sp.x + 64, sp.y, sp.width - 80, sp.height), Cos.Shards.ToString("N0"), St(32, TextAnchor.MiddleRight), Color.white, new Color(0, 0, 0, 0.4f), 2f);
             int achDone = 0; foreach (var ac in Cos.Achs) if (Cos.Done(ac)) achDone++;
-            Shadowed(new Rect(sp.x, sp.yMax + 6, sp.width, 22), "별조각 · 업적 " + achDone + "/" + Cos.Achs.Length, St(14), cream, new Color(0.3f, 0.1f, 0.2f, 0.5f), 1.2f);
+            Shadowed(new Rect(sp.x, sp.yMax + 6, sp.width, 22), "별조각 · 테스트 기록 " + achDone + "/" + Cos.Achs.Length, St(14), cream, new Color(0.3f, 0.1f, 0.2f, 0.5f), 1.2f);
             if (Cos.TestUnlockAll) Shadowed(new Rect(sp.x, sp.yMax + 28, sp.width, 22), "테스트 모드: 전부 열림", St(14), DB.Hex(0x7dffa8), new Color(0.1f, 0.2f, 0.1f, 0.6f), 1.2f);
 
             // 왼쪽 위 홈 버튼
@@ -434,7 +434,7 @@ namespace Dopamin
                 Shadowed(new Rect(info.x, info.y + 8, info.width, 30), "아이템을 누르면 왼쪽에서 미리 볼 수 있어요", St(18, TextAnchor.MiddleLeft), cream, new Color(0.3f, 0.15f, 0.35f, 0.6f), 1.5f);
                 var ds = St(14, TextAnchor.UpperLeft, false); ds.wordWrap = true;
                 Shadowed(new Rect(info.x, info.y + 42, info.width, 54),
-                    slot == "skin" ? "종족 전용은 " + DB.Race(race).name + "에만 적용돼요. ◀ ▶ 로 종족마다 따로 골라둘 수 있어요."
+                    slot == "skin" ? "종족 스킨은 종족마다 따로예요. 지금은 " + DB.Race(race).name + " 것만 바뀌고, " + DB.Race(race).name + "으로 변신할 때 보여요. ◀ ▶ 로 다른 종족도 골라 두세요. 종족 레벨 = 그 종족 적응 기록 (그 종족으로 한 판 수)"
                     : "판에서 어떤 종족이 걸려도 자동으로 적용돼요. 별조각은 판이 끝나면 순위, 잭팟, 명중, 버틴 시간만큼 받아요.", ds, new Color(1, 1, 1, 0.9f), new Color(0.3f, 0.15f, 0.35f, 0.5f), 1f);
                 BigBtn(buy, "사기", DB.Hex(0xffe27a), DB.Hex(0xffa53c), DB.Hex(0x7a3a10), false);
             }
@@ -444,7 +444,7 @@ namespace Dopamin
                 Shadowed(new Rect(info.x, info.y + 4, info.width, 32), si.name + "  <size=14>" + Cos.SlotName(si.slot) + "</size>", St(22, TextAnchor.MiddleLeft), cream, new Color(0.3f, 0.15f, 0.35f, 0.6f), 2f);
                 var sa = Cos.AchOf(si);
                 string desc = si.desc.Length > 0 ? si.desc : (si.slot == "title" ? "이름 앞에 붙는 칭호" : " ");
-                if (sa != null) desc += "\n[" + Cos.TierNames[sa.tier] + " 업적] " + sa.name + "  " + Cos.Progress(sa) + "/" + sa.target + " " + sa.unit;
+                if (sa != null) desc += "\n[" + Cos.TierNames[sa.tier] + " 테스트 기록] " + sa.name + "  " + Cos.Progress(sa) + "/" + sa.target + " " + sa.unit;
                 var ds = St(15, TextAnchor.UpperLeft, false); ds.wordWrap = true;
                 Shadowed(new Rect(info.x, info.y + 40, info.width, 60), desc, ds, Color.white, new Color(0.3f, 0.15f, 0.35f, 0.5f), 1f);
                 Color yt = DB.Hex(0xffe27a), yb = DB.Hex(0xffa53c), ink = DB.Hex(0x7a3a10);

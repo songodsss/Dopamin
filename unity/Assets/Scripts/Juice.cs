@@ -467,7 +467,7 @@ namespace Dopamin
         void WinFX()
         {
             Snd.Fanfare();
-            Banner(winner == me ? "승리!" : winner.name + " 승리", winner == me ? DB.Hex(0xffc93c) : winner.race.col, 3f);
+            Banner(winner == me ? "적응 성공!" : winner.name + " 적응 성공", winner == me ? DB.Hex(0xffc93c) : winner.race.col, 3f);
             if (winner == me) CoinRain(120, DB.Hex(0xffc93c));
             StartCoroutine(Fireworks(winner.site.pos));
         }

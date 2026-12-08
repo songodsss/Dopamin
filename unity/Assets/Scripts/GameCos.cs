@@ -21,7 +21,14 @@ namespace Dopamin
                 var p = players[i];
                 if (p == me) p.look = Cos.LookFor(p.race.id);
                 else if (p.isBot) p.look = BotLook(p, i);
-                else p.look = new CosLook(); // 다른 사람: 프로필이 오면 바뀜
+                else
+                {
+                    // 다른 사람: 모선 대기실에서 입었던 모습으로 시작 (출발 장면 기지 우주선), 프로필이 오면 바뀜
+                    CosLook L = null;
+                    if (Net.Online && i < Net.I.roster.Count && !string.IsNullOrEmpty(Net.I.roster[i].look)) L = CosLook.FromNet(Net.I.roster[i].look);
+                    if (L != null) { L.skin = "skin_base"; L.aura = false; }
+                    p.look = L ?? new CosLook();
+                }
                 DressPlayer(p);
             }
         }
