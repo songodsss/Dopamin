@@ -156,6 +156,7 @@ namespace Dopamin
             UpdateJuice(dt);
             UpdateCos(dt); // 꾸미기 (GameCos.cs)
             UpdateKillCam(); // 탈락 연출 (KillCam.cs)
+            UpdateCeremony(Time.unscaledDeltaTime); // 판 끝 시상식 (Ceremony.cs)
         }
 
         void LateUpdate()
@@ -170,6 +171,7 @@ namespace Dopamin
                 cam.transform.LookAt(new Vector3(0f, atHome ? 2.2f : 0f, 0f));
             }
             else if (LaunchCamera()) { } // 출발 장면 (LaunchSeq.cs)
+            else if (CeremonyCamera()) { } // 판 끝 시상식 무대 (Ceremony.cs)
             else if (KillCamCamera()) { } // 기지 파괴 연출 중: 모두의 카메라가 그 기지를 봄 (KillCam.cs)
             else
             {

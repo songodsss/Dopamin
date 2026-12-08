@@ -36,7 +36,8 @@ namespace Dopamin
         public const float IceDrop1 = 30f, IceDrop2 = 55f, IceWarn = 3f; // 바깥 고리가 깨지는 때, 가운데 고리가 깨지는 때, 미리 흔들리는 시간
         public const float IceLedgeR = 26.2f; // 구경석(눈 덮인 턱) 시작
         // 유저 피드백(2026-12-07): 너무 쉽게 끝남 → 목숨 2개 + 덜 미끄럽게 + 박치기 약하게 + 봇이 가장자리 조심
-        public const float IceAccel = 17f, IceDrag = 0.95f, IceMax = 10f, IceDash = 8.5f, IceDashCd = 2f, IceBounce = 1.1f;
+        // 유저(2026-12-08): 처음(PR #33)은 너무 셌고 PR #37은 부딪혀도 안 밀림 → 그 중간. 세게 맞으면 잠깐 휘청(IceStagger) 동안 버티기 힘듦
+        public const float IceAccel = 16f, IceDrag = 0.72f, IceMax = 10.5f, IceDash = 10f, IceDashCd = 1.8f, IceBounce = 1.45f, IceStagger = 0.4f;
         public const int IceLives = 2;          // 두 번 떨어지면 탈락
         public const float IceSafe = 1.5f;      // 다시 올라온 뒤 잠깐 안 밀림
 
@@ -104,7 +105,7 @@ namespace Dopamin
         // 얼음판
         Room iceRoom; readonly Transform[] iceRings = new Transform[3]; readonly List<Renderer> iceCrackR = new List<Renderer>();
         readonly Vector2[] htVel = new Vector2[HtMax];
-        readonly float[] htFall = new float[HtMax], htDashCd = new float[HtMax];
+        readonly float[] htFall = new float[HtMax], htDashCd = new float[HtMax], htStag = new float[HtMax];
         readonly bool[] htOut = new bool[HtMax];
         readonly int[] htLives = new int[HtMax];
         readonly float[] htSafe = new float[HtMax];
@@ -193,7 +194,7 @@ namespace Dopamin
             for (int i = 0; i < HtMax; i++)
             {
                 htLives[i] = HtCfg.IceLives; htSafe[i] = 0f;
-                htScore[i] = 0; htOut[i] = false; htFall[i] = 0f; htVel[i] = Vector2.zero; htDashCd[i] = 0f; htCp[i] = 0;
+                htScore[i] = 0; htOut[i] = false; htFall[i] = 0f; htVel[i] = Vector2.zero; htDashCd[i] = 0f; htStag[i] = 0f; htCp[i] = 0;
                 htReels[i] = null; htRoundPts[i] = 0; htSaved[i] = false; htBotReady[i] = U.R(1.5f, 4.5f); htBotThink[i] = 0f;
             }
             htRound = 0; htRoundT = 0f; htRevealAt = -99f; htPulled = false; htDropSeq = 0; htDropAt = 0f;
@@ -801,7 +802,7 @@ namespace Dopamin
         {
             HtIceRingFx(2, HtCfg.IceDrop1, dt);
             HtIceRingFx(1, HtCfg.IceDrop2, dt);
-            for (int s = 0; s < players.Count && s < HtMax; s++) { htDashCd[s] = Mathf.Max(0f, htDashCd[s] - dt); htSafe[s] = Mathf.Max(0f, htSafe[s] - dt); }
+            for (int s = 0; s < players.Count && s < HtMax; s++) { htDashCd[s] = Mathf.Max(0f, htDashCd[s] - dt); htStag[s] = Mathf.Max(0f, htStag[s] - dt); htSafe[s] = Mathf.Max(0f, htSafe[s] - dt); }
             if (!Net.IsClientOnly)
             {
                 for (int s = 0; s < players.Count; s++) if (HtIn(s) && players[s].dead && !htOut[s]) HtOutHost(s);
@@ -854,7 +855,7 @@ namespace Dopamin
             }
             if (htPhase == 3)
             {
-                v += new Vector2(ix, iz) * HtCfg.IceAccel * dt;
+                v += new Vector2(ix, iz) * HtCfg.IceAccel * dt * (htStag[s] > 0f ? 0.25f : 1f); // 휘청이는 동안은 거의 못 버팀
                 if (dash && htDashCd[s] <= 0f)
                 {
                     Vector2 f = new Vector2(ix, iz);
@@ -882,7 +883,9 @@ namespace Dopamin
                 float rel = Vector2.Dot(v - ov, n);
                 if (rel < 0f)
                 {
+                    bool pushed = ov.magnitude > v.magnitude; // 상대가 더 빨리 달려들었으면 내가 밀린 쪽
                     v -= n * rel * HtCfg.IceBounce;
+                    if (pushed && -rel > 5f) htStag[s] = HtCfg.IceStagger; // 세게 밀리면 잠깐 휘청
                     if ((p == me || o == me) && -rel > 4f) { Snd.Tone(180f, 0.08f, 3, 0.6f, -60f); shake = Mathf.Max(shake, 0.25f); }
                 }
                 p.pos.x += n.x * (1.5f - d) * 0.5f; p.pos.z += n.y * (1.5f - d) * 0.5f;

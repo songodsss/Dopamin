@@ -18,10 +18,13 @@ namespace Dopamin
     public partial class Game
     {
         // 2) 기지 파괴 단계 (실제 시간, 초)
-        public const float KillCamLen = 4.6f;
-        const float KillSlowLen = 3.0f;
+        // 유저(2026-12-08): 탈락마다 다 길어서 판이 늘어짐 → 우승이 정해지는 마지막 기지만 길게(미사일 추적 + 긴 슬로모션),
+        // 중간 탈락은 미사일 추적 없이 기지만 짧게 보여 주고 바로 돌아감
+        public const float KillCamLen = 6.2f;
+        const float KillSlowLen = 4.4f;
         const float KillSlowScale = 0.3f;
-        const float KillEaseLen = 0.7f;
+        const float KillEaseLen = 0.8f;
+        const float KcShortLen = 2.3f, KcShortSlow = 1.1f, KcShortScale = 0.55f, KcShortEase = 0.5f;
         // 1) 미사일 단계: 날아가는 동안은 조금 느리게, 꽂히기 직전엔 아주 느리게
         const float KcFlyScale = 0.8f;
         const float KcImpactScale = 0.22f;
@@ -41,8 +44,11 @@ namespace Dopamin
         Vector3 kcImpCam;
         Occ kcSelf;                         // 터지는 기지 자신 (가림 판정에서 뺌)
         Miner kcHitOn; string kcHitTrail; float kcHitAt = -99f; // 마지막으로 꽂힌 미사일 (탈락 판정이 늦게 와도 스킨을 앎)
-        float KcSlowLen { get { return KillSlowLen + kcExtra; } }
-        float KcLen { get { return KillCamLen + kcExtra; } }
+        bool kcShort;                       // 중간 탈락(짧은 연출)
+        float KcSlowLen { get { return (kcShort ? KcShortSlow : KillSlowLen) + kcExtra; } }
+        float KcLen { get { return (kcShort ? KcShortLen : KillCamLen) + kcExtra; } }
+        float KcScale { get { return kcShort ? KcShortScale : KillSlowScale; } }
+        float KcEase { get { return kcShort ? KcShortEase : KillEaseLen; } }
         public bool KillCamOn { get { return kcT >= 0f && kcTarget != null; } }
 
         // SpawnMissile 직후: 이 미사일이 기지를 0으로 만들 한 방이면 발사부터 따라감
@@ -50,13 +56,14 @@ namespace Dopamin
         {
             if (ms == null || ms.guard || ms.target == null || ms.target.dead || gameOver) return;
             if (KillCamOn) return; // 이미 다른 탈락 연출 중
+            if (Alive(ms.target).Count > 1) return; // 우승이 정해지는 마지막 한 방만 발사부터 따라감
             // 먼저 꽂힐 다른 미사일까지 셈 (그 미사일들이 깎은 뒤에도 남는 체력)
             int hp = ms.target.baseHP;
             foreach (var o in missiles) if (o != ms && o.target == ms.target && !o.guard) hp -= MissileDmgFor(o);
             if (hp <= 0 || hp > MissileDmgFor(ms)) return; // 이미 다른 미사일이 끝내거나, 이걸로는 안 끝남
             kcRestoreScale = Time.timeScale > 1f ? Time.timeScale : 1f;
             kcTarget = ms.target; kcBy = ms.from; kcMissile = ms; kcT = 0f; kcHitT = -1f;
-            kcSmooth = false; kcImpSet = false; kcExtra = 0f; kcLift = 0f;
+            kcSmooth = false; kcImpSet = false; kcExtra = 0f; kcLift = 0f; kcShort = false;
             kcSelf = KcSelfOcc(ms.target);
             Time.timeScale = KcFlyScale;
             bigMap = false;
@@ -70,7 +77,8 @@ namespace Dopamin
             bool cont = KillCamOn && kcTarget == p;
             if (!KillCamOn) kcRestoreScale = Time.timeScale > 1f ? Time.timeScale : 1f; // 관전 빨리 감기 중이었으면 끝나고 되돌림
             kcTarget = p; kcBy = by; kcMissile = null; kcT = 0f; kcHitT = -1f;
-            kcExtra = delay / KillSlowScale; kcLift = 0f;
+            kcShort = Alive().Count > 1; // Eliminate 가 p.dead 를 먼저 켬 → 남은 사람이 둘 이상이면 중간 탈락
+            kcExtra = delay / KcScale; kcLift = 0f;
             kcSelf = KcSelfOcc(p);
             Vector3 c = p.site.pos, look = c + Vector3.up * 3f;
             if (!cont)
@@ -85,7 +93,7 @@ namespace Dopamin
             kcDir = 1f;
             if (!KcClear(KcOrbit(c, kcYaw0 + 0.9f, 19f, 8f), look) && KcClear(KcOrbit(c, kcYaw0 - 0.9f, 19f, 8f), look)) kcDir = -1f;
             kcSmooth = cont; // 미사일에서 이어지면 부드럽게 넘어감
-            Time.timeScale = KillSlowScale;
+            Time.timeScale = KcScale;
             bigMap = false;
         }
 
@@ -112,15 +120,15 @@ namespace Dopamin
                 }
                 return;
             }
-            if (kcT < KcSlowLen) Time.timeScale = KillSlowScale;
-            else if (kcT < KcSlowLen + KillEaseLen) Time.timeScale = Mathf.Lerp(KillSlowScale, 1f, U.Sstep(KcSlowLen, KcSlowLen + KillEaseLen, kcT));
+            if (kcT < KcSlowLen) Time.timeScale = KcScale;
+            else if (kcT < KcSlowLen + KcEase) Time.timeScale = Mathf.Lerp(KcScale, 1f, U.Sstep(KcSlowLen, KcSlowLen + KcEase, kcT));
             else Time.timeScale = 1f;
             if (kcT >= KcLen) EndKillCam();
         }
 
         void EndKillCam()
         {
-            kcT = -1f; kcTarget = null; kcBy = null; kcMissile = null; kcSelf = null; kcExtra = 0f;
+            kcT = -1f; kcTarget = null; kcBy = null; kcMissile = null; kcSelf = null; kcExtra = 0f; kcShort = false;
             Time.timeScale = kcRestoreScale; kcRestoreScale = 1f;
             snapCam = true; // 원래 따라가던 사람에게 바로 돌아감
             if (winPending) ShowVictory(); // 마지막 기지가 다 터진 다음에 승리 (GameSystems.cs)
