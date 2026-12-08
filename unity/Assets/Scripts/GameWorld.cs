@@ -90,6 +90,7 @@ namespace Dopamin
             BuildSpots();
             BuildRocks();
             for (int i = 0; i < 45; i++) SpawnNode(null);
+            BuildRegions(); // 지역 테마 소품 + 지역 파밍거리 (Regions.cs)
             BuildHomeShowcase();
         }
 
@@ -125,7 +126,7 @@ namespace Dopamin
         void BuildTerrain()
         {
             const float SZ = 460f;
-            const int N = 300;
+            const int N = 400; // 지역 바닥 무늬(얼음 금, 돌판, 용암 금)가 계단처럼 안 보이게 300 → 400
             var verts = new Vector3[(N + 1) * (N + 1)];
             var cols = new Color[verts.Length];
             var tris = new int[N * N * 6];
@@ -151,6 +152,7 @@ namespace Dopamin
                     c = Color.Lerp(c, rock, U.Sstep(0.5f, 1.25f, sl) * 0.85f);                            // 가파른 비탈은 바위색
                     c *= 1f + Mathf.Sin(x * 0.9f) * Mathf.Sin(z * 0.8f) * 0.04f;
                     c = TerrainTint(x, z, c, pit);
+                    c = RegionTint(x, z, h, sl, c); // 지역 테마 바닥 (Regions.cs)
                     c = Color.Lerp(c, plaza, 1f - U.Sstep(Cfg.VillageR - 10f, Cfg.VillageR + 4f, r));
                     c.a = 1f;
                     cols[idx] = c;
@@ -175,7 +177,7 @@ namespace Dopamin
             mr.receiveShadows = true;
         }
 
-        // 운석 구덩이 바닥은 어둡게, 탐사지점 주변은 그 장소 느낌의 색으로
+        // 운석 구덩이 바닥은 어둡게 (탐사지점 주변 지역 색은 Regions.cs RegionTint)
         Color TerrainTint(float x, float z, Color c, Color pit)
         {
             foreach (var f in Land.Features)
@@ -183,43 +185,6 @@ namespace Dopamin
                 if (f.kind != Land.Kind.Crater) continue;
                 float d = Mathf.Sqrt((x - f.x) * (x - f.x) + (z - f.z) * (z - f.z)) / f.r;
                 if (d < 1.3f) c = Color.Lerp(c, pit, (1f - U.Sstep(0.3f, 0.95f, d)) * 0.7f);
-            }
-            foreach (var sp in spots)
-            {
-                float d = Mathf.Sqrt((x - sp.x) * (x - sp.x) + (z - sp.z) * (z - sp.z));
-                if (d > 40f) continue;
-                switch (sp.id)
-                {
-                    case "ice":
-                        {
-                            float ox = sp.x + Mathf.Cos(sp.a) * 16f, oz = sp.z + Mathf.Sin(sp.a) * 16f;
-                            float dm = Mathf.Sqrt((x - ox) * (x - ox) + (z - oz) * (z - oz));
-                            c = Color.Lerp(c, DB.Hex(0xd8f3ff), (1f - U.Sstep(8f, 26f, dm)) * 0.9f);
-                            c = Color.Lerp(c, DB.Hex(0x9fd6ea), (1f - U.Sstep(4f, 12f, d)) * 0.6f);
-                            break;
-                        }
-                    case "geyser":
-                        {
-                            float ring = 0.5f + 0.5f * Mathf.Sin(d * 1.3f);
-                            c = Color.Lerp(c, Color.Lerp(DB.Hex(0x8fd3c8), DB.Hex(0xf2efe0), ring), (1f - U.Sstep(5f, 17f, d)) * 0.8f);
-                            break;
-                        }
-                    case "ruin":
-                        c = Color.Lerp(c, DB.Hex(0xc9a77f), (1f - U.Sstep(12f, 20f, d)) * 0.7f);
-                        break;
-                    case "shroomf":
-                        c = Color.Lerp(c, DB.Hex(0x6e4a86), (1f - U.Sstep(10f, 30f, d)) * 0.75f);
-                        break;
-                    case "wreck":
-                        c = Color.Lerp(c, DB.Hex(0x3c2a30), (1f - U.Sstep(3f, 12f, d)) * 0.6f);
-                        break;
-                    case "vein":
-                        {
-                            float sp2 = Mathf.Sin(x * 2.3f) * Mathf.Sin(z * 2.7f);
-                            if (sp2 > 0.8f) c = Color.Lerp(c, DB.Hex(0xffcf3a), (1f - U.Sstep(10f, 30f, d)) * 0.7f); // 금빛 반점
-                            break;
-                        }
-                }
             }
             return c;
         }

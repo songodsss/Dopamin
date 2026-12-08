@@ -300,7 +300,7 @@ namespace Dopamin
             if (atBase && me.o2 < 100f && !me.chargeMsg) { me.chargeMsg = true; Toast("기지에서 산소 충전 중"); }
             if (!atBase) me.chargeMsg = false;
 
-            UpdateTrails(dt); UpdateNodes(dt); UpdateSpots(dt); UpdateMeteor(dt); UpdateChunks(dt); UpdateDrilling(dt); UpdateMissiles(dt); UpdateShieldBubbles(); UpdateResearchers(dt); UpdateVehicles(dt); UpdateLuck(dt);
+            UpdateTrails(dt); UpdateNodes(dt); UpdateSpots(dt); UpdateRegions(dt); UpdateMeteor(dt); UpdateChunks(dt); UpdateDrilling(dt); UpdateMissiles(dt); UpdateShieldBubbles(); UpdateResearchers(dt); UpdateVehicles(dt); UpdateLuck(dt);
 
             // 상호작용
             nearInter = null;
@@ -376,23 +376,30 @@ namespace Dopamin
             float len = Mathf.Sqrt(dx * dx + dz * dz);
             if (p.htHover != null && !p.remote) run = HtHoverRun(p, run && len > 0.01f, dt); // 하프타임 경주 호버: 부스트 쿨 (Halftime.cs)
             p.running = run && len > 0.01f; // 온라인: 불꽃 자국을 다른 화면에도 그리려고
-            float spd = 9f * p.RaceSpeed * (run ? 1.65f * (p.Is("flame") ? Abil.FlameRun : 1f) : 1f) * (p.gliding ? Abil.FluffGlideSpeed : 1f) * (p.boost > 0f ? 1.45f : 1f) * p.RideSpeed; // 탈것
+            float spd = 9f * p.RaceSpeed * (run ? 1.65f * (p.Is("flame") ? Abil.FlameRun : 1f) : 1f) * (p.gliding ? Abil.FluffGlideSpeed : 1f) * (p.boost > 0f ? 1.45f : 1f) * p.RideSpeed * RegSpeed(p); // 탈것, 지역(모래/돌바닥/잠김: Regions.cs)
             if (len > 0.01f)
             {
                 dx /= len; dz /= len;
                 float ahead = Ground(p, p.pos.x + dx, p.pos.z + dz) - Ground(p, p.pos.x, p.pos.z);
                 spd *= Mathf.Clamp(1f - ahead * 0.25f, 0.55f, 1.25f); // 오르막은 느리게
                 Vector3 before = p.pos;
-                SlideMove(p, dx * spd * dt, dz * spd * dt);
+                Vector2 mv = RegMove(p, dx * spd, dz * spd, dt); // 얼음 위는 관성 (Regions.cs)
+                SlideMove(p, mv.x * dt, mv.y * dt);
+                RegAfterMove(p, before, dt);
                 if (p.riding) VehDrain(p, U.DistXZ(before, p.pos), run); // 탈것 배터리 (Vehicles.cs)
                 float ty = Mathf.Atan2(dx, dz) * Mathf.Rad2Deg;
                 p.yaw = Mathf.LerpAngle(p.yaw, ty, Mathf.Min(1f, dt * 12f));
                 p.moving = Mathf.Min(1f, p.moving + dt * 5f);
             }
-            else p.moving = Mathf.Max(0f, p.moving - dt * 5f);
+            else
+            {
+                p.moving = Mathf.Max(0f, p.moving - dt * 5f);
+                Vector2 mv = RegMove(p, 0f, 0f, dt); // 얼음 위에선 손 떼도 미끄러짐
+                if (mv.sqrMagnitude > 0.04f) { Vector3 before = p.pos; SlideMove(p, mv.x * dt, mv.y * dt); RegAfterMove(p, before, dt); }
+            }
             PushOut(ref p.pos, 0.7f, p.room);
             float gy = Ground(p, p.pos.x, p.pos.z);
-            if (jump && p.onGround && !(p.riding && p.rideId == "rover")) { p.vy = p.Is("fluff") ? Abil.FluffJump : 11f; p.onGround = false; if (p == me) Sfx.Jump(); }
+            if (jump && p.onGround && !(p.riding && p.rideId == "rover")) { p.vy = (p.Is("fluff") ? Abil.FluffJump : 11f) * RegJump(p); p.onGround = false; p.sink = 0f; if (p == me) Sfx.Jump(); }
             JetThrust(p, jump, dt); // 제트팩
             if (!p.onGround)
             {
@@ -409,7 +416,7 @@ namespace Dopamin
 
         void PlaceChar(Miner p)
         {
-            p.tr.position = p.pos;
+            p.tr.position = p.pos + Vector3.down * p.sink; // 온천물/유사에 잠김 (Regions.cs)
             p.tr.rotation = Quaternion.Euler(0f, p.yaw, 0f);
             p.vis.Animate(T, p.moving, p.stun > 0f);
             CosPlace(p); // 춤, 모자 장식
@@ -424,6 +431,7 @@ namespace Dopamin
             float drain = p.room == null && U.IsWaste(p.pos.x, p.pos.z) ? Cfg.O2Waste : Cfg.O2Village;
             if (running) drain += Cfg.O2Run * (p.Is("flame") ? Abil.FlameRunO2 : 1f);
             if (p.Is("cactus")) drain *= Abil.CactusO2;
+            drain *= RegO2(p); // 온천 분지는 덜, 용암 균열대는 더 (Regions.cs)
             drain *= 1f - p.O2Cut; // 산소 연구원
             drain *= 1f - p.RideO2Cut; // 로버 안
             p.o2 = Mathf.Max(0f, p.o2 - drain * dt);

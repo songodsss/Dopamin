@@ -119,7 +119,7 @@ namespace Dopamin
         }
         public object DrillTargetFor(Miner p) { Vector3 a; string o; return FindDrillTarget(p, out a, out o); }
 
-        float DrillSpeedOf(Miner p) { return (p.isBot ? BotCfg.DrillSpeed[Mathf.Clamp(BotLv, 0, 2)] : 1f) * EnhCfg.DrillSpeed(p.E("drill")); } // 운빨 강화 "채굴 드릴"
+        float DrillSpeedOf(Miner p) { return (p.isBot ? BotCfg.DrillSpeed[Mathf.Clamp(BotLv, 0, 2)] : 1f) * EnhCfg.DrillSpeed(p.E("drill")) * RegDrill(p); } // 운빨 강화 "채굴 드릴", 노천 광맥 지역(Regions.cs)
 
         // ---------- 매 프레임 ----------
         void UpdateDrilling(float dt)
