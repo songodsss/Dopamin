@@ -91,10 +91,32 @@ namespace Dopamin
             Vector2 nt = PeekMeteor(); // 고대 유적에서 미리 알 수 있음
             hasNextMeteor = false;
             float tx = nt.x, tz = nt.y;
+            PlanetBend(ref tx, ref tz); // 행성족: 가까이 있으면 착지점이 그쪽으로 휨
             Vector3 from = new Vector3(tx + U.R(-120, 120), 260f, tz + U.R(-120, 120)), to = U.OnGround(tx, tz);
             bool gold = LuckRollGold(); // 아주 가끔 황금 유성 (Luck.cs)
             StartMeteorAt(from, to, gold);
             if (Net.IsHost) Net.I.SendMeteor(from, to, gold);
+        }
+
+        // 행성족 유성 끌어오기 (2026-12-08): 착지점에서 Abil.PlanetMeteorR 안에 행성족이 있으면, 가장 가까운 행성족 쪽으로 Abil.PlanetBend 만큼 휨
+        Miner planetPuller;
+        void PlanetBend(ref float tx, ref float tz)
+        {
+            planetPuller = null;
+            float best = Abil.PlanetMeteorR;
+            foreach (var p in players)
+            {
+                if (p.dead || !p.Is("planet")) continue;
+                Vector3 pp = BotOut(p);
+                float d = Vector2.Distance(new Vector2(tx, tz), new Vector2(pp.x, pp.z));
+                if (d < best) { best = d; planetPuller = p; }
+            }
+            if (planetPuller == null) return;
+            Vector3 q = BotOut(planetPuller);
+            float nx = Mathf.Lerp(tx, q.x, Abil.PlanetBend), nz = Mathf.Lerp(tz, q.z, Abil.PlanetBend);
+            float r = Mathf.Sqrt(nx * nx + nz * nz), minR = Cfg.VillageR + 15f; // 마을 건물엔 안 떨어지게
+            if (r < minR) { float s = minR / Mathf.Max(0.01f, r); nx *= s; nz *= s; }
+            tx = nx; tz = nz;
         }
 
         public void StartMeteorAt(Vector3 from, Vector3 to, bool gold = false)
@@ -115,6 +137,12 @@ namespace Dopamin
             meteorT = 0f;
             if (gold) { Toast("황금 유성 낙하!! 가운데 황금 덩이를 먼저 깨면 +" + Luck.GoldCoins + " 코인", 2); Snd.Siren(0.6f); }
             else Toast("유성 낙하! 하늘을 봐요", 2);
+            foreach (var p in players) // 행성족이 끌어당긴 유성이면 알려 줌 (온라인 참가자도 착지점 근처 행성족으로 판단)
+                if (!p.dead && p.Is("planet") && U.DistXZ(BotOut(p), to) < Abil.PlanetMeteorR * (1f - Abil.PlanetBend) + 4f)
+                {
+                    Toast(p == me ? "행성족 중력! 유성이 내 쪽으로 끌려와요" : p.name + "의 중력에 유성이 끌려가요!", 1);
+                    break;
+                }
             Sfx.Bad();
             BotMeteorStart(to); // 버섯족 봇은 착지 지점으로 미리 출발 (Bots.cs)
         }
@@ -263,6 +291,11 @@ namespace Dopamin
                 if (ms.crit) { LuckCritFx(ms); Toast("대박 미사일! 피해 " + Luck.CritMul + "배", 2); }
                 dmg = ShieldHit(ms.target, dmg); // 방어막: 피해 절반 (MissileShop.cs)
                 dmg = ms.target.ArmorDmg(dmg); // 운빨 강화 "기지 장갑" (Enhance.cs)
+                if (ms.target.Is("jelly")) // 젤리족 말랑 기지: 피해 감소 + 초록 젤리 튕김
+                {
+                    dmg = Mathf.Max(1, Mathf.RoundToInt(dmg * Abil.JellyBaseDmg));
+                    for (int j = 0; j < 12; j++) fx.Puff(ms.b + Vector3.up * U.R(0.5f, 2f), U.Chance(0.5f) ? DB.Hex(0x6ee36a) : DB.Hex(0xb8ffb0), U.R(0.5f, 1f), 0.9f, new Vector3(U.R(-5, 5), U.R(4, 9), U.R(-5, 5)), 1.5f);
+                }
                 if (Net.IsClientOnly) { Toast((ms.target == me ? "내 기지" : ms.target.name + " 기지") + " 피격 -" + dmg, ms.target == me ? 1 : 0); continue; } // 체력은 방장이 정함
                 ms.target.baseHP = Mathf.Max(0, ms.target.baseHP - dmg);
                 BotOnHit(ms.target, ms.from); // 봇 복수용 (Bots.cs)

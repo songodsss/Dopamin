@@ -65,10 +65,10 @@ namespace Dopamin
         public const float PickEndWait = 3f;       // 모두 고르면 이만큼 뒤 시작 (바꿀 시간)
 
         public const float RockRare = 0.06f;       // 바위: 슬롯마다 별빛석 덤 확률 (옛 15%는 수입 +70%라 너무 셈)
-        public const float JellyBag = 1.25f;       // 젤리: 가방 배수 (기본 32 → 40). 2026-12-08: 느려지는 벌칙 없앰
+        // 젤리: 2026-12-08 유저 선택으로 "말랑 기지"(미사일 피해 감소)로 바뀜. 옛 가방 +50%·느려짐은 없앰
+        public const float JellyBag = 1f;          // 젤리: 가방 배수 (보통과 같음)
         public const float JellySlowMax = 0f;      // 젤리: (옛) 가방 가득일 때 느려지는 정도 — 0 = 안 느려짐
-        public const float JellyCloneCool = 90f;   // 젤리: 말랑 분신 쿨타임(초)
-        public const float JellyCloneSpeed = 13f;  // 젤리: 분신이 상인에게 굴러가는 속도 (m/초)
+        public const float JellyBaseDmg = 0.8f;    // 젤리: 내 기지가 받는 미사일 피해 배수 (-20%)
         public const float ShellPressure = 0.5f;   // 소라: 판 뒤 시세 하락 배수
         public const float ShellShop = 0.8f;       // 소라: 상인 가게 물건값 배수 (20% 할인, 2026-12-08)
         public const float FluffJump = 16f;        // 솜털: 점프 힘 (보통 11)
@@ -77,6 +77,8 @@ namespace Dopamin
         public const float CactusO2 = 0.5f;        // 선인장: 산소 닳는 배수 (옛 1/3은 마을에서 산소를 거의 안 씀)
         public const float FlameRun = 1.15f;       // 불꽃: 달리기 속도 배수
         public const float FlameRunO2 = 0.5f;      // 불꽃: 달리기 추가 산소 배수
+        public const float PlanetMeteorR = 60f;    // 행성: 유성 착지점이 이 거리 안이면 끌어옴 (2026-12-08, 유저 선택)
+        public const float PlanetBend = 0.5f;      // 행성: 착지점이 행성족 쪽으로 휘는 비율
         public const float PlanetR = 14f;          // 행성: 끌어당기는 거리 (10 → 14, 2026-12-08)
         public const float OwlRadar = 90f;         // 부엉이: 미니맵에 황무지 광석 보이는 거리
         public const int OwlNodeMul = 2;           // 부엉이: 황무지 광석 덩이를 캐면 이만큼 나옴 (보통 1, 2026-12-08)
@@ -113,7 +115,7 @@ namespace Dopamin
         public static readonly RaceDef[] Races =
         {
             new RaceDef("rock", "바위족", 0x8f8478, "광맥 감각", "슬롯 돌릴 때 6% 확률로 별빛석(900) 1개 덤", "광산", "광산에 붙어서 슬롯을 많이 돌릴수록 이득"),
-            new RaceDef("jelly", "젤리족", 0x6ee36a, "말랑 주머니", "가방 40칸 + [Q] 말랑 분신: 고른 광석을 작은 젤리가 상인에게 들고 가서 대신 팔아 줌 (쿨 90초, 도착할 때 시세)", "운반", "황무지에서 마을로 안 돌아가고 계속 캠"),
+            new RaceDef("jelly", "젤리족", 0x6ee36a, "말랑 기지", "내 기지가 말랑해서 미사일을 맞으면 출렁 튕기며 피해 20% 감소 (-10 → -8)", "생존", "남보다 오래 버팀. 마지막 생존자 싸움에 강함"),
             new RaceDef("robot", "기계족", 0xff9a3c, "시세 분석", "다음 시세가 오를지 내릴지 화살표로 보임 + 시세 폭등이 끝나자마자 다음 폭등 광석을 앎 (나만 봄)", "시세", "팔 타이밍을 알고, 그 정보를 다른 사람에게 팔 수도 있음"),
             new RaceDef("shroom", "버섯족", 0xe8505b, "포자 감지", "유성이 떨어지기 시작할 때 착지 지점이 지도에 바로 보임 + 파편 위치 보임(스캐너 없이)", "유성", "유성 경쟁에서 몇 초 먼저 출발"),
             new RaceDef("shell", "소라족", 0xff8fa3, "흥정", "상인 가게 물건 전부 20% 할인 (미사일 1500 → 1200) + 내가 판 뒤 시세가 절반만 떨어짐", "상점", "미사일·방어막을 남보다 싸게, 같은 광석을 나눠 팔아도 값이 잘 안 떨어짐"),
@@ -121,7 +123,7 @@ namespace Dopamin
             new RaceDef("star", "별족", 0xffc93c, "별의 행운", "연구원 뽑기에서 좋은 게 더 잘 나옴 (전설 5% → 12%) + 연구소 강화 성공률 +5%p, 실패하면 다음 확률이 두 배로 오름(+10%p)", "뽑기", "코인을 뽑기·강화에 쓸수록 이득"),
             new RaceDef("cactus", "선인장족", 0x5cb85c, "산소 저장", "산소가 절반 속도로 닳음. 기지에 덜 돌아가고 황무지 멀리 탐사", "탐사", "황무지 깊은 곳(좋은 광석)까지 오래 머무름"),
             new RaceDef("flame", "불꽃족", 0xff7a2e, "불꽃 질주", "달리기 15% 더 빠르고 달릴 때 산소 절반. 불길 자국을 밟은 사람은 누구나 잠깐 빨라짐", "이동", "가장 빠른 달리기. 대신 내 길을 남도 탐"),
-            new RaceDef("planet", "행성족", 0x5b7cfa, "중력 끌기", "주변 14m의 작은 유성 파편과 황무지 광석이 나에게 끌려옴 (큰 덩이는 안 끌림)", "유성", "유성 싸움에서 작은 파편을 쓸어 담음"),
+            new RaceDef("planet", "행성족", 0x5b7cfa, "중력 끌기", "유성이 떨어질 때 착지점 60m 안에 있으면 유성이 내 쪽으로 절반 휘어 옴 + 주변 14m의 작은 유성 파편과 황무지 광석이 나에게 끌려옴 (큰 덩이는 안 끌림)", "유성", "유성 싸움에서 작은 파편을 쓸어 담음"),
             new RaceDef("owl", "부엉이족", 0xa0714f, "밤눈", "황무지 시야가 훨씬 넓고, 주변 90m의 황무지 광석이 미니맵에 보임 + 황무지 광석을 캐면 2개", "탐사", "황무지에서 광석을 남보다 빨리 찾고 두 배로 캠"),
             new RaceDef("ghost", "유령족", 0xb9a6ff, "유령 걸음", "항상 20% 빠름. 대신 가방 18칸(-25%)", "이동", "유성·탐사지점에 제일 먼저 도착. 자주 팔러 가야 함"),
         };

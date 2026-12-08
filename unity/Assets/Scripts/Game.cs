@@ -146,7 +146,6 @@ namespace Dopamin
             if (started && !paused && ((!menuOpen && !keyMenuOpen) || Net.Online)) Step(dt); // 온라인은 메뉴를 열어도 게임이 계속 돎
             if (started && !paused) UpdateHotbar(dt);
             if (started && !paused) UpdateTrade(dt); // 플레이어끼리 거래 (Trade.cs)
-            if (started && !paused) UpdateJellyClones(dt); // 젤리족 말랑 분신 (JellyClone.cs)
             TutUpdate(dt); // 첫 판 튜토리얼 (Tutorial.cs)
             UpdatePanels(dt);
             foreach (var p in players) if (!p.dead) PlaceChar(p);
