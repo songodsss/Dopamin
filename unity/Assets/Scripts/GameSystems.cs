@@ -15,11 +15,12 @@ namespace Dopamin
         }
 
         // ---------- 황무지 광석 ----------
-        public class Node { public Transform t; public string k; public bool alive; public float respawn, warnT; }
+        public class Node { public Transform t; public string k; public bool alive; public float respawn, warnT; public string reg; } // reg: 지역 파밍거리 (Regions.cs)
         readonly List<Node> nodes = new List<Node>();
 
         void SpawnNode(Node n)
         {
+            if (n != null && n.reg != null) { RespawnRegNode(n); return; } // 지역 파밍거리는 그 지역 안에서
             float a = U.R(0, Mathf.PI * 2f), d = U.R(Cfg.VillageR + 12f, Cfg.WorldR - 14f);
             float far = U.Sstep(Cfg.VillageR + 12f, Cfg.WorldR - 14f, d); // 멀리 갈수록 좋은 광석
             string k = U.WPick(new Dictionary<string, float> { { "cu", 45 * (1f - 0.6f * far) }, { "ag", 30 }, { "au", 15 * (1f + far) }, { "sap", 6 * (1f + 1.5f * far) }, { "eme", 3 * (1f + 2f * far) }, { "dia", 1 * (1f + 3f * far) } });
@@ -40,6 +41,7 @@ namespace Dopamin
             {
                 if (!n.alive) { if (Net.IsClientOnly) continue; n.respawn -= dt; if (n.respawn <= 0f) { SpawnNode(n); NetPickSync(0, nodes.IndexOf(n)); } continue; } // 온라인: 방장이 되살리고 알려 줌
                 n.warnT -= dt;
+                if (n.reg != null) continue; // 지역 파밍거리는 땅에 박혀 있음 (안 돎, 안 끌려옴)
                 Vector3 np = n.t.position;
                 n.t.rotation = Quaternion.Euler(Mathf.Sin(T * 1.3f + np.x) * 8f, T * 40f, 0f); // 빙글빙글 + 살짝 끄덕
                 // 줍기는 이제 드릴로 직접 캐야 함 (DrillMine.cs). 여기선 행성족 끌어당김만

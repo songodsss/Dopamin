@@ -117,7 +117,7 @@ namespace Dopamin
                 var n = nodes[idx];
                 if (!alive) { n.alive = false; if (n.t != null) n.t.gameObject.SetActive(false); return; }
                 if (n.t != null) Destroy(n.t.gameObject);
-                n.t = OreModel(k, world, U.OnGround(x, z, 0.8f), 0.8f);
+                n.t = n.reg != null ? RegNodeModel(n.reg, k, U.OnGround(x, z)) : OreModel(k, world, U.OnGround(x, z, 0.8f), 0.8f);
                 n.k = k; n.alive = true; n.respawn = 0f;
             }
             else

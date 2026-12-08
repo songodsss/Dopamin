@@ -134,7 +134,7 @@ namespace Dopamin
         public static float H(float x, float z)
         {
             float r = Mathf.Sqrt(x * x + z * z);
-            float h = Apply(x, z, Base(x, z), true);
+            float h = Apply(x, z, B(x, z), true);
             h += U.Sstep(Cfg.WorldR - 15f, Cfg.WorldR + 25f, r) * 35f; // 바깥 벽 산맥
             return h;
         }
@@ -156,11 +156,15 @@ namespace Dopamin
         }
 
         // 지금까지 얹은 지형 기준으로 (x,z) 높이 (평평하게 다지는 높이 계산용)
-        static float Cur(float x, float z) { return Apply(x, z, Base(x, z), true); }
+        static float Cur(float x, float z) { return Apply(x, z, B(x, z), true); }
+
+        // 기본 지형 + 지역 모양(사구 물결, 용암·온천 계단 바위: Regions.cs)
+        static float B(float x, float z) { return Region.Shape(x, z, Base(x, z)); }
 
         public static void Setup(IList<Spot> spots)
         {
             feats.Clear();
+            Region.Setup(spots); // 지역 테마 (Regions.cs)
             // 고정 운석 구덩이 (탐사지점과 겹치지 않게)
             var rnd = new System.Random(4242);
             int made = 0;
@@ -170,6 +174,7 @@ namespace Dopamin
                 float x = Mathf.Cos(a) * d, z = Mathf.Sin(a) * d, cr = 7f + (float)rnd.NextDouble() * 9f;
                 bool ok = true;
                 foreach (var s in spots) if (Dist(x, z, s.x, s.z) < cr + 34f) ok = false;
+                foreach (var g in Region.All) if (Dist(x, z, g.x, g.z) < cr + g.r + 4f) ok = false;
                 foreach (var f in feats) if (Dist(x, z, f.x, f.z) < cr + f.r + 8f) ok = false;
                 if (!ok) continue;
                 Add(Kind.Crater, x, z, cr, cr * 0.32f, cr * 0.16f);
@@ -218,7 +223,16 @@ namespace Dopamin
                 }
                 // 소품이 놓일 자리는 평평하게
                 var pad = Add(Kind.Pad, s.x, s.z, s.id == "ruin" ? 13f : s.id == "geyser" ? 10f : 9f);
-                pad.target = Apply(s.x, s.z, Base(s.x, s.z), false);
+                pad.target = Apply(s.x, s.z, B(s.x, s.z), false);
+            }
+            // 새 지역: 용암 균열대 가운데 작은 화산
+            var lv = Region.Get("lava");
+            if (lv != null) { Add(Kind.Mound, lv.x, lv.z, 9f, 9f); Add(Kind.Crater, lv.x, lv.z, 3.2f, 2.2f, 0.5f); }
+            // 온천 웅덩이 / 유사 자리는 살짝 파서 평평하게
+            foreach (var c in Region.Circs)
+            {
+                float t = Cur(c.x, c.z) - (c.kind == "pool" ? 0.35f : 0.25f);
+                Add(Kind.Basin, c.x, c.z, c.r + 1.2f).target = t;
             }
         }
 
