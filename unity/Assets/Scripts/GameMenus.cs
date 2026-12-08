@@ -90,7 +90,7 @@ namespace Dopamin
             GUI.color = CAccent;
             GUI.Label(new Rect(0, VH * 0.12f + bob, VW, 120), "도파민게임", title);
             GUI.color = old;
-            GUI.Label(new Rect(0, VH * 0.12f + 112, VW, 30), "<color=" + Hx(CDim) + ">우주 광부 파티 게임 · 슬롯은 운, 승부는 말빨</color>", new GUIStyle(sLabel) { alignment = TextAnchor.MiddleCenter, fontSize = 20 });
+            GUI.Label(new Rect(0, VH * 0.12f + 112, VW, 30), "<color=" + Hx(CDim) + ">변신 이주민들의 새 행성 적응 테스트 · 슬롯은 운, 승부는 말빨</color>", new GUIStyle(sLabel) { alignment = TextAnchor.MiddleCenter, fontSize = 20 });
 
             // 버튼: 종족들이 서 있는 가운데를 가리지 않게 아래쪽에 (큰 시작 버튼 + 한 줄)
             var big = new GUIStyle(sBtnPri) { fontSize = 26, padding = new RectOffset(14, 14, 14, 14) };
@@ -117,13 +117,14 @@ namespace Dopamin
             if (homeHelp)
             {
                 float w = Mathf.Min(560f, VW - 40f);
-                Rect r = new Rect(VW / 2 - w / 2, VH * 0.24f + 60, w, 260);
+                Rect r = new Rect(VW / 2 - w / 2, VH * 0.24f + 60, w, 300);
                 Box(r);
                 GUI.Label(new Rect(r.x + 22, r.y + 16, r.width - 44, r.height - 30),
-                    "<b>목표</b>: 미사일로 상대 기지를 전부 부수기. 시간제한 없음\n" +
-                    "기지 체력 " + Cfg.BaseHP + ", 0이 되면 탈락 (관전하면서 베팅 가능)\n\n" +
+                    "<b>이주 적응 테스트</b>: 고향 별을 잃은 우리는 변신 이주민! 판마다 다른 종족으로 변신해 새 행성에서 살아 봐요\n" +
+                    "<b>목표</b>: 정착권은 한정! 미사일로 상대 기지를 전부 부수고 끝까지 버티기. 시간제한 없음\n" +
+                    "기지 체력 " + Cfg.BaseHP + ", 0이 되면 탈락 (모선에서 관전하면서 베팅 가능)\n\n" +
                     "1. <b>광산</b>에 들어가 슬롯 드릴로 광석 캐기\n" +
-                    "2. <b>상인 가게</b>에서 팔기 (많이 팔리면 시세가 내려가요)\n" +
+                    "2. <b>상인 가게</b>(모선 보급관)에서 팔기 (많이 팔리면 시세가 내려가요)\n" +
                     "3. 코인으로 <b>발사 관제실</b> 미사일, <b>연구소</b> 연구원 뽑기(채굴 연구원은 기지에서 자동 채굴)·운빨 강화, <b>베팅 라운지</b> 도박\n" +
                     "4. 산소는 계속 닳아요. <b>내 기지</b>에서 충전\n" +
                     "5. 유성이 떨어지면 드릴(" + Keys.Name("drill") + " 꾹)로 먼저 캐는 사람이 임자\n\n" +

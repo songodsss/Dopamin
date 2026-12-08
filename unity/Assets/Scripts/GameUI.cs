@@ -542,7 +542,7 @@ namespace Dopamin
 
         void DrawLounge()
         {
-            Header("베팅 라운지", CoinsLine());
+            Header("베팅 라운지", "대기 이주민들의 내기판 · 누가 끝까지 버틸까?   " + CoinsLine());
             GUILayout.BeginHorizontal();
             string[] tabs = { "룰렛", "주사위", "우승자 베팅" };
             for (int i = 0; i < 3; i++) if (Btn(tabs[i], !loungeBusy, loungeTab == i)) { loungeTab = i; loungeMsg = ""; }

@@ -59,9 +59,9 @@ namespace Dopamin
             float x0 = pad, w = RW - pad * 2, y = pad;
 
             // ---- 제목 ----
-            string title = winner == me ? "승리! 마지막까지 기지를 지켰어요" : winner.name + " 승리!";
+            string title = winner == me ? "적응 성공! 마지막까지 기지를 지켜 정착권 획득" : winner.name + " 적응 성공! 정착권 획득";
             UiFonts.ShadowLabel(new Rect(x0, y, w, 56f), "<color=" + Hx(winner == me ? CAccent : Color.white) + ">" + title + "</color>", rsTitle);
-            if (GUI.Button(new Rect(RW - 14 - 150, 12, 150, 34), "시상식 다시 보기", new GUIStyle(sBtn) { fontSize = 14 })) StartCeremony(); // Ceremony.cs
+            if (GUI.Button(new Rect(RW - 14 - 150, 12, 150, 34), "선정식 다시 보기", new GUIStyle(sBtn) { fontSize = 14 })) StartCeremony(); // Ceremony.cs
             y += 56f;
             GUI.Label(new Rect(x0, y, w, 32f), "걸린 시간 " + Mathf.FloorToInt(gameT / 60) + "분 " + Mathf.FloorToInt(gameT % 60) + "초", rsSub);
             y += 32f + 18f;
@@ -69,7 +69,7 @@ namespace Dopamin
             // ---- 순위표 ----
             float cRank = x0 + 14, cName = x0 + 80, cRes = x0 + 430, cCoin = x0 + w - 14;
             GUI.Label(new Rect(cRank, y, 60, 28), "순위", rsHead);
-            GUI.Label(new Rect(cName, y, 300, 28), "광부", rsHead);
+            GUI.Label(new Rect(cName, y, 300, 28), "이주민", rsHead);
             GUI.Label(new Rect(cRes, y, 260, 28), "결과", rsHead);
             GUI.Label(new Rect(cCoin - 140, y, 140, 28), "코인", new GUIStyle(rsHead) { alignment = TextAnchor.MiddleRight });
             y += 32f;
@@ -110,7 +110,7 @@ namespace Dopamin
                 float bx = x0 + 18, bw = w - 36; y += 10f;
                 UiFonts.ShadowLabel(new Rect(bx, y, bw, 40f), "<color=#fff38a>★ 별조각 +" + R.total + "</color>", rsShard); y += 40f;
                 GUI.Label(new Rect(bx, y, bw, lineH), "순위 " + R.rankPts + "  ·  잭팟 " + R.jackPts + "  ·  미사일 명중 " + R.hitPts + "  ·  버틴 시간 " + R.timePts, rsSmall); y += lineH;
-                string lv = "<color=#ffffff>" + DB.Race(R.race).name + " 레벨 " + R.lvAfter + "</color>" + (R.lvAfter > R.lvBefore ? "  <color=" + Hx(CGood) + ">레벨 업!</color>" : "") + "  (경험치 +" + R.xpGain + ")";
+                string lv = "<color=#ffffff>" + DB.Race(R.race).name + " 적응 기록 Lv " + R.lvAfter + "</color>" + (R.lvAfter > R.lvBefore ? "  <color=" + Hx(CGood) + ">레벨 업!</color>" : "") + "  (경험치 +" + R.xpGain + ")";
                 GUI.Label(new Rect(bx, y, bw, lineH), lv, rsSmall); y += lineH;
                 for (int i = 0; i < Mathf.Min(unl, RMaxUnlock); i++) { GUI.Label(new Rect(bx, y, bw, lineH), "<color=" + Hx(CGood) + ">새로 열림: " + R.unlocked[i] + "</color>", rsSmall); y += lineH; }
                 if (unl > RMaxUnlock) { GUI.Label(new Rect(bx, y, bw, lineH), "<color=" + Hx(CGood) + ">외 " + (unl - RMaxUnlock) + "개 더 열림 (꾸미기에서 확인)</color>", rsSmall); y += lineH; }

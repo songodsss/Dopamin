@@ -263,7 +263,7 @@ namespace Dopamin
                 Place(g, s.x, s.z, rot);
                 colls.Add(new Vector3(s.x, s.z, 4f)); AddOccluder(g);
                 doors[1] = Front(s, rot, 5f);
-                AddLabel("상인", U.OnGround(s.x, s.z, 12.5f));
+                AddLabel("상인 · 모선 보급관", U.OnGround(s.x, s.z, 12.5f));
             }
             // 연구소 (가챠)
             {
@@ -276,7 +276,7 @@ namespace Dopamin
                 Place(g, s.x, s.z, rot);
                 colls.Add(new Vector3(s.x, s.z, 6.2f)); AddOccluder(g);
                 doors[2] = Front(s, rot, 8.5f);
-                AddLabel("연구소", U.OnGround(s.x, s.z, 14f));
+                AddLabel("연구소 · 모선 과학팀", U.OnGround(s.x, s.z, 14f));
             }
             // 발사대
             {
@@ -434,9 +434,9 @@ namespace Dopamin
             started = true; paused = false;
             meteorAt = U.R(30f, 60f);
             CosSetupMatch(); // 꾸미기: 모자/얼굴/스킨/기지 색/깃발
-            Toast("상대 기지를 미사일로 전부 부수면 승리! 시간제한 없음", 2);
+            Toast("적응 테스트 시작! 상대 기지를 전부 부수고 끝까지 버티면 정착권 획득", 2);
             Sfx.Win();
-            Toast(me.race.name + "로 시작! 능력: " + me.race.abil, 2);
+            Toast(me.race.name + "으로 변신 완료! 능력: " + me.race.abil, 2);
             Toast("광산에서 슬롯을 돌려 광석을 캐 보세요 (E)");
             HtBegin(); // 하프타임 (Halftime.cs)
             LuckBegin(); // 운빨 이벤트 (Luck.cs). 방장만 쓰는 Random 이 있어서 맨 끝에

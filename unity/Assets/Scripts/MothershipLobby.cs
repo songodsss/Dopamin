@@ -355,7 +355,7 @@ namespace Dopamin
             // 제목
             var title = new GUIStyle(sTitle) { fontSize = 30 };
             UiFonts.ShadowLabel(new Rect(22, 14, 500, 40), "모선 대기실", title);
-            GUI.Label(new Rect(24, 50, 640, 22), "<color=" + Hx(CDim) + ">행성 궤도 위 · 창밖이 우리가 내려갈 행성이에요</color>", sSmall);
+            GUI.Label(new Rect(24, 50, 640, 22), "<color=" + Hx(CDim) + ">행성 궤도 위 · 창밖이 우리가 적응 테스트할 새 행성이에요</color>", sSmall);
 
             if (lobby != null) DrawLobbyTags(net);
 
@@ -412,7 +412,7 @@ namespace Dopamin
                 GUILayout.EndHorizontal();
             }
             string info = host
-                ? "참가 " + humans + "명 + 봇 " + net.botCount + " · 출발하면 모두 종족을 골라요 (" + (int)Abil.PickTime + "초, 겹치기 없음)"
+                ? "참가 " + humans + "명 + 봇 " + net.botCount + " · 출발하면 모두 이번 판 변신 DNA를 골라요 (" + (int)Abil.PickTime + "초, 겹치기 없음)"
                 : net.members.Count == 0 ? "방장 컴퓨터에 연결 중…" : (lobbyReady ? "준비 완료! 방장이 출발하길 기다리는 중…" : "준비 완료를 누르면 방장이 출발할 수 있어요") + " · 준비 " + readyN + "/" + need;
             GUILayout.Label("<color=" + Hx(CDim) + ">" + info + "</color>", new GUIStyle(sSmall) { wordWrap = false });
             GUILayout.EndArea();

@@ -215,7 +215,7 @@ namespace Dopamin
             launchT = -1f;
             snapCam = true;
             camYaw = Mathf.Atan2(me.pos.x, me.pos.z);
-            Toast("착륙 완료! 여기가 내 기지예요. 상대 기지를 미사일로 전부 부수면 승리", 2);
+            Toast("착륙 완료! 여기가 내 기지예요. 끝까지 버티면 정착권 획득!", 2);
             Sfx.Win();
         }
 
@@ -273,7 +273,7 @@ namespace Dopamin
                 var st = new GUIStyle(sHuge) { fontSize = 58 };
                 Color old = GUI.color; GUI.color = new Color(1f, 1f, 1f, a);
                 UiFonts.ShadowLabel(new Rect(0, bar + 26, VW, 80), "<color=#ffd890>행성으로 출발!</color>", st);
-                UiFonts.ShadowLabel(new Rect(0, bar + 100, VW, 30), "각자 고른 기지 우주선을 타고 내 기지 자리로", new GUIStyle(sCenter) { fontSize = 20 });
+                UiFonts.ShadowLabel(new Rect(0, bar + 100, VW, 30), "변신 완료! 기지 우주선을 타고 새 행성으로", new GUIStyle(sCenter) { fontSize = 20 });
                 GUI.color = old;
             }
             LShip my = lships.Find(l => l.p == me);

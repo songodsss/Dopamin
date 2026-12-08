@@ -271,9 +271,9 @@ namespace Dopamin
             // 위: 시상식 제목 + 우승자
             var stT = new GUIStyle(sHuge) { fontSize = 58, richText = true };
             var stS = new GUIStyle(sCenter) { fontSize = 24, richText = true };
-            UiFonts.ShadowLabel(new Rect(0, 26, VW, 70), "<color=#ffd34d>★ 시상식 ★</color>", stT, 3f);
+            UiFonts.ShadowLabel(new Rect(0, 26, VW, 70), "<color=#ffd34d>★ 정착민 선정식 ★</color>", stT, 3f);
             if (winner != null)
-                UiFonts.ShadowLabel(new Rect(0, 96, VW, 36), "<color=" + Hx(winner.race.col) + ">" + winner.name + "</color> 우승!" + (winner == me ? "  <color=#ffd34d>(나)</color>" : ""), stS);
+                UiFonts.ShadowLabel(new Rect(0, 96, VW, 36), "<color=" + Hx(winner.race.col) + ">" + winner.name + "</color> 정착 확정!" + (winner == me ? "  <color=#ffd34d>(나)</color>" : ""), stS);
 
             // 단상 숫자 + 이름표
             var stNum = new GUIStyle(sHuge) { fontSize = 64, richText = true };
@@ -295,7 +295,7 @@ namespace Dopamin
                 string nm = (c.p == me ? "<color=#ffd34d>" + c.p.name + "</color>" : "<color=" + Hx(Color.Lerp(c.p.race.col, Color.white, 0.35f)) + ">" + c.p.name + "</color>");
                 if (top)
                 {
-                    string head = c.rank == 0 ? "<color=#ffd34d>우승</color>  " : "";
+                    string head = c.rank == 0 ? "<color=#ffd34d>정착민</color>  " : "";
                     UiFonts.ShadowLabel(new Rect(s.x - 130, s.y - 30, 260, 30), head + nm, stName);
                 }
                 else UiFonts.ShadowLabel(new Rect(s.x - 100, s.y, 200, 24), (c.rank + 1) + "등  " + nm, stLose);
