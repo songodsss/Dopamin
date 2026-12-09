@@ -20,20 +20,23 @@ namespace Dopamin
         const int KICK = 10, SNARE = 11, HAT = 12, SHAKER = 13, RIM = 14, CLINK = 15;
         // 박진감용 (2026-12-09): 신스 스탭/리드/아르페지오, 박수, 심벌, 탐, 상승음
         const int STAB = 20, SAWLEAD = 21, ARP = 22, CLAP = 23, CRASH = 24, TOM = 25, RISER = 26, OHAT = 27;
+        // 일렉기타 (2026-12-10 유저: "일렉기타 나오는 것도 가능한가"): 줄 튕김(카플러스-스트롱) → 기타 버스에서 한꺼번에 찌그러뜨림(디스토션) + 앰프 스피커 느낌 필터
+        const int GTR = 28, GMUTE = 29;
         static bool IsDrum(int ins) { return (ins >= KICK && ins <= RIM) || ins == CLAP || ins == CRASH || ins == TOM || ins == RISER || ins == OHAT; }
 
         class Song
         {
-            public float[] dry, wet, drm, duck;
+            public float[] dry, wet, drm, duck, gtr;
             public int n;
-            public float pump;       // 킥이 칠 때 나머지 소리가 쑥 눌렸다 올라오는 양 (펌핑) 0~1
+            public float pump;
+            public float drive = 14f, gtrVol = 1f; // 기타 찌그러짐 정도 / 크기       // 킥이 칠 때 나머지 소리가 쑥 눌렸다 올라오는 양 (펌핑) 0~1
             public double beat;      // 1박 길이(초)
             public Random rnd;
             public Song(double bpm, int bars, int seed)
             {
                 beat = 60.0 / bpm;
                 n = (int)(bars * 4 * beat * Rate);
-                dry = new float[n]; wet = new float[n]; drm = new float[n]; duck = new float[n];
+                dry = new float[n]; wet = new float[n]; drm = new float[n]; duck = new float[n]; gtr = new float[n];
                 for (int i = 0; i < n; i++) duck[i] = 1f;
                 rnd = new Random(seed);
             }
@@ -54,6 +57,8 @@ namespace Dopamin
                 case BELL: case VIBE: rel = 0.6; break;
                 case KICK: case SNARE: case HAT: case SHAKER: case RIM: case CLINK: case CLAP: case CRASH: case TOM: case RISER: case OHAT: rel = 0.05; break;
                 case STAB: rel = 0.08; break;
+                case GTR: rel = 0.12; break;
+                case GMUTE: rel = 0.03; break;
                 default: rel = 0.12; break;
             }
             tail = dur + rel * 5.0;
@@ -61,9 +66,18 @@ namespace Dopamin
             if (ins == VIBE || ins == EP || ins == PLUCK) tail = Math.Max(tail, 1.6);
             if (ins == KICK) tail = 0.45; if (ins == SNARE) tail = 0.3; if (ins == HAT) tail = 0.12; if (ins == SHAKER) tail = 0.15; if (ins == RIM) tail = 0.08; if (ins == CLINK) tail = 0.5;
             if (ins == CLAP) tail = 0.35; if (ins == CRASH) tail = 2.0; if (ins == TOM) tail = 0.5; if (ins == RISER) tail = dur; if (ins == OHAT) tail = 0.4;
+            if (ins == GMUTE) tail = Math.Min(tail, 0.35);
             int len_ = (int)(tail * Rate), s0 = (int)(b0 * s.beat * Rate);
             double ph = 0, ph2 = 0, ph3 = 0; float lp = 0f, lp2 = 0f, prevN = 0f;
             var nr = new Random((int)(b0 * 1000) ^ (int)(midi * 7919) ^ ins);
+            float[] ks = null; int ksN = 0, ksI = 0;
+            if (ins == GTR || ins == GMUTE)
+            {
+                ksN = Math.Max(2, (int)Math.Round(Rate / f));
+                ks = new float[ksN];
+                float l = 0f;
+                for (int k = 0; k < ksN; k++) { l += ((float)(nr.NextDouble() * 2 - 1) - l) * (ins == GMUTE ? 0.35f : 0.7f); ks[k] = l; }
+            }
             for (int i = 0; i < len_; i++)
             {
                 double t = (double)i / Rate;
@@ -201,6 +215,16 @@ namespace Dopamin
                             v = hp * k * k * 0.7;
                         }
                         break;
+                    case GTR: case GMUTE:
+                        {
+                            int j = ksI, j2 = (ksI + 1) % ksN;
+                            float y = ks[j];
+                            float damp = ins == GMUTE ? 0.985f : 0.9985f;
+                            ks[j] = (ks[j] * 0.5f + ks[j2] * 0.5f) * damp;
+                            ksI = j2;
+                            v = y * Math.Min(1.0, t / 0.002) * relEnv;
+                        }
+                        break;
                     default: // CLINK: 금속 쨍 (광산)
                         ph += f / Rate;
                         v = (Math.Sin(TAU * ph) + 0.6 * Math.Sin(TAU * 2.76 * ph) + 0.4 * Math.Sin(TAU * 5.4 * ph)) * Math.Exp(-t * 9.0) * 0.5;
@@ -208,6 +232,7 @@ namespace Dopamin
                 }
                 int idx = (s0 + i) % s.n;
                 float o = (float)v * vol;
+                if (ins == GTR || ins == GMUTE) { s.gtr[idx] += o; continue; } // 리버브는 기타 버스 처리 뒤에 따로
                 if (IsDrum(ins)) s.drm[idx] += o; else s.dry[idx] += o;
                 s.wet[idx] += o * send;
             }
@@ -322,8 +347,29 @@ namespace Dopamin
             return y;
         }
 
+        // 기타 버스: 낮은 웅웅 깎기 → 세게 찌그러뜨리기 → 앰프 스피커처럼 높은 치찰음 깎기 → 노래에 섞기
+        static void GuitarBus(Song s)
+        {
+            bool any = false;
+            for (int i = 0; i < s.n; i += 64) if (s.gtr[i] != 0f) { any = true; break; }
+            if (!any) return;
+            float hpX = 0f, hpY = 0f, l1 = 0f, l2 = 0f, l3 = 0f;
+            for (int pass = 0; pass < 2; pass++) // 두 바퀴: 이음새에서 필터가 끊기지 않게
+                for (int i = 0; i < s.n; i++)
+                {
+                    float x = s.gtr[i];
+                    hpY = 0.985f * (hpY + x - hpX); hpX = x;                   // 저음 깎기 (약 50Hz)
+                    float d = (float)Math.Tanh(hpY * s.drive);                  // 디스토션
+                    d = 0.75f * d + 0.25f * (float)Math.Tanh(d * 3f);
+                    l1 += (d - l1) * 0.42f; l2 += (l1 - l2) * 0.42f; l3 += (l2 - l3) * 0.6f; // 스피커 (약 3~4kHz 위 깎기)
+                    float y = l3 * 0.21f * s.gtrVol;
+                    if (pass == 1) { s.dry[i] += y; s.wet[i] += y * 0.12f; }
+                }
+        }
+
         static float[] Mix(Song s, float wetAmt, float room = 0.84f)
         {
+            GuitarBus(s);
             var rv = Reverb(s.wet, room, 0.3f);
             var o = new float[s.n];
             double sum = 0;
@@ -460,6 +506,42 @@ namespace Dopamin
             foreach (var p in at) Chord(s, b * 4 + p, 0.35, C(up, ch), vol, STAB, 0.3f);
         }
 
+        // 파워코드 (근음 + 5도 + 옥타브), 살짝 긁듯이
+        static void Power(Song s, double b0, double len, int root, float vol, bool mute)
+        {
+            int ins = mute ? GMUTE : GTR;
+            Note(s, b0, len, root, vol, ins);
+            Note(s, b0 + 0.012, len, root + 7, vol * 0.85f, ins);
+            if (!mute) Note(s, b0 + 0.024, len, root + 12, vol * 0.6f, ins);
+        }
+        static int GRoot(int[] ch) { int r = ch[0] % 12 + 40; if (r > 47) r -= 12; return r; } // 기타 저음 줄 (E2~B2)
+
+        // 기타 리프 한 마디. style 0: 8분 칙칙 + 박마다 쾅 / 1: 16분 칙칙칙칙 (빠른 메탈) / 2: 쾅—쾅 길게 (넓은 느낌)
+        static void Riff(Song s, int b, int[] ch, int style, float vol)
+        {
+            int r = GRoot(ch);
+            if (style == 0)
+            {
+                Power(s, b * 4, 0.7, r, vol, false);
+                for (int e = 2; e < 8; e++) if (e != 5) Power(s, b * 4 + e * 0.5, 0.25, r, vol * 0.8f, true);
+                Power(s, b * 4 + 2.5, 0.5, r, vol, false);
+            }
+            else if (style == 1)
+            {
+                for (int x = 0; x < 16; x++)
+                {
+                    bool acc = x == 0 || x == 6 || x == 12;
+                    if (acc) Power(s, b * 4 + x * 0.25, 0.45, r, vol, false);
+                    else if (x != 7 && x != 13) Power(s, b * 4 + x * 0.25, 0.15, r, vol * 0.75f, true);
+                }
+            }
+            else
+            {
+                Power(s, b * 4, 1.9, r, vol, false);
+                Power(s, b * 4 + 2.5, 1.4, r, vol * 0.9f, false);
+            }
+        }
+
         // ---- 홈: 두근두근 설레는 곡 (112 BPM, C장조) ----
         static float[] Home()
         {
@@ -500,7 +582,7 @@ namespace Dopamin
                 Beat(s, b, 0.5f, true, true, drop || b >= 4);
                 OffBass(s, b, r, 0.3f);
                 Arp16(s, b, ch, 24, drop ? 0.05f : 0.06f, pat);
-                if (drop) { Stabs(s, b, ch, 12, 0.05f, new[] { 0.0, 0.75, 1.5, 2.5, 3.0 }); Chord(s, b * 4, 4, C(12, ch), 0.035f, PAD, 0.4f); }
+                if (drop) { Stabs(s, b, ch, 12, 0.04f, new[] { 0.0, 0.75, 1.5, 2.5, 3.0 }); Chord(s, b * 4, 4, C(12, ch), 0.03f, PAD, 0.4f); Riff(s, b, ch, 0, 0.5f); }
                 else if (b % 2 == 0) Chord(s, b * 4, 2, C(24, ch), 0.04f, BELL, 0.5f, 0.05);
             }
             Note(s, 0, 1, 0, 0.45f, CRASH, 0.4f);
@@ -534,7 +616,8 @@ namespace Dopamin
                 for (int x = 0; x < 16; x++) Note(s, b * 4 + x * 0.25, 0.1, 0, x % 2 == 1 ? 0.06f : 0.035f, SHAKER, 0f);
                 Chord(s, b * 4, 4, C(12, ch), 0.045f, PAD, 0.6f);
                 if (b >= 4) Arp16(s, b, ch, 24, 0.04f, new[] { 0, 2, 1, 2, 0, 2, 3, 2 });
-                if (drop) Stabs(s, b, ch, 12, 0.035f, new[] { 0.0, 1.5, 2.5 });
+                if (drop) { Stabs(s, b, ch, 12, 0.03f, new[] { 0.0, 1.5, 2.5 }); Riff(s, b, ch, 0, 0.5f); }
+                else if (b >= 4) Riff(s, b, ch, 2, 0.4f);
             }
             Note(s, 0, 1, 0, 0.4f, CRASH, 0.5f);
             Fill(s, 7, 0.3f); Fill(s, 15, 0.26f);
@@ -605,8 +688,9 @@ namespace Dopamin
                 Beat(s, b, 0.55f, true, true, true);
                 Note(s, b * 4 + 3.75, 0.2, 0, 0.35f, KICK, 0f);
                 Note(s, b * 4 + 1, 0.3, 0, 0.3f, SNARE, 0.2f); Note(s, b * 4 + 3, 0.3, 0, 0.3f, SNARE, 0.2f);
-                Stabs(s, b, ch, 12, 0.05f, new[] { 0.0, 0.75, 1.5, 2.25, 3.0 });
+                Stabs(s, b, ch, 12, 0.035f, new[] { 0.0, 0.75, 1.5, 2.25, 3.0 });
                 Chord(s, b * 4, 4, C(0, ch), 0.04f, PAD, 0.4f);
+                Riff(s, b, ch, 1, 0.55f);
                 // 경보음 (반음 오르내림)
                 if (b < 4) for (int q = 0; q < 4; q++) Note(s, b * 4 + q, 0.45, 81 + (q % 2), 0.05f, SAWLEAD, 0.3f);
             }
@@ -654,8 +738,9 @@ namespace Dopamin
                 }
                 else
                 {
-                    Stabs(s, b, ch, 12, 0.05f, new[] { 0.0, 0.75, 1.5, 2.5, 3.25 });
+                    Stabs(s, b, ch, 12, 0.035f, new[] { 0.0, 0.75, 1.5, 2.5, 3.25 });
                     Chord(s, b * 4, 4, C(0, ch), 0.035f, PAD, 0.4f);
+                    Riff(s, b, ch, drop ? 0 : 2, 0.5f);
                     if (b % 2 == 0) Note(s, b * 4, 0.15, 96, 0.03f, BELL, 0.6f); // 레이더 삑
                 }
             }
