@@ -16,6 +16,10 @@ namespace Dopamin
         public Vector3 door;     // 바깥 문 발판 (봇이 걸어가는 곳)
         public readonly List<Vector3> stations = new List<Vector3>(); // 안쪽 기계 앞 (봇이 서는 곳)
         public Vector3 ExitPad { get { return c + new Vector3(0f, 0f, -hd + 1.2f); } }
+        // 최적화: 카메라가 이 방 안에 있을 때만 방 물건을 켜고 움직임 (RoomCulling)
+        public Transform root;
+        public readonly List<System.Action<float>> anim = new List<System.Action<float>>();
+        public bool shown = true;
     }
 
     public partial class Game
@@ -38,7 +42,8 @@ namespace Dopamin
 
             var t = NewGroup("Room_" + name);
             t.position = R.c;
-            var ctx = new RoomDecor.Ctx { t = t, hw = R.hw, hd = R.hd, h = R.h, anim = anim, trim = trim };
+            R.root = t;
+            var ctx = new RoomDecor.Ctx { t = t, hw = R.hw, hd = R.hd, h = R.h, anim = R.anim, trim = trim }; // 방 안 움직임은 방에 있을 때만 돎
             ctx.missile = (id, g) => CosBuild.Missile(id, g);
             RoomDecor.Shell(ctx, style);
             // 출구 문
@@ -70,6 +75,22 @@ namespace Dopamin
         {
             R.stations.Add(R.c + local);
             AddInter(R.c + local, r, () => text, act);
+        }
+
+        // 최적화: 건물 내부 5곳은 맵 멀리 있지만 서로는 90m 간격이라, 한 방에 들어가면 나머지 4곳(등불 포함)까지 그렸음.
+        // 카메라가 있는 방만 켜고, 그 방 움직임(등불 깜빡임, 기계 돌기)만 돌림
+        void RoomCulling(float t)
+        {
+            Vector3 cp = cam != null ? cam.transform.position : Vector3.zero;
+            Room tr = null;
+            if (me != null && started) { var ct = CamTarget(); if (ct != null) tr = ct.room; }
+            foreach (var R in rooms)
+            {
+                bool near = Mathf.Abs(cp.x - R.c.x) < R.hw + 6f && Mathf.Abs(cp.z - R.c.z) < R.hd + 6f && cp.y < R.c.y + R.h + 12f;
+                bool on = near || R == tr || (me != null && R == me.room);
+                if (on != R.shown && R.root != null) { R.shown = on; R.root.gameObject.SetActive(on); }
+                if (on) foreach (var a in R.anim) a(t);
+            }
         }
 
         void RoomColl(Room R, float x, float z, float rad) { colls.Add(new Vector3(R.c.x + x, R.c.z + z, rad)); }

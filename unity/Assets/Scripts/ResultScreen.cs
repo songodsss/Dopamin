@@ -18,17 +18,17 @@ namespace Dopamin
         void InitResultStyles()
         {
             if (rsTitle != null) return;
-            rsTitle = new GUIStyle(sLabel) { font = fontT, fontSize = 40, alignment = TextAnchor.MiddleCenter, wordWrap = false };
-            rsSub = new GUIStyle(sLabel) { fontSize = 19, alignment = TextAnchor.MiddleCenter, wordWrap = false };
+            rsTitle = St(sLabel, font: fontT, size: 40, align: TextAnchor.MiddleCenter, wrap: false);
+            rsSub = St(sLabel, size: 19, align: TextAnchor.MiddleCenter, wrap: false);
             rsSub.normal.textColor = RText2;
-            rsHead = new GUIStyle(sLabel) { font = fontT, fontSize = 17, alignment = TextAnchor.MiddleLeft, wordWrap = false };
+            rsHead = St(sLabel, font: fontT, size: 17, align: TextAnchor.MiddleLeft, wrap: false);
             rsHead.normal.textColor = RText2;
-            rsRow = new GUIStyle(sLabel) { fontSize = 21, alignment = TextAnchor.MiddleLeft, wordWrap = false, clipping = TextClipping.Clip };
-            rsRowR = new GUIStyle(rsRow) { alignment = TextAnchor.MiddleRight };
-            rsSmall = new GUIStyle(sLabel) { fontSize = 17, alignment = TextAnchor.MiddleLeft, wordWrap = false, clipping = TextClipping.Clip };
+            rsRow = St(sLabel, size: 21, align: TextAnchor.MiddleLeft, wrap: false, clip: TextClipping.Clip);
+            rsRowR = St(rsRow, align: TextAnchor.MiddleRight);
+            rsSmall = St(sLabel, size: 17, align: TextAnchor.MiddleLeft, wrap: false, clip: TextClipping.Clip);
             rsSmall.normal.textColor = RText2;
-            rsShard = new GUIStyle(sLabel) { font = fontT, fontSize = 28, alignment = TextAnchor.MiddleLeft, wordWrap = false };
-            rsHint = new GUIStyle(rsSmall) { alignment = TextAnchor.MiddleCenter };
+            rsShard = St(sLabel, font: fontT, size: 28, align: TextAnchor.MiddleLeft, wrap: false);
+            rsHint = St(rsSmall, align: TextAnchor.MiddleCenter);
         }
 
         void DrawResultScreen()
@@ -61,7 +61,7 @@ namespace Dopamin
             // ---- 제목 ----
             string title = winner == me ? "적응 성공! 마지막까지 기지를 지켜 정착권 획득" : winner.name + " 적응 성공! 정착권 획득";
             UiFonts.ShadowLabel(new Rect(x0, y, w, 56f), "<color=" + Hx(winner == me ? CAccent : Color.white) + ">" + title + "</color>", rsTitle);
-            if (GUI.Button(new Rect(RW - 14 - 150, 12, 150, 34), "선정식 다시 보기", new GUIStyle(sBtn) { fontSize = 14 })) StartCeremony(); // Ceremony.cs
+            if (GUI.Button(new Rect(RW - 14 - 150, 12, 150, 34), "선정식 다시 보기", St(sBtn, size: 14))) StartCeremony(); // Ceremony.cs
             y += 56f;
             GUI.Label(new Rect(x0, y, w, 32f), "걸린 시간 " + Mathf.FloorToInt(gameT / 60) + "분 " + Mathf.FloorToInt(gameT % 60) + "초", rsSub);
             y += 32f + 18f;
@@ -71,7 +71,7 @@ namespace Dopamin
             GUI.Label(new Rect(cRank, y, 60, 28), "순위", rsHead);
             GUI.Label(new Rect(cName, y, 300, 28), "이주민", rsHead);
             GUI.Label(new Rect(cRes, y, 260, 28), "결과", rsHead);
-            GUI.Label(new Rect(cCoin - 140, y, 140, 28), "코인", new GUIStyle(rsHead) { alignment = TextAnchor.MiddleRight });
+            GUI.Label(new Rect(cCoin - 140, y, 140, 28), "코인", St(rsHead, align: TextAnchor.MiddleRight));
             y += 32f;
             for (int i = 0; i < standings.Count; i++)
             {
@@ -119,8 +119,8 @@ namespace Dopamin
 
             // ---- 버튼 ----
             y += 24f;
-            var bs = new GUIStyle(sBtn) { fontSize = 21 };
-            var bp = new GUIStyle(sBtnPri) { fontSize = 21 };
+            var bs = St(sBtn, size: 21);
+            var bp = St(sBtnPri, size: 21);
             float cx = RW / 2f;
             if (!Net.Online)
             {

@@ -1,0 +1,64 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Dopamin
+{
+    // ---------- 글씨 스타일 캐시 (최적화) ----------
+    // 예전 HUD 코드는 그릴 때마다 new GUIStyle(...) 을 만들었음. OnGUI 는 한 프레임에 여러 번 불려서
+    // 1초에 수천 개가 만들어졌다 버려짐 → 쓰레기 수거(GC) 때 화면이 툭툭 끊김.
+    // 같은 조합은 한 번만 만들고 계속 씀. 가져간 스타일을 고치면(색 바꾸기 등) 다른 곳도 바뀌니 고치지 말 것
+    public partial class Game
+    {
+        struct StKey : System.IEquatable<StKey>
+        {
+            public GUIStyle b; public Font f; public int size, align, wrap, rich, clip; public Color32 col; public bool hasCol;
+            public bool Equals(StKey o)
+            {
+                return ReferenceEquals(b, o.b) && ReferenceEquals(f, o.f) && size == o.size && align == o.align && wrap == o.wrap && rich == o.rich && clip == o.clip
+                    && hasCol == o.hasCol && col.r == o.col.r && col.g == o.col.g && col.b == o.col.b && col.a == o.col.a;
+            }
+            public override bool Equals(object o) { return o is StKey && Equals((StKey)o); }
+            public override int GetHashCode()
+            {
+                unchecked
+                {
+                    int h = b != null ? System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(b) : 0;
+                    h = h * 31 + (f != null ? System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(f) : 0);
+                    h = h * 31 + size; h = h * 31 + align; h = h * 31 + wrap * 3 + rich * 7 + clip * 11;
+                    if (hasCol) h = h * 31 + (col.r | col.g << 8 | col.b << 16 | col.a << 24);
+                    return h;
+                }
+            }
+        }
+        static readonly Dictionary<StKey, GUIStyle> stCache = new Dictionary<StKey, GUIStyle>();
+
+        // b 를 바탕으로 바꾼 스타일. 안 넘긴 값은 b 그대로
+        //   size: 글자 크기, align: 정렬, wrap/rich: 줄바꿈/색 태그, font: 글꼴, col: 글자색
+        static GUIStyle St(GUIStyle b, int size = 0, TextAnchor? align = null, bool? wrap = null, bool? rich = null, Font font = null, Color? col = null, TextClipping? clip = null)
+        {
+            var k = new StKey
+            {
+                b = b, f = font, size = size, align = align.HasValue ? (int)align.Value : -1,
+                wrap = wrap.HasValue ? (wrap.Value ? 1 : 0) : -1, rich = rich.HasValue ? (rich.Value ? 1 : 0) : -1,
+                clip = clip.HasValue ? (int)clip.Value : -1, hasCol = col.HasValue, col = col ?? Color.clear
+            };
+            GUIStyle s;
+            if (stCache.TryGetValue(k, out s)) return s;
+            if (stCache.Count > 4000) stCache.Clear(); // 판을 여러 번 다시 해서 옛 스타일이 쌓이면 비움
+            s = new GUIStyle(b);
+            if (font != null) s.font = font;
+            if (size > 0) s.fontSize = size;
+            if (align.HasValue) s.alignment = align.Value;
+            if (wrap.HasValue) s.wordWrap = wrap.Value;
+            if (rich.HasValue) s.richText = rich.Value;
+            if (clip.HasValue) s.clipping = clip.Value;
+            if (col.HasValue) s.normal.textColor = col.Value;
+            stCache[k] = s;
+            return s;
+        }
+
+        // CalcSize 용 GUIContent 도 매번 만들지 않음
+        static readonly GUIContent tmpContent = new GUIContent();
+        static GUIContent Tmp(string text) { tmpContent.text = text; return tmpContent; }
+    }
+}

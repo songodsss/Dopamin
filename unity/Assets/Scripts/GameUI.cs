@@ -295,19 +295,19 @@ namespace Dopamin
             Box(r);
             float y = r.y + 10;
             GUI.Label(new Rect(r.x + 14, y, 200, 30), me.coins + " 코인", sBig);
-            GUI.Label(new Rect(r.x + 140, y + 4, 100, 24), "<color=" + Hx(me.race.col) + ">" + me.race.name + "</color>", new GUIStyle(sLabel) { alignment = TextAnchor.UpperRight }); y += 34;
+            GUI.Label(new Rect(r.x + 140, y + 4, 100, 24), "<color=" + Hx(me.race.col) + ">" + me.race.name + "</color>", St(sLabel, align: TextAnchor.UpperRight)); y += 34;
             string o2t = me.stun > 0f && gameT < me.luckStunUntil ? "기절 " + Mathf.CeilToInt(me.stun) + "초" : me.stun > 0f && me.stun < 50f ? "패널티 " + Mathf.CeilToInt(me.stun) + "초" : Mathf.RoundToInt(me.o2).ToString();
             GUI.Label(new Rect(r.x + 14, y, 100, 20), "산소", sSmall);
-            GUI.Label(new Rect(r.x + 100, y, 136, 20), o2t, new GUIStyle(sSmall) { alignment = TextAnchor.UpperRight }); y += 18;
+            GUI.Label(new Rect(r.x + 100, y, 136, 20), o2t, St(sSmall, align: TextAnchor.UpperRight)); y += 18;
             bool low = me.o2 < 25f && Mathf.Repeat(T, 0.8f) < 0.4f;
             Bar(new Rect(r.x + 14, y, 222, 10), me.o2 / 100f, me.o2 < 25f ? (low ? CBad : CBad * 0.6f) : CO2); y += 16;
             GUI.Label(new Rect(r.x + 14, y, 100, 20), "가방", sSmall);
-            GUI.Label(new Rect(r.x + 100, y, 136, 20), me.BagCount() + "/" + me.cap, new GUIStyle(sSmall) { alignment = TextAnchor.UpperRight }); y += 18;
+            GUI.Label(new Rect(r.x + 100, y, 136, 20), me.BagCount() + "/" + me.cap, St(sSmall, align: TextAnchor.UpperRight)); y += 18;
             var parts = new List<string>();
             foreach (var o in DB.Ores) if (me.Get(o.id) > 0) parts.Add("<color=" + Hx(o.col) + ">◆</color>" + o.name + " " + me.Get(o.id));
-            GUI.Label(new Rect(r.x + 14, y, 222, 44), parts.Count > 0 ? string.Join(" · ", parts) : "비어 있음", new GUIStyle(sSmall) { richText = true }); y += 44;
+            GUI.Label(new Rect(r.x + 14, y, 222, 44), parts.Count > 0 ? string.Join(" · ", parts) : "비어 있음", St(sSmall, rich: true)); y += 44;
             GUI.Label(new Rect(r.x + 14, y, 100, 20), "드릴 충전", sSmall);
-            GUI.Label(new Rect(r.x + 100, y, 136, 20), me.charges + "/" + me.maxCh + (me.charges < me.maxCh ? " (" + Mathf.CeilToInt(me.ChargeTime - me.chAcc) + "초)" : ""), new GUIStyle(sSmall) { alignment = TextAnchor.UpperRight }); y += 18;
+            GUI.Label(new Rect(r.x + 100, y, 136, 20), me.charges + "/" + me.maxCh + (me.charges < me.maxCh ? " (" + Mathf.CeilToInt(me.ChargeTime - me.chAcc) + "초)" : ""), St(sSmall, align: TextAnchor.UpperRight)); y += 18;
             var items = new List<string>();
             if (me.scanner) items.Add("스캐너");
             if (me.tMissiles > 0) items.Add("지정 미사일 ×" + me.tMissiles);
@@ -320,11 +320,11 @@ namespace Dopamin
             // 남은 기지 + 지난 시간 (시간제한 없음)
             Rect rr = new Rect(VW / 2 - 90, 14, 180, 64);
             Box(rr);
-            GUI.Label(new Rect(rr.x, rr.y + 6, rr.width, 20), "남은 기지 " + Alive().Count + "/" + players.Count, new GUIStyle(sLabel) { alignment = TextAnchor.UpperCenter });
-            GUI.Label(new Rect(rr.x, rr.y + 26, rr.width, 34), Mathf.FloorToInt(gameT / 60) + ":" + Mathf.FloorToInt(gameT % 60).ToString("00"), new GUIStyle(sBig) { alignment = TextAnchor.UpperCenter, fontSize = 26 });
+            GUI.Label(new Rect(rr.x, rr.y + 6, rr.width, 20), "남은 기지 " + Alive().Count + "/" + players.Count, St(sLabel, align: TextAnchor.UpperCenter));
+            GUI.Label(new Rect(rr.x, rr.y + 26, rr.width, 34), Mathf.FloorToInt(gameT / 60) + ":" + Mathf.FloorToInt(gameT % 60).ToString("00"), St(sBig, align: TextAnchor.UpperCenter, size: 26));
             int mul = Cfg.Dmg(gameT) / Cfg.MissileDmg;
             string heat = mul > 1 ? "<color=" + Hx(CBad) + "><b>미사일 피해 ×" + mul + "</b></color>" + (mul == 2 ? " · 25분부터 ×3" : "") : "15분부터 미사일 피해 ×2";
-            GUI.Label(new Rect(VW / 2 - 200, rr.yMax + 4, 400, 20), heat, new GUIStyle(sSmall) { alignment = TextAnchor.UpperCenter, richText = true });
+            GUI.Label(new Rect(VW / 2 - 200, rr.yMax + 4, 400, 20), heat, St(sSmall, align: TextAnchor.UpperCenter, rich: true));
 
             // 기지 체력판
             var list = new List<Miner>(players);
@@ -338,7 +338,7 @@ namespace Dopamin
             {
                 Fill(new Rect(br.x + 14, by + 4, 12, 12), p.race.col, 6f);
                 GUI.Label(new Rect(br.x + 34, by, 170, 22), p.name + (p.isBot ? "" : " ★") + " <size=12><color=" + Hx(CDim) + ">" + p.race.abil + "</color></size>", sLabel);
-                GUI.Label(new Rect(br.x + 150, by, 106, 22), p.dead ? "<color=" + Hx(CBad) + ">탈락</color>" : "<b>" + p.baseHP + "</b>", new GUIStyle(sLabel) { alignment = TextAnchor.UpperRight });
+                GUI.Label(new Rect(br.x + 150, by, 106, 22), p.dead ? "<color=" + Hx(CBad) + ">탈락</color>" : "<b>" + p.baseHP + "</b>", St(sLabel, align: TextAnchor.UpperRight));
                 Bar(new Rect(br.x + 34, by + 25, 222, 4), p.baseHP / (float)Cfg.BaseHP, p.baseHP < Cfg.BaseHP * 0.4f ? CBad : CGood);
                 if (intel && p != me && !p.dead)
                     GUI.Label(new Rect(br.x + 34, by + 30, 222, 18), "<color=" + Hx(CAccent) + ">" + p.coins + " 코인</color>" + (p.MissileStock > 0 ? "  <color=" + Hx(CBad) + ">미사일 " + p.MissileStock + "개 보유</color>" : p.coins >= p.MissileCost ? "  <color=" + Hx(CBad) + ">미사일 살 돈 있음</color>" : ""), sSmall);
@@ -353,7 +353,7 @@ namespace Dopamin
             else if (nearInter != null && !panelOpen) prompt = "<color=" + Hx(CAccent) + "><b>[E]</b></color> " + nearInter.text();
             if (prompt != null)
             {
-                Vector2 sz = sCenter.CalcSize(new GUIContent(prompt));
+                Vector2 sz = sCenter.CalcSize(Tmp(prompt));
                 Rect pr = new Rect(VW / 2 - sz.x / 2 - 20, VH - 200, sz.x + 40, 44);
                 Box(pr);
                 GUI.Label(pr, prompt, sCenter);
@@ -363,8 +363,8 @@ namespace Dopamin
             float ty = 90;
             foreach (var t in toasts)
             {
-                var st = new GUIStyle(sCenter) { fontSize = 17 };
-                Vector2 sz = st.CalcSize(new GUIContent(t.text));
+                var st = St(sCenter, size: 17);
+                Vector2 sz = st.CalcSize(Tmp(t.text));
                 Rect tr = new Rect(VW / 2 - sz.x / 2 - 18, ty, sz.x + 36, 32);
                 Color edge = t.kind == 1 ? CBad : (t.kind == 2 ? CAccent : CEdge);
                 float a = Mathf.Clamp01(t.t / 0.4f);
@@ -391,14 +391,13 @@ namespace Dopamin
                 float x = sp.x / uiScale, y = (Screen.height - sp.y) / uiScale;
                 string text = L.text();
                 if (text == null) continue;
-                var st = new GUIStyle(sLabel) { font = fontT, fontSize = 16, alignment = TextAnchor.MiddleCenter, wordWrap = false };
-                Vector2 sz = st.CalcSize(new GUIContent(text));
+                var st = St(sLabel, size: 16, align: TextAnchor.MiddleCenter, wrap: false, font: fontT);
+                Vector2 sz = st.CalcSize(Tmp(text));
                 float h = L.hp != null ? 30f : 24f;
                 Rect r = new Rect(x - sz.x / 2 - 10, y - h, sz.x + 20, h);
                 float a = d > L.maxD * 0.7f ? 0.6f : 1f;
                 Fill(r, L.me ? new Color(CAccent.r, CAccent.g, CAccent.b, a) : new Color(0.08f, 0.07f, 0.16f, 0.8f * a), 12f);
-                if (L.me) st.normal.textColor = DB.Hex(0x2a1700);
-                if (L.me) GUI.Label(new Rect(r.x, r.y + 1, r.width, 22), text, st);
+                if (L.me) GUI.Label(new Rect(r.x, r.y + 1, r.width, 22), text, St(st, col: DB.Hex(0x2a1700)));
                 else UiFonts.ShadowLabel(new Rect(r.x, r.y + 1, r.width, 22), text, st, 1.5f);
                 if (L.hp != null)
                 {
@@ -413,7 +412,7 @@ namespace Dopamin
             float S = 180f;
             Rect r = new Rect(VW - S - 14, VH - S - 14, S, S);
             if (bigMap) return;
-            GUI.Label(new Rect(r.x, r.y - 22, S, 20), "M 큰 지도", new GUIStyle(sSmall) { alignment = TextAnchor.LowerCenter });
+            GUI.Label(new Rect(r.x, r.y - 22, S, 20), "M 큰 지도", St(sSmall, align: TextAnchor.LowerCenter));
             Fill(r, CEdge, S / 2);
             Fill(new Rect(r.x + 2, r.y + 2, S - 4, S - 4), DB.Hex(0x5a3040), S / 2 - 2);
             float c = S / 2, sc = (S / 2 - 8) / Cfg.WorldR;
@@ -461,9 +460,8 @@ namespace Dopamin
             float x = sp.x / uiScale, y = (Screen.height - sp.y) / uiScale;
             if (sp.z < 0f) { x = VW - x; y = VH - 60f; }
             x = Mathf.Clamp(x, 300f, VW - 320f); y = Mathf.Clamp(y, 240f, VH - 180f);
-            var st = new GUIStyle(sLabel) { font = fontT, fontSize = 15, alignment = TextAnchor.MiddleCenter, wordWrap = false };
-            st.normal.textColor = fg;
-            Vector2 sz = st.CalcSize(new GUIContent(text));
+            var st = St(sLabel, size: 15, align: TextAnchor.MiddleCenter, wrap: false, font: fontT, col: fg);
+            Vector2 sz = st.CalcSize(Tmp(text));
             Rect r = new Rect(x - sz.x / 2 - 10, y - 12, sz.x + 20, 24);
             Fill(r, bg, 12f);
             GUI.Label(r, text, st);
@@ -488,7 +486,7 @@ namespace Dopamin
                 case PanelType.Trade: DrawTrade(); break; // Trade.cs
             }
             GUILayout.EndArea();
-            if (panel != PanelType.RoundEnd && GUI.Button(new Rect(r.xMax - 44, r.y + 10, 32, 32), "×", new GUIStyle(sBig) { alignment = TextAnchor.MiddleCenter })) ClosePanel();
+            if (panel != PanelType.RoundEnd && GUI.Button(new Rect(r.xMax - 44, r.y + 10, 32, 32), "×", St(sBig, align: TextAnchor.MiddleCenter))) ClosePanel();
         }
 
         string CoinsLine() { return "<color=" + Hx(CAccent) + "><b>" + me.coins + " 코인</b></color>"; }
@@ -571,7 +569,7 @@ namespace Dopamin
             }
             else if (loungeTab == 1)
             {
-                GUILayout.Label("주사위 " + dice[0] + "  +  " + dice[1] + "  =  " + (dice[0] + dice[1]), new GUIStyle(sHuge) { fontSize = 44 }, GUILayout.Height(90));
+                GUILayout.Label("주사위 " + dice[0] + "  +  " + dice[1] + "  =  " + (dice[0] + dice[1]), St(sHuge, size: 44), GUILayout.Height(90));
                 GUILayout.Label(loungeMsg, sCenter, GUILayout.Height(34));
                 GUILayout.BeginHorizontal(); GUILayout.FlexibleSpace();
                 if (Btn("낮음 2~6 ×2.2", !loungeBusy)) DoDice("low");

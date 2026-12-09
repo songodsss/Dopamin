@@ -28,23 +28,45 @@ namespace Dopamin
         }
 
         static readonly Dictionary<string, Material> cache = new Dictionary<string, Material>();
+        // 빠른 캐시: 문자열을 안 만들고 찾음 (파티클·불꽃 자국처럼 게임 중에 자주 만드는 것도 쓰레기가 안 생김)
+        struct MatKey : System.IEquatable<MatKey>
+        {
+            public Color32 c, e; public int ol; public bool v, uts;
+            public bool Equals(MatKey o) { return c.r == o.c.r && c.g == o.c.g && c.b == o.c.b && e.r == o.e.r && e.g == o.e.g && e.b == o.e.b && ol == o.ol && v == o.v && uts == o.uts; }
+            public override bool Equals(object o) { return o is MatKey && Equals((MatKey)o); }
+            public override int GetHashCode() { unchecked { return ((((c.r * 31 + c.g) * 31 + c.b) * 31 + e.r) * 31 + e.g) * 31 + e.b + ol * 7919 + (v ? 1 : 0) * 104729 + (uts ? 1 : 0) * 1299709; } }
+        }
+        static readonly Dictionary<MatKey, Material> fast = new Dictionary<MatKey, Material>();
+
+        // 외곽선 두께를 약 10% 단위로 맞춤 (눈으로는 차이 없음). 크기만 조금씩 다른 돌·소품이
+        // 같은 재질을 쓰게 돼서 GPU 인스턴싱으로 한 번에 그려짐 (최적화)
+        static float SnapOutline(float o)
+        {
+            if (o <= 0.0005f) return 0f;
+            return Mathf.Exp(Mathf.Round(Mathf.Log(o) / 0.1f) * 0.1f);
+        }
 
         public static Material Mat(Color c, float outline = 0.04f, Color? emission = null, bool vcol = false)
         {
             Color e = emission ?? Color.black;
-            string key = ColorUtility.ToHtmlStringRGB(c) + "_" + outline.ToString("0.000") + "_" + ColorUtility.ToHtmlStringRGB(e) + (vcol ? "v" : "");
+            outline = SnapOutline(outline);
             var uts = vcol ? null : Gfx.UtsTemplate; // 설정에서 "Unity 툰 셰이더"를 켰을 때 (Extras/Gfx.cs)
-            if (uts != null) key += "_uts";
+            var fk = new MatKey { c = c, e = e, ol = Mathf.RoundToInt(outline * 100000f), v = vcol, uts = uts != null };
             Material m;
-            if (cache.TryGetValue(key, out m) && m != null) return m;
-            if (uts != null) { m = Gfx.MakeUts(c, outline, e); cache[key] = m; return m; }
+            if (fast.TryGetValue(fk, out m) && m != null) return m;
+            string key = ColorUtility.ToHtmlStringRGB(c) + "_" + outline.ToString("0.0000") + "_" + ColorUtility.ToHtmlStringRGB(e) + (vcol ? "v" : "");
+            if (uts != null) key += "_uts";
+            if (cache.TryGetValue(key, out m) && m != null) { fast[fk] = m; return m; }
+            if (uts != null) { m = Gfx.MakeUts(c, outline, e); if (m != null) m.enableInstancing = true; cache[key] = m; fast[fk] = m; return m; }
             m = new Material(Shader);
             m.SetColor("_Color", c);
             m.SetColor("_Emission", e);
             m.SetFloat("_Outline", outline);
             m.SetFloat("_VCol", vcol ? 1f : 0f);
             if (m.HasProperty("_EmissionColor")) m.SetColor("_EmissionColor", e); // Standard 대체 시
+            m.enableInstancing = true; // 같은 모양+같은 재질은 한 번에 그림 (최적화)
             cache[key] = m;
+            fast[fk] = m;
             return m;
         }
 
@@ -74,16 +96,30 @@ namespace Dopamin
             }
         }
 
+        // 기본 도형 메쉬는 한 번만 꺼내서 같이 씀. CreatePrimitive 는 충돌체(Collider)까지 만들었다가
+        // 바로 지우느라 물리 엔진이 매번 일을 해서, 게임 중 파티클을 만들 때마다 렉이 생겼음 (최적화)
+        static readonly Dictionary<PrimitiveType, Mesh> primMesh = new Dictionary<PrimitiveType, Mesh>();
+        public static Mesh PrimMesh(PrimitiveType t)
+        {
+            Mesh m;
+            if (primMesh.TryGetValue(t, out m) && m != null) return m;
+            var g = GameObject.CreatePrimitive(t);
+            m = g.GetComponent<MeshFilter>().sharedMesh;
+            Object.DestroyImmediate(g);
+            primMesh[t] = m;
+            return m;
+        }
+
         public static GameObject Prim(PrimitiveType t, Transform parent, Vector3 pos, Vector3 scale, Color c, float outline = 0.05f, Color? emission = null)
         {
-            var g = GameObject.CreatePrimitive(t);
-            var col = g.GetComponent<Collider>();
-            if (col != null) Object.Destroy(col);
+            var g = new GameObject(t.ToString());
+            g.AddComponent<MeshFilter>().sharedMesh = PrimMesh(t);
+            var mr = g.AddComponent<MeshRenderer>();
             if (parent != null) g.transform.SetParent(parent, false);
             g.transform.localPosition = pos;
             g.transform.localScale = scale;
             float mx = Mathf.Max(0.01f, Mathf.Max(scale.x, Mathf.Max(scale.y, scale.z)));
-            g.GetComponent<Renderer>().sharedMaterial = Mat(c, outline / mx, emission);
+            mr.sharedMaterial = Mat(c, outline / mx, emission);
             return g;
         }
     }
@@ -255,19 +291,38 @@ namespace Dopamin
     }
 
     // 간단한 파티클 (구가 커졌다 작아짐)
+    // 다 쓴 구는 지우지 않고 꺼 뒀다가 다시 씀 (풀링). 예전엔 하나 뿜을 때마다 새로 만들고 지워서
+    // 드릴·유성·미사일처럼 파티클이 많을 때 렉(가비지 컬렉션 끊김)이 생겼음
     public class FX
     {
-        class P { public Transform t; public float life, max, size, grow; public Vector3 vel; }
+        class P { public Transform t; public MeshRenderer r; public float life, max, size, grow; public Vector3 vel; }
         readonly List<P> list = new List<P>();
+        readonly Stack<P> free = new Stack<P>();
         readonly Transform parent;
         public FX(Transform parent) { this.parent = parent; }
 
         public void Puff(Vector3 pos, Color col, float size = 0.5f, float life = 0.8f, Vector3? vel = null, float grow = 1.5f)
         {
             if (list.Count > 600) return;
-            var g = Toon.Prim(PrimitiveType.Sphere, parent, pos, Vector3.one * size, col, 0f, col * 0.6f);
-            g.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            list.Add(new P { t = g.transform, life = life, max = life, size = size, grow = grow, vel = vel ?? Vector3.zero });
+            P p = null;
+            while (free.Count > 0 && p == null) { p = free.Pop(); if (p.t == null) p = null; }
+            if (p == null)
+            {
+                var g = Toon.Prim(PrimitiveType.Sphere, parent, pos, Vector3.one * size, col, 0f, col * 0.6f);
+                var r = g.GetComponent<MeshRenderer>();
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                r.receiveShadows = false;
+                p = new P { t = g.transform, r = r };
+            }
+            else
+            {
+                p.r.sharedMaterial = Toon.Mat(col, 0f, col * 0.6f);
+                p.t.position = pos;
+                p.t.localScale = Vector3.one * size;
+                p.t.gameObject.SetActive(true);
+            }
+            p.life = life; p.max = life; p.size = size; p.grow = grow; p.vel = vel ?? Vector3.zero;
+            list.Add(p);
         }
 
         public void Update(float dt)
@@ -275,8 +330,15 @@ namespace Dopamin
             for (int i = list.Count - 1; i >= 0; i--)
             {
                 var p = list[i];
+                if (p.t == null) { list.RemoveAt(i); continue; }
                 p.life -= dt;
-                if (p.life <= 0f) { Object.Destroy(p.t.gameObject); list.RemoveAt(i); continue; }
+                if (p.life <= 0f)
+                {
+                    p.t.gameObject.SetActive(false);
+                    list[i] = list[list.Count - 1]; list.RemoveAt(list.Count - 1); // 순서 상관없음: 끝과 바꿔서 빠르게 빼기
+                    if (free.Count < 300) free.Push(p); else Object.Destroy(p.t.gameObject);
+                    continue;
+                }
                 float k = 1f - p.life / p.max;
                 p.t.position += p.vel * dt;
                 float s = p.size * (1f + k * p.grow) * (1f - k * k);

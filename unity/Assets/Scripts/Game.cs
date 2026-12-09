@@ -131,6 +131,7 @@ namespace Dopamin
             float dt = Mathf.Min(0.05f, Time.deltaTime);
             T += dt;
             foreach (var a in anim) a(T);
+            RoomCulling(T); // 카메라가 있는 건물 내부만 켬 (GameRooms.cs)
             bool wasCapturing = Keys.Capturing;
             Keys.CaptureUpdate(); // 키 설정에서 새 키를 기다리는 중이면 여기서 받음
             if (keyMenuOpen && !wasCapturing && Input.GetKeyDown(KeyCode.Escape)) keyMenuOpen = false;

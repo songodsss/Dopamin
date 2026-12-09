@@ -543,7 +543,7 @@ namespace Dopamin
                 var show = rs ?? hs;
                 var rc = DB.Race(show.race);
                 GUILayout.BeginHorizontal(GUILayout.Height(30));
-                GUILayout.Label((rs != null ? "" : "<color=" + Hx(CDim) + ">") + "<color=" + Hx(ResCfg.GradeCol[show.grade]) + ">" + new string('★', show.grade + 1) + "</color> " + d.name.Replace(" 연구원", "") + " 연구원 Lv" + show.lv + " <color=" + Hx(rc.col) + ">" + rc.name + "</color>" + (rs != null ? "" : "</color>"), new GUIStyle(sLabel) { fontSize = 13 }, GUILayout.Width(230));
+                GUILayout.Label((rs != null ? "" : "<color=" + Hx(CDim) + ">") + "<color=" + Hx(ResCfg.GradeCol[show.grade]) + ">" + new string('★', show.grade + 1) + "</color> " + d.name.Replace(" 연구원", "") + " 연구원 Lv" + show.lv + " <color=" + Hx(rc.col) + ">" + rc.name + "</color>" + (rs != null ? "" : "</color>"), St(sLabel, size: 13), GUILayout.Width(230));
                 if (edit && have != null)
                 {
                     if (rs == null) { if (Btn("올리기", true, false, GUILayout.Width(70))) { res = copy(); res.res[d.id] = hs; } }

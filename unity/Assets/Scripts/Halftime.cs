@@ -1412,7 +1412,7 @@ namespace Dopamin
             {
                 int n = Mathf.CeilToInt(HtCfg.Countdown - htT);
                 float k = 1f - Mathf.Repeat(htT, 1f);
-                var st = new GUIStyle(sHuge) { fontSize = Mathf.RoundToInt(90 + k * 50) };
+                var st = St(sHuge, size: Mathf.RoundToInt(90 + k * 50));
                 UiFonts.ShadowLabel(new Rect(0, VH / 2 - 120, VW, 160), n > 0 ? n.ToString() : "시작!", st);
                 UiFonts.ShadowLabel(new Rect(0, VH / 2 + 30, VW, 40), HtCfg.Name(htGame), sCenter);
                 return;
@@ -1430,7 +1430,7 @@ namespace Dopamin
                 else head += " · 마지막 고리!";
             }
             else head += "  ·  " + Mathf.CeilToInt(left) + "초";
-            var hs = new GUIStyle(sCenter) { fontSize = 19, richText = true };
+            var hs = St(sCenter, size: 19, rich: true);
             Vector2 hz = hs.CalcSize(new GUIContent(head));
             Rect hr = new Rect(VW / 2 - hz.x / 2 - 24, 64, hz.x + 48, 38);
             Fill(hr, new Color(0.43f, 0.84f, 1f, 0.9f), 19f);
@@ -1445,18 +1445,18 @@ namespace Dopamin
                 // 다음 장소 이름 크게 (어디 있는지 알면 빨리 감)
                 string nx = c == raceCps.Length - 1 ? "결승! 광장으로" : "다음: " + raceNames[c] + "  (" + (c + 1) + " / " + (raceCps.Length - 1) + ")";
                 if (c + 1 < raceCps.Length - 1) nx += "   그다음: " + raceNames[c + 1];
-                UiFonts.ShadowLabel(new Rect(0, 108, VW, 36), nx, new GUIStyle(sCenter) { fontSize = 24 });
+                UiFonts.ShadowLabel(new Rect(0, 108, VW, 36), nx, St(sCenter, size: 24));
                 string bt = me.htBoostT > 0f ? "부스트 중! " + me.htBoostT.ToString("0.0") + "초" : me.htBoostCd > 0f ? "부스트 충전 " + me.htBoostCd.ToString("0.0") + "초" : Keys.Name("run") + " 부스트 준비!";
-                UiFonts.ShadowLabel(new Rect(0, VH - 150, VW, 30), bt, new GUIStyle(sCenter) { fontSize = 18 });
+                UiFonts.ShadowLabel(new Rect(0, VH - 150, VW, 30), bt, St(sCenter, size: 18));
             }
             if (htGame == "ice" && HtIn(me) && !htOut[Slot(me)])
             {
                 float cd = htDashCd[Slot(me)];
                 string t = cd > 0f ? "몸통 박치기 " + cd.ToString("0.0") + "초" : Keys.Name("run") + " 몸통 박치기 준비!";
-                UiFonts.ShadowLabel(new Rect(0, VH - 150, VW, 30), t, new GUIStyle(sCenter) { fontSize = 18 });
+                UiFonts.ShadowLabel(new Rect(0, VH - 150, VW, 30), t, St(sCenter, size: 18));
             }
             if (htGame == "ice" && HtIn(me) && htOut[Slot(me)])
-                UiFonts.ShadowLabel(new Rect(0, VH - 150, VW, 30), "떨어졌어요. 끝날 때까지 구경해요", new GUIStyle(sCenter) { fontSize = 18 });
+                UiFonts.ShadowLabel(new Rect(0, VH - 150, VW, 30), "떨어졌어요. 끝날 때까지 구경해요", St(sCenter, size: 18));
         }
 
         string HtStatus(int s)
@@ -1485,8 +1485,8 @@ namespace Dopamin
             {
                 var p = players[list[i]];
                 string nm = (i + 1) + ". <color=" + Hx(p.race.col) + ">●</color> " + (p == me ? "<b>" + p.name + "</b>" : p.name);
-                GUI.Label(new Rect(r.x + 12, r.y + 30 + i * 26, 140, 24), nm, new GUIStyle(sLabel) { fontSize = 14, wordWrap = false, richText = true });
-                GUI.Label(new Rect(r.x + 120, r.y + 30 + i * 26, w - 132, 24), HtStatus(list[i]), new GUIStyle(sLabel) { fontSize = 14, alignment = TextAnchor.UpperRight });
+                GUI.Label(new Rect(r.x + 12, r.y + 30 + i * 26, 140, 24), nm, St(sLabel, size: 14, wrap: false, rich: true));
+                GUI.Label(new Rect(r.x + 120, r.y + 30 + i * 26, w - 132, 24), HtStatus(list[i]), St(sLabel, size: 14, align: TextAnchor.UpperRight));
             }
         }
 
@@ -1500,14 +1500,14 @@ namespace Dopamin
             Box(r);
             bool reveal = htRevealAt >= 0f;
             string top = reveal ? "결과!" : (HtIn(me) && !htPulled ? Keys.Name("interact") + " 키로 레버 당기기!  (" + Mathf.CeilToInt(Mathf.Max(0f, HtCfg.SlotPull - htRoundT)) + "초)" : "다른 사람 기다리는 중… " + Mathf.CeilToInt(Mathf.Max(0f, HtCfg.SlotPull - htRoundT)) + "초");
-            GUI.Label(new Rect(r.x, r.y + 12, w, 30), top, new GUIStyle(sCenter) { fontSize = 20 });
+            GUI.Label(new Rect(r.x, r.y + 12, w, 30), top, St(sCenter, size: 20));
             for (int li = 0; li < list.Count; li++)
             {
                 int s = list[li];
                 var p = players[s];
                 float y = r.y + 54 + li * rowH;
                 if (p == me) Fill(new Rect(r.x + 8, y - 2, w - 16, rowH - 4), new Color(1f, 0.7f, 0.3f, 0.15f), 10f);
-                GUI.Label(new Rect(r.x + 18, y + 12, 140, 26), "<color=" + Hx(p.race.col) + ">●</color> " + p.name, new GUIStyle(sLabel) { fontSize = 15, wordWrap = false });
+                GUI.Label(new Rect(r.x + 18, y + 12, 140, 26), "<color=" + Hx(p.race.col) + ">●</color> " + p.name, St(sLabel, size: 15, wrap: false));
                 bool spinning = !reveal && (p != me || htPulled);
                 for (int i = 0; i < 3; i++)
                 {
@@ -1522,13 +1522,13 @@ namespace Dopamin
                         var o = DB.Ore(k);
                         float sz = stopped ? 34f : 28f, jit = stopped ? 0f : Mathf.Sin(T * 60f + i) * 3f;
                         DrawIcon(new Rect(cell.center.x - sz / 2f, cell.y + 3 + jit + (stopped ? 0f : 3f), sz, sz), OreIcon(k), o.col, o.name.Substring(0, 1)); // 가방과 같은 광석 그림
-                        GUI.Label(new Rect(cell.x, cell.y + 34, cell.width, 12), stopped ? o.name : "", new GUIStyle(sSmall) { alignment = TextAnchor.MiddleCenter, fontSize = 10 });
+                        GUI.Label(new Rect(cell.x, cell.y + 34, cell.width, 12), stopped ? o.name : "", St(sSmall, align: TextAnchor.MiddleCenter, size: 10));
                     }
                 }
                 bool done = reveal && T - htRevealAt > 0.5f + 2 * 0.55f;
                 string res = done && htReels[s] != null ? SlotDuelLabel(htReels[s]) + " +" + htRoundPts[s] : "";
-                GUI.Label(new Rect(r.x + 380, y + 12, 90, 26), res, new GUIStyle(sLabel) { fontSize = 15, wordWrap = false });
-                GUI.Label(new Rect(r.x + 460, y + 12, 86, 26), "<b>" + htScore[s] + "</b>점", new GUIStyle(sLabel) { fontSize = 16, alignment = TextAnchor.UpperRight });
+                GUI.Label(new Rect(r.x + 380, y + 12, 90, 26), res, St(sLabel, size: 15, wrap: false));
+                GUI.Label(new Rect(r.x + 460, y + 12, 86, 26), "<b>" + htScore[s] + "</b>점", St(sLabel, size: 16, align: TextAnchor.UpperRight));
             }
             if (HtIn(me) && !reveal && !htPulled)
             {
@@ -1548,14 +1548,14 @@ namespace Dopamin
             GUILayout.Label(HtCfg.Name(htGame), sTitle);
             GUILayout.Label("장소: " + HtCfg.Place(htGame) + "  ·  하는 동안 산소 안 닳고 미사일도 멈춰요", sSmall);
             GUILayout.Space(10);
-            foreach (var line in HtCfg.Rules(htGame)) GUILayout.Label("•  " + line, new GUIStyle(sLabel) { fontSize = 15 });
+            foreach (var line in HtCfg.Rules(htGame)) GUILayout.Label("•  " + line, St(sLabel, size: 15));
             GUILayout.Space(8);
-            GUILayout.Label("<color=" + Hx(CAccent) + ">상품</color>  1등 " + HtCfg.Prize[0] + "코인 + 미사일 " + HtCfg.PrizeMissile + "개 · 2등 " + HtCfg.Prize[1] + " · 3등 " + HtCfg.Prize[2] + " · 나머지 " + HtCfg.PrizeRest + "  (잃는 건 없어요)", new GUIStyle(sLabel) { fontSize = 14 });
+            GUILayout.Label("<color=" + Hx(CAccent) + ">상품</color>  1등 " + HtCfg.Prize[0] + "코인 + 미사일 " + HtCfg.PrizeMissile + "개 · 2등 " + HtCfg.Prize[1] + " · 3등 " + HtCfg.Prize[2] + " · 나머지 " + HtCfg.PrizeRest + "  (잃는 건 없어요)", St(sLabel, size: 14));
             GUILayout.Space(10);
             var names = new List<string>();
             for (int i = 0; i < players.Count; i++)
                 if (HtIn(i)) names.Add((HtReady(i) ? "<color=" + Hx(CGood) + ">✔</color> " : "<color=" + Hx(CDim) + ">…</color> ") + players[i].name);
-            GUILayout.Label(string.Join("    ", names.ToArray()), new GUIStyle(sLabel) { fontSize = 15 });
+            GUILayout.Label(string.Join("    ", names.ToArray()), St(sLabel, size: 15));
             GUILayout.FlexibleSpace();
             int wait = Mathf.CeilToInt(Mathf.Max(0f, HtCfg.ReadyMax - htT));
             GUILayout.BeginHorizontal();
@@ -1587,7 +1587,7 @@ namespace Dopamin
             float w = 560f, h = 120f + htRank.Count * 34f;
             Rect r = new Rect(VW / 2 - w / 2, VH / 2 - h / 2, w, h);
             Box(r);
-            GUI.Label(new Rect(r.x, r.y + 14, w, 36), "하프타임 결과 · " + HtCfg.Name(htGame), new GUIStyle(sCenter) { fontSize = 22 });
+            GUI.Label(new Rect(r.x, r.y + 14, w, 36), "하프타임 결과 · " + HtCfg.Name(htGame), St(sCenter, size: 22));
             for (int i = 0; i < htRank.Count; i++)
             {
                 int s = htRank[i];
@@ -1596,11 +1596,11 @@ namespace Dopamin
                 float y = r.y + 60 + i * 34;
                 if (p == me) Fill(new Rect(r.x + 10, y - 3, w - 20, 30), new Color(1f, 0.7f, 0.3f, 0.18f), 8f);
                 string medal = i == 0 ? "<color=#ffd23c>1등</color>" : i == 1 ? "<color=#d8e0ea>2등</color>" : i == 2 ? "<color=#e09a5a>3등</color>" : (i + 1) + "등";
-                GUI.Label(new Rect(r.x + 22, y, 260, 26), medal + "  <color=" + Hx(p.race.col) + ">●</color> " + p.name, new GUIStyle(sLabel) { fontSize = 16, wordWrap = false });
-                GUI.Label(new Rect(r.x + 200, y, 110, 26), HtResultStat(s), new GUIStyle(sLabel) { fontSize = 15, alignment = TextAnchor.UpperCenter, wordWrap = false });
-                GUI.Label(new Rect(r.x + 300, y, w - 322, 26), "+" + HtPrize(i) + (i == 0 ? " + 미사일" : ""), new GUIStyle(sLabel) { fontSize = 15, alignment = TextAnchor.UpperRight, wordWrap = false });
+                GUI.Label(new Rect(r.x + 22, y, 260, 26), medal + "  <color=" + Hx(p.race.col) + ">●</color> " + p.name, St(sLabel, size: 16, wrap: false));
+                GUI.Label(new Rect(r.x + 200, y, 110, 26), HtResultStat(s), St(sLabel, size: 15, align: TextAnchor.UpperCenter, wrap: false));
+                GUI.Label(new Rect(r.x + 300, y, w - 322, 26), "+" + HtPrize(i) + (i == 0 ? " + 미사일" : ""), St(sLabel, size: 15, align: TextAnchor.UpperRight, wrap: false));
             }
-            GUI.Label(new Rect(r.x, r.y + h - 36, w, 24), Mathf.CeilToInt(Mathf.Max(0f, HtCfg.ResultT - htT)) + "초 뒤 원래 자리로 돌아가요", new GUIStyle(sSmall) { alignment = TextAnchor.MiddleCenter });
+            GUI.Label(new Rect(r.x, r.y + h - 36, w, 24), Mathf.CeilToInt(Mathf.Max(0f, HtCfg.ResultT - htT)) + "초 뒤 원래 자리로 돌아가요", St(sSmall, align: TextAnchor.MiddleCenter));
         }
     }
 }

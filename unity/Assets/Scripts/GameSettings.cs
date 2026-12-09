@@ -6,7 +6,7 @@ namespace Dopamin
     // ---------- 설정 창 ----------
     // 홈 화면 "설정" / Esc 메뉴 "설정" 에서 열림. 탭 4개:
     //   소리   : 전체 / 배경음악 / 효과음 / 음성 채팅 볼륨
-    //   화면   : 그래픽 품질, 전체 화면/창 모드, 해상도, 프레임 제한, 수직 동기화, UI 크기
+    //   화면   : 그래픽 품질, 전체 화면/창 모드, 해상도, 프레임 제한, 수직 동기화, FPS 표시, UI 크기
     //   조작   : 마우스 감도, 위아래 반전, 키 설정 열기
     //   효과   : 카메라 연출, 툰 셰이더, Kenney 효과음, 발소리, 황무지 소품 (예전 오른쪽 위 "설정" 버튼 내용)
     // 바꾸면 바로 적용되고 자동 저장 (Extras/Opt.cs). Esc 로 닫기.
@@ -30,7 +30,7 @@ namespace Dopamin
             Rect r = new Rect(VW / 2 - w / 2, VH / 2 - h / 2, w, h);
             Box(r);
             GUI.Label(new Rect(r.x + 24, r.y + 16, w - 48, 40), "설정", sTitle);
-            GUI.Label(new Rect(r.x + 24, r.y + 22, w - 48, 30), "<color=" + Hx(CDim) + ">바꾸면 바로 적용 · 자동 저장 · Esc 닫기</color>", new GUIStyle(sSmall) { alignment = TextAnchor.MiddleRight });
+            GUI.Label(new Rect(r.x + 24, r.y + 22, w - 48, 30), "<color=" + Hx(CDim) + ">바꾸면 바로 적용 · 자동 저장 · Esc 닫기</color>", St(sSmall, align: TextAnchor.MiddleRight));
 
             // 탭
             float tw = (w - 48 - 3 * 8) / 4f;
@@ -92,7 +92,7 @@ namespace Dopamin
             for (int i = 0; i < 4; i++)
                 if (GUI.Button(new Rect(qx + i * (qw + 6), y, qw, 34), Opt.QualityNames[i], Opt.Quality == i ? sBtnPri : sBtn)) { Sfx.Tick(); Opt.Quality = i; }
             y += 40;
-            GUI.Label(new Rect(qx, y, b.width - 200, 20), "<color=" + Hx(CDim) + ">낮음: 그림자 끔 · 최고: 부드러운 그림자 멀리까지 + 계단 현상 줄이기</color>", new GUIStyle(sSmall) { fontSize = 12 });
+            GUI.Label(new Rect(qx, y, b.width - 200, 20), "<color=" + Hx(CDim) + ">낮음: 그림자 끔 · 최고: 부드러운 그림자 멀리까지 + 계단 현상 줄이기</color>", St(sSmall, size: 12));
             y += 30;
 
             // 화면 모드 + 해상도
@@ -111,7 +111,7 @@ namespace Dopamin
             y += 42;
             GUI.Label(new Rect(b.x, y, 200, 34), "해상도", sLabel);
             if (GUI.Button(new Rect(qx, y, 44, 34), "◀", sBtn)) { Sfx.Tick(); resPick = Mathf.Max(0, resPick - 1); }
-            GUI.Label(new Rect(qx + 50, y, b.width - 200 - 100, 34), list[resPick].x + " × " + list[resPick].y, new GUIStyle(sLabel) { alignment = TextAnchor.MiddleCenter });
+            GUI.Label(new Rect(qx + 50, y, b.width - 200 - 100, 34), list[resPick].x + " × " + list[resPick].y, St(sLabel, align: TextAnchor.MiddleCenter));
             if (GUI.Button(new Rect(b.xMax - 44, y, 44, 34), "▶", sBtn)) { Sfx.Tick(); resPick = Mathf.Min(list.Count - 1, resPick + 1); }
             y += 42;
             bool changed = fullPick != Screen.fullScreen || list[resPick].x != Screen.width || list[resPick].y != Screen.height;
@@ -132,6 +132,9 @@ namespace Dopamin
             y += 42;
             bool vs = SetToggle(new Rect(qx, y, b.width - 200, 30), Opt.VSync, "수직 동기화 (화면 찢어짐 방지)");
             if (vs != Opt.VSync) Opt.VSync = vs;
+            y += 36;
+            bool sf = SetToggle(new Rect(qx, y, b.width - 200, 30), Opt.ShowFps, "FPS 표시 (화면 위쪽, 렉 확인용)");
+            if (sf != Opt.ShowFps) Opt.ShowFps = sf;
             y += 40;
             Opt.UiSize = SetSlider(b, ref y, "글씨·버튼 크기", Opt.UiSize, 0.75f, 1.4f, Pct(Opt.UiSize));
         }
@@ -169,7 +172,7 @@ namespace Dopamin
             switch (tab)
             {
                 case 0: keys = new[] { "opt_master", "opt_music", "opt_sfx", "opt_voice" }; break;
-                case 1: keys = new[] { "opt_quality", "opt_fps", "opt_vsync", "opt_ui" }; break;
+                case 1: keys = new[] { "opt_quality", "opt_fps", "opt_vsync", "opt_ui", "opt_showfps" }; break;
                 case 2: keys = new[] { "opt_mouse", "opt_invy" }; break;
                 default: keys = new[] { "gfx_cm", "gfx_uts", "sfx_kenney", "sfx_steps", "gfx_props" }; break;
             }
@@ -184,7 +187,7 @@ namespace Dopamin
         bool SetToggle(Rect r, bool v, string label)
         {
             string box = v ? "<color=#7dffa8>■</color>" : "<color=#666080>□</color>";
-            if (GUI.Button(r, box + "  " + label, new GUIStyle(sLabel) { alignment = TextAnchor.MiddleLeft, richText = true })) { Sfx.Tick(); return !v; }
+            if (GUI.Button(r, box + "  " + label, St(sLabel, align: TextAnchor.MiddleLeft, rich: true))) { Sfx.Tick(); return !v; }
             return v;
         }
 
@@ -192,7 +195,7 @@ namespace Dopamin
         float SetSlider(Rect b, ref float y, string label, float v, float min, float max, string valText)
         {
             GUI.Label(new Rect(b.x, y, b.width - 80, 26), label, sLabel);
-            GUI.Label(new Rect(b.xMax - 80, y, 80, 26), "<b>" + valText + "</b>", new GUIStyle(sLabel) { alignment = TextAnchor.MiddleRight, richText = true });
+            GUI.Label(new Rect(b.xMax - 80, y, 80, 26), "<b>" + valText + "</b>", St(sLabel, align: TextAnchor.MiddleRight, rich: true));
             Rect tr = new Rect(b.x, y + 30, b.width, 22);
             int id = GUIUtility.GetControlID(FocusType.Passive);
             var e = Event.current;

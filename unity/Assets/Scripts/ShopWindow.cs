@@ -33,13 +33,13 @@ namespace Dopamin
             Fill(new Rect(title.x - 4, title.y - 4, title.width + 8, title.height + 8), SOut, 16f);
             Fill(title, SYellow, 13f);
             Fill(new Rect(title.x + 6, title.y + 5, title.width - 12, 8), new Color(1, 1, 1, 0.35f), 4f);
-            GUI.Label(title, "<color=#2a1a08>상인 가게</color>", new GUIStyle(sTitle) { alignment = TextAnchor.MiddleCenter, fontSize = 34 });
+            GUI.Label(title, "<color=#2a1a08>상인 가게</color>", St(sTitle, align: TextAnchor.MiddleCenter, size: 34));
 
             // 닫기
             Rect cx = new Rect(r.xMax - 26, r.y - 22, 46, 46);
             Fill(new Rect(cx.x - 3, cx.y - 3, cx.width + 6, cx.height + 6), SOut, 26f);
             Fill(cx, DB.Hex(0x3a3f6a), 23f);
-            GUI.Label(cx, "<color=#ffffff>×</color>", new GUIStyle(sBig) { alignment = TextAnchor.MiddleCenter, fontSize = 30 });
+            GUI.Label(cx, "<color=#ffffff>×</color>", St(sBig, align: TextAnchor.MiddleCenter, size: 30));
             if (GUI.Button(cx, GUIContent.none, GUIStyle.none)) { Sfx.Tick(); ClosePanel(); return; }
 
             // 코인
@@ -60,7 +60,6 @@ namespace Dopamin
 
         void DrawSparkles(Rect r)
         {
-            var st = new GUIStyle(sLabel) { alignment = TextAnchor.MiddleCenter, wordWrap = false };
             for (int i = 0; i < 14; i++)
             {
                 float hx = Mathf.Repeat(i * 0.6180339f + 0.13f, 1f), hy = Mathf.Repeat(i * 0.4142135f + 0.07f, 1f);
@@ -69,8 +68,7 @@ namespace Dopamin
                 if (i % 3 == 2) { x = i % 2 == 0 ? r.x + 14 + hx * 18 : r.xMax - 32 + hx * 18; y = r.y + 140 + hy * (r.height - 200); }
                 float tw = 0.5f + 0.5f * Mathf.Sin(T * 2.2f + i * 1.7f);
                 Color c = i % 2 == 0 ? new Color(1f, 0.85f, 0.45f, 0.35f + 0.5f * tw) : new Color(0.75f, 0.8f, 1f, 0.25f + 0.4f * tw);
-                st.fontSize = 10 + (i * 7) % 9;
-                GUI.Label(new Rect(x - 12, y - 12, 24, 24), "<color=#" + ColorUtility.ToHtmlStringRGBA(c) + ">✦</color>", st);
+                GUI.Label(new Rect(x - 12, y - 12, 24, 24), "<color=#" + ColorUtility.ToHtmlStringRGBA(c) + ">✦</color>", St(sLabel, size: 10 + (i * 7) % 9, align: TextAnchor.MiddleCenter, wrap: false));
             }
         }
 
@@ -86,7 +84,7 @@ namespace Dopamin
             Fill(r, SOut, r.height / 2);
             Fill(new Rect(r.x + 2, r.y + 2, r.width - 4, r.height - 4), DB.Hex(0x161a38), r.height / 2 - 2);
             CoinIcon(new Rect(r.x + 6, r.y + 5, r.height - 10, r.height - 10));
-            GUI.Label(new Rect(r.x + r.height, r.y, r.width - r.height - 10, r.height), "<color=#ffffff>" + text + "</color>", new GUIStyle(sBig) { alignment = TextAnchor.MiddleCenter, fontSize = 20 });
+            GUI.Label(new Rect(r.x + r.height, r.y, r.width - r.height - 10, r.height), "<color=#ffffff>" + text + "</color>", St(sBig, align: TextAnchor.MiddleCenter, size: 20));
         }
 
         bool ShopTab(Rect r, string text, bool on)
@@ -100,7 +98,7 @@ namespace Dopamin
                 Fill(new Rect(r.x + 10, r.y + 5, r.width - 20, r.height * 0.3f), new Color(1, 1, 1, 0.3f), r.height * 0.15f);
             }
             else Fill(r, hov ? DB.Hex(0x4a4f78) : DB.Hex(0x3a3e62), r.height / 2);
-            GUI.Label(r, "<color=" + (on ? "#123a28" : "#9a9cc0") + ">" + text + "</color>", new GUIStyle(sBig) { alignment = TextAnchor.MiddleCenter, fontSize = 23 });
+            GUI.Label(r, "<color=" + (on ? "#123a28" : "#9a9cc0") + ">" + text + "</color>", St(sBig, align: TextAnchor.MiddleCenter, size: 23));
             bool clicked = GUI.Button(r, GUIContent.none, GUIStyle.none);
             if (clicked && !on) Sfx.Tick();
             return clicked;
@@ -114,7 +112,7 @@ namespace Dopamin
             Fill(new Rect(r.x - 2.5f, r.y - 2.5f, r.width + 5, r.height + 5), SOut, (r.height + 5) / 2);
             Fill(r, c, r.height / 2);
             Fill(new Rect(r.x + 8, r.y + 3, r.width - 16, r.height * 0.32f), new Color(1, 1, 1, enabled ? 0.32f : 0.08f), r.height * 0.16f);
-            GUI.Label(r, "<color=" + (enabled ? textHex : "#8a8cab") + ">" + text + "</color>", new GUIStyle(sBig) { alignment = TextAnchor.MiddleCenter, fontSize = size });
+            GUI.Label(r, "<color=" + (enabled ? textHex : "#8a8cab") + ">" + text + "</color>", St(sBig, align: TextAnchor.MiddleCenter, size: size));
             bool clicked = GUI.Button(r, GUIContent.none, GUIStyle.none) && enabled;
             if (clicked) Sfx.Tick();
             return clicked;
@@ -130,8 +128,8 @@ namespace Dopamin
             float contentH = DB.Ores.Length * (rowH + gap);
             Rect content = new Rect(0, 0, inner.width - (contentH > inner.height ? 16 : 0), contentH);
             sellScroll = GUI.BeginScrollView(inner, sellScroll, content);
-            var nameSt = new GUIStyle(sBig) { fontSize = 21, alignment = TextAnchor.MiddleLeft };
-            var midSt = new GUIStyle(sLabel) { fontSize = 16, alignment = TextAnchor.MiddleLeft, wordWrap = false };
+            var nameSt = St(sBig, size: 21, align: TextAnchor.MiddleLeft);
+            var midSt = St(sLabel, size: 16, align: TextAnchor.MiddleLeft, wrap: false);
             float y = 0f, W = content.width;
             foreach (var o in DB.Ores)
             {
@@ -177,7 +175,7 @@ namespace Dopamin
             }
             GUI.Label(new Rect(win.x + 20, win.yMax - 28, win.width - 40, 22),
                 "<color=#c8c4e8>" + (isBot ? "기계족: '예측'은 다음 시세 움직임 · " : "") + "팔면 그만큼 시세가 서서히 떨어지고, 안 팔리면 천천히 회복돼요</color>",
-                new GUIStyle(sSmall) { alignment = TextAnchor.MiddleCenter, wordWrap = false });
+                St(sSmall, align: TextAnchor.MiddleCenter, wrap: false));
         }
 
         void DrawSparkLine(Rect r, List<float> hist, Color c)
@@ -249,7 +247,7 @@ namespace Dopamin
             float cw = (body.width - 24 - gap * (cols - 1)) / cols, ch = Mathf.Min(170f, (body.height - 24 - gap * (rows - 1)) / rows);
             float oy = body.y + 12 + ((body.height - 24) - (ch * rows + gap * (rows - 1))) / 2f;
             string hover = null;
-            var nameSt = new GUIStyle(sBig) { fontSize = 19, alignment = TextAnchor.MiddleLeft, wordWrap = false };
+            var nameSt = St(sBig, size: 19, align: TextAnchor.MiddleLeft, wrap: false);
             for (int i = 0; i < items.Count && i < cols * rows; i++)
             {
                 var it = items[i];
@@ -266,11 +264,11 @@ namespace Dopamin
                 DrawIcon(ic, ItemIcon(it.id), ItemCol(it.id), ItemGlyph(it.id));
                 float rx = ic.xMax + 8, rw = c.xMax - rx - 12;
                 GUI.Label(new Rect(rx, c.y + 14, rw, 30), "<color=#ffffff>" + it.name + "</color>", nameSt);
-                if (it.have.Length > 0) GUI.Label(new Rect(rx, c.y + 40, rw, 18), "<color=#a8acd8>" + (it.have.Contains("/") ? "보유 " : "") + it.have + "</color>", new GUIStyle(sSmall) { wordWrap = false });
+                if (it.have.Length > 0) GUI.Label(new Rect(rx, c.y + 40, rw, 18), "<color=#a8acd8>" + (it.have.Contains("/") ? "보유 " : "") + it.have + "</color>", St(sSmall, wrap: false));
                 Rect pp = new Rect(rx, c.y + 62, Mathf.Min(rw, 120), 32);
                 Fill(pp, DB.Hex(0x161a38), 16f);
                 CoinIcon(new Rect(pp.x + 5, pp.y + 5, 22, 22));
-                GUI.Label(new Rect(pp.x + 28, pp.y, pp.width - 32, pp.height), "<color=" + (me.coins >= it.cost ? "#ffe58a" : "#ff8a96") + ">" + it.cost.ToString("N0") + "</color>", new GUIStyle(sBig) { fontSize = 18, alignment = TextAnchor.MiddleCenter });
+                GUI.Label(new Rect(pp.x + 28, pp.y, pp.width - 32, pp.height), "<color=" + (me.coins >= it.cost ? "#ffe58a" : "#ff8a96") + ">" + it.cost.ToString("N0") + "</color>", St(sBig, size: 18, align: TextAnchor.MiddleCenter));
                 Rect bb = new Rect(rx, c.yMax - 50, Mathf.Min(rw, 120), 36);
                 if (PillBtn(bb, it.btn != null ? it.btn : it.more ? "사기" : (it.id == "shield" || it.id == "scanner" ? "보유 중" : "가득"), SMint, it.more && me.coins >= it.cost, "#123a28", 19))
                 {
@@ -283,7 +281,7 @@ namespace Dopamin
             Rect info = new Rect(win.x + 30, win.yMax - 80, win.width - 60, 48);
             Fill(new Rect(info.x - 2, info.y - 2, info.width + 4, info.height + 4), SOut, 26f);
             Fill(info, DB.Hex(0x1d2146), 24f);
-            GUI.Label(new Rect(info.x + 18, info.y, info.width - 36, info.height), "<color=#e8e4ff>" + line + "</color>", new GUIStyle(sLabel) { fontSize = 15, alignment = TextAnchor.MiddleCenter });
+            GUI.Label(new Rect(info.x + 18, info.y, info.width - 36, info.height), "<color=#e8e4ff>" + line + "</color>", St(sLabel, size: 15, align: TextAnchor.MiddleCenter));
         }
 
         // ---------- 상인 (가게 창 위에 걸터앉은 보라 털뭉치) ----------

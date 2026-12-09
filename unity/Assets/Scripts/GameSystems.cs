@@ -15,7 +15,7 @@ namespace Dopamin
         }
 
         // ---------- 황무지 광석 ----------
-        public class Node { public Transform t; public string k; public bool alive; public float respawn, warnT; public string reg; } // reg: 지역 파밍거리 (Regions.cs)
+        public class Node { public Transform t; public string k; public bool alive; public float respawn, warnT; public string reg; public float gx = 1e9f, gz, gy; } // gx/gz/gy: 땅 높이 기억 (최적화: 안 움직이면 다시 안 잼) // reg: 지역 파밍거리 (Regions.cs)
         readonly List<Node> nodes = new List<Node>();
 
         void SpawnNode(Node n)
@@ -52,7 +52,8 @@ namespace Dopamin
                         float dx = p.pos.x - np.x, dz = p.pos.z - np.z, d = Mathf.Sqrt(dx * dx + dz * dz);
                         if (p.Is("planet") && d < Abil.PlanetR && d > 1.6f) { np.x += dx / d * 6f * dt; np.z += dz / d * 6f * dt; }
                     }
-                np.y = U.H(np.x, np.z) + 0.8f + Mathf.Sin(T * 2f + np.x) * 0.15f;
+                if (Mathf.Abs(np.x - n.gx) > 0.05f || Mathf.Abs(np.z - n.gz) > 0.05f) { n.gx = np.x; n.gz = np.z; n.gy = U.H(np.x, np.z); }
+                np.y = n.gy + 0.8f + Mathf.Sin(T * 2f + np.x) * 0.15f;
                 if (n.alive) n.t.position = np;
             }
         }

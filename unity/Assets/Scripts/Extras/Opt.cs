@@ -35,6 +35,8 @@ namespace Dopamin
         public static readonly int[] FpsList = { 30, 60, 120, 144, 0 };
         public static int FpsIdx { get { return N("opt_fps", 2); } set { SN("opt_fps", Mathf.Clamp(value, 0, FpsList.Length - 1)); ApplyGraphics(); } }
         public static bool VSync { get { return N("opt_vsync", 1) == 1; } set { SN("opt_vsync", value ? 1 : 0); ApplyGraphics(); } }
+        // FPS 표시: 화면 위쪽에 초당 프레임 + 가장 느렸던 프레임(ms). 렉 확인용 (OptRunner.OnGUI)
+        public static bool ShowFps { get { return N("opt_showfps", 0) == 1; } set { SN("opt_showfps", value ? 1 : 0); } }
         public static float UiSize { get { return F("opt_ui", 1f); } set { SF("opt_ui", Mathf.Clamp(value, 0.75f, 1.4f)); } }
         public static bool Fullscreen { get { return N("opt_full", 1) == 1; } }
         public static int ResW { get { return N("opt_resw", 0); } }
@@ -123,6 +125,8 @@ namespace Dopamin
     public class OptRunner : MonoBehaviour
     {
         Game appliedFor; bool loggedIn; float voiceT;
+        // FPS 표시: 0.5초마다 평균 FPS 와 그동안 가장 느렸던 프레임 시간을 갱신
+        float fpsAcc, fpsWorst, fpsShowWorst; int fpsFrames; string fpsText = ""; GUIStyle fpsSt; Color fpsCol = Color.white;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
@@ -135,6 +139,20 @@ namespace Dopamin
                 Opt.SetScreen(Opt.Fullscreen, Opt.ResW, Opt.ResH);
         }
 
+        void OnGUI()
+        {
+            if (!Opt.ShowFps || fpsText.Length == 0 || Event.current.type != EventType.Repaint) return;
+            if (fpsSt == null) fpsSt = new GUIStyle(GUI.skin.label) { font = UiFonts.Body, fontSize = 14, alignment = TextAnchor.MiddleLeft };
+            GUI.depth = -100; // 다른 UI 위에
+            float s = Mathf.Clamp(Screen.height / 900f, 0.7f, 2.2f) * Opt.UiSize; // 게임 UI 와 같은 크기
+            GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(s, s, 1f));
+            var r = new Rect(Screen.width / s / 2f + 100f, 14f, 190, 22); // 위 가운데 "남은 기지" 칸 오른쪽 (빈 자리)
+            GUI.DrawTexture(r, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, new Color(0f, 0f, 0f, 0.55f), 0f, 8f);
+            fpsSt.normal.textColor = fpsCol;
+            GUI.Label(new Rect(r.x + 8, r.y, r.width - 8, r.height), fpsText, fpsSt);
+            GUI.matrix = Matrix4x4.identity;
+        }
+
         void Update()
         {
             // 새 판(Game 다시 만들어짐)마다 그래픽 설정 다시 적용 (Game.Awake 가 기본값을 넣기 때문)
@@ -142,6 +160,19 @@ namespace Dopamin
             if (g != null && g != appliedFor) { appliedFor = g; Opt.ApplyGraphics(); }
             // 켜자마자 소리가 확 크게 나지 않게 처음 1.5초 동안 서서히 키움
             AudioListener.volume = Opt.Master * Mathf.Clamp01(Time.unscaledTime / 1.5f);
+            if (Opt.ShowFps)
+            {
+                float udt = Time.unscaledDeltaTime;
+                fpsAcc += udt; fpsFrames++; fpsWorst = Mathf.Max(fpsWorst, udt);
+                if (fpsAcc >= 0.5f)
+                {
+                    float fps = fpsFrames / fpsAcc;
+                    fpsShowWorst = fpsWorst * 1000f;
+                    fpsText = Mathf.RoundToInt(fps) + " FPS  ·  최저 " + Mathf.RoundToInt(fpsShowWorst) + "ms";
+                    fpsCol = fps >= 55f ? new Color(0.49f, 1f, 0.66f) : fps >= 30f ? new Color(1f, 0.85f, 0.4f) : new Color(1f, 0.42f, 0.48f);
+                    fpsAcc = 0f; fpsFrames = 0; fpsWorst = 0f;
+                }
+            }
             voiceT -= Time.unscaledDeltaTime;
             if (voiceT <= 0f)
             {

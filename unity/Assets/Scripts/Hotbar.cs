@@ -226,11 +226,11 @@ namespace Dopamin
                 if (tex != null) DrawIcon(new Rect(r.x + 5, r.y + 5 + bob, r.width - 10, r.height - 10), tex, c, null);
                 else DrawIcon(new Rect(r.center.x - 16, r.center.y - 14 + bob, 32, 32), null, c, ItemGlyph(id));
                 int hs = ItemStack(me, id);
-                if (hs > 1) GUI.Label(new Rect(r.x, r.yMax - 17, r.width - 4, 16), "<size=11><b>×" + hs + "</b></size>", new GUIStyle(sSmall) { alignment = TextAnchor.LowerRight });
+                if (hs > 1) GUI.Label(new Rect(r.x, r.yMax - 17, r.width - 4, 16), "<size=11><b>×" + hs + "</b></size>", St(sSmall, align: TextAnchor.LowerRight));
                 if (id.StartsWith("veh:"))
                 {
                     var v = me.V(id.Substring(4));
-                    if (v != null) GUI.Label(new Rect(r.x, r.yMax - 16, r.width - 4, 14), "<size=10><color=" + Hx(ResCfg.GradeCol[v.grade]) + ">" + new string('★', v.grade + 1) + "</color></size>", new GUIStyle(sSmall) { alignment = TextAnchor.LowerRight });
+                    if (v != null) GUI.Label(new Rect(r.x, r.yMax - 16, r.width - 4, 14), "<size=10><color=" + Hx(ResCfg.GradeCol[v.grade]) + ">" + new string('★', v.grade + 1) + "</color></size>", St(sSmall, align: TextAnchor.LowerRight));
                     if (me.riding && me.rideId == v.def.id) Fill(new Rect(r.x + 6, r.yMax - 8, r.width - 12, 3), CGood, 1.5f);
                     if (v != null && v.def.id == "beacon" && me.beaconCd > 0f)
                     {
@@ -246,7 +246,7 @@ namespace Dopamin
             // 손에 든 것 이름 + 설명
             string held = me.Held;
             string line = held == null ? "<color=" + Hx(CDim) + ">빈 손</color>" : "<b>" + ItemName(me, held) + "</b>  <color=" + Hx(CDim) + ">" + ItemHint(me, held) + "</color>";
-            GUI.Label(new Rect(VW / 2 - 400, y0 - 30, 800, 22), line, new GUIStyle(sLabel) { fontSize = 14, alignment = TextAnchor.MiddleCenter, wordWrap = false });
+            GUI.Label(new Rect(VW / 2 - 400, y0 - 30, 800, 22), line, St(sLabel, size: 14, align: TextAnchor.MiddleCenter, wrap: false));
 
             DrawDrillHud(y0); // 드릴 캐기 안내 + 진행 막대 (DrillMine.cs)
 
@@ -256,7 +256,7 @@ namespace Dopamin
                 Rect pr = new Rect(VW / 2 - 150, y0 - 66, 300, 26);
                 Fill(pr, new Color(0.08f, 0.07f, 0.16f, 0.9f), 13f);
                 Bar(new Rect(pr.x + 8, pr.y + 17, pr.width - 16, 5), exploreT / exploreDur, CAccent);
-                GUI.Label(new Rect(pr.x, pr.y - 1, pr.width, 20), exploring.name + " 탐사 중…", new GUIStyle(sLabel) { fontSize = 13, alignment = TextAnchor.UpperCenter });
+                GUI.Label(new Rect(pr.x, pr.y - 1, pr.width, 20), exploring.name + " 탐사 중…", St(sLabel, size: 13, align: TextAnchor.UpperCenter));
             }
         }
 
@@ -278,7 +278,7 @@ namespace Dopamin
             Rect r = new Rect(VW / 2 - w / 2, VH / 2 - h / 2 - 40f, w, h);
             Box(r);
             GUI.Label(new Rect(r.x + 18, r.y + 12, w - 36, 30), "가방 " + me.BagCount() + "/" + cap, sBig);
-            GUI.Label(new Rect(r.x + 18, r.y + 14, w - 36, 30), "<color=" + Hx(CDim) + ">B 닫기</color>", new GUIStyle(sSmall) { alignment = TextAnchor.UpperRight });
+            GUI.Label(new Rect(r.x + 18, r.y + 14, w - 36, 30), "<color=" + Hx(CDim) + ">B 닫기</color>", St(sSmall, align: TextAnchor.UpperRight));
 
             // 도구
             float gx = r.x + 18, gy = r.y + 50;
@@ -296,10 +296,10 @@ namespace Dopamin
                 int hi = me.hotbar.IndexOf(id);
                 if (hi >= 0) GUI.Label(new Rect(c.x + 4, c.y + 1, 20, 16), "<size=11>" + (hi + 1) + "</size>", sSmall);
                 int stack = ItemStack(me, id);
-                if (stack > 1) GUI.Label(new Rect(c.x, c.yMax - 17, c.width - 4, 16), "<size=11><b>×" + stack + "</b></size>", new GUIStyle(sSmall) { alignment = TextAnchor.LowerRight });
+                if (stack > 1) GUI.Label(new Rect(c.x, c.yMax - 17, c.width - 4, 16), "<size=11><b>×" + stack + "</b></size>", St(sSmall, align: TextAnchor.LowerRight));
                 if (c.Contains(Event.current.mousePosition)) hover = id;
                 string nm = ItemName(me, id);
-                GUI.Label(new Rect(c.x - tg / 2, c.yMax + 1, ts + tg, 16), "<size=10>" + nm + "</size>", new GUIStyle(sSmall) { alignment = TextAnchor.UpperCenter, wordWrap = false });
+                GUI.Label(new Rect(c.x - tg / 2, c.yMax + 1, ts + tg, 16), "<size=10>" + nm + "</size>", St(sSmall, align: TextAnchor.UpperCenter, wrap: false));
             }
             gy += ts + 30;
 
@@ -336,7 +336,7 @@ namespace Dopamin
                 value += n * market.m[o.id].price * (1f + me.SellBonus);
             }
             float yy = gy + rows * (s + gap) + 4;
-            GUI.Label(new Rect(r.x + 18, yy, w - 36, 40), parts.Count > 0 ? string.Join("  ", parts) : "비어 있음", new GUIStyle(sLabel) { fontSize = 13 });
+            GUI.Label(new Rect(r.x + 18, yy, w - 36, 40), parts.Count > 0 ? string.Join("  ", parts) : "비어 있음", St(sLabel, size: 13));
             GUI.Label(new Rect(r.x + 18, yy + 40, w - 36, 22), "지금 다 팔면 약 <b>" + Mathf.RoundToInt(value) + "</b> 코인" + (me.StoreCount() > 0 ? " · 기지 창고 " + me.StoreCount() + "개" : ""), sSmall);
 
             // 마우스 올린 칸 이름 (Alt 로 커서를 띄웠을 때)
@@ -346,9 +346,9 @@ namespace Dopamin
                 if (hover.StartsWith("ore:")) { var o = DB.Ore(hover.Substring(4)); nm = o.name; ds = "지금 시세 " + Mathf.RoundToInt(market.m[o.id].price) + "코인"; }
                 else { nm = ItemName(me, hover); ds = ItemHint(me, hover); }
                 Vector2 mp = Event.current.mousePosition;
-                var st = new GUIStyle(sSmall) { wordWrap = false, richText = true };
+                var st = St(sSmall, wrap: false, rich: true);
                 string txt = "<b>" + nm + "</b>  <color=" + Hx(CDim) + ">" + ds + "</color>";
-                float tw = st.CalcSize(new GUIContent(txt)).x + 20f;
+                float tw = st.CalcSize(Tmp(txt)).x + 20f;
                 Rect tr = new Rect(Mathf.Min(mp.x + 14, VW - tw - 4), mp.y + 16, tw, 26);
                 Fill(tr, new Color(0.08f, 0.07f, 0.16f, 0.95f), 8f);
                 GUI.Label(new Rect(tr.x + 10, tr.y + 4, tw - 10, 20), txt, st);

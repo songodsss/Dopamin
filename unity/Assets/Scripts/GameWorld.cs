@@ -92,6 +92,16 @@ namespace Dopamin
             for (int i = 0; i < 45; i++) SpawnNode(null);
             BuildRegions(); // 지역 테마 소품 + 지역 파밍거리 (Regions.cs)
             BuildHomeShowcase();
+            TrimSmallShadows();
+        }
+
+        // 최적화: 아주 작은 소품(조약돌, 버섯 점, 보석 조각, 볼트…)은 그림자가 거의 안 보이는데
+        // 그림자 지도에 하나하나 다시 그려야 해서 그림자를 끔. 50cm 넘는 건 그대로
+        void TrimSmallShadows()
+        {
+            foreach (var r in world.GetComponentsInChildren<MeshRenderer>(false))
+                if (r.shadowCastingMode == UnityEngine.Rendering.ShadowCastingMode.On && r.bounds.size.magnitude < 0.5f)
+                    r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
 
         void BuildSky()
@@ -129,7 +139,6 @@ namespace Dopamin
             const int N = 400; // 지역 바닥 무늬(얼음 금, 돌판, 용암 금)가 계단처럼 안 보이게 300 → 400
             var verts = new Vector3[(N + 1) * (N + 1)];
             var cols = new Color[verts.Length];
-            var tris = new int[N * N * 6];
             Color lo = DB.Hex(0x6e3a3e), hi = DB.Hex(0xd98f5c), plaza = DB.Hex(0x9c6a62);
             Color rock = DB.Hex(0x5a3036), sand = DB.Hex(0xe8a86c), pit = DB.Hex(0x4e2a34);
             const float cell = SZ / N;
@@ -157,24 +166,53 @@ namespace Dopamin
                     c.a = 1f;
                     cols[idx] = c;
                 }
-            int t = 0;
-            for (int j = 0; j < N; j++)
-                for (int i = 0; i < N; i++)
+            // 땅을 8×8 조각으로 나눠 만듦 (최적화). 한 덩어리(16만 정점)면 화면에 조금만 보여도 통째로 그리고,
+            // 그림자·드릴 불빛이 닿을 때마다 또 통째로 그렸음. 조각이면 보이는/닿는 조각만 그림.
+            // 법선은 전체 높이로 한 번에 계산해서 조각 사이 이음매가 안 보이게 함
+            var nrm = new Vector3[verts.Length];
+            for (int j = 0; j <= N; j++)
+                for (int i = 0; i <= N; i++)
                 {
-                    int a = j * (N + 1) + i, b = a + 1, c = a + N + 1, d = c + 1;
-                    tris[t++] = a; tris[t++] = c; tris[t++] = b;
-                    tris[t++] = b; tris[t++] = c; tris[t++] = d;
+                    float hx = hs[j * (N + 1) + Mathf.Min(N, i + 1)] - hs[j * (N + 1) + Mathf.Max(0, i - 1)];
+                    float hz = hs[Mathf.Min(N, j + 1) * (N + 1) + i] - hs[Mathf.Max(0, j - 1) * (N + 1) + i];
+                    float sx = (Mathf.Min(N, i + 1) - Mathf.Max(0, i - 1)) * cell, sz = (Mathf.Min(N, j + 1) - Mathf.Max(0, j - 1)) * cell;
+                    nrm[j * (N + 1) + i] = new Vector3(-hx / sx, 1f, -hz / sz).normalized;
                 }
-            var mesh = new Mesh();
-            mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
-            mesh.vertices = verts; mesh.colors = cols; mesh.triangles = tris;
-            mesh.RecalculateNormals(); mesh.RecalculateBounds();
-            var g = new GameObject("Terrain");
-            g.transform.SetParent(world, false);
-            g.AddComponent<MeshFilter>().sharedMesh = mesh;
-            var mr = g.AddComponent<MeshRenderer>();
-            mr.sharedMaterial = Toon.Mat(Color.white, 0f, null, true);
-            mr.receiveShadows = true;
+            const int CH = 8, CN = N / CH; // 조각 하나 = 50×50 칸
+            var root = new GameObject("Terrain");
+            root.transform.SetParent(world, false);
+            var tmat = Toon.Mat(Color.white, 0f, null, true);
+            for (int cj = 0; cj < CH; cj++)
+                for (int ci = 0; ci < CH; ci++)
+                {
+                    var cv = new Vector3[(CN + 1) * (CN + 1)];
+                    var cc = new Color[cv.Length];
+                    var cnm = new Vector3[cv.Length];
+                    for (int j = 0; j <= CN; j++)
+                        for (int i = 0; i <= CN; i++)
+                        {
+                            int src = (cj * CN + j) * (N + 1) + ci * CN + i, dst = j * (CN + 1) + i;
+                            cv[dst] = verts[src]; cc[dst] = cols[src]; cnm[dst] = nrm[src];
+                        }
+                    var ct = new int[CN * CN * 6];
+                    int t = 0;
+                    for (int j = 0; j < CN; j++)
+                        for (int i = 0; i < CN; i++)
+                        {
+                            int a = j * (CN + 1) + i, b = a + 1, c = a + CN + 1, d = c + 1;
+                            ct[t++] = a; ct[t++] = c; ct[t++] = b;
+                            ct[t++] = b; ct[t++] = c; ct[t++] = d;
+                        }
+                    var mesh = new Mesh { name = "Terrain_" + ci + "_" + cj };
+                    mesh.vertices = cv; mesh.colors = cc; mesh.normals = cnm; mesh.triangles = ct;
+                    mesh.RecalculateBounds();
+                    var g = new GameObject(mesh.name);
+                    g.transform.SetParent(root.transform, false);
+                    g.AddComponent<MeshFilter>().sharedMesh = mesh;
+                    var mr = g.AddComponent<MeshRenderer>();
+                    mr.sharedMaterial = tmat;
+                    mr.receiveShadows = true;
+                }
         }
 
         // 운석 구덩이 바닥은 어둡게 (탐사지점 주변 지역 색은 Regions.cs RegionTint)
