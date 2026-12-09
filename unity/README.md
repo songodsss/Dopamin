@@ -31,6 +31,17 @@
 - Assets/Resources/Models/*.glb: Blender로 만든 건물/기지/12종족 모델 (glTFast로 임포트). 없으면 기본 도형으로 대체
 - Assets/Resources/DopaminToon.shader: 3단 툰 + 외곽선 (Built-in 렌더 파이프라인)
 
+## 빌드된 게임(exe) 받기 — Unity 안 열고
+GitHub 가 main 에 Unity 코드가 바뀔 때마다 윈도우 빌드를 자동으로 만들어 둠 (`.github/workflows/build-windows.yml`).
+1. 저장소 → **Actions** 탭 → 맨 위 **윈도우 빌드** 실행(초록 체크) 클릭
+2. 맨 아래 **Artifacts** → **JackpotSurvival-Windows** 받기 → 압축 풀고 `JackpotSurvival.exe` 실행
+- 직접 돌리기: Actions → 윈도우 빌드 → **Run workflow** (저장소 기본 브랜치가 main 이어야 버튼이 보임). "릴리스에도 올리기"를 체크하면 친구들이 로그인 없이 받는 **테스트 빌드** 릴리스로도 올라감
+- 처음 한 번 저장소 **Settings → Secrets and variables → Actions** 에:
+  - Secrets: `UNITY_LICENSE` (`C:\ProgramData\Unity\Unity_lic.ulf` 파일 내용 통째로), `UNITY_EMAIL`, `UNITY_PASSWORD` (Unity 계정)
+  - Variables: `UNITY_PROJECT_ID` (Edit → Project Settings → Services 의 Project ID, 온라인 기능용)
+- 내 컴퓨터에서 같은 설정으로 빌드: 위 메뉴 **도파민 > 윈도우 빌드 만들기** → `unity/Builds/Windows/`
+- 아직 코드 서명이 없어서 윈도우 "스마트 앱 컨트롤"이 켜진 PC에선 exe 가 막힐 수 있음 (서명 인증서 사면 빌드에 서명 단계 추가 예정)
+
 ## 친구와 온라인 (멀티플레이)
 홈 화면 → **친구와 온라인** → 한 명이 **방 만들기** → 나온 코드를 디스코드/카톡으로 보냄 → 친구들은 **코드로 참가** → 방장이 **게임 시작**. 2~6명, 빈자리는 봇으로 채울 수 있음.
 
