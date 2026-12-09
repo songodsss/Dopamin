@@ -28,6 +28,7 @@ namespace Dopamin
         public class Circ { public float x, z, r; public string kind; } // pool(온천) / sand(유사)
         public static readonly List<Circ> Circs = new List<Circ>();
         public static readonly List<Vector4> Lava = new List<Vector4>();   // 용암 줄기 조각 (x1, z1, x2, z2)
+        public static readonly List<List<Vector2>> LavaPaths = new List<List<Vector2>>(); // 매끈하게 다듬은 용암 줄기 (그리기용, 조각과 같은 선)
         public const float LavaW = 0.8f;                                    // 용암 줄기 반폭
 
         static RegionDef Add(string id, string name, string tip, float x, float z, float r)
@@ -41,7 +42,7 @@ namespace Dopamin
 
         public static void Setup(IList<Spot> spots)
         {
-            All.Clear(); Circs.Clear(); Lava.Clear();
+            All.Clear(); Circs.Clear(); Lava.Clear(); LavaPaths.Clear();
             foreach (var s in spots)
             {
                 switch (s.id)
@@ -80,16 +81,29 @@ namespace Dopamin
             if (lv != null)
                 for (int k = 0; k < 5; k++)
                 {
-                    // 화산(가운데)에서 바깥으로 구불구불 흘러내림
+                    // 화산(가운데)에서 바깥으로 구불구불 흘러내림 → 꺾인 점을 곡선으로 다듬음
                     float a = k / 5f * Mathf.PI * 2f + R(-0.3f, 0.3f), x = lv.x + Mathf.Cos(a) * 4.5f, z = lv.z + Mathf.Sin(a) * 4.5f;
                     int n = 9 + rnd.Next(5);
+                    var raw = new List<Vector2> { new Vector2(x, z) };
                     for (int s = 0; s < n; s++)
                     {
                         a += R(-0.45f, 0.45f);
-                        float nx = x + Mathf.Cos(a) * 2.4f, nz = z + Mathf.Sin(a) * 2.4f;
-                        Lava.Add(new Vector4(x, z, nx, nz));
-                        x = nx; z = nz;
+                        x += Mathf.Cos(a) * 2.4f; z += Mathf.Sin(a) * 2.4f;
+                        raw.Add(new Vector2(x, z));
                     }
+                    var path = new List<Vector2>();
+                    for (int i = 0; i < raw.Count - 1; i++)
+                    {
+                        Vector2 p0 = raw[Mathf.Max(0, i - 1)], p1 = raw[i], p2 = raw[i + 1], p3 = raw[Mathf.Min(raw.Count - 1, i + 2)];
+                        for (int q = 0; q < 4; q++)
+                        {
+                            float t = q / 4f, t2 = t * t, t3 = t2 * t; // 캣멀롬 곡선
+                            path.Add(0.5f * ((2f * p1) + (-p0 + p2) * t + (2f * p0 - 5f * p1 + 4f * p2 - p3) * t2 + (-p0 + 3f * p1 - 3f * p2 + p3) * t3));
+                        }
+                    }
+                    path.Add(raw[raw.Count - 1]);
+                    LavaPaths.Add(path);
+                    for (int i = 0; i < path.Count - 1; i++) Lava.Add(new Vector4(path[i].x, path[i].y, path[i + 1].x, path[i + 1].y));
                 }
         }
 
@@ -152,10 +166,8 @@ namespace Dopamin
             if (g == null) return 1f;
             float w = W(g, x, z);
             if (w <= 0.05f) return 1f;
-            float e, id; Vor(x, z, 5.5f, out e, out id);
-            float crack = (1f - U.Sstep(0.12f, 0.38f, e)) * U.Sstep(0.3f, 0.6f, w);
-            float stream = 1f - U.Sstep(LavaW + 0.2f, LavaW + 1.2f, LavaDist(x, z));
-            return 1f - Mathf.Max(crack * 0.55f, stream * 0.6f);
+            float halo = 1f - U.Sstep(LavaW * 0.8f, LavaW + 1.8f, LavaDist(x, z)); // 용암 줄기 옆 바닥만 은은하게 (가는 금 무늬는 격자에 계단져 보여서 뺌)
+            return 1f - halo * 0.35f;
         }
 
         static float Terrace(float h, float step)
@@ -187,7 +199,8 @@ namespace Dopamin
                         {
                             h = Mathf.Lerp(h, Terrace(h, 2.6f), w * 0.75f);
                             float e, id; Vor(x, z, 5.5f, out e, out id);
-                            h += w * ((0.2f + id * 0.45f) * U.Sstep(0.2f, 0.7f, e) - 0.3f * (1f - U.Sstep(0f, 0.5f, e))); // 현무암 판은 볼록, 틈은 오목
+                            float ld = LavaDist(x, z), bank = U.Sstep(LavaW, LavaW + 2.2f, ld);
+                            h += w * bank * (0.25f + id * 0.5f) * U.Sstep(0.3f, 1.4f, e);  // 현무암 판은 볼록 (경계는 완만하게)
                             break;
                         }
                     case "geyser":
@@ -212,6 +225,8 @@ namespace Dopamin
         public static float LavaDist(float x, float z)
         {
             float best = 1e9f;
+            var g = Get("lava");
+            if (g == null || Mathf.Abs(x - g.x) > g.r * 1.2f || Mathf.Abs(z - g.z) > g.r * 1.2f) return best; // 멀면 바로 끝 (줄기는 화산 근처에만)
             foreach (var s in Lava) { float d = SegDist(s, x, z); if (d < best) best = d; }
             return best;
         }
@@ -498,7 +513,7 @@ namespace Dopamin
                             Color plate = Color.Lerp(DB.Hex(0x96cdf0), DB.Hex(0xb6e0f8), id);
                             Color frost = Color.Lerp(DB.Hex(0xeceaf8), DB.Hex(0xd6d2ee), n1);
                             float iceK = U.Sstep(0.42f, 0.62f, w + (n1 - 0.5f) * 0.2f);
-                            if (e < 0.3f) plate = DB.Hex(0xe6f4ff); // 얼음 판 사이 하얀 금 (그림처럼)
+                            plate = Color.Lerp(plate, DB.Hex(0xd8eefc), (1f - U.Sstep(0.1f, 1.1f, e)) * 0.55f); // 판 가장자리는 부드럽게 하얘짐 (가는 선은 격자에 계단져 보여서)
                             k = Color.Lerp(frost, plate, iceK);
                             k = Color.Lerp(k, DB.Hex(0xfafaff), U.Sstep(0.5f, 1.0f, sl) * 0.8f); // 가파른 비탈은 눈
                             if (iceK < 0.5f && n2 > 0.62f) k = Color.Lerp(k, DB.Hex(0xffffff), 0.6f); // 눈 무더기
@@ -531,36 +546,29 @@ namespace Dopamin
                     case "ruin":
                         {
                             k = Color.Lerp(DB.Hex(0xf1dcc2), DB.Hex(0xe8cfae), n1);
-                            if (w > 0.5f)
-                            {
-                                // 엇갈려 깐 큰 돌판 + 줄눈
-                                float tw = 3.4f, td = 2.6f, row = Mathf.Floor(z / td), off = Mathf.Repeat(row, 2f) * 0.5f;
-                                float col = Mathf.Floor(x / tw + off), fx = Mathf.Repeat(x / tw + off, 1f), fz = Mathf.Repeat(z / td, 1f);
-                                float hsh = Mathf.Repeat(Mathf.Sin(col * 12.9898f + row * 78.233f) * 43758.55f, 1f);
-                                k = Color.Lerp(DB.Hex(0xf6e8d4), DB.Hex(0xd8c2a2), hsh * 0.85f);
-                                if (fx < 0.09f || fz < 0.11f) k = DB.Hex(0xc0a684);
-                                if (hsh > 0.93f) k = Color.Lerp(k, DB.Hex(0xe8a8f0), 0.5f); // 가끔 분홍 문양 돌
-                            }
+                            k = Color.Lerp(k, DB.Hex(0xd6bc98), U.Sstep(0.45f, 0.8f, n2) * 0.5f); // 모래 먼지가 넓게 번짐 (돌판은 소품으로 깖)
                             a = U.Sstep(0f, 0.6f, w);
                             break;
                         }
                     case "vein":
                         {
-                            k = Color.Lerp(DB.Hex(0xc89080), DB.Hex(0xa87068), n1);
-                            if (n2 > 0.76f || (sl > 0.7f && Mathf.Abs(n2 - 0.5f) < 0.06f)) k = Color.Lerp(k, DB.Hex(0xffcf3a), 0.85f); // 금빛 반점, 절벽 금 줄기
-                            a = w * 0.9f;
+                            // 따뜻한 흙바닥 + 넓게 번지는 금가루 빛 (금 무늬는 바닥에 긋지 않고 바위·금덩이 소품으로)
+                            k = Color.Lerp(DB.Hex(0xd29a82), DB.Hex(0xb47a6c), n1);
+                            k = Color.Lerp(k, DB.Hex(0xe6b26a), U.Sstep(0.5f, 0.85f, n2) * 0.45f);
+                            k = Color.Lerp(k, DB.Hex(0x9a6a62), U.Sstep(0.45f, 1.1f, sl) * 0.55f);   // 절벽은 진한 바위색
+                            a = U.Sstep(0f, 0.6f, w) * 0.9f;
                             break;
                         }
                     case "lava":
                         {
+                            // 현무암 판: 판마다 살짝 다른 색, 가장자리로 갈수록 부드럽게 어두워짐 (선으로 긋지 않음)
                             float e, id; Region.Vor(x, z, 5.5f, out e, out id);
-                            k = Color.Lerp(DB.Hex(0x6c6074), DB.Hex(0x8c8090), id);
-                            k = Color.Lerp(k, DB.Hex(0x9a8e9c), U.Sstep(0.5f, 1.5f, e) * 0.35f); // 판 가운데는 밝게
-                            float crack = (1f - U.Sstep(0.12f, 0.38f, e)) * U.Sstep(0.3f, 0.6f, w);
-                            k = Color.Lerp(k, DB.Hex(0xff8a1a), crack);                               // 빛나는 틈
-                            float stream = 1f - U.Sstep(Region.LavaW + 0.2f, Region.LavaW + 1.2f, Region.LavaDist(x, z));
-                            k = Color.Lerp(k, DB.Hex(0xff9a2a), stream);
-                            if (w < 0.45f && n2 > 0.55f) k = Color.Lerp(k, DB.Hex(0xe87a3a), 0.5f); // 바깥은 주황 흙 섞임
+                            k = Color.Lerp(DB.Hex(0x7a6e82), DB.Hex(0x8e8296), id * 0.7f + n1 * 0.3f);
+                            k = Color.Lerp(k, DB.Hex(0x5e5268), (1f - U.Sstep(0.1f, 1.3f, e)) * 0.45f);
+                            k = Color.Lerp(k, DB.Hex(0x5a4e62), U.Sstep(0.45f, 1.1f, sl) * 0.5f);      // 비탈은 진하게
+                            float halo = 1f - U.Sstep(Region.LavaW * 0.8f, Region.LavaW + 1.8f, Region.LavaDist(x, z));
+                            k = Color.Lerp(k, DB.Hex(0xd8582a), halo * 0.8f);                   // 용암 옆은 달궈진 주황
+                            k = Color.Lerp(k, DB.Hex(0xe0844a), (1f - U.Sstep(0.3f, 0.6f, w)) * U.Sstep(0.4f, 0.75f, n2) * 0.6f); // 바깥은 주황 흙 섞임
                             a = U.Sstep(0f, 0.55f, w);
                             break;
                         }

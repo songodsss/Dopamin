@@ -27,6 +27,7 @@ namespace Dopamin
                 case "dome": m = Dome(14, 6); break;
                 case "cone": m = Cone(16, 0.2f); break;
                 case "spike": m = Cone(8, 0f); break;
+                case "hex": m = Cone(6, 0.5f); break;          // 육각 기둥 (현무암)
                 case "torus": m = Torus(18, 8, 0.36f, 0.14f); break;
                 default:
                     if (k.StartsWith("rock")) { int seed; int.TryParse(k.Substring(4), out seed); m = Rock(seed); }
@@ -608,6 +609,21 @@ namespace Dopamin
                 }
             for (int i = 0; i < 16; i++) if (RegPoint(g, 0.2f, out x, out z, true)) { float s = RR(0.6f, 1.4f); B.Add("cube", G(x, z, s * 0.3f), Quaternion.Euler(RR(-12, 12), RR(0, 90), RR(-12, 12)), new Vector3(s * 1.5f, s * 0.8f, s), Color.Lerp(RHex(0xf0dcc0), RHex(0xdcc4a2), RR(0, 1))); } // 무너진 돌
             for (int i = 0; i < 9; i++) if (RegPoint(g, 0.3f, out x, out z, true)) PCrystals(B, G(x, z), RR(1.2f, 2.2f), RHex(0xffe066), 0.35f, 5, R);
+            // 깨진 돌판 바닥 (바닥 색으로 줄을 긋는 대신 진짜 돌판을 깔아 모서리가 또렷하게)
+            for (int i = 0; i < 7; i++)
+                if (RegPoint(g, 0.45f, out x, out z, true))
+                    for (int a = -2; a <= 1; a++)
+                        for (int b = -1; b <= 1; b++)
+                        {
+                            if (RR(0, 1) < (a == -2 || a == 1 ? 0.4f : 0.1f)) continue; // 가장자리 돌판은 빠진 곳이 많게
+                            float px = x + a * 2.5f + RR(-0.08f, 0.08f), pz = z + b * 1.95f + RR(-0.08f, 0.08f);
+                            if (Region.W(g, px, pz) < 0.35f) continue;
+                            float dx = U.H(px + 1f, pz) - U.H(px - 1f, pz), dz = U.H(px, pz + 1f) - U.H(px, pz - 1f);
+                            var q = Quaternion.Euler(-Mathf.Atan(dz * 0.5f) * Mathf.Rad2Deg, 0, Mathf.Atan(dx * 0.5f) * Mathf.Rad2Deg) * Yaw(RR(-3, 3));
+                            Color sc = Color.Lerp(RHex(0xe2caa8), RHex(0xc9ad8a), RR(0, 1));
+                            if (RR(0, 1) < 0.08f) sc = Color.Lerp(sc, RHex(0xe0a8e8), 0.45f); // 가끔 분홍 문양 돌
+                            B.Add("cube", G(px, pz, -0.02f), q, new Vector3(2.36f, 0.2f, 1.8f), sc);
+                        }
             for (int i = 0; i < 8; i++) if (RegPoint(g, 0.1f, out x, out z, true, 0.7f, 1.1f)) { float s = RR(2.5f, 4f); B.Add("cube", G(x, z, s * 0.3f), Quaternion.Euler(0, RR(0, 90), 0), new Vector3(s * 1.5f, s, s * 1.2f), RHex(0xe8cfb0)); colls.Add(new Vector3(x, z, s * 0.65f)); } // 바깥 돌 블록
         }
 
@@ -628,6 +644,35 @@ namespace Dopamin
                 }
             for (int i = 0; i < 22; i++) if (RegPoint(g, 0.2f, out x, out z, true)) B.Add("rock" + (int)RR(0, 6), G(x, z, 0.2f), Yaw(RR(0, 360)), Vector3.one * RR(0.5f, 1.1f), RHex(0xffd84a), 0.3f); // 굴러다니는 금 조각
             for (int i = 0; i < 9; i++) if (RegPoint(g, 0.3f, out x, out z, true)) PCrystals(B, G(x, z), RR(1.2f, 2.2f), RHex(0x3fe08a), 0.35f, 5, R);
+            for (int i = 0; i < 5; i++) if (RegPoint(g, 0.35f, out x, out z, true)) PCrystals(B, G(x, z), RR(1.4f, 2.4f), RHex(0xffd23a), 0.4f, 5, R); // 큰 금빛 결정
+            // 절벽을 타고 흘러내리는 금 줄기 (가파른 곳을 찾아 아래쪽으로 금덩이를 이어 붙임)
+            for (int i = 0, made = 0; i < 400 && made < 7; i++)
+            {
+                if (!RegPoint(g, 0.3f, out x, out z, true)) continue;
+                float gx = U.H(x + 0.5f, z) - U.H(x - 0.5f, z), gz = U.H(x, z + 0.5f) - U.H(x, z - 0.5f);
+                if (gx * gx + gz * gz < 0.5f) continue; // 경사 0.7 이상만
+                made++;
+                for (int k = 0; k < 18; k++)
+                {
+                    gx = U.H(x + 0.5f, z) - U.H(x - 0.5f, z); gz = U.H(x, z + 0.5f) - U.H(x, z - 0.5f);
+                    float l = Mathf.Sqrt(gx * gx + gz * gz); if (l < 0.15f) break;
+                    float s = RR(0.75f, 1.15f) * (1f - k / 30f);
+                    float px = -gz / l, pz = gx / l; // 줄기 옆 방향
+                    for (int j = -1; j <= 1; j++)
+                    {
+                        if (j != 0 && RR(0, 1) < 0.35f) continue;
+                        float ox = x + px * j * s * 0.9f, oz = z + pz * j * s * 0.9f, ss = j == 0 ? s : s * 0.7f;
+                        B.Add("rock" + (int)RR(0, 6), G(ox, oz, 0f), Quaternion.Euler(RR(-20, 20), RR(0, 360), RR(-20, 20)), new Vector3(ss * 1.3f, ss * 0.9f, ss * 1.3f), Color.Lerp(RHex(0xf2b52a), RHex(0xffd85a), RR(0, 1)), 0.22f);
+                    }
+                    x -= gx / l * 0.5f + RR(-0.2f, 0.2f); z -= gz / l * 0.5f + RR(-0.2f, 0.2f);
+                }
+            }
+            for (int i = 0; i < 10; i++)
+                if (RegPoint(g, 0.25f, out x, out z, true))
+                {
+                    Vector3 p = G(x, z); // 금 부스러기 더미
+                    for (int k = 0; k < 6; k++) B.Add("rock" + (int)RR(0, 6), p + Yaw(RR(0, 360)) * new Vector3(0, 0.08f, RR(0, 1.1f)), Yaw(RR(0, 360)), Vector3.one * RR(0.22f, 0.45f), RHex(0xffd84a), 0.3f);
+                }
             // 레일 한 줄 + 광차
             if (RegPoint(g, 0.45f, out x, out z, true))
             {
@@ -671,19 +716,31 @@ namespace Dopamin
             B.Add("cyl", new Vector3(g.x, cy + 0.3f, g.z), Quaternion.identity, new Vector3(5.2f, 0.08f, 5.2f), RHex(0xffa030), 0.7f); // 꼭대기 용암
             for (int k = 0; k < 8; k++) B.Add("rock" + (k % 6), new Vector3(g.x, cy, g.z) + Yaw(k * 45f) * new Vector3(0, 0.5f, 3.2f), Yaw(RR(0, 360)), new Vector3(1.6f, 1.2f, 1.4f), RHex(0x5a4e60)); // 화구 테두리
             vents.Add(new Vent { p = new Vector3(g.x, cy + 0.6f, g.z), ph = 0f, lava = true });
-            // 용암 줄기 (빛나는 띠, 땅을 따라감)
-            foreach (var s in Region.Lava)
-            {
-                float x1 = s.x, z1 = s.y, x2 = s.z, z2 = s.w;
-                float y1 = U.H(x1, z1), y2 = U.H(x2, z2), len = Mathf.Sqrt((x2 - x1) * (x2 - x1) + (z2 - z1) * (z2 - z1));
-                float yaw = Mathf.Atan2(x2 - x1, z2 - z1) * Mathf.Rad2Deg, pitch = -Mathf.Atan2(y2 - y1, len) * Mathf.Rad2Deg;
-                var q = Quaternion.Euler(pitch, yaw, 0);
-                Vector3 mid = new Vector3((x1 + x2) / 2f, (y1 + y2) / 2f + 0.08f, (z1 + z2) / 2f);
-                B.Add("cube", mid, q, new Vector3(Region.LavaW * 2f, 0.16f, len + 0.9f), RHex(0xff8a1a), 0.6f);
-                B.Add("cube", mid + Vector3.up * 0.04f, q, new Vector3(Region.LavaW * 0.8f, 0.16f, len + 0.9f), RHex(0xffc040), 0.7f); // 가운데 밝은 줄
-                for (int sd = -1; sd <= 1; sd += 2) B.Add("cube", mid + q * new Vector3(sd * (Region.LavaW + 0.15f), 0.02f, 0), q, new Vector3(0.4f, 0.22f, len + 0.6f), RHex(0x3a3040)); // 굳은 가장자리
-            }
+            // 용암 줄기: 땅을 따라 굽이치는 매끈한 띠 (가운데 밝은 노랑 → 가장자리 진한 주황)
+            LavaRibbon(t);
             float x, z;
+            // 줄기 둑에 굳은 용암 돌
+            foreach (var path in Region.LavaPaths)
+                for (int i = 3; i < path.Count - 1; i += 3)
+                {
+                    Vector2 d = (path[i + 1] - path[i - 1]).normalized; float sd = RR(0, 1) < 0.5f ? -1f : 1f;
+                    Vector2 q = path[i] + new Vector2(-d.y, d.x) * sd * (Region.LavaW + RR(0.9f, 1.6f));
+                    if (RR(0, 1) < 0.7f) B.Add("rock" + (int)RR(0, 6), G(q.x, q.y, 0.05f), Yaw(RR(0, 360)), new Vector3(RR(0.5f, 0.9f), RR(0.3f, 0.5f), RR(0.5f, 0.9f)), RHex(0x4e4458));
+                }
+            // 현무암 육각 기둥 무리 (그림의 계단 바위)
+            for (int i = 0; i < 14; i++)
+                if (RegPoint(g, 0.3f, out x, out z, true))
+                {
+                    int n = 3 + (int)RR(0, 4); float yaw = RR(0, 60);
+                    for (int k = 0; k < n; k++)
+                    {
+                        float a = k * 60f + yaw, rr = k == 0 ? 0f : 1.05f, hh = RR(0.5f, 1.9f) * (k == 0 ? 1.3f : 1f);
+                        Vector3 p = G(x, z) + Yaw(a) * new Vector3(0, 0, rr);
+                        p.y = U.H(p.x, p.z) - 0.3f;
+                        B.Add("hex", p, Yaw(yaw), new Vector3(1.15f, hh + 0.3f, 1.15f), Color.Lerp(RHex(0x6e6278), RHex(0x857a8e), RR(0, 1)));
+                    }
+                    colls.Add(new Vector3(x, z, 1.4f));
+                }
             for (int i = 0; i < 7; i++)
                 if (RegPoint(g, 0.3f, out x, out z, true))
                 {
@@ -695,6 +752,50 @@ namespace Dopamin
             for (int i = 0; i < 10; i++) if (RegPoint(g, 0.3f, out x, out z, true)) PCrystals(B, G(x, z), RR(1.3f, 2.4f), RHex(0x5a2a8a), 0.12f, 5, R);
             for (int i = 0; i < 10; i++) if (RegPoint(g, 0.1f, out x, out z, true, 0.7f, 1.1f)) { float s = RR(2.5f, 4.2f); B.Add("cube", G(x, z, s * 0.2f), Quaternion.Euler(RR(-4, 4), RR(0, 60), RR(-4, 4)), new Vector3(s * 1.7f, s * 0.8f, s * 1.4f), RHex(0x6a5e72)); colls.Add(new Vector3(x, z, s * 0.7f)); } // 바깥 현무암 단
             for (int i = 0; i < 16; i++) if (RegPoint(g, 0.2f, out x, out z, true)) B.Add("rock" + (int)RR(0, 6), G(x, z, 0.1f), Yaw(RR(0, 360)), Vector3.one * RR(0.4f, 0.9f), RHex(0x4e4458)); // 돌 부스러기
+        }
+
+        // 용암 띠 메시 (외곽선·그림자 없음, 정점 알파 = 빛남)
+        void LavaRibbon(Transform t)
+        {
+            var v = new List<Vector3>(); var n = new List<Vector3>(); var c = new List<Color>(); var tr = new List<int>();
+            float[] off = { -1.25f, -0.85f, -0.4f, 0f, 0.4f, 0.85f, 1.25f };
+            Color edge = RHex(0xd8501e), mid = RHex(0xff7a14), hot = RHex(0xffb22e), core = RHex(0xffe27a);
+            Color[] col = { edge, mid, hot, core, hot, mid, edge };
+            float[] glow = { 0.35f, 0.62f, 0.78f, 0.9f, 0.78f, 0.62f, 0.35f };
+            int pi = 0;
+            foreach (var path in Region.LavaPaths)
+            {
+                pi++;
+                for (int i = 0; i < path.Count; i++)
+                {
+                    Vector2 d = (path[Mathf.Min(path.Count - 1, i + 1)] - path[Mathf.Max(0, i - 1)]).normalized, side = new Vector2(-d.y, d.x);
+                    float wob = 0.8f + 0.4f * Mathf.PerlinNoise(i * 0.35f, pi * 7.3f);           // 폭이 조금씩 달라짐
+                    float tip = Mathf.Clamp01((path.Count - 1 - i) / 6f);                          // 끝은 가늘어짐
+                    float w = Region.LavaW * wob * Mathf.Lerp(0.25f, 1f, tip);
+                    float yc = U.H(path[i].x, path[i].y);
+                    for (int k = 0; k < off.Length; k++)
+                    {
+                        Vector2 q = path[i] + side * off[k] * w;
+                        float y = Mathf.Max(U.H(q.x, q.y), yc) + 0.22f - Mathf.Abs(off[k]) * 0.05f; // 지형 격자보다 살짝 위
+                        v.Add(new Vector3(q.x, y, q.y)); n.Add(Vector3.up);
+                        Color cc = col[k]; cc.a = 1f - glow[k]; c.Add(cc);
+                    }
+                    if (i == 0) continue;
+                    int b = v.Count - off.Length * 2;
+                    for (int k = 0; k < off.Length - 1; k++)
+                    {
+                        int a0 = b + k, a1 = b + k + 1, b0 = a0 + off.Length, b1 = a1 + off.Length;
+                        tr.Add(a0); tr.Add(a1); tr.Add(b0); tr.Add(a1); tr.Add(b1); tr.Add(b0); // 위에서 보면 시계 방향 (Unity 앞면)
+                    }
+                }
+            }
+            if (v.Count == 0) return;
+            var m = new Mesh(); m.SetVertices(v); m.SetNormals(n); m.SetColors(c); m.SetTriangles(tr, 0); m.RecalculateBounds();
+            var go = new GameObject("LavaStreams"); go.transform.SetParent(t, false);
+            go.AddComponent<MeshFilter>().sharedMesh = m;
+            var r = go.AddComponent<MeshRenderer>();
+            r.sharedMaterial = Toon.Mat(Color.white, 0f, null, true);
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
 
         // 모래 사구: 커다란 뼈, 묻힌 돌기둥과 아치, 새긴 돌판, 선인장, 유사 소용돌이
