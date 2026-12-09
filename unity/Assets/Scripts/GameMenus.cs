@@ -20,114 +20,13 @@ namespace Dopamin
         }
 
         // ---------- 홈 화면 ----------
-        Texture2D homeBg;
-
-        // 홈 배경 (유저 2026-12-08 다시): 그림은 가만히, 그림 속 12종족만 제자리에서 말랑말랑 꿈틀 + 별이 반짝이고 흘러가고 별똥별
-        // 꿈틀은 Dopamin/HomeWiggle 셰이더 (Resources/DopaminHomeWiggle.shader). 셰이더가 없으면 그냥 그림
-        Material homeWiggleMat;
-        bool homeWiggleTried;
-        // 그림(1672x941)의 절반 크기 기준 픽셀: 가운데 x, 머리 위 y, 발밑 y, 반폭
-        static readonly float[,] HomeChars =
-        {
-            { 160, 222, 318, 50 }, { 265, 243, 322, 52 }, { 360, 212, 312, 42 }, { 458, 230, 318, 50 }, { 555, 232, 320, 45 }, { 650, 230, 318, 50 }, // 앞줄: 바위 젤리 기계 버섯 소라 솜털
-            { 248, 168, 248, 46 }, { 330, 168, 246, 32 }, { 410, 160, 240, 38 }, { 492, 175, 240, 34 }, { 578, 180, 250, 38 }, { 663, 178, 248, 36 }, // 뒷줄: 별 선인장 불꽃 행성 부엉이 유령
-        };
-
-        void DrawHomeBgMoving()
-        {
-            // 화면을 꽉 채우는 자리 (그림 비율 유지, 넘치는 쪽은 잘림) - 움직이지 않음
-            float aspect = homeBg.width / (float)Mathf.Max(1, homeBg.height);
-            float iw = VW, ih = VW / aspect;
-            if (ih < VH) { ih = VH; iw = VH * aspect; }
-            float ox = (VW - iw) * 0.5f, oy = (VH - ih) * 0.5f;
-            Rect bgR = new Rect(ox, oy, iw, ih);
-            if (!homeWiggleTried)
-            {
-                homeWiggleTried = true;
-                var sh = Shader.Find("Dopamin/HomeWiggle");
-                if (sh != null && sh.isSupported)
-                {
-                    homeWiggleMat = new Material(sh) { name = "HomeWiggle" };
-                    var ch = new Vector4[12]; var ch2 = new Vector4[12];
-                    for (int c = 0; c < 12; c++)
-                    {
-                        float cx = HomeChars[c, 0], top = HomeChars[c, 1], bot = HomeChars[c, 2], hw = HomeChars[c, 3];
-                        ch[c] = new Vector4(cx / 836f, 1f - bot / 470f, hw / 836f, (bot - top) / 470f);
-                        ch2[c] = new Vector4(c * 1.37f, 2.1f + (c % 4) * 0.33f + (c % 3) * 0.11f, 0.045f, 0.08f); // 위상, 속도, 찌부, 기울기
-                    }
-                    homeWiggleMat.SetVectorArray("_Ch", ch);
-                    homeWiggleMat.SetVectorArray("_Ch2", ch2);
-                    homeWiggleMat.SetFloat("_N", 12f);
-                }
-            }
-            if (homeWiggleMat != null)
-            {
-                if (Event.current.type == EventType.Repaint)
-                {
-                    homeWiggleMat.SetFloat("_T", T);
-                    Graphics.DrawTexture(bgR, homeBg, homeWiggleMat);
-                }
-            }
-            else GUI.DrawTexture(bgR, homeBg, ScaleMode.StretchToFill, false);
-
-            // 하늘에 아주 천천히 흘러가는 작은 별들 (오른쪽 → 왼쪽, 화면 밖으로 나가면 다시 오른쪽에서)
-            for (int i = 0; i < 18; i++)
-            {
-                float hx = Mathf.Repeat(Mathf.Sin(i * 31.7f) * 9631.3f, 1f);
-                float hy = Mathf.Repeat(Mathf.Sin(i * 17.3f) * 4127.9f, 1f);
-                float spd = 0.006f + (i % 4) * 0.004f;
-                float x = ox + Mathf.Repeat(hx - T * spd, 1f) * iw;
-                float y = oy + (0.02f + hy * 0.36f) * ih + Mathf.Sin(T * 0.4f + i) * 2f;
-                float a = 0.45f + 0.35f * Mathf.Sin(T * (1.6f + (i % 3) * 0.5f) + i);
-                float sz = i % 5 == 0 ? 3.2f : 2f;
-                Fill(new Rect(x - sz / 2, y - sz / 2, sz, sz), new Color(0.85f, 0.9f, 1f, a), sz / 2);
-            }
-
-            // 위쪽 하늘에 반짝이는 별 (자리는 고정 씨앗, 밝기만 깜빡)
-            for (int i = 0; i < 46; i++)
-            {
-                float hx = Mathf.Repeat(Mathf.Sin(i * 12.9898f) * 43758.55f, 1f);
-                float hy = Mathf.Repeat(Mathf.Sin(i * 78.233f) * 12543.21f, 1f);
-                float tw = Mathf.Sin(T * (1.1f + (i % 5) * 0.37f) + i * 1.7f);
-                float a = Mathf.Clamp01(tw * 0.9f - 0.15f);
-                if (a <= 0.02f) continue;
-                float sz = (i % 7 == 0 ? 4.5f : 2.5f) * (0.7f + a * 0.5f);
-                float sx = ox + hx * iw, sy = oy + hy * ih * 0.42f;
-                Fill(new Rect(sx - sz / 2, sy - sz / 2, sz, sz), new Color(1f, 0.97f, 0.85f, a * 0.85f), sz / 2);
-                if (i % 7 == 0) // 큰 별은 십자 빛
-                {
-                    Fill(new Rect(sx - sz * 1.6f, sy - 0.6f, sz * 3.2f, 1.2f), new Color(1f, 0.95f, 0.8f, a * 0.5f));
-                    Fill(new Rect(sx - 0.6f, sy - sz * 1.6f, 1.2f, sz * 3.2f), new Color(1f, 0.95f, 0.8f, a * 0.5f));
-                }
-            }
-
-            // 별똥별: 6초마다 하나, 1.1초 동안 오른쪽 위 → 왼쪽 아래로
-            float cyc = 6f, k = Mathf.Repeat(T, cyc) / 1.1f;
-            if (k < 1f)
-            {
-                int n = Mathf.FloorToInt(T / cyc);
-                float sx0 = VW * (0.55f + Mathf.Repeat(n * 0.37f, 0.4f)), sy0 = VH * (0.04f + Mathf.Repeat(n * 0.23f, 0.15f));
-                Vector2 dir = new Vector2(-0.82f, 0.57f);
-                float travel = VW * 0.28f;
-                Vector2 head = new Vector2(sx0, sy0) + dir * travel * k;
-                float fade = Mathf.Sin(k * Mathf.PI);
-                for (int j = 0; j < 14; j++)
-                {
-                    Vector2 q = head - dir * j * 9f;
-                    float aa = fade * (1f - j / 14f);
-                    float s2 = 4f * (1f - j / 16f);
-                    Fill(new Rect(q.x - s2 / 2, q.y - s2 / 2, s2, s2), new Color(1f, 0.95f, 0.8f, aa), s2 / 2);
-                }
-            }
-        }
-
         void DrawHome()
         {
             if (cosOpen) { DrawCosRoom(); return; } // 꾸미기 방 (GameCos.cs)
             if (InLobby) { DrawNetLobby(); return; } // 모선 대기실 (온라인/혼자 하기): 3D 방이 배경 (MothershipLobby.cs)
             // 배경: 유저가 뽑은 제미나이 광장 그림 (12종족 + 별하늘). 없으면 3D 광장이 보임
             if (homeBg == null) homeBg = Resources.Load<Texture2D>("home_bg");
-            if (homeBg != null) DrawHomeBgMoving();
+            if (homeBg != null) DrawHomeAlive(); // 별똥별/행성/표정/불꽃 (HomeAlive.cs)
             // 아래쪽만 어둡게 (버튼 잘 보이게, 종족들은 가리지 않게)
             for (int i = 0; i < 10; i++)
                 Fill(new Rect(0, VH * (0.72f + i * 0.028f), VW, VH * 0.028f + 1), new Color(0.06f, 0.05f, 0.13f, 0.07f * i));
@@ -144,25 +43,29 @@ namespace Dopamin
             GUI.color = old;
             GUI.Label(new Rect(0, VH * 0.12f + 112, VW, 30), "<color=" + Hx(CDim) + ">변신 이주민들의 새 행성 적응 테스트 · 슬롯은 운, 승부는 말빨</color>", new GUIStyle(sLabel) { alignment = TextAnchor.MiddleCenter, fontSize = 20 });
 
-            // 버튼: 종족들이 서 있는 가운데를 가리지 않게 아래쪽에 (큰 시작 버튼 + 한 줄)
-            var big = new GUIStyle(sBtnPri) { fontSize = 26, padding = new RectOffset(14, 14, 14, 14) };
-            var nrm = new GUIStyle(sBtn) { fontSize = 18, padding = new RectOffset(10, 10, 8, 8), richText = true };
-            float bw = 320f, by = VH - 158f;
-            if (GUI.Button(new Rect(VW / 2 - bw / 2, by, bw, 64), "게임 시작", big)) { Sfx.Tick(); tutForce = false; soloLobby = true; homeHelp = false; } // 혼자 하기도 모선 대기실부터 (MothershipLobby.cs)
-            string[] labels = { "친구와 온라인", "꾸미기  <color=#fff38a>★ " + Cos.Shards + "</color>", homeHelp ? "게임 방법 닫기" : "게임 방법", "설정", "튜토리얼" + (TutDone ? "" : "  <color=#fff38a>NEW</color>"), "나가기" };
-            float sw = Mathf.Min(200f, (VW - 60f - 5 * 10f) / 6f), rowX = VW / 2 - (sw * 6 + 50f) / 2, ry = by + 76;
+            // 버튼 배치 (유저 2026-12-09): 같은 결인 "게임 시작"/"친구와 플레이"는 가운데 아래에 세로로 크게,
+            // 나머지 메뉴는 오른쪽 아래 구석에 작게 세로로. 종족들이 서 있는 가운데는 가리지 않음
+            var big = new GUIStyle(sBtnPri) { fontSize = 26, padding = new RectOffset(14, 14, 12, 12) };
+            var big2 = new GUIStyle(sBtnPri) { fontSize = 23, padding = new RectOffset(14, 14, 10, 10) };
+            float bw = 340f, by = VH - 190f;
+            if (GUI.Button(new Rect(VW / 2 - bw / 2, by, bw, 66), "게임 시작", big)) { Sfx.Tick(); tutForce = false; soloLobby = true; homeHelp = false; } // 혼자 하기도 모선 대기실부터 (MothershipLobby.cs)
+            if (GUI.Button(new Rect(VW / 2 - bw / 2, by + 78, bw, 58), "친구와 플레이", big2)) { Sfx.Tick(); netLobby = true; soloLobby = false; homeHelp = false; }
+            GUI.Label(new Rect(VW / 2 - bw / 2, by + 140, bw, 22), "<color=" + Hx(CDim) + ">혼자 컴퓨터와 · 친구 방 만들기/코드로 참가</color>", new GUIStyle(sSmall) { alignment = TextAnchor.MiddleCenter, wordWrap = false, fontSize = 13 });
+
+            var nrm = new GUIStyle(sBtn) { fontSize = 16, padding = new RectOffset(10, 10, 6, 6), richText = true };
+            string[] labels = { "꾸미기  <color=#fff38a>★ " + Cos.Shards + "</color>", homeHelp ? "게임 방법 닫기" : "게임 방법", "튜토리얼" + (TutDone ? "" : "  <color=#fff38a>NEW</color>"), "설정", "나가기" };
+            float sw = 190f, sh = 40f, gap = 8f, sx = VW - sw - 22f, sy = VH - 22f - labels.Length * (sh + gap) + gap;
             for (int i = 0; i < labels.Length; i++)
             {
-                if (!GUI.Button(new Rect(rowX + i * (sw + 10f), ry, sw, 50), labels[i], nrm)) continue;
+                if (!GUI.Button(new Rect(sx, sy + i * (sh + gap), sw, sh), labels[i], nrm)) continue;
                 Sfx.Tick();
                 switch (i)
                 {
-                    case 0: netLobby = true; soloLobby = false; homeHelp = false; break;
-                    case 1: OpenCos(); break;
-                    case 2: homeHelp = !homeHelp; break;
+                    case 0: OpenCos(); break;
+                    case 1: homeHelp = !homeHelp; break;
+                    case 2: tutForce = true; OpenSoloPick(); break; // Tutorial.cs
                     case 3: OpenSettings(); homeHelp = false; break;
-                    case 4: tutForce = true; OpenSoloPick(); break; // Tutorial.cs
-                    case 5: QuitGame(); break;
+                    case 4: QuitGame(); break;
                 }
             }
 
