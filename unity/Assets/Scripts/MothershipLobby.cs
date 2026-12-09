@@ -8,7 +8,9 @@ namespace Dopamin
     //  - 큰 창 밖으로 진짜 플레이 행성(마을/황무지)이 보임: 창 앞에 둔 카메라가 RenderTexture 로 찍음
     //  - 왼쪽 꾸미기 부스(거울)를 누르면 꾸미기 방이 열림. 바꾸면 바로 모두에게 보임 (기지 우주선도 바로 바뀜)
     //  - 참가자는 "준비 완료", 모두 준비되면 방장이 "출발!" → 종족 고르기 → 기지 우주선 타고 행성으로 (LaunchSeq.cs)
-    // 대기실의 캐릭터 모습은 "대기실 모습" 종족(◀ ▶로 바꿈). 진짜 종족은 출발 후 고르는 화면에서 정함
+    // 대기실의 캐릭터 모습은 "대기실 모습" 종족(◀ ▶로 바꿈). 진짜 종족은 출발을 누른 뒤 종족 고르기 화면에서 정함
+    // 혼자 하기도 같은 대기실을 거침 (soloLobby): 컴퓨터(봇) 수/난이도 고르고 출발 → 종족 고르기 → 출발 장면 (유저 2026-12-08)
+    // 대기실 안에서 WASD 로 돌아다님. 온라인이면 위치가 모두에게 보임 (Net.SetLobbyPos)
     public partial class Game
     {
         // 창 밖으로 행성이 잘 보이는 하늘 위치 (마을 쪽 = -z 를 바라봄). 출발 장면의 모선도 같은 자리
@@ -22,6 +24,13 @@ namespace Dopamin
         RenderTexture lobbyRT;
         string lobbyRace;
         bool lobbyReady, lobbyCosWas;
+        public bool soloLobby;   // 홈 "게임 시작" → 혼자 하기 대기실
+        bool InLobby { get { return netLobby || soloLobby; } }
+
+        // 내가 걷는 자리 (방 기준 로컬 좌표)
+        Vector3 myLPos; float myLYaw, myLHop, myLHopV, myLMove; bool myLPlaced;
+        float lobOrbit; Vector3 lobFocus; bool lobFocusInit;
+        static readonly Vector3 LobbyWalkC = new Vector3(0f, 0.2f, -1.2f); // 걷는 곳 가운데 (난간 고리 중심)
         public const float LobbyShipScale = 0.38f;
 
         class LPad
@@ -82,6 +91,7 @@ namespace Dopamin
             foreach (var p in lpads) { p.occ = false; p.vis = null; p.ship = null; p.visRace = p.visLook = p.shipKey = null; p.placed = false; p.badge = null; p.warn = null; }
             for (int i = 0; i < 6; i++) { lpads[i].badge = ReadyBadge(lobby.root); lpads[i].warn = WarnMark(lobby.root); }
             cam.fieldOfView = 50f;
+            myLPlaced = false; lobFocusInit = false; lobOrbit = 0f;
         }
 
         void DestroyLobby()
@@ -127,10 +137,9 @@ namespace Dopamin
         // ---------- 매 프레임 (Update 에서) ----------
         void UpdateLobby(float dt)
         {
-            bool want = !started && atHome && netLobby;
+            bool want = !started && atHome && InLobby;
             if (!want) { if (lobby != null) DestroyLobby(); return; }
             if (lobby == null) BuildLobby();
-            var net = Net.Ensure();
             RenderSettings.fogStartDistance = 220f; RenderSettings.fogEndDistance = 560f;
             foreach (var a in lobby.anim) a(T);
 
@@ -140,11 +149,28 @@ namespace Dopamin
 
             CosLook myLook = Cos.LookFor(LobbyRaceId);
             string myLookStr = myLook.ToNet();
+            UpdateLobbyWalk(dt);
+
+            // 혼자 하기: 나 + 컴퓨터(봇)
+            if (soloLobby && !netLobby)
+            {
+                int ns = 0;
+                Occupy(lpads[ns++], "나", LobbyRaceId, myLookStr, true, cosOpen, true, false, true);
+                var usedS = new List<string> { LobbyRaceId };
+                for (int b = 0; b < botCount && ns < 6; b++) Occupy(lpads[ns++], "컴퓨터 " + (b + 1), BotLobbyRace(b, usedS), "", true, false, false, true, false);
+                for (int i = ns; i < 6; i++) lpads[i].occ = false;
+                for (int i = 0; i < 6; i++) UpdatePad(i, lpads[i], dt, null);
+                return;
+            }
+
+            var net = Net.Ensure();
             bool host = net.InSession && net.AmHost;
             net.SetLobbyMe(LobbyRaceId, myLookStr, lobbyReady, cosOpen);
+            net.SetLobbyPos(myLPos, myLYaw);
 
             // 누가 어느 발판에: 참가자 순서 (방장 먼저) → 봇
             var used = new List<string>();
+            var who = new NetMember[6];
             int n = 0;
             if (!net.InSession || net.members.Count == 0)
             {
@@ -158,22 +184,95 @@ namespace Dopamin
                     bool mine = net.IsMe(m);
                     string race = mine ? LobbyRaceId : (ValidRace(m.race) ? m.race : DB.Races[(i * 5 + 3) % DB.Races.Length].id);
                     used.Add(race);
+                    if (!mine) who[n] = m;
                     if (mine) Occupy(lpads[n++], m.name, race, myLookStr, i == 0 || lobbyReady, cosOpen, true, false, i == 0);
                     else Occupy(lpads[n++], m.name, race, m.look, i == 0 || m.ready, m.dressing, false, false, i == 0);
                 }
                 for (int b = 0; b < net.botCount && n < 6; b++)
-                {
-                    string race = null;
-                    for (int k = 0; k < DB.Races.Length && race == null; k++) { var id = DB.Races[(k * 7 + b * 3 + 5) % DB.Races.Length].id; if (!used.Contains(id)) race = id; }
-                    if (race == null) race = DB.Races[b % DB.Races.Length].id;
-                    used.Add(race);
-                    Occupy(lpads[n++], "봇 " + (b + 1), race, "", true, false, false, true, false);
-                }
+                    Occupy(lpads[n++], "봇 " + (b + 1), BotLobbyRace(b, used), "", true, false, false, true, false);
             }
             for (int i = n; i < 6; i++) lpads[i].occ = false;
             if (!host && !net.InSession) lobbyReady = false;
 
-            for (int i = 0; i < 6; i++) UpdatePad(i, lpads[i], dt);
+            for (int i = 0; i < 6; i++) UpdatePad(i, lpads[i], dt, who[i]);
+        }
+
+        static string BotLobbyRace(int b, List<string> used)
+        {
+            string race = null;
+            for (int k = 0; k < DB.Races.Length && race == null; k++) { var id = DB.Races[(k * 7 + b * 3 + 5) % DB.Races.Length].id; if (!used.Contains(id)) race = id; }
+            if (race == null) race = DB.Races[b % DB.Races.Length].id;
+            used.Add(race);
+            return race;
+        }
+
+        // ---------- 대기실 안 걸어 다니기 (WASD + Shift 달리기 + Space 점프, 카메라 기준) ----------
+        bool LobbyKeysFree { get { return !cosOpen && !settingsOpen && !keyMenuOpen && GUIUtility.keyboardControl == 0 && !Keys.Capturing; } }
+
+        void UpdateLobbyWalk(float dt)
+        {
+            int mi = -1; for (int i = 0; i < 6; i++) if (lpads[i].occ && lpads[i].me) mi = i;
+            if (!myLPlaced)
+            {
+                myLPos = lobby.pads[mi >= 0 ? mi : 0]; myLYaw = 0f; myLHop = 0f; myLHopV = 0f;
+                myLPlaced = mi >= 0;
+            }
+            myLMove = 0f;
+            if (mi >= 0 && lpads[mi].dressing) return; // 꾸미는 중엔 거울 앞으로 저절로 걸어감 (UpdatePad)
+            Vector2 inp = Vector2.zero;
+            if (LobbyKeysFree)
+            {
+                if (Keys.Held("forward")) inp.y += 1f;
+                if (Keys.Held("back")) inp.y -= 1f;
+                if (Keys.Held("turnRight")) inp.x += 1f;
+                if (Keys.Held("turnLeft")) inp.x -= 1f;
+                if (Keys.Down("jump") && myLHop <= 0.001f) { myLHopV = 6.2f; Sfx.Tick(); }
+                if (Keys.Down("interact") && NearMirror) { Sfx.Tick(); OpenLobbyCos(); }
+            }
+            // 점프
+            if (myLHop > 0f || myLHopV > 0f)
+            {
+                myLHopV -= 18f * dt;
+                myLHop += myLHopV * dt;
+                if (myLHop <= 0f) { myLHop = 0f; myLHopV = 0f; }
+            }
+            if (inp.sqrMagnitude < 0.01f) return;
+            inp = inp.normalized;
+            // 카메라가 보는 방향 기준 (방 로컬)
+            Vector3 f = lobby.root.InverseTransformDirection(cam.transform.forward); f.y = 0f;
+            if (f.sqrMagnitude < 0.001f) f = Vector3.back;
+            f.Normalize();
+            Vector3 r = new Vector3(-f.z, 0f, f.x);
+            Vector3 mv = f * inp.y + r * inp.x;
+            float spd = Keys.Held("run") ? 8.5f : 5.2f;
+            myLPos += mv * spd * dt;
+            myLPos = ClampLobbyWalk(myLPos);
+            myLYaw = Mathf.LerpAngle(myLYaw, Mathf.Atan2(mv.x, mv.z) * Mathf.Rad2Deg, dt * 12f);
+            myLMove = Keys.Held("run") ? 1f : 0.75f;
+        }
+
+        // 걷는 곳: 가운데 둥근 바닥 안 (앞쪽은 난간 안쪽까지, 앞 가운데 계단 쪽은 조금 더), 뒤는 도킹 선반 앞까지
+        static Vector3 ClampLobbyWalk(Vector3 p)
+        {
+            Vector3 d = p - LobbyWalkC; d.y = 0f;
+            float ang = Mathf.Atan2(d.z, Mathf.Abs(d.x)) * Mathf.Rad2Deg; // 옆 = 0, 앞 = 90
+            float rMax = Mathf.Lerp(11.0f, 9.7f, Mathf.InverseLerp(8f, 20f, ang));
+            if (ang > 64f) rMax = Mathf.Lerp(9.7f, 10.6f, Mathf.InverseLerp(64f, 80f, ang)); // 난간 사이 열린 곳
+            if (d.magnitude > rMax) d = d.normalized * rMax;
+            p = LobbyWalkC + d;
+            p.z = Mathf.Max(p.z, -4.25f);
+            p.y = 0.2f;
+            return p;
+        }
+
+        bool NearMirror
+        {
+            get
+            {
+                if (lobby == null) return false;
+                Vector3 d = myLPos - lobby.mirrorSpot; d.y = 0f;
+                return d.magnitude < 2.6f;
+            }
         }
 
         static void Occupy(LPad p, string name, string race, string look, bool ready, bool dressing, bool me, bool bot, bool isHost)
@@ -184,7 +283,7 @@ namespace Dopamin
             p.ready = ready;
         }
 
-        void UpdatePad(int i, LPad p, float dt)
+        void UpdatePad(int i, LPad p, float dt, NetMember nmb)
         {
             var root = lobby.root;
             Vector3 padL = lobby.pads[i];
@@ -247,28 +346,42 @@ namespace Dopamin
             if (p.ship.flames != null) p.ship.flames.localScale = new Vector3(1f, 0.55f + 0.25f * Mathf.Sin(T * 23f + i), 1f);
             if (lobby.bayRings[i] != null) lobby.bayRings[i].sharedMaterial = Toon.Mat(Color.Lerp(rd.col, Color.white, 0.25f), 0f, rd.col * 0.8f);
 
-            // 위치: 꾸미는 중이면 거울 앞으로 걸어감
+            // 위치: 꾸미는 중이면 거울 앞으로 걸어감. 나는 내가 걷는 자리, 다른 사람은 받은 자리 (없으면 발판)
             Vector3 target = padL;
+            bool hasNetPos = nmb != null && nmb.lhas;
+            if (hasNetPos) target = ClampLobbyWalk(nmb.lpos);
             if (p.dressing)
             {
                 int k = 0; for (int j = 0; j < i; j++) if (lpads[j].occ && lpads[j].dressing) k++;
                 target = lobby.mirrorSpot + new Vector3(-k * 0.9f, 0f, k * 0.7f);
             }
-            if (!p.placed) { p.cur = padL; p.placed = true; }
-            Vector3 d = target - p.cur; d.y = 0f;
+            if (!p.placed) { p.cur = p.me && myLPlaced ? myLPos : padL; p.placed = true; }
             float moving = 0f;
-            if (d.magnitude > 0.05f)
+            if (p.me && !p.dressing)
             {
-                p.cur += d.normalized * Mathf.Min(d.magnitude, dt * 6f);
-                p.yaw = Mathf.LerpAngle(p.yaw, Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg, dt * 10f);
-                moving = 1f;
+                p.cur = myLPos;
+                p.yaw = myLYaw;
+                moving = myLMove;
             }
             else
             {
-                float face = 0f; // 카메라 쪽(+z)
-                if (p.dressing) { Vector3 f = lobby.mirrorLook - p.cur; face = Mathf.Atan2(f.x, f.z) * Mathf.Rad2Deg; }
-                else face = Mathf.Atan2(-padL.x * 0.12f, 1f) * Mathf.Rad2Deg; // 살짝 가운데를 향함
-                p.yaw = Mathf.LerpAngle(p.yaw, face, dt * 6f);
+                Vector3 d = target - p.cur; d.y = 0f;
+                if (d.magnitude > 0.05f)
+                {
+                    float spd = hasNetPos && !p.dressing ? Mathf.Max(5.2f, d.magnitude * 7f) : 6f;
+                    p.cur += d.normalized * Mathf.Min(d.magnitude, dt * spd);
+                    p.yaw = Mathf.LerpAngle(p.yaw, Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg, dt * 10f);
+                    moving = Mathf.Clamp01(d.magnitude * 3f);
+                }
+                else
+                {
+                    float face = 0f; // 카메라 쪽(+z)
+                    if (p.dressing) { Vector3 f = lobby.mirrorLook - p.cur; face = Mathf.Atan2(f.x, f.z) * Mathf.Rad2Deg; }
+                    else if (hasNetPos) face = nmb.lyaw;
+                    else face = Mathf.Atan2(-padL.x * 0.12f, 1f) * Mathf.Rad2Deg; // 살짝 가운데를 향함
+                    p.yaw = Mathf.LerpAngle(p.yaw, face, dt * 6f);
+                }
+                if (p.me) { myLPos = p.cur; myLYaw = p.yaw; } // 꾸미기 끝나면 거울 앞에서 이어서 걸음
             }
             // 준비하면 만세 점프
             float hop = 0f;
@@ -280,7 +393,8 @@ namespace Dopamin
                 if (p.cheer > 0f && p.cheer < dt * 1.5f)
                     for (int k = 0; k < 10; k++) fx.Puff(root.TransformPoint(p.cur + Vector3.up * 1.4f), U.Pick(new[] { DB.Hex(0x7dffa8), DB.Hex(0xfff38a), DB.Hex(0xffffff) }), 0.16f, 0.7f, Random.insideUnitSphere * 2.5f + Vector3.up * 1.5f, 1f);
             }
-            else if (p.ready && !p.dressing && Mathf.Repeat(T * 0.45f + i * 0.31f, 1f) < 0.12f) hop = Mathf.Sin(Mathf.Repeat(T * 0.45f + i * 0.31f, 1f) / 0.12f * Mathf.PI) * 0.3f;
+            else if (p.ready && !p.dressing && !p.me && moving < 0.1f && Mathf.Repeat(T * 0.45f + i * 0.31f, 1f) < 0.12f) hop = Mathf.Sin(Mathf.Repeat(T * 0.45f + i * 0.31f, 1f) / 0.12f * Mathf.PI) * 0.3f;
+            if (p.me) hop += myLHop;
             p.pop = Mathf.Min(1f, p.pop + dt / 0.35f);
             var vr = p.vis.root;
             vr.localPosition = p.cur + Vector3.up * hop;
@@ -328,11 +442,19 @@ namespace Dopamin
         bool LobbyCamera()
         {
             if (lobby == null || lobby.root == null) return false;
-            Vector2 m = new Vector2(Input.mousePosition.x / Mathf.Max(1, Screen.width) - 0.5f, Input.mousePosition.y / Mathf.Max(1, Screen.height) - 0.5f);
-            if (cosOpen) m = Vector2.zero;
-            Vector3 cp = lobby.root.TransformPoint(LobbyCamLocal + new Vector3(m.x * 1.2f, m.y * 0.5f + Mathf.Sin(T * 0.3f) * 0.08f, 0f));
-            cam.transform.position = cp;
-            cam.transform.LookAt(lobby.root.TransformPoint(LobbyLookLocal + new Vector3(m.x * 0.6f, 0f, 0f)));
+            // 나를 따라가는 카메라 (방이 넓게 보이게 반쯤만 따라감). 오른쪽 마우스 끌기로 좌우로 돌려 보기
+            float dt = Mathf.Min(Time.unscaledDeltaTime, 0.05f);
+            bool hasMe = false; for (int i = 0; i < 6; i++) if (lpads[i].occ && lpads[i].me) hasMe = true;
+            Vector3 want = hasMe ? new Vector3(myLPos.x * 0.62f, 0f, Mathf.Clamp(myLPos.z, -4f, 8f) * 0.55f + 0.4f) : Vector3.zero;
+            if (!lobFocusInit) { lobFocus = want; lobFocusInit = true; }
+            lobFocus = Vector3.Lerp(lobFocus, want, 1f - Mathf.Exp(-dt * 3.5f));
+            if (!cosOpen && Input.GetMouseButton(1)) lobOrbit = Mathf.Clamp(lobOrbit + Input.GetAxis("Mouse X") * 3.2f, -40f, 40f);
+            else if (!Input.GetMouseButton(1)) lobOrbit = Mathf.Lerp(lobOrbit, 0f, 1f - Mathf.Exp(-dt * 0.6f));
+            Vector3 look = lobFocus + (LobbyLookLocal - Vector3.zero);
+            Vector3 off = Quaternion.Euler(0f, lobOrbit, 0f) * (LobbyCamLocal - LobbyLookLocal);
+            Vector3 cp = look + off + new Vector3(0f, Mathf.Sin(T * 0.3f) * 0.08f, 0f);
+            cam.transform.position = lobby.root.TransformPoint(cp);
+            cam.transform.LookAt(lobby.root.TransformPoint(look));
             return true;
         }
 
@@ -346,6 +468,7 @@ namespace Dopamin
         // ---------- 화면 ----------
         void DrawNetLobby()
         {
+            if (soloLobby && !netLobby) { DrawSoloLobby(); return; }
             var net = Net.Ensure();
             if (nameInput == null) nameInput = net.myName;
             // 위 아래 살짝 어둡게 (글씨 잘 보이게)
@@ -357,7 +480,8 @@ namespace Dopamin
             UiFonts.ShadowLabel(new Rect(22, 14, 500, 40), "모선 대기실", title);
             GUI.Label(new Rect(24, 50, 640, 22), "<color=" + Hx(CDim) + ">행성 궤도 위 · 창밖이 우리가 적응 테스트할 새 행성이에요</color>", sSmall);
 
-            if (lobby != null) DrawLobbyTags(net);
+            if (lobby != null) DrawLobbyTags(net.InSession);
+            DrawLobbyWalkHint(net.InSession ? 128f : 84f);
 
             if (!net.InSession) { DrawLobbyConnect(net); return; }
 
@@ -432,7 +556,7 @@ namespace Dopamin
         }
 
         // 발판 아래 이름표, 꾸미는 중 말풍선, 꾸미기 부스 안내
-        void DrawLobbyTags(Net net)
+        void DrawLobbyTags(bool inSession)
         {
             var root = lobby.root;
             var tag = new GUIStyle(sLabel) { alignment = TextAnchor.MiddleCenter, wordWrap = false, fontSize = 15 };
@@ -440,10 +564,11 @@ namespace Dopamin
             {
                 var p = lpads[i];
                 Vector2 g;
-                if (!ToGui(root.TransformPoint(lobby.pads[i] + new Vector3(0, 0f, 1.25f)), out g)) continue;
+                Vector3 at = p.occ && p.vis != null ? p.cur : lobby.pads[i];
+                if (!ToGui(root.TransformPoint(at + new Vector3(0, 0f, 1.25f)), out g)) continue;
                 if (!p.occ)
                 {
-                    if (net.InSession) GUI.Label(new Rect(g.x - 60, g.y - 2, 120, 24), "<color=#ffffff55>빈 자리</color>", tag);
+                    if (inSession) GUI.Label(new Rect(g.x - 60, g.y - 2, 120, 24), "<color=#ffffff55>빈 자리</color>", tag);
                     continue;
                 }
                 var rd = DB.Race(p.race);
@@ -455,7 +580,7 @@ namespace Dopamin
                 Fill(new Rect(r.x + 8, r.y + 7, 12, 12), rd.col, 6f);
                 GUI.Label(new Rect(r.x + 16, r.y, r.width - 18, r.height), nm, tag);
                 string sub = p.host ? "<color=#fff38a>방장</color>" : p.bot ? "<color=" + Hx(CDim) + ">봇</color>" : p.ready ? "<color=" + Hx(CGood) + ">준비 완료</color>" : "<color=#ffd23a>준비 중</color>";
-                if (net.InSession) GUI.Label(new Rect(g.x - 60, r.yMax, 120, 18), sub, new GUIStyle(sSmall) { alignment = TextAnchor.MiddleCenter, wordWrap = false, fontSize = 12 });
+                if (inSession) GUI.Label(new Rect(g.x - 60, r.yMax, 120, 18), sub, new GUIStyle(sSmall) { alignment = TextAnchor.MiddleCenter, wordWrap = false, fontSize = 12 });
                 if (p.dressing && p.vis != null && ToGui(p.vis.root.position + Vector3.up * 2.6f, out g))
                 {
                     Rect b = new Rect(g.x - 58, g.y - 30, 116, 28);
@@ -477,6 +602,60 @@ namespace Dopamin
                 Rect area = a0 && a1 ? Rect.MinMaxRect(Mathf.Min(b0.x, b1.x), Mathf.Min(b0.y, b1.y), Mathf.Max(b0.x, b1.x), Mathf.Max(b0.y, b1.y)) : lr;
                 if (GUI.Button(lr, GUIContent.none, GUIStyle.none) || GUI.Button(area, GUIContent.none, GUIStyle.none)) { Sfx.Tick(); OpenLobbyCos(); }
             }
+            // 거울 가까이 가면: E 꾸미기
+            Vector2 mg;
+            if (!cosOpen && NearMirror && ToGui(root.TransformPoint(myLPos + Vector3.up * 2.9f), out mg))
+            {
+                Rect er = new Rect(mg.x - 70, mg.y - 34, 140, 30);
+                Fill(er, new Color(1f, 1f, 1f, 0.94f), 15f);
+                GUI.Label(er, "<color=#3a2a5a><b>" + Keys.Name("interact") + "</b>  꾸미기</color>", tag);
+            }
+        }
+
+        // 왼쪽 위: 걸어 다니는 법
+        void DrawLobbyWalkHint(float y)
+        {
+            if (cosOpen) return;
+            string t = "<color=" + Hx(CDim) + ">" + Keys.Name("forward") + Keys.Name("turnLeft") + Keys.Name("back") + Keys.Name("turnRight") + " 걷기 · " + Keys.Name("run") + " 달리기 · " + Keys.Name("jump") + " 점프 · 오른쪽 마우스 끌기 = 둘러보기 · 거울 앞에서 " + Keys.Name("interact") + " = 꾸미기</color>";
+            GUI.Label(new Rect(24, y, 820, 22), t, new GUIStyle(sSmall) { wordWrap = false, fontSize = 13 });
+        }
+
+        // ---------- 혼자 하기 대기실 (홈 "게임 시작") ----------
+        void DrawSoloLobby()
+        {
+            for (int i = 0; i < 6; i++) Fill(new Rect(0, i * 14f, VW, 14f), new Color(0.06f, 0.05f, 0.13f, 0.36f - i * 0.06f));
+            for (int i = 0; i < 8; i++) Fill(new Rect(0, VH - (i + 1) * 18f, VW, 18f), new Color(0.06f, 0.05f, 0.13f, 0.5f - i * 0.06f));
+            UiFonts.ShadowLabel(new Rect(22, 14, 500, 40), "모선 대기실", new GUIStyle(sTitle) { fontSize = 30 });
+            GUI.Label(new Rect(24, 50, 640, 22), "<color=" + Hx(CDim) + ">혼자 하기 · 컴퓨터 이주민과 함께 출발해요. 창밖이 우리가 갈 새 행성!</color>", sSmall);
+            if (lobby != null) DrawLobbyTags(false);
+            DrawLobbyWalkHint(84f);
+
+            float W = Mathf.Min(880f, VW - 40f), H = 150f;
+            Rect br = new Rect(VW / 2 - W / 2, VH - H - 16, W, H);
+            Box(br);
+            GUILayout.BeginArea(new Rect(br.x + 18, br.y + 12, br.width - 36, br.height - 20));
+            GUILayout.BeginHorizontal();
+            if (Btn("◀", true, false, GUILayout.Width(44), GUILayout.Height(46))) StepLobbyRace(-1);
+            var rd = DB.Race(LobbyRaceId);
+            GUILayout.Label("<size=12><color=" + Hx(CDim) + ">대기실 모습</color></size>\n<b><color=" + Hx(Color.Lerp(rd.col, Color.white, 0.35f)) + ">" + rd.name + "</color></b>", new GUIStyle(sLabel) { alignment = TextAnchor.MiddleCenter, wordWrap = false }, GUILayout.Width(110), GUILayout.Height(46));
+            if (Btn("▶", true, false, GUILayout.Width(44), GUILayout.Height(46))) StepLobbyRace(1);
+            GUILayout.Space(12);
+            if (Btn("꾸미기 (거울)", true, false, GUILayout.Width(150), GUILayout.Height(46))) OpenLobbyCos();
+            GUILayout.FlexibleSpace();
+            if (Btn("출발!", true, true, GUILayout.Width(260), GUILayout.Height(50))) { Sfx.Tick(); tutForce = false; OpenSoloPick(); }
+            GUILayout.EndHorizontal();
+            GUILayout.Space(4);
+            GUILayout.BeginHorizontal();
+            GUILayout.Label("컴퓨터", sLabel, GUILayout.Width(62), GUILayout.Height(32));
+            for (int b = 1; b <= 5; b++) if (Btn(b.ToString(), true, botCount == b, GUILayout.Width(40), GUILayout.Height(32))) { botCount = b; Sfx.Tick(); }
+            GUILayout.Space(16);
+            BotLvButtons(32); // 봇 난이도 (Bots.cs)
+            GUILayout.FlexibleSpace();
+            GUILayout.EndHorizontal();
+            GUILayout.Label("<color=" + Hx(CDim) + ">나 + 컴퓨터 " + botCount + "명 · " + BotCfg.Descs[BotLv] + " · 출발하면 이번 판 변신 DNA를 골라요 (" + (int)Abil.PickTime + "초)</color>", new GUIStyle(sSmall) { wordWrap = false });
+            GUILayout.EndArea();
+
+            if (GUI.Button(new Rect(20, VH - 62, 140, 44), "← 홈으로", sBtn)) { Sfx.Tick(); soloLobby = false; }
         }
 
         // 방에 들어가기 전: 이름 + 방 만들기 / 코드로 참가 (오른쪽 판)

@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Dopamin
 {
     // 종족 선택 화면(시간 제한, 안 고르면 자동) + 종족 능력 화면 표시
-    // - 혼자: 게임 시작 → 이 화면 → 고르거나 시간이 끝나면 시작. 봇은 남은 종족 중 랜덤
+    // - 혼자: 게임 시작 → 모선 대기실(컴퓨터 수/난이도) → 출발 → 이 화면 → 고르거나 시간이 끝나면 시작. 봇은 남은 종족 중 랜덤
     // - 온라인: 방장이 게임 시작 → 모두 이 화면. 먼저 고른 사람이 임자(겹치기 없음). 방장이 판정 (Net.cs)
     public partial class Game
     {
@@ -106,16 +106,20 @@ namespace Dopamin
                 foreach (var r in DB.Races) if (takenBy(r.id) == null && r.id != mine) free.Add(r.id);
                 if (free.Count > 0) onPick(U.Pick(free));
             }
-            if (solo)
+            bool fromLobby = solo && soloLobby; // 대기실에서 왔으면 컴퓨터 수/난이도는 대기실에서 정함
+            if (solo && !fromLobby)
             {
                 GUILayout.Space(30);
                 GUILayout.Label("봇 수", sLabel, GUILayout.Width(46), GUILayout.Height(40));
                 for (int n = 1; n <= 5; n++) if (Btn(n.ToString(), true, botCount == n, GUILayout.Width(44), GUILayout.Height(40))) botCount = n;
+            }
+            if (solo)
+            {
                 GUILayout.Space(30);
-                if (Btn("← 홈으로", true, false, GUILayout.Width(140), GUILayout.Height(40))) { atHome = true; pickLeft = -1f; myPickId = null; }
+                if (Btn(fromLobby ? "← 대기실로" : "← 홈으로", true, false, GUILayout.Width(140), GUILayout.Height(40))) { atHome = true; pickLeft = -1f; myPickId = null; }
             }
             GUILayout.FlexibleSpace(); GUILayout.EndHorizontal();
-            if (solo)
+            if (solo && !fromLobby)
             {
                 // 봇 난이도 (Bots.cs)
                 GUILayout.Space(6);
