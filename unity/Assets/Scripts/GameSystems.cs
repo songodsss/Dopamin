@@ -680,7 +680,7 @@ namespace Dopamin
             OpenPanel(PanelType.RoundEnd, true);
             WinFX();
             CosOnGameOver(); // 별조각 정산 + 우승자 승리 춤
-            StartCeremony(); // 결과 창 전에 1·2·3등 시상식 (Ceremony.cs)
+            StartWinCam(); // 우승자 기지를 잠깐 비춘 뒤 1·2·3등 시상식 (KillCam.cs → Ceremony.cs)
         }
     }
 }

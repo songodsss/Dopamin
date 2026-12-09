@@ -254,6 +254,7 @@ namespace Dopamin
             if (!started) { if (OnlinePicking) DrawOnlinePick(); else if (atHome) { if (!settingsOpen || cosOpen) DrawHome(); } else DrawSoloPick(); if (keyMenuOpen) DrawKeySettings(); else if (settingsOpen) DrawSettings(); return; }
             if (LaunchOn) { DrawLaunchSeq(); return; } // 출발 장면 (LaunchSeq.cs)
             if (CeremonyOn && !keyMenuOpen && !settingsOpen) { DrawCeremony(); return; } // 판 끝 시상식 (Ceremony.cs)
+            if (WinCamOn && !menuOpen && !keyMenuOpen && !settingsOpen) { DrawJuiceOverlay(); DrawWinCam(); return; } // 우승자 기지 비추기 (KillCam.cs)
             if (KillCamOn && !menuOpen && !keyMenuOpen && !settingsOpen)
             {
                 // 기지 파괴 연출 중: HUD·상점 창은 잠깐 숨기고 영화처럼 보여 줌 (KillCam.cs)
