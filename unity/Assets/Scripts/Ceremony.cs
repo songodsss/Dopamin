@@ -363,7 +363,7 @@ namespace Dopamin
                     string head = c.rank == 0 ? "<color=#ffd34d>정착민</color>  " : "";
                     CerTag(s, s.y - 32, head + nm, cerStName, 32f);
                 }
-                else CerTag(s, s.y, "<color=#e6e0ff>" + (c.rank + 1) + "등</color>  " + nm, cerStLose, 26f);
+                else CerTag(s, s.y, nm, cerStLose, 26f); // 유저(2026-12-09): 4·5·6등은 등수 없이 이름만
             }
             GUI.color = old;
 
