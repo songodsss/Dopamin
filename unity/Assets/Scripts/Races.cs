@@ -51,7 +51,7 @@ namespace Dopamin
 
         void DrawRacePick(float left, System.Func<string, string> takenBy, string mine, System.Action<string> onPick, bool solo)
         {
-            Fill(new Rect(0, 0, VW, VH), new Color(0.06f, 0.05f, 0.13f, 0.86f));
+            Fill(new Rect(0, 0, VW, VH), new Color(0.06f, 0.05f, 0.13f, lobby != null ? 0.62f : 0.86f)); // 뒤에 모선 대기실이 비쳐 보이게
             float W = Mathf.Min(1180f, VW - 30f), x0 = (VW - W) / 2f, y = 18f;
             GUI.Label(new Rect(0, y, VW, 44), "이번 판 변신 DNA 고르기", new GUIStyle(sTitle) { alignment = TextAnchor.MiddleCenter }); y += 46;
 

@@ -92,10 +92,10 @@ namespace Dopamin
             NoShadows(t.Find("booth")); NoShadows(t.Find("screens"));
             // 조명: 천장 따뜻한 빛 + 부스 + 화면 하늘빛 + 창가 보랏빛
             Lamp(t, new Vector3(0, 9.5f, 0f), H(0xffe2b0), 24f, 0.5f);
-            Lamp(t, new Vector3(9.5f, 4.5f, -1.5f), H(0xffc890), 10f, 0.8f);
-            Lamp(t, new Vector3(-10f, 4.8f, -2f), H(0x8fe8ff), 10f, 0.8f);
+            Lamp(t, new Vector3(9.5f, 4.5f, -1.5f), H(0xffc890), 8f, 0.85f);
+            Lamp(t, new Vector3(-10f, 4.8f, -2f), H(0x8fe8ff), 8f, 0.85f);
             Lamp(t, new Vector3(0, 5.5f, -6.5f), H(0xc0a8ff), 16f, 0.5f);
-            Lamp(t, new Vector3(0, 3f, 6f), H(0xfff0e0), 14f, 0.3f);
+            // (앞쪽 채움 등은 뺌: 점 조명마다 모든 물건을 한 번 더 그려서 렉, 유저 2026-12-09)
             return L;
         }
 

@@ -23,6 +23,7 @@ namespace Dopamin
         Camera lobbyViewCam;
         RenderTexture lobbyRT;
         string lobbyRace;
+        float lobbyViewAcc, lobbyShadowWas = -1f; // 창 밖 화면은 1초에 15번만 찍음 + 대기실에선 그림자 거리 짧게 (렉 줄이기, 유저 2026-12-09)
         bool lobbyReady, lobbyCosWas;
         public bool soloLobby;   // 홈 "게임 시작" → 혼자 하기 대기실
         bool InLobby { get { return netLobby || soloLobby; } }
@@ -87,6 +88,11 @@ namespace Dopamin
             lobbyViewCam.backgroundColor = DB.Hex(0xc8786c);
             lobbyViewCam.depth = -10;
             lobbyViewCam.targetTexture = lobbyRT;
+            lobbyViewCam.enabled = false; // 직접 Render() (UpdateLobby)
+            lobbyViewAcc = 1f;
+            lobbyShadowWas = QualitySettings.shadowDistance;
+            QualitySettings.shadowDistance = Mathf.Min(lobbyShadowWas, 28f); // 방 안만 그림자 (창 밖 카메라가 행성 전체 그림자를 찍지 않게)
+            cam.farClipPlane = 90f; // 방 밖 행성은 창 화면(RenderTexture)으로만 보임
             Mothership.SkyDecor(lobby.root, cp, Vector3.back, lobby.anim);
             foreach (var p in lpads) { p.occ = false; p.vis = null; p.ship = null; p.visRace = p.visLook = p.shipKey = null; p.placed = false; p.badge = null; p.warn = null; }
             for (int i = 0; i < 6; i++) { lpads[i].badge = ReadyBadge(lobby.root); lpads[i].warn = WarnMark(lobby.root); }
@@ -101,7 +107,8 @@ namespace Dopamin
             if (lobbyRT != null) { lobbyRT.Release(); Destroy(lobbyRT); }
             lobby = null; lobbyViewCam = null; lobbyRT = null;
             foreach (var p in lpads) { p.vis = null; p.ship = null; p.occ = false; p.visRace = p.visLook = p.shipKey = null; p.badge = null; p.warn = null; }
-            if (cam != null) cam.fieldOfView = 55f;
+            if (cam != null) { cam.fieldOfView = 55f; cam.farClipPlane = 900f; }
+            if (lobbyShadowWas >= 0f) { QualitySettings.shadowDistance = lobbyShadowWas; lobbyShadowWas = -1f; }
             RenderSettings.fogStartDistance = 70f; RenderSettings.fogEndDistance = 230f;
         }
 
@@ -137,11 +144,14 @@ namespace Dopamin
         // ---------- 매 프레임 (Update 에서) ----------
         void UpdateLobby(float dt)
         {
-            bool want = !started && atHome && InLobby;
+            // 혼자 하기 종족 고르기 중에도 뒤에 모선 대기실이 보이게 (유저 2026-12-09: 뒤가 바깥 행성이었음)
+            bool want = !started && InLobby && (atHome || (soloLobby && pickLeft >= 0f));
             if (!want) { if (lobby != null) DestroyLobby(); return; }
             if (lobby == null) BuildLobby();
             RenderSettings.fogStartDistance = 220f; RenderSettings.fogEndDistance = 560f;
             foreach (var a in lobby.anim) a(T);
+            lobbyViewAcc += dt;
+            if (lobbyViewAcc >= 1f / 15f && lobbyViewCam != null) { lobbyViewAcc = 0f; lobbyViewCam.Render(); }
 
             // 꾸미기 방을 닫으면 거기서 보던 종족을 대기실 모습으로
             if (lobbyCosWas && !cosOpen) SetLobbyRace(CosRace);
@@ -207,7 +217,7 @@ namespace Dopamin
         }
 
         // ---------- 대기실 안 걸어 다니기 (WASD + Shift 달리기 + Space 점프, 카메라 기준) ----------
-        bool LobbyKeysFree { get { return !cosOpen && !settingsOpen && !keyMenuOpen && GUIUtility.keyboardControl == 0 && !Keys.Capturing; } }
+        bool LobbyKeysFree { get { return atHome && !OnlinePicking && !cosOpen && !settingsOpen && !keyMenuOpen && GUIUtility.keyboardControl == 0 && !Keys.Capturing; } }
 
         void UpdateLobbyWalk(float dt)
         {
@@ -242,7 +252,7 @@ namespace Dopamin
             Vector3 f = lobby.root.InverseTransformDirection(cam.transform.forward); f.y = 0f;
             if (f.sqrMagnitude < 0.001f) f = Vector3.back;
             f.Normalize();
-            Vector3 r = new Vector3(-f.z, 0f, f.x);
+            Vector3 r = new Vector3(f.z, 0f, -f.x); // 화면 오른쪽 = Cross(위, 앞) (유저: 좌우가 반대로 움직였음)
             Vector3 mv = f * inp.y + r * inp.x;
             float spd = Keys.Held("run") ? 8.5f : 5.2f;
             myLPos += mv * spd * dt;
