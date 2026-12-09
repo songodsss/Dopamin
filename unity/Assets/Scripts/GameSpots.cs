@@ -278,38 +278,7 @@ namespace Dopamin
         // 노천 광맥: 뒤쪽 절벽에 드러난 보석 덩어리, 갱도 버팀목, 레일과 광차, 주워 가는 광석
         void BuildVein(Transform t)
         {
-            Color[] cs = { DB.Hex(0xffcf3a), DB.Hex(0x2ee07a), DB.Hex(0x3a6bff) };
-            for (int i = 0; i < 18; i++)
-            {
-                float x = U.R(-13, 13), z = U.R(-16, -5);
-                Color c = cs[i % 3];
-                float y = GY(t, x, z);
-                for (int k = 0; k < 3; k++)
-                {
-                    float s = U.R(0.7f, 1.6f);
-                    Pc(t, PrimitiveType.Cube, new Vector3(x + U.R(-0.8f, 0.8f), y + s * 0.3f, z + U.R(-0.8f, 0.8f)), new Vector3(s * 0.7f, s * 1.6f, s * 0.7f), c, new Vector3(U.R(-30, 30), U.R(0, 90), U.R(-30, 30)), 0.04f, c * 0.25f);
-                }
-            }
-            // 갱도 입구 버팀목
-            Color wood = DB.Hex(0x8a5a3a);
-            float py = GY(t, 0, -6f);
-            Pc(t, PrimitiveType.Sphere, new Vector3(0, py + 1.6f, -6.6f), new Vector3(4.2f, 4f, 1.4f), DB.Hex(0x1a0e14), Vector3.zero, 0f);
-            Pc(t, PrimitiveType.Cube, new Vector3(-2.2f, py + 1.8f, -5.6f), new Vector3(0.5f, 3.6f, 0.5f), wood, Vector3.zero, 0.03f);
-            Pc(t, PrimitiveType.Cube, new Vector3(2.2f, py + 1.8f, -5.6f), new Vector3(0.5f, 3.6f, 0.5f), wood, Vector3.zero, 0.03f);
-            Pc(t, PrimitiveType.Cube, new Vector3(0, py + 3.7f, -5.6f), new Vector3(5.2f, 0.55f, 0.6f), wood, Vector3.zero, 0.03f);
-            var lamp = Pc(t, PrimitiveType.Sphere, new Vector3(1.6f, py + 3.2f, -5.2f), Vector3.one * 0.45f, DB.Hex(0xffe066), Vector3.zero, 0f, DB.Hex(0xffb020));
-            // 레일 + 광차
-            for (int s = -1; s <= 1; s += 2)
-                Pc(t, PrimitiveType.Cube, new Vector3(s * 0.7f, 0.08f, 0.5f), new Vector3(0.15f, 0.12f, 11f), DB.Hex(0x9aa0b5), Vector3.zero, 0.01f);
-            for (int i = 0; i < 7; i++)
-                Pc(t, PrimitiveType.Cube, new Vector3(0, 0.04f, -4.5f + i * 1.6f), new Vector3(2.0f, 0.08f, 0.35f), wood, Vector3.zero, 0.01f);
-            Pc(t, PrimitiveType.Cube, new Vector3(0, 0.9f, 2.5f), new Vector3(1.9f, 1.0f, 1.4f), DB.Hex(0x6b6f7d), Vector3.zero, 0.04f);
-            for (int k = 0; k < 4; k++)
-                Pc(t, PrimitiveType.Sphere, new Vector3(U.R(-0.5f, 0.5f), 1.5f, 2.5f + U.R(-0.3f, 0.3f)), Vector3.one * U.R(0.5f, 0.8f), cs[k % 3], Vector3.zero, 0.03f, cs[k % 3] * 0.2f);
-            for (int s = -1; s <= 1; s += 2)
-                for (int f = -1; f <= 1; f += 2)
-                    Pc(t, PrimitiveType.Cylinder, new Vector3(s * 0.85f, 0.35f, 2.5f + f * 0.5f), new Vector3(0.5f, 0.08f, 0.5f), DB.Hex(0x2a2a33), new Vector3(0, 0, 90), 0.01f);
-            AddCollLocal(t, 0, 2.5f, 1.2f);
+            BuildVeinSpot(t.position, t.eulerAngles.y); // 갱도 입구·레일·광차·금 줄기 (VeinArt.cs, 그림 기준)
             // 그냥 주워 가는 광석 (50초 뒤 다시 생김)
             for (int i = 0; i < 6; i++)
             {
