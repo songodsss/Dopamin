@@ -16,6 +16,8 @@ namespace Dopamin.EditorTools
         const string ScenePath = "Assets/Scenes/Main.unity";
         const string ProductName = "Jackpot Survival";
         const string CompanyName = "Dopamin";
+        // 유저가 Unity 에서 연결한 Unity Cloud 프로젝트 (2026-12-09). 비밀값 아님. GitHub 변수 UNITY_PROJECT_ID 가 있으면 그게 우선
+        const string DefaultCloudProjectId = "3314564d-43be-4497-803c-fa92f69c1df8";
 
         [MenuItem("도파민/윈도우 빌드 만들기")]
         public static void BuildFromMenu()
@@ -28,7 +30,7 @@ namespace Dopamin.EditorTools
         {
             string path = Arg("-customBuildPath") ?? Path.Combine("Builds", "Windows", "JackpotSurvival.exe");
             if (!path.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) path = Path.Combine(path, "JackpotSurvival.exe");
-            Build(path, Arg("-dopaminCloudProjectId"), true);
+            Build(path, Arg("-dopaminCloudProjectId") ?? DefaultCloudProjectId, true);
         }
 
         static void Build(string exePath, string cloudProjectId, bool ci)
