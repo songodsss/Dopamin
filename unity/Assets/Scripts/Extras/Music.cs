@@ -11,6 +11,9 @@ namespace Dopamin
     //   내 기지 체력 30% 이하 → tension (40% 넘게 수리하면 원래 곡으로)
     //   탈락 후엔 관전 중인 사람이 있는 곳 기준, 판이 끝나면 음악 작게
     // 곡은 MusicGen.cs 가 코드로 작곡 (백그라운드 스레드). 볼륨은 설정의 "배경음악".
+    // (2026-12-10) 진짜 연주된 무료(CC0) 음원: Resources/Music/<곡>_1, _2 … 이 있으면 그 곡은 코드 작곡 대신 파일을 씀.
+    //   여러 개면 한 곡이 끝날 때마다 다음 곡으로 부드럽게 넘어감(번갈아 재생), 하나면 반복.
+    //   지금: town_1~3 (Sunflower Valley / Funked Up / Midnight Cruiser), tension_1 (Megasong). 출처는 Resources/Music/CREDITS.txt
     public class Music : MonoBehaviour
     {
         public static Music I;
@@ -47,8 +50,48 @@ namespace Dopamin
                 src[i].loop = true; src[i].playOnAwake = false; src[i].spatialBlend = 0f; src[i].volume = 0f;
                 src[i].priority = 0; // 효과음이 많아도 음악은 안 끊기게
             }
-            // 자주 쓰는 곡부터 미리 만들어 둠
-            foreach (var id in new[] { "home", "town", "waste", "mine", "shop", "lounge", "tension", "lab", "launch" }) Request(id, false);
+            // 자주 쓰는 곡부터 미리 만들어 둠 (파일 음원이 있는 곡은 안 만듦)
+            foreach (var id in new[] { "home", "town", "waste", "mine", "shop", "lounge", "tension", "lab", "launch" }) if (Files(id) == null) Request(id, false);
+        }
+
+        // ---------- 파일 음원 ----------
+        readonly Dictionary<string, AudioClip[]> files = new Dictionary<string, AudioClip[]>();
+        readonly Dictionary<string, int> fileIdx = new Dictionary<string, int>();
+        bool curFile; // 지금 곡이 파일 음원(번갈아 재생)인지
+
+        AudioClip[] Files(string id)
+        {
+            AudioClip[] a;
+            if (files.TryGetValue(id, out a)) return a;
+            var list = new List<AudioClip>();
+            for (int n = 1; n <= 9; n++)
+            {
+                var c = Resources.Load<AudioClip>("Music/" + id + "_" + n);
+                if (c == null) break;
+                list.Add(c);
+            }
+            a = list.Count > 0 ? list.ToArray() : null;
+            files[id] = a;
+            if (a != null) fileIdx[id] = Random.Range(0, a.Length); // 판마다 다른 곡부터
+            return a;
+        }
+
+        AudioClip NextFile(string id)
+        {
+            var a = Files(id);
+            int i = fileIdx[id];
+            fileIdx[id] = (i + 1) % a.Length;
+            return a[i];
+        }
+
+        void PlayOn(AudioClip c, bool loop)
+        {
+            int other = 1 - cur;
+            cur = other;
+            src[cur].Stop();
+            src[cur].clip = c;
+            src[cur].loop = loop;
+            if (c != null) src[cur].Play();
         }
 
         void Request(string id, bool urgent)
@@ -129,7 +172,15 @@ namespace Dopamin
         {
             Work();
             string want = Want();
-            if (want != curId)
+            var fl = Files(want);
+            if (want != curId && fl != null)
+            {
+                PlayOn(NextFile(want), fl.Length == 1);
+                curFile = fl.Length > 1; curId = want;
+            }
+            else if (want == curId && curFile && src[cur].clip != null && (!src[cur].isPlaying || src[cur].clip.length - src[cur].time < Fade))
+                PlayOn(NextFile(want), false); // 곡이 끝나 감 → 다음 곡으로 겹쳐 넘어감
+            else if (want != curId)
             {
                 var c = Clip(want);
                 if (c != null || clips.ContainsKey(want))
@@ -137,14 +188,8 @@ namespace Dopamin
                     int other = 1 - cur;
                     if (src[cur].clip == c && c != null) { /* 같은 곡 */ }
                     else if (src[other].clip == c && c != null && src[other].isPlaying) cur = other; // 방금 나온 곡으로 되돌아감: 이어서 재생
-                    else
-                    {
-                        cur = other;
-                        src[cur].Stop();
-                        src[cur].clip = c;
-                        if (c != null) src[cur].Play();
-                    }
-                    curId = want;
+                    else PlayOn(c, true);
+                    curId = want; curFile = false;
                 }
             }
             // 판이 끝나면(승리 연출) 음악을 줄임

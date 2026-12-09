@@ -1,0 +1,6 @@
+배경음악 출처 (전부 CC0 공개 도메인 — 출처 표기 의무 없음, 감사의 뜻으로 적어 둠)
+town_1  "Sunflower Valley" by isaiah658      https://opengameart.org/content/sunflower-valley
+town_2  "Funked Up" by Joth                  https://opengameart.org/content/funked-up
+town_3  "Midnight Cruiser" by Zane Little Music  https://opengameart.org/content/midnight-cruiser
+tension_1 "Megasong" by Emma_MA              https://opengameart.org/content/megasong
+(소리 크기만 맞추고 ogg로 바꿈)
