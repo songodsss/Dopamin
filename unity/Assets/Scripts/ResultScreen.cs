@@ -34,7 +34,7 @@ namespace Dopamin
         void DrawResultScreen()
         {
             InitResultStyles();
-            Fill(new Rect(0, 0, VW, VH), new Color(0, 0, 0, 0.6f));
+            Fill(new Rect(0, 0, VW, VH), new Color(0.03f, 0.02f, 0.07f, 0.84f)); // (2026-12-09) 뒤 화면이 밝아 글씨가 묻혀서 더 어둡게
 
             // ---- 1) 높이 계산 ----
             const float pad = 34f, rowH = 46f, lineH = 28f;

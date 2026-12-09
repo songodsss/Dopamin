@@ -25,6 +25,9 @@ namespace Dopamin
         Light cerSpot;
         float cerT = -1f, cerFogS, cerFogE, cerConfetti;
         bool cerFogSaved;
+        // 유저(2026-12-09): "엔딩화면 너무 밝고 안 보여" → 시상식 동안만 해·주변광을 낮추고 끝나면 되돌림
+        float cerSunI; Color cerAmbS, cerAmbE, cerAmbG; bool cerLightSaved;
+        GUIStyle cerStT, cerStS, cerStNum, cerStName, cerStLose, cerStHint, cerStBtn, cerStDark;
         public bool CeremonyOn { get { return cerT >= 0f && cerRoot != null; } }
 
         // 단상: 순위별 x 위치, 높이, 윗면 색
@@ -68,6 +71,17 @@ namespace Dopamin
 
             if (!cerFogSaved) { cerFogS = RenderSettings.fogStartDistance; cerFogE = RenderSettings.fogEndDistance; cerFogSaved = true; }
             RenderSettings.fogStartDistance = 60f; RenderSettings.fogEndDistance = 200f;
+            if (!cerLightSaved)
+            {
+                var sl = sunObj != null ? sunObj.GetComponent<Light>() : null;
+                cerSunI = sl != null ? sl.intensity : 1f;
+                cerAmbS = RenderSettings.ambientSkyColor; cerAmbE = RenderSettings.ambientEquatorColor; cerAmbG = RenderSettings.ambientGroundColor;
+                cerLightSaved = true;
+                if (sl != null) sl.intensity = cerSunI * 0.6f;
+                RenderSettings.ambientSkyColor = DB.Hex(0x6a5a9a);
+                RenderSettings.ambientEquatorColor = DB.Hex(0x6a4656);
+                RenderSettings.ambientGroundColor = DB.Hex(0x2e2038);
+            }
             cerT = 0f; cerConfetti = 0f;
             snapCam = true;
             Snd.Fanfare();
@@ -79,6 +93,13 @@ namespace Dopamin
             if (cerRoot != null) Destroy(cerRoot.gameObject);
             cerRoot = null; cerChars.Clear(); cerBulbs.Clear(); cerStars.Clear(); cerSpot = null;
             if (cerFogSaved) { RenderSettings.fogStartDistance = cerFogS; RenderSettings.fogEndDistance = cerFogE; cerFogSaved = false; }
+            if (cerLightSaved)
+            {
+                var sl = sunObj != null ? sunObj.GetComponent<Light>() : null;
+                if (sl != null) sl.intensity = cerSunI;
+                RenderSettings.ambientSkyColor = cerAmbS; RenderSettings.ambientEquatorColor = cerAmbE; RenderSettings.ambientGroundColor = cerAmbG;
+                cerLightSaved = false;
+            }
             if (cerT >= 0f && toResult) { snapCam = true; Sfx.Tick(); }
             cerT = -1f;
         }
@@ -89,8 +110,8 @@ namespace Dopamin
             // 유저가 준 제미나이 그림(/mnt/project-files/ui/ref/ceremony_gemini_ref.png) 기준:
             // 노을빛 분홍·주황 하늘, 모래 바닥, 체크무늬 현수막 + 기둥 위 금별, 양옆 조명, 빛나는 노란 수정, 1(금)/2(은)/3(동) 단상
             // 바닥: 모래색 넓은 땅 + 단상 앞 살짝 밝은 원
-            Toon.Prim(PrimitiveType.Cube, R, new Vector3(0f, -0.2f, 4f), new Vector3(70f, 0.2f, 50f), DB.Hex(0xe0a070), 0f);
-            Toon.Prim(PrimitiveType.Cylinder, R, new Vector3(0f, -0.06f, 1.2f), new Vector3(15f, 0.1f, 9f), DB.Hex(0xf0b888), 0.002f);
+            Toon.Prim(PrimitiveType.Cube, R, new Vector3(0f, -0.2f, 4f), new Vector3(70f, 0.2f, 50f), DB.Hex(0xa86a5a), 0f);
+            Toon.Prim(PrimitiveType.Cylinder, R, new Vector3(0f, -0.06f, 1.2f), new Vector3(15f, 0.1f, 9f), DB.Hex(0xc4876a), 0.002f);
             // 바닥에 굴러다니는 작은 돌
             for (int i = 0; i < 18; i++)
             {
@@ -100,14 +121,15 @@ namespace Dopamin
             }
 
             // 뒤 하늘: 아래 주황 → 분홍 → 위 보라 가로 띠 (먼 벽)
-            Color[] sky = { DB.Hex(0xffc08a), DB.Hex(0xffa48e), DB.Hex(0xf590a8), DB.Hex(0xe07fb8), DB.Hex(0xc07ac8), DB.Hex(0xa070c8) };
+            // (2026-12-09) 너무 밝아서 글씨가 안 보였음 → 해 질 녘 쪽으로 진하게, 빛남도 줄임
+            Color[] sky = { DB.Hex(0xe08a62), DB.Hex(0xc8606e), DB.Hex(0xa04a78), DB.Hex(0x7a3c7c), DB.Hex(0x553078), DB.Hex(0x382664) };
             for (int i = 0; i < sky.Length; i++)
-                Toon.Prim(PrimitiveType.Cube, R, new Vector3(0f, 1.5f + i * 2.6f, -14f), new Vector3(60f, 2.7f, 0.3f), sky[i], 0f, sky[i] * 0.55f);
+                Toon.Prim(PrimitiveType.Cube, R, new Vector3(0f, 1.5f + i * 2.6f, -14f), new Vector3(60f, 2.7f, 0.3f), sky[i], 0f, sky[i] * 0.3f);
             // 먼 산·기지 실루엣
             for (int i = 0; i < 9; i++)
             {
                 float x = -16f + i * 4f + U.R(-1f, 1f);
-                var m = Toon.Prim(PrimitiveType.Cube, R, new Vector3(x, 0.8f, -11.5f), new Vector3(U.R(3f, 5f), U.R(2f, 4.5f), 1f), DB.Hex(0xc0787e), 0f, DB.Hex(0x3a1a20));
+                var m = Toon.Prim(PrimitiveType.Cube, R, new Vector3(x, 0.8f, -11.5f), new Vector3(U.R(3f, 5f), U.R(2f, 4.5f), 1f), DB.Hex(0x7a4458), 0f, DB.Hex(0x1e0c14));
                 m.transform.localRotation = Quaternion.Euler(0f, 0f, U.R(-25f, 25f));
             }
             for (int s = -1; s <= 1; s += 2) // 양옆 둥근 기지 건물
@@ -130,7 +152,7 @@ namespace Dopamin
                     float x = Mathf.Lerp(-4.2f, 4.2f, (i + 0.5f) / 14f);
                     float sag = -Mathf.Cos((x / 4.6f) * Mathf.PI * 0.5f) * 0.45f; // 가운데가 살짝 처짐
                     Color c = (i + r) % 2 == 0 ? DB.Hex(0xf47a7a) : DB.Hex(0xffe0c8);
-                    Toon.Prim(PrimitiveType.Cube, R, new Vector3(x, 5.75f - r * 0.6f + sag, -1.6f), new Vector3(0.6f, 0.6f, 0.06f), c, 0f, c * 0.3f);
+                    Toon.Prim(PrimitiveType.Cube, R, new Vector3(x, 5.75f - r * 0.6f + sag, -1.6f), new Vector3(0.6f, 0.6f, 0.06f), c, 0f, c * 0.12f);
                 }
             // 양옆 조명 기둥 (불빛은 노란 원판)
             for (int s = -1; s <= 1; s += 2)
@@ -168,11 +190,11 @@ namespace Dopamin
             cerSpot.type = LightType.Point;
             cerSpot.color = DB.Hex(0xffe2a0);
             cerSpot.range = 14f;
-            cerSpot.intensity = 2.2f;
+            cerSpot.intensity = 1.5f;
             var l2 = new GameObject("cer_fill").AddComponent<Light>();
             l2.transform.SetParent(R, false);
             l2.transform.localPosition = new Vector3(0f, 3f, 7f);
-            l2.type = LightType.Point; l2.color = DB.Hex(0xffc8b0); l2.range = 16f; l2.intensity = 1.2f;
+            l2.type = LightType.Point; l2.color = DB.Hex(0xffc8b0); l2.range = 16f; l2.intensity = 0.6f;
         }
 
         // ---------- 매 프레임 ----------
@@ -242,7 +264,7 @@ namespace Dopamin
             for (int i = 0; i < cerBulbs.Count; i++)
                 if (cerBulbs[i] != null) cerBulbs[i].enabled = ((i + Mathf.FloorToInt(cerT * 4f)) % 3) != 0;
             for (int i = 0; i < cerStars.Count; i++) if (cerStars[i] != null) cerStars[i].localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(cerT * 2f + i) * 12f);
-            if (cerSpot != null) cerSpot.intensity = 2.2f + Mathf.Sin(cerT * 2.3f) * 0.3f;
+            if (cerSpot != null) cerSpot.intensity = 1.5f + Mathf.Sin(cerT * 2.3f) * 0.2f;
         }
 
         // Game.LateUpdate 에서: 시상식 중이면 카메라를 놓고 true
@@ -261,30 +283,73 @@ namespace Dopamin
         }
 
         // ---------- 글씨 ----------
+        // 유저(2026-12-09): 밝은 무대 위에서 글씨가 안 보임 → 위·아래에 어두운 띠, 이름표는 어두운 알약 바탕, 큰 글씨는 진한 테두리
+        void InitCerStyles()
+        {
+            if (cerStT != null) return;
+            cerStT = new GUIStyle(sHuge) { fontSize = 58, richText = true };
+            cerStS = new GUIStyle(sCenter) { fontSize = 26, richText = true };
+            cerStNum = new GUIStyle(sHuge) { fontSize = 64, richText = true };
+            cerStName = new GUIStyle(sCenter) { fontSize = 20, richText = true, wordWrap = false };
+            cerStLose = new GUIStyle(sCenter) { fontSize = 16, richText = true, wordWrap = false };
+            cerStHint = new GUIStyle(sSmall) { alignment = TextAnchor.MiddleCenter, richText = true };
+            cerStBtn = new GUIStyle(sBtnPri) { fontSize = 22 };
+            cerStDark = new GUIStyle(sHuge) { richText = false };
+        }
+
+        static readonly GUIContent cerTmp = new GUIContent();
+        static readonly System.Text.RegularExpressions.Regex CerRx = new System.Text.RegularExpressions.Regex("</?color[^>]*>");
+
+        // 진한 테두리 글씨 (8방향으로 어두운 글씨를 깔고 위에 진짜 글씨)
+        void CerOutline(Rect r, string text, GUIStyle st, float w, float a)
+        {
+            cerStDark.font = st.font; cerStDark.fontSize = st.fontSize; cerStDark.fontStyle = st.fontStyle;
+            cerStDark.alignment = st.alignment; cerStDark.wordWrap = st.wordWrap; cerStDark.clipping = st.clipping; cerStDark.padding = st.padding;
+            cerStDark.normal.textColor = new Color(0.08f, 0.03f, 0.14f, a);
+            string plain = CerRx.Replace(text, "");
+            for (int k = 0; k < 8; k++)
+            {
+                float ang = k * Mathf.PI / 4f;
+                GUI.Label(new Rect(r.x + Mathf.Cos(ang) * w, r.y + Mathf.Sin(ang) * w, r.width, r.height), plain, cerStDark);
+            }
+            GUI.Label(new Rect(r.x + w * 0.4f, r.y + w * 1.6f, r.width, r.height), plain, cerStDark); // 아래쪽 그림자
+            GUI.Label(r, text, st);
+        }
+
+        // 글씨 폭에 맞춘 어두운 알약 바탕 + 글씨
+        void CerTag(Vector2 c, float y, string text, GUIStyle st, float h)
+        {
+            cerTmp.text = text;
+            float w = st.CalcSize(cerTmp).x + 26f;
+            Rect r = new Rect(c.x - w / 2f, y, w, h);
+            Fill(r, new Color(0.07f, 0.04f, 0.14f, 0.72f), h / 2f);
+            GUI.Label(r, text, st);
+        }
+
         void DrawCeremony()
         {
             if (!CeremonyOn || cam == null) return;
+            InitCerStyles();
             float inA = Mathf.Clamp01(cerT / 0.5f);
             Color old = GUI.color;
             GUI.color = new Color(1f, 1f, 1f, inA);
 
-            // 위: 시상식 제목 + 우승자
-            var stT = new GUIStyle(sHuge) { fontSize = 58, richText = true };
-            var stS = new GUIStyle(sCenter) { fontSize = 24, richText = true };
-            UiFonts.ShadowLabel(new Rect(0, 26, VW, 70), "<color=#ffd34d>★ 정착민 선정식 ★</color>", stT, 3f);
+            // 위: 어두운 띠 (아래로 갈수록 옅게) + 시상식 제목 + 우승자
+            Fill(new Rect(0, 0, VW, 120), new Color(0.06f, 0.03f, 0.12f, 0.62f));
+            Fill(new Rect(0, 120, VW, 16), new Color(0.06f, 0.03f, 0.12f, 0.38f));
+            Fill(new Rect(0, 136, VW, 12), new Color(0.06f, 0.03f, 0.12f, 0.16f));
+            CerOutline(new Rect(0, 18, VW, 70), "<color=#ffd34d>★ 정착민 선정식 ★</color>", cerStT, 3f, 0.95f);
             if (winner != null)
-                UiFonts.ShadowLabel(new Rect(0, 96, VW, 36), "<color=" + Hx(winner.race.col) + ">" + winner.name + "</color> 정착 확정!" + (winner == me ? "  <color=#ffd34d>(나)</color>" : ""), stS);
+                CerOutline(new Rect(0, 88, VW, 38), "<color=" + Hx(Color.Lerp(winner.race.col, Color.white, 0.4f)) + ">" + winner.name + "</color> 정착 확정!" + (winner == me ? "  <color=#ffd34d>(나)</color>" : ""), cerStS, 2f, 0.95f);
 
-            // 단상 숫자 + 이름표
-            var stNum = new GUIStyle(sHuge) { fontSize = 64, richText = true };
-            var stName = new GUIStyle(sCenter) { fontSize = 19, richText = true };
-            var stLose = new GUIStyle(sCenter) { fontSize = 15, richText = true };
+            // 단상 숫자
             for (int i = 0; i < 3; i++)
             {
                 Vector2 s;
                 if (CerScreen(CerPos + new Vector3(CerX[i], CerH[i] * 0.5f, 1.25f), out s))
-                    UiFonts.ShadowLabel(new Rect(s.x - 60, s.y - 40, 120, 80), "<color=#fff8ee>" + (i + 1) + "</color>", stNum, 4f, 0.85f); // 그림처럼 흰 숫자 + 진한 그림자
+                    CerOutline(new Rect(s.x - 60, s.y - 40, 120, 80), "<color=#fff8ee>" + (i + 1) + "</color>", cerStNum, 3.5f, 0.9f);
             }
+            // 이름표
             foreach (var c in cerChars)
             {
                 if (c.v == null || c.v.root == null) continue;
@@ -292,24 +357,25 @@ namespace Dopamin
                 bool top = c.rank < 3;
                 Vector3 wp = c.v.root.position + (top ? Vector3.up * 2.5f : Vector3.down * 0.15f + Vector3.forward * 0.9f);
                 if (!CerScreen(wp, out s)) continue;
-                string nm = (c.p == me ? "<color=#ffd34d>" + c.p.name + "</color>" : "<color=" + Hx(Color.Lerp(c.p.race.col, Color.white, 0.35f)) + ">" + c.p.name + "</color>");
+                string nm = (c.p == me ? "<color=#ffd34d>" + c.p.name + "</color>" : "<color=" + Hx(Color.Lerp(c.p.race.col, Color.white, 0.55f)) + ">" + c.p.name + "</color>");
                 if (top)
                 {
                     string head = c.rank == 0 ? "<color=#ffd34d>정착민</color>  " : "";
-                    UiFonts.ShadowLabel(new Rect(s.x - 130, s.y - 30, 260, 30), head + nm, stName);
+                    CerTag(s, s.y - 32, head + nm, cerStName, 32f);
                 }
-                else UiFonts.ShadowLabel(new Rect(s.x - 100, s.y, 200, 24), (c.rank + 1) + "등  " + nm, stLose);
+                else CerTag(s, s.y, "<color=#e6e0ff>" + (c.rank + 1) + "등</color>  " + nm, cerStLose, 26f);
             }
             GUI.color = old;
 
-            // 아래: 결과 보기
+            // 아래: 결과 보기 (뒤에 어두운 띠)
             if (cerT > CerBtnAt)
             {
                 float a = Mathf.Clamp01((cerT - CerBtnAt) / 0.4f);
                 GUI.color = new Color(1f, 1f, 1f, a);
-                var bp = new GUIStyle(sBtnPri) { fontSize = 22 };
-                if (GUI.Button(new Rect(VW / 2 - 140, VH - 92, 280, 58), "결과 보기  ▶", bp)) EndCeremony();
-                GUI.Label(new Rect(0, VH - 30, VW, 22), "<color=#d9d2f5>Space / Enter</color>", new GUIStyle(sSmall) { alignment = TextAnchor.MiddleCenter });
+                Fill(new Rect(0, VH - 124, VW, 12), new Color(0.06f, 0.03f, 0.12f, 0.2f));
+                Fill(new Rect(0, VH - 112, VW, 112), new Color(0.06f, 0.03f, 0.12f, 0.55f));
+                if (GUI.Button(new Rect(VW / 2 - 140, VH - 96, 280, 58), "결과 보기  ▶", cerStBtn)) EndCeremony();
+                GUI.Label(new Rect(0, VH - 32, VW, 22), "<color=#e6e0ff>Space / Enter</color>", cerStHint);
                 GUI.color = old;
             }
         }
