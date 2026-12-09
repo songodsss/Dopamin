@@ -25,7 +25,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  UNITY_VERSION: 6000.0.86f1
+  UNITY_VERSION: 6000.6.7f1  # 은률님 PC 와 같은 버전
 
 jobs:
   build:
