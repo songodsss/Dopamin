@@ -157,6 +157,7 @@ namespace Dopamin
             UpdateJuice(dt);
             UpdateCos(dt); // 꾸미기 (GameCos.cs)
             UpdateKillCam(); // 탈락 연출 (KillCam.cs)
+            UpdateWinCam(); // 우승자 기지 비추기 → 시상식 (KillCam.cs)
             UpdateCeremony(Time.unscaledDeltaTime); // 판 끝 시상식 (Ceremony.cs)
         }
 
@@ -173,6 +174,7 @@ namespace Dopamin
             }
             else if (LaunchCamera()) { } // 출발 장면 (LaunchSeq.cs)
             else if (CeremonyCamera()) { } // 판 끝 시상식 무대 (Ceremony.cs)
+            else if (WinCamCamera()) { } // 마지막 폭발 뒤 우승자 기지 비추기 (KillCam.cs)
             else if (KillCamCamera()) { } // 기지 파괴 연출 중: 모두의 카메라가 그 기지를 봄 (KillCam.cs)
             else
             {

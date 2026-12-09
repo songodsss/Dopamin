@@ -20,7 +20,9 @@ namespace Dopamin
         // 2) 기지 파괴 단계 (실제 시간, 초)
         // 유저(2026-12-08): 탈락마다 다 길어서 판이 늘어짐 → 우승이 정해지는 마지막 기지만 길게(미사일 추적 + 긴 슬로모션),
         // 중간 탈락은 미사일 추적 없이 기지만 짧게 보여 주고 바로 돌아감
-        public const float KillCamLen = 6.2f;
+        // 유저(2026-12-09): 마지막 기지가 터지자마자 내 기지로 돌아옴 → 무너짐·버섯구름까지 다 본 뒤(보통 속도로 KcHoldLen 더) 넘어감
+        const float KcHoldLen = 3.0f;
+        public const float KillCamLen = 6.2f + KcHoldLen - 1f; // 느리게 4.4 + 풀림 0.8 + 보통 속도로 지켜보기 3.0
         const float KillSlowLen = 4.4f;
         const float KillSlowScale = 0.3f;
         const float KillEaseLen = 0.8f;
@@ -131,7 +133,66 @@ namespace Dopamin
             kcT = -1f; kcTarget = null; kcBy = null; kcMissile = null; kcSelf = null; kcExtra = 0f; kcShort = false;
             Time.timeScale = kcRestoreScale; kcRestoreScale = 1f;
             snapCam = true; // 원래 따라가던 사람에게 바로 돌아감
-            if (winPending) ShowVictory(); // 마지막 기지가 다 터진 다음에 승리 (GameSystems.cs)
+            if (winPending) ShowVictory(); // 마지막 기지가 다 터진 다음에 승리 (GameSystems.cs) → 우승자 기지 비추기 → 시상식
+        }
+
+        // ---------- 우승자 기지 비추기 (마지막 폭발 → 이것 → 시상식) ----------
+        // 유저(2026-12-09): 완전히 터지고 나서 (우승자) 기지 비춰 주고 시상식 화면으로
+        const float WinCamLen = 4.5f;
+        float wcT = -1f, wcYaw0;
+        public bool WinCamOn { get { return wcT >= 0f && winner != null && !CeremonyOn; } }
+
+        void StartWinCam()
+        {
+            if (winner == null || winner.site == null) { StartCeremony(); return; }
+            wcT = 0f; kcSmooth = false;
+            // 기지를 등지고 선 우승자를 정면에서: 카메라는 우승자 앞쪽(기지 반대편), 가리면 가까운 안 가리는 쪽
+            Vector3 d = winner.pos - winner.site.pos; d.y = 0f;
+            if (d.sqrMagnitude < 0.01f) d = Vector3.forward;
+            winner.yaw = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg;
+            float y0;
+            KcFindView(winner.pos, winner.pos + Vector3.up * 1.5f, Mathf.Atan2(d.x, d.z), 13f, 6f, out y0);
+            wcYaw0 = y0;
+        }
+
+        void UpdateWinCam()
+        {
+            if (wcT < 0f) return;
+            if (CeremonyOn || winner == null) { wcT = -1f; return; }
+            wcT += Time.unscaledDeltaTime;
+            bool skip = wcT > 0.8f && !menuOpen && (Input.GetKeyDown(KeyCode.Space) || Input.GetMouseButtonDown(0));
+            if (wcT >= WinCamLen || skip) { wcT = -1f; StartCeremony(); }
+        }
+
+        bool WinCamCamera()
+        {
+            if (!WinCamOn || cam == null) return false;
+            float e = U.Sstep(0f, 1f, Mathf.Clamp01(wcT / WinCamLen));
+            Vector3 c = winner.pos;
+            float yaw = wcYaw0 + e * 0.6f;
+            float dist = Mathf.Lerp(16f, 7.5f, e), h = Mathf.Lerp(8f, 2.6f, e);
+            // 처음엔 하늘의 불꽃놀이와 기지까지, 다가가며 춤추는 우승자에게
+            Vector3 look = Vector3.Lerp(Vector3.Lerp(c, winner.site.pos, 0.4f) + Vector3.up * 6f, c + Vector3.up * 1.3f, e);
+            KcPlace(KcOrbit(c, yaw, dist, h), look, 2.2f);
+            UpdateOccluders(cam.transform.position, c + Vector3.up * 1.2f, null, Time.unscaledDeltaTime, null, true);
+            return true;
+        }
+
+        void DrawWinCam()
+        {
+            if (!WinCamOn) return;
+            float bar = VH * 0.12f;
+            Fill(new Rect(0, 0, VW, bar), Color.black);
+            Fill(new Rect(0, VH - bar, VW, bar), Color.black);
+            float tk = Mathf.Clamp01((wcT - 0.3f) / 0.5f) * Mathf.Clamp01((WinCamLen - wcT) / 0.4f);
+            if (tk <= 0f) return;
+            string who = winner == me ? "<color=#ffd166>내가</color>" : "<color=" + Hx(winner.race.col) + ">" + winner.name + "</color>";
+            Color old = GUI.color;
+            GUI.color = new Color(1f, 1f, 1f, tk);
+            float y = VH - bar - 120f + (1f - tk) * 24f;
+            UiFonts.ShadowLabel(new Rect(0, y, VW, 70), who + " 적응 성공!", St(sHuge, size: 54, rich: true), 3f);
+            UiFonts.ShadowLabel(new Rect(0, VH - bar + bar * 0.5f - 16f, VW, 32), "마지막까지 기지를 지켰어요  ·  <color=#9a9ab8>Space 건너뛰기</color>", St(sCenter, size: 22, rich: true));
+            GUI.color = old;
         }
 
         // 카메라를 원하는 곳으로 (처음엔 바로, 그다음은 부드럽게)

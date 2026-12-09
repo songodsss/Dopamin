@@ -186,49 +186,87 @@ namespace Dopamin
         }
 
         // ---------- 큰 지도 ----------
+        // 2026-12-09 유저: "지도에 어디가 뭔지 그림으로라도, 이름이 나오면 베스트"
+        //  → 건물·탐사지점·지역마다 3D 아이콘 + 이름표, 지역은 색 동그라미로 범위 표시.
+        //    마을은 좁아서 이름이 겹치니 오른쪽에 "마을 확대" 창을 따로 그림 (화면이 좁으면 큰 지도에 바로 이름)
         void DrawBigMap()
         {
-            Fill(new Rect(0, 0, VW, VH), new Color(0.04f, 0.03f, 0.1f, 0.75f));
+            Fill(new Rect(0, 0, VW, VH), new Color(0.04f, 0.03f, 0.1f, 0.8f));
             float S = Mathf.Min(VH - 110f, VW - 80f);
-            Rect r = new Rect(VW / 2 - S / 2, 60, S, S);
+            float Si = Mathf.Min(S * 0.62f, VW - S - 90f);
+            bool inset = Si >= 240f;
+            float total = S + (inset ? 30f + Si : 0f);
+            Rect r = new Rect(VW / 2 - total / 2, 60, S, S);
             GUI.Label(new Rect(0, 16, VW, 36), "지도  <size=14><color=" + Hx(CDim) + ">M 또는 Esc 로 닫기</color></size>", new GUIStyle(sBig) { alignment = TextAnchor.MiddleCenter, richText = true });
             Fill(r, CEdge, S / 2);
             Fill(new Rect(r.x + 3, r.y + 3, S - 6, S - 6), DB.Hex(0x5a3040), S / 2 - 3);
             float c = S / 2, sc = (S / 2 - 14) / Cfg.WorldR;
             float vr = Cfg.VillageR * sc;
-            Fill(new Rect(r.x + c - vr, r.y + c - vr, vr * 2, vr * 2), DB.Hex(0x8a5a5a), vr);
             System.Func<float, float, Vector2> P = (x, z) => new Vector2(r.x + c + x * sc, r.y + c - z * sc);
             System.Action<Vector2, float, Color> Dot = (p, rad, col) => Fill(new Rect(p.x - rad, p.y - rad, rad * 2, rad * 2), col, rad);
             var tag = new GUIStyle(sSmall) { alignment = TextAnchor.MiddleCenter, wordWrap = false, font = fontT, fontSize = 14 };
-            System.Action<Vector2, string, Color> Tag = (p, text, col) =>
+            System.Action<Vector2, string, Color, float> Tag = (p, text, col, dy) =>
             {
                 tag.normal.textColor = col;
                 Vector2 sz = tag.CalcSize(new GUIContent(text));
-                Rect tr = new Rect(p.x - sz.x / 2 - 6, p.y + 7, sz.x + 12, 20);
-                Fill(tr, new Color(0.08f, 0.07f, 0.16f, 0.85f), 10f);
+                Rect tr = new Rect(p.x - sz.x / 2 - 6, p.y + dy, sz.x + 12, 20);
+                Fill(tr, new Color(0.08f, 0.07f, 0.16f, 0.88f), 10f);
                 GUI.Label(tr, text, tag);
             };
-            GUI.Label(new Rect(r.x, r.y + c - vr + 6, S, 20), "<color=" + Hx(CDim) + ">마을</color>", new GUIStyle(sSmall) { alignment = TextAnchor.MiddleCenter });
+            var regTag = new GUIStyle(sSmall) { alignment = TextAnchor.MiddleCenter, wordWrap = false, font = fontT, fontSize = 13, richText = true };
+            var hintSt = new GUIStyle(sSmall) { alignment = TextAnchor.MiddleCenter, richText = true, fontSize = 11, wordWrap = false };
+
+            // 황무지 지역: 색 동그라미 + 지역 이름 (동그라미 위쪽)
+            foreach (var g in Region.All)
+            {
+                Color rc = RegionCol(g.id);
+                var gp = P(g.x, g.z); float gr = g.r * sc;
+                Fill(new Rect(gp.x - gr, gp.y - gr, gr * 2, gr * 2), new Color(rc.r, rc.g, rc.b, 0.16f), gr);
+                GUI.Label(new Rect(gp.x - 80, gp.y - gr + 2, 160, 18), "<color=" + Hx(rc) + "><b>" + g.name + "</b></color>", regTag);
+            }
+            // 마을
+            Fill(new Rect(r.x + c - vr, r.y + c - vr, vr * 2, vr * 2), DB.Hex(0x8a5a5a), vr);
             GUI.Label(new Rect(r.x, r.y + 30, S, 20), "<color=" + Hx(CDim) + ">황무지 (산소 빨리 닳음)</color>", new GUIStyle(sSmall) { alignment = TextAnchor.MiddleCenter });
 
-            string[] names = { "광산", "상인 가게", "연구소", "발사 관제실", "베팅 라운지" };
-            for (int i = 0; i < Sites.Length; i++) { var p = P(Sites[i].x, Sites[i].z); Dot(p, 6f, DB.Hex(0xffe0a8)); Tag(p, names[i], DB.Hex(0xffe0a8)); }
+            // 탐사지점: 아이콘 + 이름 + 얻는 것
             foreach (var s in spots)
             {
                 var p = P(s.x, s.z);
-                Dot(p, 6f, s.cd > 0f ? new Color(1, 1, 1, 0.35f) : Color.white);
-                Tag(p, s.name + (s.cd > 0f ? " (" + Mathf.CeilToInt(s.cd) + "초)" : ""), s.cd > 0f ? CDim : Color.white);
-                GUI.Label(new Rect(p.x - 110, p.y + 27, 220, 18), "<color=" + Hx(CDim) + ">" + SpotHint(s.id) + "</color>", new GUIStyle(sSmall) { alignment = TextAnchor.MiddleCenter, richText = true, fontSize = 11, wordWrap = false });
+                bool cd = s.cd > 0f;
+                MapIconAt(p, s.id, 34f, RegionCol(s.id), cd);
+                Tag(p, s.name + (cd ? " (" + Mathf.CeilToInt(s.cd) + "초)" : ""), cd ? CDim : Color.white, 19f);
+                GUI.Label(new Rect(p.x - 110, p.y + 40, 220, 18), "<color=" + Hx(CDim) + ">" + SpotHint(s.id) + "</color>", hintSt);
             }
+            // 탐사지점이 없는 지역(용암/사구)도 가운데에 아이콘
+            foreach (var g in Region.All)
+            {
+                bool hasSpot = false;
+                foreach (var s in spots) if (s.id == g.id) { hasSpot = true; break; }
+                if (hasSpot) continue;
+                var p = P(g.x, g.z);
+                MapIconAt(p, g.id, 34f, RegionCol(g.id));
+                GUI.Label(new Rect(p.x - 110, p.y + 20, 220, 18), "<color=" + Hx(CDim) + ">" + (g.id == "lava" ? "흑요석(금·에메랄드·다이아) · 산소 조심" : "보물 상자 · 유사 조심") + "</color>", hintSt);
+            }
+
+            // 마을 건물: 확대 창이 있으면 큰 지도엔 작은 아이콘만, 없으면 이름까지
+            for (int i = 0; i < Sites.Length; i++)
+            {
+                var p = P(Sites[i].x, Sites[i].z);
+                MapIconAt(p, SiteIconIds[i], inset ? 20f : 28f, DB.Hex(0xffe0a8));
+                if (!inset) Tag(p, SiteNames[i], DB.Hex(0xffe0a8), 15f);
+            }
+            if (inset) GUI.Label(new Rect(r.x + c - 60, r.y + c - vr - 20, 120, 18), "<color=" + Hx(DB.Hex(0xffe0a8)) + "><b>마을</b> (오른쪽 확대 →)</color>", regTag);
+            else GUI.Label(new Rect(r.x, r.y + c - vr + 6, S, 20), "<color=" + Hx(CDim) + ">마을</color>", new GUIStyle(sSmall) { alignment = TextAnchor.MiddleCenter });
+
             if (me.SeesMeteor) foreach (var ck in chunks) Dot(P(ck.t.position.x, ck.t.position.z), ck.big ? 6f : 4f, DB.Hex(0xff5a2a));
-            if (meteorIntel) { Vector2 mi = PeekMeteor(); var mp_ = P(mi.x, mi.y); Dot(mp_, 9f, DB.Hex(0xff8cf0)); Dot(mp_, 5f, DB.Hex(0x2a0a2a)); Tag(mp_, "예언된 유성", DB.Hex(0xff8cf0)); }
+            if (meteorIntel) { Vector2 mi = PeekMeteor(); var mp_ = P(mi.x, mi.y); Dot(mp_, 9f, DB.Hex(0xff8cf0)); Dot(mp_, 5f, DB.Hex(0x2a0a2a)); Tag(mp_, "예언된 유성", DB.Hex(0xff8cf0), 7f); }
             RaceMapMarks((x, z) => P(x, z), (pt, rad, col) => Dot(pt, rad, col), 1.6f);
             LuckMapMarks((x, z) => P(x, z), (pt, rad, col) => Dot(pt, rad, col), 1.6f); // 황금 유성 / 정체불명 원석
             foreach (var p in players)
             {
                 Vector2 bp = P(p.site.pos.x, p.site.pos.z);
-                Fill(new Rect(bp.x - 7, bp.y - 7, 14, 14), p.race.col, 2f);
-                Tag(bp, p == me ? "내 기지" : p.name + " 기지", p.race.col);
+                Fill(new Rect(bp.x - 6, bp.y - 6, 12, 12), p.dead ? new Color(0.3f, 0.3f, 0.3f) : p.race.col, 2f);
+                if (!inset) Tag(bp, p == me ? "내 기지" : p.name + " 기지", p.race.col, 7f);
             }
             foreach (var p in players)
             {
@@ -243,6 +281,49 @@ namespace Dopamin
             float yr = me.room != null ? 0f : me.yaw * Mathf.Deg2Rad;
             Dot(mp + new Vector2(Mathf.Sin(yr), -Mathf.Cos(yr)) * 13f, 3f, Color.white);
             GUI.Label(new Rect(mp.x - 40, mp.y - 30, 80, 20), "<b>나</b>", new GUIStyle(sLabel) { alignment = TextAnchor.MiddleCenter, fontSize = 14 });
+
+            if (inset) DrawVillageInset(new Rect(r.xMax + 30, r.y + (S - Si) / 2, Si, Si), Tag, Dot);
+        }
+
+        // 마을 확대 창: 건물 아이콘 + 이름, 기지 이름, 사람들
+        void DrawVillageInset(Rect r, System.Action<Vector2, string, Color, float> Tag, System.Action<Vector2, float, Color> Dot)
+        {
+            float S = r.width, c = S / 2;
+            float R = Cfg.VillageR + 6f, sc = (S / 2 - 10) / R;
+            GUI.Label(new Rect(r.x, r.y - 26, S, 22), "<b>마을 확대</b>", new GUIStyle(sLabel) { alignment = TextAnchor.MiddleCenter, richText = true, fontSize = 16 });
+            Fill(r, CEdge, S / 2);
+            Fill(new Rect(r.x + 3, r.y + 3, S - 6, S - 6), DB.Hex(0x5a3040), S / 2 - 3);
+            float vr = Cfg.VillageR * sc;
+            Fill(new Rect(r.x + c - vr, r.y + c - vr, vr * 2, vr * 2), DB.Hex(0x8a5a5a), vr);
+            System.Func<float, float, Vector2> P = (x, z) => new Vector2(r.x + c + x * sc, r.y + c - z * sc);
+            System.Func<Vector2, bool> In = p => (p - new Vector2(r.x + c, r.y + c)).magnitude < S / 2 - 4;
+            float ic = Mathf.Clamp(S * 0.12f, 34f, 54f);
+            for (int i = 0; i < Sites.Length; i++)
+            {
+                var p = P(Sites[i].x, Sites[i].z);
+                MapIconAt(p, SiteIconIds[i], ic, DB.Hex(0xffe0a8));
+                Tag(p, SiteNames[i], DB.Hex(0xffe0a8), ic / 2 + 2f);
+            }
+            foreach (var p in players)
+            {
+                Vector2 bp = P(p.site.pos.x, p.site.pos.z);
+                if (!In(bp)) continue;
+                Fill(new Rect(bp.x - 8, bp.y - 8, 16, 16), p.dead ? new Color(0.3f, 0.3f, 0.3f) : p.race.col, 3f);
+                Tag(bp, p == me ? "내 기지" : p.name + " 기지", p.race.col, 9f);
+            }
+            foreach (var p in players)
+            {
+                var w = MapPos(p);
+                var pp = P(w.x, w.z);
+                if (!In(pp)) continue;
+                if (p == me)
+                {
+                    Dot(pp, 8f, DB.Hex(0x2a1700)); Dot(pp, 6.5f, CAccent);
+                    float yr = me.room != null ? 0f : me.yaw * Mathf.Deg2Rad;
+                    Dot(pp + new Vector2(Mathf.Sin(yr), -Mathf.Cos(yr)) * 12f, 2.5f, Color.white);
+                }
+                else Dot(pp, 5f, p.race.col);
+            }
         }
 
         // ---------- 탈락 후 관전 ----------

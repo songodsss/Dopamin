@@ -46,6 +46,7 @@ namespace Dopamin
                 return;
             }
             if (id.StartsWith("ore:")) { IconOre(id.Substring(4), t); return; }
+            if (id.StartsWith("map:")) { BuildMapIcon(id.Substring(4), t); return; } // 큰 지도 아이콘 (MapIcons.cs)
             switch (id)
             {
                 case "shovel": IconShovel(t); break;
