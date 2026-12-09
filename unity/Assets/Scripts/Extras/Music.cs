@@ -13,7 +13,7 @@ namespace Dopamin
     // 곡은 MusicGen.cs 가 코드로 작곡 (백그라운드 스레드). 볼륨은 설정의 "배경음악".
     // (2026-12-10) 진짜 연주된 무료(CC0) 음원: Resources/Music/<곡>_1, _2 … 이 있으면 그 곡은 코드 작곡 대신 파일을 씀.
     //   여러 개면 한 곡이 끝날 때마다 다음 곡으로 부드럽게 넘어감(번갈아 재생), 하나면 반복.
-    //   지금: town_1~3 (Sunflower Valley / Funked Up / Midnight Cruiser), tension_1 (Megasong). 출처는 Resources/Music/CREDITS.txt
+    //   지금: town_1~3 (Sunflower Valley / Funked Up / Midnight Cruiser), tension_1 (Megasong), lounge_1 (The Casino). 출처는 Resources/Music/CREDITS.txt
     public class Music : MonoBehaviour
     {
         public static Music I;
