@@ -43,25 +43,29 @@ namespace Dopamin
             GUI.color = old;
             GUI.Label(new Rect(0, VH * 0.12f + 112, VW, 30), "<color=" + Hx(CDim) + ">변신 이주민들의 새 행성 적응 테스트 · 슬롯은 운, 승부는 말빨</color>", new GUIStyle(sLabel) { alignment = TextAnchor.MiddleCenter, fontSize = 20 });
 
-            // 버튼: 종족들이 서 있는 가운데를 가리지 않게 아래쪽에 (큰 시작 버튼 + 한 줄)
-            var big = new GUIStyle(sBtnPri) { fontSize = 26, padding = new RectOffset(14, 14, 14, 14) };
-            var nrm = new GUIStyle(sBtn) { fontSize = 18, padding = new RectOffset(10, 10, 8, 8), richText = true };
-            float bw = 320f, by = VH - 158f;
-            if (GUI.Button(new Rect(VW / 2 - bw / 2, by, bw, 64), "게임 시작", big)) { Sfx.Tick(); tutForce = false; soloLobby = true; homeHelp = false; } // 혼자 하기도 모선 대기실부터 (MothershipLobby.cs)
-            string[] labels = { "친구와 온라인", "꾸미기  <color=#fff38a>★ " + Cos.Shards + "</color>", homeHelp ? "게임 방법 닫기" : "게임 방법", "설정", "튜토리얼" + (TutDone ? "" : "  <color=#fff38a>NEW</color>"), "나가기" };
-            float sw = Mathf.Min(200f, (VW - 60f - 5 * 10f) / 6f), rowX = VW / 2 - (sw * 6 + 50f) / 2, ry = by + 76;
+            // 버튼 배치 (유저 2026-12-09): 같은 결인 "게임 시작"/"친구와 플레이"는 가운데 아래에 세로로 크게,
+            // 나머지 메뉴는 오른쪽 아래 구석에 작게 세로로. 종족들이 서 있는 가운데는 가리지 않음
+            var big = new GUIStyle(sBtnPri) { fontSize = 26, padding = new RectOffset(14, 14, 12, 12) };
+            var big2 = new GUIStyle(sBtnPri) { fontSize = 23, padding = new RectOffset(14, 14, 10, 10) };
+            float bw = 340f, by = VH - 190f;
+            if (GUI.Button(new Rect(VW / 2 - bw / 2, by, bw, 66), "게임 시작", big)) { Sfx.Tick(); tutForce = false; soloLobby = true; homeHelp = false; } // 혼자 하기도 모선 대기실부터 (MothershipLobby.cs)
+            if (GUI.Button(new Rect(VW / 2 - bw / 2, by + 78, bw, 58), "친구와 플레이", big2)) { Sfx.Tick(); netLobby = true; soloLobby = false; homeHelp = false; }
+            GUI.Label(new Rect(VW / 2 - bw / 2, by + 140, bw, 22), "<color=" + Hx(CDim) + ">혼자 컴퓨터와 · 친구 방 만들기/코드로 참가</color>", new GUIStyle(sSmall) { alignment = TextAnchor.MiddleCenter, wordWrap = false, fontSize = 13 });
+
+            var nrm = new GUIStyle(sBtn) { fontSize = 16, padding = new RectOffset(10, 10, 6, 6), richText = true };
+            string[] labels = { "꾸미기  <color=#fff38a>★ " + Cos.Shards + "</color>", homeHelp ? "게임 방법 닫기" : "게임 방법", "튜토리얼" + (TutDone ? "" : "  <color=#fff38a>NEW</color>"), "설정", "나가기" };
+            float sw = 190f, sh = 40f, gap = 8f, sx = VW - sw - 22f, sy = VH - 22f - labels.Length * (sh + gap) + gap;
             for (int i = 0; i < labels.Length; i++)
             {
-                if (!GUI.Button(new Rect(rowX + i * (sw + 10f), ry, sw, 50), labels[i], nrm)) continue;
+                if (!GUI.Button(new Rect(sx, sy + i * (sh + gap), sw, sh), labels[i], nrm)) continue;
                 Sfx.Tick();
                 switch (i)
                 {
-                    case 0: netLobby = true; soloLobby = false; homeHelp = false; break;
-                    case 1: OpenCos(); break;
-                    case 2: homeHelp = !homeHelp; break;
+                    case 0: OpenCos(); break;
+                    case 1: homeHelp = !homeHelp; break;
+                    case 2: tutForce = true; OpenSoloPick(); break; // Tutorial.cs
                     case 3: OpenSettings(); homeHelp = false; break;
-                    case 4: tutForce = true; OpenSoloPick(); break; // Tutorial.cs
-                    case 5: QuitGame(); break;
+                    case 4: QuitGame(); break;
                 }
             }
 

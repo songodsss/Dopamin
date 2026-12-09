@@ -104,8 +104,8 @@ namespace Dopamin
                 GUI.DrawTexture(new Rect(q.x - mr, q.y - mr, mr * 2f, mr * 2f), texMoon, ScaleMode.StretchToFill, true);
             }
             // 하늘을 천천히 가로지르는 작은 행성 둘 (그림 속 행성 앞을 지날 땐 뒤로 숨는 것처럼 흐려짐)
-            DrawDriftPlanet(texPlanetA, 1f - Mathf.Repeat(T / 140f + 0.35f, 1f), 92f, 26f, 18f, true);
-            DrawDriftPlanet(texPlanetB, Mathf.Repeat(T / 200f + 0.1f, 1f), 228f, 15f, -12f, false);
+            DrawDriftPlanet(texPlanetA, 1f - Mathf.Repeat(T / 140f + 0.35f, 1f), 50f, 24f, 18f, true);
+            DrawDriftPlanet(texPlanetB, Mathf.Repeat(T / 200f + 0.1f, 1f), 278f, 14f, -12f, false);
         }
 
         void DrawDriftPlanet(Texture2D tex, float u, float y, float r, float ringTilt, bool ring)
