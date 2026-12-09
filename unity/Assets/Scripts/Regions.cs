@@ -42,7 +42,7 @@ namespace Dopamin
 
         public static void Setup(IList<Spot> spots)
         {
-            All.Clear(); Circs.Clear(); Lava.Clear(); LavaPaths.Clear();
+            All.Clear(); Circs.Clear(); Lava.Clear(); LavaPaths.Clear(); veinDef = null;
             foreach (var s in spots)
             {
                 switch (s.id)
@@ -212,6 +212,18 @@ namespace Dopamin
                 }
             }
             return h;
+        }
+
+        // 언덕·절벽(지형 특징)까지 다 얹은 뒤의 모양: 노천 광맥 언덕을 층층이 깎인 바위 절벽으로
+        static RegionDef veinDef;
+        public static float Post(float x, float z, float h)
+        {
+            if (veinDef == null || veinDef.id != "vein") { veinDef = Get("vein"); if (veinDef == null) return h; }
+            float w = W(veinDef, x, z);
+            if (w <= 0f) return h;
+            float t = h / 2.4f, fl = Mathf.Floor(t);
+            float th = (fl + U.Sstep(0.15f, 0.55f, t - fl)) * 2.4f; // 턱은 넓게, 벽은 가파르게
+            return Mathf.Lerp(h, th, w * 0.9f);
         }
 
         public static float SegDist(Vector4 s, float x, float z)
@@ -553,9 +565,9 @@ namespace Dopamin
                     case "vein":
                         {
                             // 따뜻한 흙바닥 + 넓게 번지는 금가루 빛 (금 무늬는 바닥에 긋지 않고 바위·금덩이 소품으로)
-                            k = Color.Lerp(DB.Hex(0xd29a82), DB.Hex(0xb47a6c), n1);
-                            k = Color.Lerp(k, DB.Hex(0xe6b26a), U.Sstep(0.5f, 0.85f, n2) * 0.45f);
-                            k = Color.Lerp(k, DB.Hex(0x9a6a62), U.Sstep(0.45f, 1.1f, sl) * 0.55f);   // 절벽은 진한 바위색
+                            k = Color.Lerp(DB.Hex(0xeca870), DB.Hex(0xdc9468), n1);                    // 주황 모래 바닥
+                            k = Color.Lerp(k, DB.Hex(0xf2c07a), U.Sstep(0.5f, 0.85f, n2) * 0.4f);      // 금가루 빛
+                            k = Color.Lerp(k, Color.Lerp(DB.Hex(0xb0848c), DB.Hex(0x96707e), n2), U.Sstep(0.35f, 0.9f, sl)); // 절벽은 보랏빛 바위
                             a = U.Sstep(0f, 0.6f, w) * 0.9f;
                             break;
                         }

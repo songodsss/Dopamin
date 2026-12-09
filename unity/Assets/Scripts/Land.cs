@@ -135,6 +135,7 @@ namespace Dopamin
         {
             float r = Mathf.Sqrt(x * x + z * z);
             float h = Apply(x, z, B(x, z), true);
+            h = Region.Post(x, z, h); // 지역별 마무리 모양 (광맥 계단 절벽)
             h += U.Sstep(Cfg.WorldR - 15f, Cfg.WorldR + 25f, r) * 35f; // 바깥 벽 산맥
             return h;
         }

@@ -627,87 +627,6 @@ namespace Dopamin
             for (int i = 0; i < 8; i++) if (RegPoint(g, 0.1f, out x, out z, true, 0.7f, 1.1f)) { float s = RR(2.5f, 4f); B.Add("cube", G(x, z, s * 0.3f), Quaternion.Euler(0, RR(0, 90), 0), new Vector3(s * 1.5f, s, s * 1.2f), RHex(0xe8cfb0)); colls.Add(new Vector3(x, z, s * 0.65f)); } // 바깥 돌 블록
         }
 
-        // 노천 광맥: 금 줄기 바위, 금 조각, 에메랄드, 레일과 광차, 랜턴, 나무 울타리
-        void BuildVeinField(Transform t, RegionDef g, PropBatch B)
-        {
-            System.Func<float, float, float> R = RR;
-            float x, z;
-            Color rock = RHex(0xb48478), wood = RHex(0x9a6a44);
-            for (int i = 0; i < 12; i++)
-                if (RegPoint(g, 0.2f, out x, out z, true))
-                {
-                    float s = RR(2.6f, 4.6f), yaw = RR(0, 360); Vector3 p = G(x, z);
-                    B.Add("rock" + (int)RR(0, 6), p + Vector3.up * s * 0.3f, Yaw(yaw), new Vector3(s * 1.4f, s, s * 1.2f), Color.Lerp(rock, RHex(0x9a6a62), RR(0, 1)));
-                    // 바위를 타고 흐르는 금 줄기
-                    for (int k = 0; k < 3; k++) B.Add("rock" + (int)RR(0, 6), p + Yaw(yaw + k * 40f) * new Vector3(0, s * (0.25f + k * 0.12f), s * 0.55f), Yaw(RR(0, 360)), new Vector3(s * 0.45f, s * 0.22f, s * 0.3f), RHex(0xffcf3a), 0.35f);
-                    if (s > 2.4f) colls.Add(new Vector3(x, z, s * 0.6f));
-                }
-            for (int i = 0; i < 22; i++) if (RegPoint(g, 0.2f, out x, out z, true)) B.Add("rock" + (int)RR(0, 6), G(x, z, 0.2f), Yaw(RR(0, 360)), Vector3.one * RR(0.5f, 1.1f), RHex(0xffd84a), 0.3f); // 굴러다니는 금 조각
-            for (int i = 0; i < 9; i++) if (RegPoint(g, 0.3f, out x, out z, true)) PCrystals(B, G(x, z), RR(1.2f, 2.2f), RHex(0x3fe08a), 0.35f, 5, R);
-            for (int i = 0; i < 5; i++) if (RegPoint(g, 0.35f, out x, out z, true)) PCrystals(B, G(x, z), RR(1.4f, 2.4f), RHex(0xffd23a), 0.4f, 5, R); // 큰 금빛 결정
-            // 절벽을 타고 흘러내리는 금 줄기 (가파른 곳을 찾아 아래쪽으로 금덩이를 이어 붙임)
-            for (int i = 0, made = 0; i < 400 && made < 7; i++)
-            {
-                if (!RegPoint(g, 0.3f, out x, out z, true)) continue;
-                float gx = U.H(x + 0.5f, z) - U.H(x - 0.5f, z), gz = U.H(x, z + 0.5f) - U.H(x, z - 0.5f);
-                if (gx * gx + gz * gz < 0.5f) continue; // 경사 0.7 이상만
-                made++;
-                for (int k = 0; k < 18; k++)
-                {
-                    gx = U.H(x + 0.5f, z) - U.H(x - 0.5f, z); gz = U.H(x, z + 0.5f) - U.H(x, z - 0.5f);
-                    float l = Mathf.Sqrt(gx * gx + gz * gz); if (l < 0.15f) break;
-                    float s = RR(0.75f, 1.15f) * (1f - k / 30f);
-                    float px = -gz / l, pz = gx / l; // 줄기 옆 방향
-                    for (int j = -1; j <= 1; j++)
-                    {
-                        if (j != 0 && RR(0, 1) < 0.35f) continue;
-                        float ox = x + px * j * s * 0.9f, oz = z + pz * j * s * 0.9f, ss = j == 0 ? s : s * 0.7f;
-                        B.Add("rock" + (int)RR(0, 6), G(ox, oz, 0f), Quaternion.Euler(RR(-20, 20), RR(0, 360), RR(-20, 20)), new Vector3(ss * 1.3f, ss * 0.9f, ss * 1.3f), Color.Lerp(RHex(0xf2b52a), RHex(0xffd85a), RR(0, 1)), 0.22f);
-                    }
-                    x -= gx / l * 0.5f + RR(-0.2f, 0.2f); z -= gz / l * 0.5f + RR(-0.2f, 0.2f);
-                }
-            }
-            for (int i = 0; i < 10; i++)
-                if (RegPoint(g, 0.25f, out x, out z, true))
-                {
-                    Vector3 p = G(x, z); // 금 부스러기 더미
-                    for (int k = 0; k < 6; k++) B.Add("rock" + (int)RR(0, 6), p + Yaw(RR(0, 360)) * new Vector3(0, 0.08f, RR(0, 1.1f)), Yaw(RR(0, 360)), Vector3.one * RR(0.22f, 0.45f), RHex(0xffd84a), 0.3f);
-                }
-            // 레일 한 줄 + 광차
-            if (RegPoint(g, 0.45f, out x, out z, true))
-            {
-                float yaw = RR(0, 180); var q = Yaw(yaw);
-                for (int k = -5; k <= 5; k++)
-                {
-                    Vector3 c = new Vector3(x, 0, z) + q * new Vector3(0, 0, k * 1.5f); c = G(c.x, c.z, 0.05f);
-                    B.Add("cube", c, q, new Vector3(2.1f, 0.1f, 0.35f), wood);
-                    for (int s = -1; s <= 1; s += 2) B.Add("cube", c + q * new Vector3(s * 0.7f, 0.1f, 0), q, new Vector3(0.14f, 0.12f, 1.55f), RHex(0x9aa0b5));
-                }
-                Vector3 cp = G(x, z, 0.8f);
-                B.Add("cube", cp, q, new Vector3(1.8f, 1.0f, 1.3f), wood);
-                B.Add("cube", cp + Vector3.up * 0.1f, q, new Vector3(1.86f, 0.12f, 1.36f), RHex(0x6b6f7d));
-                for (int k = 0; k < 5; k++) B.Add("rock" + k, cp + q * new Vector3(RR(-0.5f, 0.5f), 0.55f, RR(-0.35f, 0.35f)), Quaternion.identity, Vector3.one * RR(0.5f, 0.75f), RHex(0xffd84a), 0.3f);
-                for (int s = -1; s <= 1; s += 2) for (int f = -1; f <= 1; f += 2) B.Add("cyl", cp + q * new Vector3(s * 0.95f, -0.45f, f * 0.45f), q * Quaternion.Euler(0, 0, 90), new Vector3(0.45f, 0.08f, 0.45f), RHex(0x3a3a44));
-                colls.Add(new Vector3(x, z, 1.0f));
-            }
-            // 랜턴 기둥 + 나무 울타리
-            for (int i = 0; i < 4; i++)
-                if (RegPoint(g, 0.35f, out x, out z, true))
-                {
-                    Vector3 p = G(x, z); float yaw = RR(0, 360); var q = Yaw(yaw);
-                    B.Add("cube", p + Vector3.up * 1.6f, q, new Vector3(0.3f, 3.2f, 0.3f), wood);
-                    B.Add("cube", p + q * new Vector3(0.5f, 3.1f, 0), q, new Vector3(1.2f, 0.2f, 0.2f), wood);
-                    B.Add("cube", p + q * new Vector3(0.95f, 2.6f, 0), q, new Vector3(0.42f, 0.55f, 0.42f), RHex(0xffe066), 0.8f);
-                    B.Add("cube", p + q * new Vector3(0.95f, 2.92f, 0), q, new Vector3(0.5f, 0.1f, 0.5f), RHex(0x3a2a20));
-                    for (int k = 1; k <= 3; k++)
-                    {
-                        Vector3 f = p + q * new Vector3(0, 0, k * 1.8f); f = G(f.x, f.z);
-                        B.Add("cube", f + Vector3.up * 0.6f, q, new Vector3(0.22f, 1.2f, 0.22f), wood);
-                        B.Add("cube", f + Vector3.up * 0.85f + q * new Vector3(0, 0, -0.9f), q, new Vector3(0.12f, 0.14f, 1.9f), wood);
-                    }
-                }
-        }
-
         // 용암 균열대: 작은 화산과 용암 줄기, 연기 나는 화구, 흑요석
         void BuildLavaField(Transform t, RegionDef g, PropBatch B)
         {
@@ -757,28 +676,33 @@ namespace Dopamin
         // 용암 띠 메시 (외곽선·그림자 없음, 정점 알파 = 빛남)
         void LavaRibbon(Transform t)
         {
+            Ribbon(t, "LavaStreams", Region.LavaPaths, Region.LavaW,
+                new[] { RHex(0xd8501e), RHex(0xff7a14), RHex(0xffb22e), RHex(0xffe27a) }, new[] { 0.35f, 0.62f, 0.78f, 0.9f }, 0.22f);
+        }
+
+        // 땅을 따라가는 띠 메시 (용암·금 줄기). col/glow = 가장자리 → 가운데 4단계. 외곽선·그림자 없음
+        void Ribbon(Transform t, string name, List<List<Vector2>> paths, float halfW, Color[] col4, float[] glow4, float lift)
+        {
             var v = new List<Vector3>(); var n = new List<Vector3>(); var c = new List<Color>(); var tr = new List<int>();
             float[] off = { -1.25f, -0.85f, -0.4f, 0f, 0.4f, 0.85f, 1.25f };
-            Color edge = RHex(0xd8501e), mid = RHex(0xff7a14), hot = RHex(0xffb22e), core = RHex(0xffe27a);
-            Color[] col = { edge, mid, hot, core, hot, mid, edge };
-            float[] glow = { 0.35f, 0.62f, 0.78f, 0.9f, 0.78f, 0.62f, 0.35f };
+            int[] lv = { 0, 1, 2, 3, 2, 1, 0 };
             int pi = 0;
-            foreach (var path in Region.LavaPaths)
+            foreach (var path in paths)
             {
                 pi++;
                 for (int i = 0; i < path.Count; i++)
                 {
                     Vector2 d = (path[Mathf.Min(path.Count - 1, i + 1)] - path[Mathf.Max(0, i - 1)]).normalized, side = new Vector2(-d.y, d.x);
                     float wob = 0.8f + 0.4f * Mathf.PerlinNoise(i * 0.35f, pi * 7.3f);           // 폭이 조금씩 달라짐
-                    float tip = Mathf.Clamp01((path.Count - 1 - i) / 6f);                          // 끝은 가늘어짐
-                    float w = Region.LavaW * wob * Mathf.Lerp(0.25f, 1f, tip);
+                    float tip = Mathf.Clamp01((path.Count - 1 - i) / 6f) * Mathf.Clamp01((i + 2) / 4f); // 끝은 가늘어짐
+                    float w = halfW * wob * Mathf.Lerp(0.25f, 1f, tip);
                     float yc = U.H(path[i].x, path[i].y);
                     for (int k = 0; k < off.Length; k++)
                     {
                         Vector2 q = path[i] + side * off[k] * w;
-                        float y = Mathf.Max(U.H(q.x, q.y), yc) + 0.22f - Mathf.Abs(off[k]) * 0.05f; // 지형 격자보다 살짝 위
+                        float y = Mathf.Max(U.H(q.x, q.y), yc) + lift - Mathf.Abs(off[k]) * 0.05f; // 지형 격자보다 살짝 위
                         v.Add(new Vector3(q.x, y, q.y)); n.Add(Vector3.up);
-                        Color cc = col[k]; cc.a = 1f - glow[k]; c.Add(cc);
+                        Color cc = col4[lv[k]]; cc.a = 1f - glow4[lv[k]]; c.Add(cc);
                     }
                     if (i == 0) continue;
                     int b = v.Count - off.Length * 2;
@@ -790,8 +714,9 @@ namespace Dopamin
                 }
             }
             if (v.Count == 0) return;
-            var m = new Mesh(); m.SetVertices(v); m.SetNormals(n); m.SetColors(c); m.SetTriangles(tr, 0); m.RecalculateBounds();
-            var go = new GameObject("LavaStreams"); go.transform.SetParent(t, false);
+            var m = new Mesh { indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+            m.SetVertices(v); m.SetNormals(n); m.SetColors(c); m.SetTriangles(tr, 0); m.RecalculateBounds();
+            var go = new GameObject(name); go.transform.SetParent(t, false);
             go.AddComponent<MeshFilter>().sharedMesh = m;
             var r = go.AddComponent<MeshRenderer>();
             r.sharedMaterial = Toon.Mat(Color.white, 0f, null, true);
