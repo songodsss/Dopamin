@@ -28,13 +28,14 @@ namespace Dopamin
         bool cerFogSaved;
         // 유저(2026-12-09): "엔딩화면 너무 밝고 안 보여" → 시상식 동안만 해·주변광을 낮추고 끝나면 되돌림
         float cerSunI; Color cerSunC, cerAmbS, cerAmbE, cerAmbG; bool cerLightSaved;
-        GUIStyle cerStT, cerStS, cerStNum, cerStName, cerStLose, cerStHint, cerStBtn, cerStDark;
+        GUIStyle cerStT, cerStS, cerStName, cerStLose, cerStHint, cerStBtn, cerStDark;
         public bool CeremonyOn { get { return cerT >= 0f && cerRoot != null; } }
 
         // 단상: 순위별 x 위치, 높이, 윗면 색
         // 카메라가 -Z 쪽을 보므로 화면 왼쪽 = +X. 그림처럼 2등 왼쪽, 3등 오른쪽 (2026-12-09 좌우 바로잡음)
         static readonly float[] CerX = { 0f, 2.7f, -2.7f };
-        static readonly float[] CerH = { 1.6f, 1.1f, 0.85f };
+        // 유저(2026-12-09): 단상 숫자 지우고 높이만으로 1·2·3등이 확실히 보이게 → 차이를 크게 (예전 1.6/1.1/0.85)
+        static readonly float[] CerH = { 2.3f, 1.3f, 0.55f };
         static readonly Color[] CerTop = { DB.Hex(0xffd65a), DB.Hex(0xdcd8e2), DB.Hex(0xf0a066) };
         static readonly Color[] CerSide = { DB.Hex(0xf5b830), DB.Hex(0xb8b2c0), DB.Hex(0xe0844a) };
 
@@ -63,7 +64,7 @@ namespace Dopamin
                     // 4등부터: 단상 앞 바닥에 나란히 누움
                     int n = standings.Count - 3, j = i - 3;
                     float x = (j - (n - 1) / 2f) * 2.1f;
-                    c.at = new Vector3(x, 0f, 3.1f + (j % 2) * 0.25f); // (2026-12-09) 단상 숫자를 안 가리게 조금 앞으로
+                    c.at = new Vector3(x, 0f, 3.1f + (j % 2) * 0.25f); // 단상 앞 바닥
                     c.yaw = (j % 2 == 0 ? 1f : -1f) * 10f;
                 }
                 c.v.root.localPosition = c.at;
@@ -341,8 +342,8 @@ namespace Dopamin
                 Geo.Obj(cap, R, new Vector3(CerX[i], 0.12f + h - 0.02f, 0f), new Vector3(0f, 22.5f, 0f), new Vector3(1.42f, 1f, 1.3f), CerTop[i], 0.02f, CerTop[i] * 0.18f);
             }
             // 1등 뒤 회전 햇살 + 빛 번짐
-            CerMeshObj("cer_glow1", CerGlowMesh(3.4f, new Color(1f, 0.85f, 0.45f, 0.5f)), R, new Vector3(0f, 2.9f, -0.9f), Quaternion.identity, CerAddMat());
-            cerRays = CerMeshObj("cer_rays", CerRaysMesh(14, 6.5f, new Color(1f, 0.86f, 0.5f, 0.24f)), R, new Vector3(0f, 2.9f, -1f), Quaternion.identity, CerAddMat()).transform;
+            CerMeshObj("cer_glow1", CerGlowMesh(3.4f, new Color(1f, 0.85f, 0.45f, 0.5f)), R, new Vector3(0f, 3.6f, -0.9f), Quaternion.identity, CerAddMat());
+            cerRays = CerMeshObj("cer_rays", CerRaysMesh(14, 6.5f, new Color(1f, 0.86f, 0.5f, 0.24f)), R, new Vector3(0f, 3.6f, -1f), Quaternion.identity, CerAddMat()).transform;
 
             // ---- 현수막 기둥 + 별 ----
             var starMesh = Geo.Slab("cer_star", Geo.StarPts(5, 0.78f, 0.36f), 0.3f);
@@ -568,7 +569,7 @@ namespace Dopamin
             float e = U.Sstep(0.3f, 2.6f, cerT);
             // 유저(2026-12-08): 시상대가 더 앞으로, 크게 → 가까이서 살짝 내려다보는 정면
             Vector3 near = new Vector3(0f, 3.3f, 4.6f), far = new Vector3(0f, 3.6f, 9.6f);
-            Vector3 lkN = new Vector3(0f, 2.8f, 0f), lkF = new Vector3(0f, 2.05f, 0.6f);
+            Vector3 lkN = new Vector3(0f, 3.4f, 0f), lkF = new Vector3(0f, 2.25f, 0.6f); // 1등 단상이 높아져서(2026-12-09) 조금 위를 봄
             Vector3 sway = new Vector3(Mathf.Sin(cerT * 0.35f) * 0.35f, Mathf.Sin(cerT * 0.5f) * 0.12f, 0f);
             cam.transform.position = CerPos + Vector3.Lerp(near, far, e) + sway * e;
             cam.transform.LookAt(CerPos + Vector3.Lerp(lkN, lkF, e));
@@ -582,7 +583,6 @@ namespace Dopamin
             if (cerStT != null) return;
             cerStT = new GUIStyle(sHuge) { fontSize = 58, richText = true };
             cerStS = new GUIStyle(sCenter) { fontSize = 26, richText = true };
-            cerStNum = new GUIStyle(sHuge) { fontSize = 64, richText = true };
             cerStName = new GUIStyle(sCenter) { fontSize = 20, richText = true, wordWrap = false };
             cerStLose = new GUIStyle(sCenter) { fontSize = 16, richText = true, wordWrap = false };
             cerStHint = new GUIStyle(sSmall) { alignment = TextAnchor.MiddleCenter, richText = true };
@@ -634,13 +634,7 @@ namespace Dopamin
             if (winner != null)
                 CerOutline(new Rect(0, 88, VW, 38), "<color=" + Hx(Color.Lerp(winner.race.col, Color.white, 0.4f)) + ">" + winner.name + "</color> 정착 확정!" + (winner == me ? "  <color=#ffd34d>(나)</color>" : ""), cerStS, 2f, 0.95f);
 
-            // 단상 숫자
-            for (int i = 0; i < 3; i++)
-            {
-                Vector2 s;
-                if (CerScreen(CerPos + new Vector3(CerX[i], CerH[i] * 0.5f, 1.25f), out s))
-                    CerOutline(new Rect(s.x - 60, s.y - 40, 120, 80), "<color=#fff8ee>" + (i + 1) + "</color>", cerStNum, 3.5f, 0.9f);
-            }
+            // (2026-12-09) 단상 숫자는 없앰: 단 높이로 등수가 보임
             // 이름표
             foreach (var c in cerChars)
             {
