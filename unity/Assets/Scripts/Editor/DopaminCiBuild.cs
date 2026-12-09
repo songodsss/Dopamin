@@ -36,6 +36,7 @@ namespace Dopamin.EditorTools
         static void Build(string exePath, string cloudProjectId, bool ci)
         {
             EnsureScene();
+            DisableBurstAot();
 
             PlayerSettings.productName = ProductName;
             PlayerSettings.companyName = CompanyName;
@@ -60,6 +61,7 @@ namespace Dopamin.EditorTools
             if (ok)
             {
                 // 스팀 밖에서 켜도 스팀 기능(친구 초대 등)이 되게 앱 번호 파일을 exe 옆에 둠
+                RemoveUnsignedBurstDll(exePath);
                 string appId = Path.Combine(Directory.GetCurrentDirectory(), "steam_appid.txt");
                 if (File.Exists(appId)) File.Copy(appId, Path.Combine(Path.GetDirectoryName(Path.GetFullPath(exePath)), "steam_appid.txt"), true);
                 Debug.Log($"[도파민 빌드] 완료: {exePath} ({report.summary.totalSize / (1024 * 1024)} MB, {report.summary.totalTime})");
@@ -68,6 +70,30 @@ namespace Dopamin.EditorTools
             else Debug.LogError($"[도파민 빌드] 실패: {report.summary.result}, 오류 {report.summary.totalErrors}개");
 
             if (ci) EditorApplication.Exit(ok ? 0 : 1);
+        }
+
+        // Burst 가 빌드 때 만드는 lib_burst_generated.dll 은 서명이 없어서, 스마트 앱 컨트롤이 켜진 PC에서
+        // 온라인 방을 만들 때(네트워크가 Burst 코드를 처음 부를 때) "차단됨"이 뜸. 이 게임은 Burst 없이도 충분히 빨라서 끔.
+        // (빌드 폴더에 남은 dll 도 지움 → 없으면 Burst 는 일반 코드로 자동으로 돌아감)
+        static void DisableBurstAot()
+        {
+            try
+            {
+                Directory.CreateDirectory("ProjectSettings");
+                File.WriteAllText(Path.Combine("ProjectSettings", "BurstAotSettings_StandaloneWindows.json"),
+                    "{\n  \"MonoBehaviour\": {\n    \"Version\": 4,\n    \"EnableBurstCompilation\": false\n  }\n}\n");
+            }
+            catch (Exception e) { Debug.LogWarning("[도파민 빌드] Burst 설정을 못 썼어요: " + e.Message); }
+        }
+
+        static void RemoveUnsignedBurstDll(string exePath)
+        {
+            string dir = Path.GetDirectoryName(Path.GetFullPath(exePath));
+            foreach (var f in Directory.GetFiles(dir, "lib_burst_generated*", SearchOption.AllDirectories))
+            {
+                File.Delete(f);
+                Debug.Log("[도파민 빌드] 서명 없는 파일 지움: " + f);
+            }
         }
 
         static void EnsureScene()
