@@ -136,7 +136,7 @@ namespace Dopamin
         void BuildTerrain()
         {
             const float SZ = 460f;
-            const int N = 400; // 지역 바닥 무늬(얼음 금, 돌판, 용암 금)가 계단처럼 안 보이게 300 → 400
+            const int N = 480; // 지역 바닥 무늬(얼음 판, 돌판, 용암 판)가 계단처럼 안 보이게 300 → 480
             var verts = new Vector3[(N + 1) * (N + 1)];
             var cols = new Color[verts.Length];
             Color lo = DB.Hex(0x6e3a3e), hi = DB.Hex(0xd98f5c), plaza = DB.Hex(0x9c6a62);
@@ -163,7 +163,7 @@ namespace Dopamin
                     c = TerrainTint(x, z, c, pit);
                     c = RegionTint(x, z, h, sl, c); // 지역 테마 바닥 (Regions.cs)
                     c = Color.Lerp(c, plaza, 1f - U.Sstep(Cfg.VillageR - 10f, Cfg.VillageR + 4f, r));
-                    c.a = 1f;
+                    c.a = Region.Glow(x, z); // 용암 틈/줄기는 빛남 (정점 알파 → DopaminToon)
                     cols[idx] = c;
                 }
             // 땅을 8×8 조각으로 나눠 만듦 (최적화). 한 덩어리(16만 정점)면 화면에 조금만 보여도 통째로 그리고,

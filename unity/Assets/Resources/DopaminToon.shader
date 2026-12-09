@@ -73,6 +73,7 @@ Shader "Dopamin/Toon"
                 fixed3 baseCol = _Color.rgb * i.col.rgb;
                 fixed3 amb = ShadeSH9(float4(n, 1));
                 fixed3 c = baseCol * (band * _LightColor0.rgb * 0.85 + amb * 0.55) + _Emission.rgb;
+                c += baseCol * (1 - i.col.a) * _VCol; // 정점색 모드에서 알파가 낮은 곳은 자기 색으로 빛남 (용암 틈, 합친 소품의 빛나는 부분)
                 fixed4 outc = fixed4(c, 1);
                 UNITY_APPLY_FOG(i.fogCoord, outc);
                 return outc;
