@@ -78,6 +78,16 @@ jobs:
           sudo rm -rf *_BurstDebugInformation_DoNotShip *_BackUpThisFolder_ButDontShipItWithYourGame || true
           ls -la
 
+      - name: 서명 검사 (스마트 앱 컨트롤에 막힐 수 있는 파일 찾기)
+        continue-on-error: true
+        run: |
+          sudo apt-get install -y -qq osslsigncode >/dev/null 2>&1 || true
+          cd build/StandaloneWindows64
+          find . -type f \( -iname '*.dll' -o -iname '*.exe' \) -not -path '*/Managed/*' | sort | while read f; do
+            echo "== $f"
+            osslsigncode verify -in "$f" 2>&1 | grep -aiE 'Subject:|No signature|not signed|Signature verification|Failed' | head -3 | sed 's/^/     /'
+          done
+
       - name: 받을 수 있게 올리기
         uses: actions/upload-artifact@v4
         with:
