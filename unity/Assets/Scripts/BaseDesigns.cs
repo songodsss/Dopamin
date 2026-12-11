@@ -9,7 +9,7 @@ namespace Dopamin
     //  - 이름이 "pc_" 로 시작하는 부분 = 종족 색으로 칠함 (지붕/띠/깃발 등)
     //  - 크기는 기본 돔 glb 와 같은 칸: 반지름 약 3.3, 높이 6.5 이하, 앞(문) = +Z, 바닥 y=0
     //  - Make 가 돌려주는 anim(t) 를 매 프레임 부르면 깃발/날개/꼬리/불빛이 움직임
-    public static class BaseBuild
+    public static partial class BaseBuild
     {
         public const string Default = "base_dome";
         const float Y0 = 0.45f; // 흙 받침 위
@@ -40,6 +40,14 @@ namespace Dopamin
                 case "base_balloon": Balloon(root, pc, acts, ph); break;
                 case "base_crystal": Crystal(root, pc, acts, ph); break;
                 case "base_slot": Slot(root, pc, acts, ph); break;
+                case "base_tree": Tree(root, pc, acts, ph); break;
+                case "base_pumpkin": Pumpkin(root, pc, acts, ph); break;
+                case "base_sub": Sub(root, pc, acts, ph); break;
+                case "base_robot": Robot(root, pc, acts, ph); break;
+                case "base_hive": Hive(root, pc, acts, ph); break;
+                case "base_gift": Gift(root, pc, acts, ph); break;
+                case "base_observ": Observ(root, pc, acts, ph); break;
+                case "base_vault": Vault(root, pc, acts, ph); break;
                 default: Dome(root, pc, acts, ph); break;
             }
             Tint(root, pc);
