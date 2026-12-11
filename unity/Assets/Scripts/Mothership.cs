@@ -263,7 +263,7 @@ namespace Dopamin
                 var it = Cos.Item(hats[i]);
                 var h = N(t, "shelf_" + hats[i], new Vector3(-1.4f + i * 1.4f, ys[2] + 0.08f, -0.35f), -10f + i * 10f);
                 h.localScale = Vector3.one * 0.95f;
-                if (it == null || !CosRef.Hat(hats[i], h, it.c1, it.c2)) S(h, new Vector3(0, 0.3f, 0), new Vector3(0.8f, 0.6f, 0.8f), H(0x7a58b0));
+                if (it == null || !(CosRef.Hat(hats[i], h, it.c1, it.c2) || CosRef2.Hat(hats[i], h, it.c1, it.c2))) S(h, new Vector3(0, 0.3f, 0), new Vector3(0.8f, 0.6f, 0.8f), H(0x7a58b0));
             }
             // 가운데 칸: 별 안경 / 하트 안경
             for (int i = 0; i < 2; i++)

@@ -29,13 +29,13 @@ namespace Dopamin
     public class CosLook
     {
         public string hat = "hat_none", face = "face_none", drill = "drill_base", flag = "flag_base", baseId = "base_dome",
-            trail = "trail_base", emote = "emote_hop", title = "title_none", skin = "skin_base";
+            trail = "trail_base", emote = "emote_hop", title = "title_none", skin = "skin_base", ride = "ride_base";
         public bool aura;
         public int emoteSeq;
 
         public string ToNet()
         {
-            return string.Join(",", new[] { hat, face, drill, flag, baseId, trail, emote, title, skin, aura ? "1" : "0", emoteSeq.ToString() });
+            return string.Join(",", new[] { hat, face, drill, flag, baseId, trail, emote, title, skin, aura ? "1" : "0", emoteSeq.ToString(), ride });
         }
         public static CosLook FromNet(string s)
         {
@@ -43,6 +43,7 @@ namespace Dopamin
             if (f.Length < 11) return null;
             var L = new CosLook { hat = f[0], face = f[1], drill = f[2], flag = f[3], baseId = f[4], trail = f[5], emote = f[6], title = f[7], skin = f[8], aura = f[9] == "1" };
             int.TryParse(f[10], out L.emoteSeq);
+            if (f.Length >= 12 && f[11].StartsWith("ride_")) L.ride = f[11];
             return L;
         }
         public string VisKey() { return hat + face + baseId + flag + skin; }
@@ -55,7 +56,7 @@ namespace Dopamin
         public List<string> owned = new List<string>(), played = new List<string>(), auraOn = new List<string>();
         public List<string> raceIds = new List<string>(), raceSkin = new List<string>(), wonRaces = new List<string>();
         public List<int> raceXp = new List<int>();
-        public string hat, face, drill, flag, baseId, trail, emote, title;
+        public string hat, face, drill, flag, baseId, trail, emote, title, ride;
     }
 
     public static partial class Cos
@@ -191,6 +192,15 @@ namespace Dopamin
             new CosItem("trail", "trail_piggy", "돼지 저금통", 350, "", "동전 꼬리, 깨지면 금화가 와르르", 0xffa8c4, 0xffc93c),
             new CosItem("trail", "trail_teddy", "곰인형 로켓", 380, "", "하트 꼬리, 터지면 솜뭉치가 폭신", 0xb8784a, 0xff8ab0),
             new CosItem("trail", "trail_trophy", "전설의 황금 트로피", 0, "ach:wins50", "금빛 별가루, 거대한 황금 별이 번쩍", 0xffc93c, 0xfff6c0),
+            new CosItem("ride", "ride_base", "기본 호버보드", 0, "free", "하얀 판에 종족 색 띠, 파란 빛", 0xf4f0ff, 0x6fd6ff),
+            new CosItem("ride", "ride_sled", "채굴 호버 썰매", 250, "", "전조등 달린 주황 썰매, 하늘색 분사구", 0xff8a2a, 0x5cf0ff),
+            new CosItem("ride", "ride_donut", "도넛 튜브", 220, "", "분홍 크림에 스프링클, 폭신한 도넛을 타요", 0xff8ab8, 0xe8b070),
+            new CosItem("ride", "ride_leaf", "나뭇잎 보드", 200, "", "커다란 초록 잎을 타고 미끄러져요", 0x5cc86a, 0xc8f07a),
+            new CosItem("ride", "ride_shark", "상어 보드", 320, "", "이빨 드러낸 상어 위에 올라타요", 0x6a8ab8, 0xffffff),
+            new CosItem("ride", "ride_carpet", "마법 양탄자", 350, "", "금빛 술이 달린 보라 양탄자가 펄럭여요", 0x8a4ac8, 0xffc93c),
+            new CosItem("ride", "ride_ufo", "꼬마 UFO", 400, "", "빛을 뿜는 은색 접시", 0xb8c0d8, 0x7dff8a),
+            new CosItem("ride", "ride_duck", "오리 보트", 300, "", "노란 고무오리 등에 타요", 0xffd23c, 0xff8a3a),
+            new CosItem("ride", "ride_slot", "잭팟 슬롯 수레", 0, "ach:jackpot30", "777 릴과 전구가 번쩍이는 황금 수레", 0xd8303a, 0xffc93c),
             new CosItem("trail", "trail_whale", "은하 고래", 0, "ach:hits300", "별빛 고래가 헤엄쳐 와 별의 물보라를 뿜어요", 0x2a3a8a, 0x9ff4ff),
 
             // 승리 춤 (판 끝나면 우승자가 춤, 판 중에도 H 키)
@@ -264,8 +274,8 @@ namespace Dopamin
             new CosItem("skin", "aura", "종족 반짝이", 0, "lv:2", "주변에 종족 색 반짝이가 맴돌아요. 종족 레벨 2에서 열려요"),
         };
 
-        public static readonly string[] Slots = { "hat", "face", "drill", "base", "trail", "emote", "title", "skin" };
-        public static readonly string[] SlotNames = { "모자", "얼굴", "드릴", "기지", "미사일 테마", "승리 춤", "칭호", "종족 스킨" };
+        public static readonly string[] Slots = { "hat", "face", "drill", "base", "trail", "emote", "title", "skin", "ride" };
+        public static readonly string[] SlotNames = { "모자", "얼굴", "드릴", "기지", "미사일 테마", "승리 춤", "칭호", "종족 스킨", "탈것" };
         public static readonly int[] LvXp = { 0, 2, 5, 9, 15 }; // Lv1~5 에 필요한 누적 경험치
 
         public static CosItem Item(string id) { foreach (var it in Items) if (it.id == id) return it; return null; }
@@ -298,6 +308,7 @@ namespace Dopamin
             look.trail = Valid(S.trail, "trail", "trail_base");
             look.emote = Valid(S.emote, "emote", "emote_hop");
             look.title = Valid(S.title, "title", "title_none");
+            look.ride = Valid(S.ride, "ride", "ride_base");
             // 기지 색(col_*)은 2026-12-07 에 빠짐 → 샀던 별조각을 한 번 돌려줌
             int refund = 0;
             S.owned.RemoveAll(id =>
@@ -318,7 +329,7 @@ namespace Dopamin
         {
             Load();
             S.hat = look.hat; S.face = look.face; S.drill = look.drill; S.flag = look.flag; S.baseId = look.baseId;
-            S.trail = look.trail; S.emote = look.emote; S.title = look.title;
+            S.trail = look.trail; S.emote = look.emote; S.title = look.title; S.ride = look.ride;
             PlayerPrefs.SetString(Key, JsonUtility.ToJson(S));
             PlayerPrefs.Save();
         }
@@ -401,7 +412,7 @@ namespace Dopamin
             return new CosLook
             {
                 hat = look.hat, face = look.face, drill = look.drill, flag = look.flag, baseId = look.baseId,
-                trail = look.trail, emote = look.emote, title = look.title, skin = Skin(race), aura = Aura(race)
+                trail = look.trail, emote = look.emote, title = look.title, ride = look.ride, skin = Skin(race), aura = Aura(race)
             };
         }
 
@@ -704,7 +715,7 @@ namespace Dopamin
             t.localPosition = new Vector3(0f, f.head - f.minY - 0.06f * f.w, f.hz);
             t.localScale = Vector3.one * f.w;
             Color a = it.c1, b = it.c2;
-            if (CosRef.Hat(id, t, a, b)) { TierSparkle(t, it); return t; }
+            if (CosRef.Hat(id, t, a, b) || CosRef2.Hat(id, t, a, b)) { TierSparkle(t, it); return t; }
             switch (id)
             {
                 default: HatX(id, t, a, b); break;

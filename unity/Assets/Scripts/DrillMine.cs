@@ -298,7 +298,7 @@ namespace Dopamin
         {
             bool hit = p.drillTgt != null;
             float j = hit ? 0.045f : 0.015f;
-            t.localPosition = new Vector3(0.55f, 0.85f + (p.riding ? RideLift(p.rideId) : 0f), 0.75f) + new Vector3(U.R(-j, j), U.R(-j, j), U.R(-j, j));
+            t.localPosition = new Vector3(0.55f, 0.85f + (p.riding ? RideLift(p, p.rideId) : 0f), 0.75f) + new Vector3(U.R(-j, j), U.R(-j, j), U.R(-j, j));
             t.localRotation = Quaternion.Slerp(t.localRotation, Quaternion.Euler(-70f + U.R(-2f, 2f), -12f, 0f), Mathf.Min(1f, dt * 14f));
             var bit = t.Find("bit");
             if (bit != null) bit.localRotation = Quaternion.Euler(0, T * (hit ? 2100f : 1300f), 0);

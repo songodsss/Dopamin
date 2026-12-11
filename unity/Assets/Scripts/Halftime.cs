@@ -430,9 +430,9 @@ namespace Dopamin
             if (p.htHover != null || p.tr == null) return;
             var t = new GameObject("race_hover").transform;
             t.SetParent(p.tr, false);
-            BuildVehicleShape("hover", p.race.col, t);
+            RideShape(p.look != null ? p.look.ride : null, p.race.col, t);
             p.htHover = t; p.htBoostT = 0f; p.htBoostCd = 0f;
-            if (p.vis != null && p.vis.root != null) p.vis.root.localPosition = new Vector3(0, RideLift("hover"), 0);
+            if (p.vis != null && p.vis.root != null) p.vis.root.localPosition = new Vector3(0, RideLift(p, "hover"), 0);
         }
 
         // MovePlayer 에서: 경주용 호버 위에선 달리기 = 부스트 (쿨 있음)

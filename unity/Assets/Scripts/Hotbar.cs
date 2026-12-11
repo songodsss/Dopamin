@@ -195,7 +195,7 @@ namespace Dopamin
                 if (heldId == "drill" && me.drilling) PoseDrilling(heldObj, me, dt); // 캐는 중: 앞으로 겨누고 덜덜
                 else
                 {
-                    heldObj.localPosition = new Vector3(0.95f, 1.0f + Mathf.Sin(T * 3f) * 0.08f + (me.riding ? RideLift(me.rideId) : 0f), 0.35f);
+                    heldObj.localPosition = new Vector3(0.95f, 1.0f + Mathf.Sin(T * 3f) * 0.08f + (me.riding ? RideLift(me, me.rideId) : 0f), 0.35f);
                     heldObj.localRotation = Quaternion.Slerp(heldObj.localRotation, Quaternion.Euler(0, 0, -20f), Mathf.Min(1f, dt * 10f));
                     var bit = heldObj.Find("bit");
                     if (bit != null) bit.localRotation = Quaternion.Euler(0, T * 90f, 0);
