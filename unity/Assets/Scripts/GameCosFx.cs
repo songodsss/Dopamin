@@ -180,6 +180,7 @@ namespace Dopamin
         // ---------- 테마별 터짐 ----------
         void ImpactX(string id, Vector3 at, float size)
         {
+            if (Impact2(id, at, size)) return;
             Vector3 up = Vector3.up;
             bool real = size >= 1f;
             switch (id)

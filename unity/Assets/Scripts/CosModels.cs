@@ -575,6 +575,7 @@ namespace Dopamin
         // ================= 미사일 (업적) : 앞 = +Y =================
         static void MissileX(string id, Transform t, Color a, Color b)
         {
+            if (CosRef2.Missile(id, t, a, b)) return; // 2차 추가 8종
             switch (id)
             {
                 case "trail_toy":

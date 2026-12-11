@@ -185,7 +185,7 @@ namespace Dopamin
                 case "trail_slot": return new[] { Color.white, DB.Hex(0xfff2a0), DB.Hex(0xffc93c), DB.Hex(0xe8304a), DB.Hex(0x5ab0ff) };
                 case "trail_planet": return new[] { Color.white, DB.Hex(0xffd8a0), DB.Hex(0x9ff4ff), DB.Hex(0x5ab0ff), DB.Hex(0x6a4ad6) };
                 case "trail_whale": return new[] { Color.white, DB.Hex(0x9ff4ff), DB.Hex(0x5a7aff), DB.Hex(0x6a4ad6), DB.Hex(0x2a1a5a) };
-                default: return new[] { DB.Hex(0xfff2c0), DB.Hex(0xffb050), DB.Hex(0xc8c0d8) };
+                default: return RibbonCols2(id) ?? new[] { DB.Hex(0xfff2c0), DB.Hex(0xffb050), DB.Hex(0xc8c0d8) };
             }
         }
         static float RibbonWidth(string id)
@@ -199,7 +199,7 @@ namespace Dopamin
                 case "trail_balloon": case "trail_clover": return 0.9f;
                 case "trail_blackhole": case "trail_lava": case "trail_dragon": return 1.8f;
                 case "trail_phoenix": case "trail_planet": case "trail_whale": case "trail_slot": return 2.6f;
-                default: return 1.3f;
+                default: { float w2 = RibbonWidth2(id); return w2 > 0f ? w2 : 1.3f; }
             }
         }
 
@@ -253,7 +253,7 @@ namespace Dopamin
                 else if (id == "trail_jackpot") t.rotation *= Quaternion.Euler(0, T * 250f, 0);
                 else if (id == "trail_balloon") t.localScale = new Vector3(1f + Mathf.Sin(T * 12f) * 0.1f, 1f - Mathf.Sin(T * 12f) * 0.1f, 1f + Mathf.Sin(T * 12f) * 0.1f);
                 else if (id == "trail_comet") t.rotation *= Quaternion.Euler(0, T * 300f, 0);
-                else CosSpinX(id, t, T);
+                else if (!CosSpin2(id, t, T)) CosSpinX(id, t, T);
             }
             return TrailPuff(id, p, dir, 1f);
         }
@@ -308,6 +308,7 @@ namespace Dopamin
                     fx.Puff(p + back * 1.8f * size, Color.HSVToRGB(Random.value, 0.6f, 1f), 0.25f * size, 0.9f, Random.insideUnitSphere * 3f * size, 0.4f);
                     return true;
             }
+            if (TrailPuff2(id, p, back, size)) return true;
             return TrailPuffX(id, p, back, size);
         }
 
@@ -785,7 +786,7 @@ namespace Dopamin
                     if (L.trail == "trail_plane") cosMissile.rotation *= Quaternion.Euler(0, T * 400f, 0);
                     else if (L.trail == "trail_gift" || L.trail == "trail_gem") cosMissile.rotation *= Quaternion.Euler(T * 200f, T * 150f, 0);
                     else if (L.trail == "trail_jackpot" || L.trail == "trail_comet") cosMissile.rotation *= Quaternion.Euler(0, T * 280f, 0);
-                    else CosSpinX(L.trail, cosMissile, T);
+                    else if (!CosSpin2(L.trail, cosMissile, T)) CosSpinX(L.trail, cosMissile, T);
                     cosMissFired = false;
                 }
                 else

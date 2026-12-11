@@ -183,6 +183,14 @@ namespace Dopamin
             new CosItem("trail", "trail_phoenix", "불사조", 0, "ach:wonraces12", "불꽃 날개의 불사조가 내리꽂혀 하늘까지 불기둥, 불깃털이 흩날려요", 0xff5a2a, 0xffe45c),
             new CosItem("trail", "trail_slot", "잭팟 머신", 0, "ach:jackpot100", "슬롯머신이 떨어져 777 대박! 금화 분수가 솟아요", 0xe8304a, 0xffc93c),
             new CosItem("trail", "trail_planet", "행성 충돌", 0, "ach:wins50", "고리 달린 행성이 떨어져 거대한 충격파가 연달아 퍼져요", 0x5ab0ff, 0xffd8a0),
+            new CosItem("trail", "trail_chicken", "고무 닭", 250, "", "꽥꽥 날아가 깃털이 펑 흩날려요", 0xffd23c, 0xffffff),
+            new CosItem("trail", "trail_donut", "왕도넛", 250, "", "스프링클 꼬리, 터지면 분홍 크림이 철퍽", 0xff8ab8, 0xe8b070),
+            new CosItem("trail", "trail_lantern", "종이 등불", 300, "", "금빛 불티를 끌고 가 불꽃놀이처럼 팡", 0xe8303a, 0xffc93c),
+            new CosItem("trail", "trail_snow", "눈덩이", 280, "", "눈송이 꼬리, 퍽 하고 눈보라", 0xf4fbff, 0x9fe0ff),
+            new CosItem("trail", "trail_popcorn", "팝콘 로켓", 300, "", "팝콘을 흘리며 날아가 팝팝팝 터져요", 0xe8303a, 0xfff6d8),
+            new CosItem("trail", "trail_piggy", "돼지 저금통", 350, "", "동전 꼬리, 깨지면 금화가 와르르", 0xffa8c4, 0xffc93c),
+            new CosItem("trail", "trail_teddy", "곰인형 로켓", 380, "", "하트 꼬리, 터지면 솜뭉치가 폭신", 0xb8784a, 0xff8ab0),
+            new CosItem("trail", "trail_trophy", "전설의 황금 트로피", 0, "ach:wins50", "금빛 별가루, 거대한 황금 별이 번쩍", 0xffc93c, 0xfff6c0),
             new CosItem("trail", "trail_whale", "은하 고래", 0, "ach:hits300", "별빛 고래가 헤엄쳐 와 별의 물보라를 뿜어요", 0x2a3a8a, 0x9ff4ff),
 
             // 승리 춤 (판 끝나면 우승자가 춤, 판 중에도 H 키)
