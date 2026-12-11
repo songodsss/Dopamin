@@ -10,11 +10,30 @@ namespace Dopamin.EditorTools
     public class DopaminTextureImport : AssetPostprocessor
     {
         public const string HomeBg = "Assets/Resources/home_bg.png";
+        // DNA 카드 앞/뒷면 그림 (Races.cs). 투명 테두리라 알파 유지 + 작게 그려지니 밉맵은 켬
+        public static readonly string[] CardTex = { "Assets/Resources/UI/dna_card_front.png", "Assets/Resources/UI/dna_card_back.png" };
 
         void OnPreprocessTexture()
         {
+            if (System.Array.IndexOf(CardTex, assetPath) >= 0) { ApplyCard((TextureImporter)assetImporter); return; }
             if (assetPath != HomeBg) return;
             Apply((TextureImporter)assetImporter);
+        }
+
+        public static bool ApplyCard(TextureImporter t)
+        {
+            bool changed = t.textureType != TextureImporterType.Default || t.npotScale != TextureImporterNPOTScale.None
+                || !t.mipmapEnabled || t.textureCompression != TextureImporterCompression.Uncompressed || !t.alphaIsTransparency;
+            t.textureType = TextureImporterType.Default;
+            t.npotScale = TextureImporterNPOTScale.None;
+            t.mipmapEnabled = true;
+            t.textureCompression = TextureImporterCompression.Uncompressed;
+            t.maxTextureSize = 2048;
+            t.filterMode = FilterMode.Trilinear;
+            t.wrapMode = TextureWrapMode.Clamp;
+            t.alphaSource = TextureImporterAlphaSource.FromInput;
+            t.alphaIsTransparency = true;
+            return changed;
         }
 
         public static bool Apply(TextureImporter t)
@@ -43,8 +62,12 @@ namespace Dopamin.EditorTools
             EditorApplication.delayCall += () =>
             {
                 var t = AssetImporter.GetAtPath(DopaminTextureImport.HomeBg) as TextureImporter;
-                if (t == null) return;
-                if (DopaminTextureImport.Apply(t)) t.SaveAndReimport();
+                if (t != null && DopaminTextureImport.Apply(t)) t.SaveAndReimport();
+                foreach (var p in DopaminTextureImport.CardTex)
+                {
+                    var c = AssetImporter.GetAtPath(p) as TextureImporter;
+                    if (c != null && DopaminTextureImport.ApplyCard(c)) c.SaveAndReimport();
+                }
             };
         }
     }
