@@ -147,7 +147,8 @@ namespace Dopamin
         {
             var t = new GameObject("veh_" + v.def.id).transform;
             t.SetParent(p.tr, false);
-            BuildVehicleShape(v.def.id, p.race.col, t);
+            if (v.def.id == "hover") RideShape(p.look != null ? p.look.ride : null, p.race.col, t);
+            else BuildVehicleShape(v.def.id, p.race.col, t);
             t.gameObject.SetActive(false);
             return t;
         }
@@ -190,6 +191,13 @@ namespace Dopamin
 
         // 몸이 올라탈 높이 (모델 위에 서 있게)
         static float RideLift(string id) { return id == "hover" ? 0.25f : id == "rover" ? 0.85f : 0f; }
+        static float RideLift(Miner p, string id) { return id == "hover" && p != null && p.look != null ? CosRef2.RideLift(p.look.ride) : RideLift(id); }
+
+        // 호버보드 겉모습 = 꾸미기 "탈것" 스킨 (성능은 그대로)
+        static void RideShape(string ride, Color pc, Transform t)
+        {
+            if (string.IsNullOrEmpty(ride) || ride == "ride_base" || !CosRef2.Ride(ride, t, pc)) BuildVehicleShape("hover", pc, t);
+        }
 
         void UpdateVehicles(float dt)
         {
@@ -294,7 +302,7 @@ namespace Dopamin
                 v.model.localPosition = Vector3.zero; v.model.localRotation = Quaternion.identity;
                 v.model.gameObject.SetActive(true);
             }
-            if (p.vis != null && p.vis.root != null) p.vis.root.localPosition = new Vector3(0, RideLift(id), 0);
+            if (p.vis != null && p.vis.root != null) p.vis.root.localPosition = new Vector3(0, RideLift(p, id), 0);
             if (p == me) { Snd.Tone(880f, 0.08f, 0, 0.5f, 300f); Toast(v.def.name + L.T(" 탑승! (") + Keys.Name("use") + L.T(" 내리기)")); }
         }
 

@@ -48,7 +48,7 @@ namespace Dopamin
             return new CosLook
             {
                 hat = Pick("hat", "hat_helmet"), face = Pick("face", "face_none"), flag = "flag_base", drill = Pick("drill", "drill_base"),
-                trail = Pick("trail", "trail_base"), emote = Pick("emote", "emote_hop"), title = Pick("title", "title_none"), baseId = Pick("base", BaseBuild.Default),
+                trail = Pick("trail", "trail_base"), emote = Pick("emote", "emote_hop"), title = Pick("title", "title_none"), baseId = Pick("base", BaseBuild.Default), ride = Pick("ride", "ride_base"),
             };
         }
 
@@ -185,7 +185,7 @@ namespace Dopamin
                 case "trail_slot": return new[] { Color.white, DB.Hex(0xfff2a0), DB.Hex(0xffc93c), DB.Hex(0xe8304a), DB.Hex(0x5ab0ff) };
                 case "trail_planet": return new[] { Color.white, DB.Hex(0xffd8a0), DB.Hex(0x9ff4ff), DB.Hex(0x5ab0ff), DB.Hex(0x6a4ad6) };
                 case "trail_whale": return new[] { Color.white, DB.Hex(0x9ff4ff), DB.Hex(0x5a7aff), DB.Hex(0x6a4ad6), DB.Hex(0x2a1a5a) };
-                default: return new[] { DB.Hex(0xfff2c0), DB.Hex(0xffb050), DB.Hex(0xc8c0d8) };
+                default: return RibbonCols2(id) ?? new[] { DB.Hex(0xfff2c0), DB.Hex(0xffb050), DB.Hex(0xc8c0d8) };
             }
         }
         static float RibbonWidth(string id)
@@ -199,7 +199,7 @@ namespace Dopamin
                 case "trail_balloon": case "trail_clover": return 0.9f;
                 case "trail_blackhole": case "trail_lava": case "trail_dragon": return 1.8f;
                 case "trail_phoenix": case "trail_planet": case "trail_whale": case "trail_slot": return 2.6f;
-                default: return 1.3f;
+                default: { float w2 = RibbonWidth2(id); return w2 > 0f ? w2 : 1.3f; }
             }
         }
 
@@ -253,7 +253,7 @@ namespace Dopamin
                 else if (id == "trail_jackpot") t.rotation *= Quaternion.Euler(0, T * 250f, 0);
                 else if (id == "trail_balloon") t.localScale = new Vector3(1f + Mathf.Sin(T * 12f) * 0.1f, 1f - Mathf.Sin(T * 12f) * 0.1f, 1f + Mathf.Sin(T * 12f) * 0.1f);
                 else if (id == "trail_comet") t.rotation *= Quaternion.Euler(0, T * 300f, 0);
-                else CosSpinX(id, t, T);
+                else if (!CosSpin2(id, t, T)) CosSpinX(id, t, T);
             }
             return TrailPuff(id, p, dir, 1f);
         }
@@ -308,6 +308,7 @@ namespace Dopamin
                     fx.Puff(p + back * 1.8f * size, Color.HSVToRGB(Random.value, 0.6f, 1f), 0.25f * size, 0.9f, Random.insideUnitSphere * 3f * size, 0.4f);
                     return true;
             }
+            if (TrailPuff2(id, p, back, size)) return true;
             return TrailPuffX(id, p, back, size);
         }
 
@@ -589,7 +590,8 @@ namespace Dopamin
         }
 
         // ---------- 꾸미기 방: 미리보기 무대 ----------
-        Transform cosStage, cosFlag, cosDrill, cosMissile, cosRing;
+        Transform cosStage, cosFlag, cosDrill, cosMissile, cosRing, cosRide;
+        string cosRideKey;
         Camera cosCam;
         RenderTexture cosRT;
         CharVisual cosVis;
@@ -619,6 +621,7 @@ namespace Dopamin
                     case "trail": L.trail = it.id; break;
                     case "emote": L.emote = it.id; break;
                     case "title": L.title = it.id; break;
+                    case "ride": L.ride = it.id; break;
                     case "skin": if (it.id == "aura") L.aura = true; else L.skin = it.id; break;
                 }
             }
@@ -649,7 +652,7 @@ namespace Dopamin
         {
             if (cosStage != null) Destroy(cosStage.gameObject);
             if (cosRT != null) { cosRT.Release(); Destroy(cosRT); }
-            cosStage = null; cosRT = null; cosCam = null; cosVis = null; cosFlag = null; cosDrill = null; cosMissile = null; cosMissileKey = null; cosBase = null; cosBaseAnim = null; cosBaseKey = null;
+            cosStage = null; cosRT = null; cosCam = null; cosVis = null; cosFlag = null; cosDrill = null; cosRide = null; cosRideKey = null; cosMissile = null; cosMissileKey = null; cosBase = null; cosBaseAnim = null; cosBaseKey = null;
         }
 
         void UpdateCosStage(float dt)
@@ -667,10 +670,24 @@ namespace Dopamin
             }
             string vk = L.VisKey();
             if (vk != cosVisKey) { CosBuild.Dress(cosVis, L); cosVisKey = vk; }
-            cosVis.root.localPosition = new Vector3(flagTab ? 0.9f : 0f, 0f, 0f);
+            bool rideTab = slot == "ride";
+            cosVis.root.localPosition = new Vector3(flagTab ? 0.9f : 0f, rideTab ? CosRef2.RideLift(L.ride) * 0.8f : 0f, 0f);
+            // 탈것: 캐릭터가 호버 위에 올라탐 (받침대에 맞게 0.8배)
+            string rk = L.ride + CosRace;
+            if (rideTab && rk != cosRideKey)
+            {
+                if (cosRide != null) Destroy(cosRide.gameObject);
+                cosRideKey = rk;
+                cosRide = new GameObject("ride").transform;
+                cosRide.SetParent(cosStage, false);
+                cosRide.localScale = Vector3.one * 0.8f;
+                RideShape(L.ride, DB.Race(CosRace).col, cosRide);
+            }
+            if (cosRide != null) cosRide.gameObject.SetActive(rideTab);
             cosVis.root.gameObject.SetActive(!baseTab);
             if (!Input.GetMouseButton(0)) cosYaw = Mathf.LerpAngle(cosYaw, slot == "drill" ? -35f : Mathf.Sin(T * 0.5f) * 25f, dt * 2f);
             cosVis.root.localRotation = Quaternion.Euler(0, cosYaw, 0);
+            if (rideTab && cosRide != null) { cosRide.localRotation = cosVis.root.localRotation; cosRide.localPosition = new Vector3(0, Mathf.Sin(T * 2.2f) * 0.04f, 0); cosVis.root.localPosition += cosRide.localPosition; }
             cosVis.Animate(T, 0f, false);
             if (slot == "emote") { cosEmoteT += dt; CosBuild.Emote(cosVis, L.emote, cosEmoteT); }
             else cosEmoteT = 0f;
@@ -785,7 +802,7 @@ namespace Dopamin
                     if (L.trail == "trail_plane") cosMissile.rotation *= Quaternion.Euler(0, T * 400f, 0);
                     else if (L.trail == "trail_gift" || L.trail == "trail_gem") cosMissile.rotation *= Quaternion.Euler(T * 200f, T * 150f, 0);
                     else if (L.trail == "trail_jackpot" || L.trail == "trail_comet") cosMissile.rotation *= Quaternion.Euler(0, T * 280f, 0);
-                    else CosSpinX(L.trail, cosMissile, T);
+                    else if (!CosSpin2(L.trail, cosMissile, T)) CosSpinX(L.trail, cosMissile, T);
                     cosMissFired = false;
                 }
                 else
@@ -843,6 +860,7 @@ namespace Dopamin
                 case "trail": return L.trail == it.id;
                 case "emote": return L.emote == it.id;
                 case "title": return L.title == it.id;
+                case "ride": return L.ride == it.id;
                 case "skin": return it.id == "aura" ? Cos.Aura(race) : Cos.Skin(race) == it.id;
             }
             return false;
@@ -861,6 +879,7 @@ namespace Dopamin
                 case "trail": L.trail = it.id; break;
                 case "emote": L.emote = it.id; break;
                 case "title": L.title = it.id; break;
+                case "ride": L.ride = it.id; break;
                 case "skin": Cos.SetSkin(race, it.id); return;
             }
             Cos.Save();

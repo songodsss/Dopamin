@@ -21,7 +21,7 @@ namespace Dopamin
             {
                 case "hat": return it.id != "hat_none";
                 case "face": return it.id != "face_none";
-                case "drill": case "trail": case "base": return true;
+                case "drill": case "trail": case "base": case "ride": return true;
             }
             return false;
         }
@@ -83,8 +83,15 @@ namespace Dopamin
                     case "drill":
                         {
                             var inner = new GameObject("in").transform; inner.SetParent(root, false);
-                            inner.localRotation = Quaternion.Euler(0, 0, -35f);
+                            inner.localRotation = CosRef2.IsGunDrill(id) ? CosRef2.GunThumbRot : Quaternion.Euler(0, 0, -35f);
                             CosBuild.Drill(id, inner);
+                            break;
+                        }
+                    case "ride":
+                        {
+                            var inner = new GameObject("in").transform; inner.SetParent(root, false);
+                            inner.localRotation = Quaternion.Euler(0, 35f, 0);
+                            RideShape(id, DB.Hex(0xff8a6a), inner);
                             break;
                         }
                     case "trail":
@@ -235,6 +242,7 @@ namespace Dopamin
                 case "drill": return "drill_base";
                 case "trail": return "trail_comet";
                 case "base": return "base_dome";
+                case "ride": return "ride_sled";
             }
             return null;
         }
