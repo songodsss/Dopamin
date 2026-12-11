@@ -5,118 +5,247 @@ namespace Dopamin
 {
     // 종족 선택 화면(시간 제한, 안 고르면 자동) + 종족 능력 화면 표시
     // - 혼자: 게임 시작 → 모선 대기실(컴퓨터 수/난이도) → 출발 → 이 화면 → 고르거나 시간이 끝나면 시작. 봇은 남은 종족 중 랜덤
-    // - 온라인: 방장이 게임 시작 → 모두 이 화면. 먼저 고른 사람이 임자(겹치기 없음). 방장이 판정 (Net.cs)
+    // - 온라인: 방장이 게임 시작 → 모두 이 화면. 방장이 서로 안 겹치는 DNA 카드 2장씩 나눠 줌 (Net.cs draftOffers)
+    // - 카드처럼 보여 줌 (유저 2026-12-11, 제미나이 그림 Resources/UI/dna_card_front/back.png): 2장 중 1장, 카드 속 캐릭터 = 내가 꾸민 모습
     public partial class Game
     {
         float pickLeft = -1f;  // 혼자 하기 남은 선택 시간 (-1 = 아직 화면 안 열림)
         string myPickId;
+        string[] soloOffer;    // 혼자 하기: 받은 DNA 카드 2장
 
         bool OnlinePicking { get { return Net.I != null && Net.I.drafting; } }
 
-        // 홈의 "게임 시작" 누르면 부름
+        // 홈의 "게임 시작" / 대기실 "출발!" 누르면 부름. DNA 카드 2장을 나눠 줌 (유저 2026-12-11: 2장 중 1장)
         void OpenSoloPick()
         {
             atHome = false; homeHelp = false;
             pickLeft = Abil.PickTime; myPickId = null;
+            var deck = new List<string>();
+            foreach (var r in DB.Races) deck.Add(r.id);
+            U.Shuffle(deck);
+            soloOffer = new[] { deck[0], deck[1] };
+            pickStageKey = null; // 카드를 새로 나눠 주는 연출부터
+        }
+
+        // 지금 화면에 깔린 내 카드 2장 (없으면 null)
+        string[] CurOffer()
+        {
+            if (started) return null;
+            if (OnlinePicking) return Net.I.MyOffer;
+            if (!atHome && pickLeft >= 0f) return soloOffer;
+            return null;
         }
 
         void UpdateRacePick(float dt)
         {
+            UpdatePickStage(dt);
             if (started || atHome || OnlinePicking || pickLeft < 0f) return;
             pickLeft -= dt;
             if (myPickId != null && pickLeft > 1.5f) pickLeft = 1.5f; // 혼자면 고르고 잠깐 뒤 바로 시작 (그 사이 바꿀 수 있음)
             if (pickLeft > 0f) return;
             pickLeft = -1f;
-            string id = myPickId ?? U.Pick(DB.Races).id;
+            string id = myPickId ?? (soloOffer != null ? U.Pick(soloOffer) : U.Pick(DB.Races).id);
             if (myPickId == null) Toast("시간 끝! 자동으로 " + DB.Race(id).name + "으로 변신했어요", 2);
             StartGame(id);
+        }
+
+        // ---------- 카드 속 3D 캐릭터 (내가 꾸민 모습 그대로) ----------
+        // 멀리 떨어진 무대에 카드 2장 몫의 캐릭터를 세우고, 카드마다 작은 카메라로 찍어서 카드 창에 그림
+        static readonly Vector3 PickStagePos = new Vector3(-5000f, 0f, 5000f);
+        Transform pickStage;
+        readonly Camera[] pickCam = new Camera[2];
+        readonly RenderTexture[] pickRT = new RenderTexture[2];
+        readonly CharVisual[] pickVis = new CharVisual[2];
+        readonly CosLook[] pickLook = new CosLook[2];
+        string pickStageKey, pickEmoteFor;
+        float pickOpenT, pickEmoteT;
+        readonly float[] cardFlip = new float[2], cardLift = new float[2];
+        readonly bool[] cardFlipWant = new bool[2], cardHover = new bool[2];
+        static Texture2D texCardFront, texCardBack, texGlow;
+
+        void UpdatePickStage(float dt)
+        {
+            var off = CurOffer();
+            if (off == null || off.Length < 2) { if (pickStage != null) DestroyPickStage(); return; }
+            string key = off[0] + "," + off[1];
+            if (pickStage == null || key != pickStageKey) BuildPickStage(off, key);
+            pickOpenT += dt;
+            float tt = Time.unscaledTime;
+            string mine = OnlinePicking ? (Net.I.MyDraftIdx >= 0 ? Net.I.draftPicks[Net.I.MyDraftIdx] : null) : myPickId;
+            if (mine != pickEmoteFor) { pickEmoteFor = mine; pickEmoteT = 0f; }
+            pickEmoteT += dt;
+            for (int i = 0; i < 2; i++)
+            {
+                // 뒤집기: 나눠 준 뒤 한 장씩 저절로, 또는 클릭하면 바로
+                bool want = cardFlipWant[i] || pickOpenT > 0.95f + i * 0.45f;
+                float before = cardFlip[i];
+                cardFlip[i] = Mathf.MoveTowards(cardFlip[i], want ? 1f : 0f, dt / 0.42f);
+                if (before < 0.5f && cardFlip[i] >= 0.5f) { Snd.Reveal(0); Snd.Whoosh(0.35f); }
+                cardLift[i] = Mathf.MoveTowards(cardLift[i], cardHover[i] ? 1f : 0f, dt * 6f);
+                var v = pickVis[i];
+                if (v == null) continue;
+                bool sel = mine == off[i];
+                float yaw = sel ? Mathf.Sin(tt * 1.6f) * 12f : Mathf.Sin(tt * 0.7f + i * 2f) * 22f + (cardHover[i] ? Mathf.Sin(tt * 3f) * 10f : 0f);
+                v.root.localRotation = Quaternion.Euler(0, yaw, 0);
+                v.Animate(tt, cardHover[i] || sel ? 0.6f : 0f, false);
+                if (sel && pickLook[i] != null) CosBuild.Emote(v, pickLook[i].emote, Mathf.Repeat(pickEmoteT, 2.6f)); // 고른 카드는 내 감정표현을 반복
+                CosBuild.Bob(v, tt);
+            }
+        }
+
+        void BuildPickStage(string[] off, string key)
+        {
+            if (pickStage != null) DestroyPickStage();
+            pickStageKey = key; pickOpenT = 0f; pickEmoteFor = null;
+            pickStage = new GameObject("DnaCardStage").transform;
+            pickStage.position = PickStagePos;
+            for (int i = 0; i < 2; i++)
+            {
+                cardFlip[i] = 0f; cardLift[i] = 0f; cardFlipWant[i] = false; cardHover[i] = false;
+                var holder = new GameObject("card" + i).transform;
+                holder.SetParent(pickStage, false);
+                holder.localPosition = new Vector3(i * 40f, 0f, 0f);
+                var rd = DB.Race(off[i]);
+                pickVis[i] = new CharVisual(rd, holder);
+                pickLook[i] = Cos.LookFor(rd.id);
+                CosBuild.Dress(pickVis[i], pickLook[i]);
+                var cg = new GameObject("cam");
+                cg.transform.SetParent(holder, false);
+                var cam = cg.AddComponent<Camera>();
+                cam.clearFlags = CameraClearFlags.SolidColor;
+                cam.backgroundColor = new Color(0f, 0f, 0f, 0f); // 투명: 카드 창의 별 하늘이 비쳐 보이게
+                cam.fieldOfView = 30f;
+                cam.nearClipPlane = 0.1f; cam.farClipPlane = 30f;
+                cam.depth = -6;
+                Vector3 look = holder.position + new Vector3(0f, 1.05f, 0f);
+                cam.transform.position = look + new Vector3(0f, 0.55f, 6.2f);
+                cam.transform.LookAt(look);
+                pickRT[i] = new RenderTexture(512, 560, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4, name = "DnaCard" + i };
+                cam.targetTexture = pickRT[i];
+                pickCam[i] = cam;
+            }
+        }
+
+        void DestroyPickStage()
+        {
+            if (pickStage != null) Destroy(pickStage.gameObject);
+            for (int i = 0; i < 2; i++)
+            {
+                if (pickRT[i] != null) { pickRT[i].Release(); Destroy(pickRT[i]); }
+                pickRT[i] = null; pickCam[i] = null; pickVis[i] = null; pickLook[i] = null;
+            }
+            pickStage = null; pickStageKey = null;
+        }
+
+        static void LoadCardTex()
+        {
+            if (texCardFront == null) texCardFront = Resources.Load<Texture2D>("UI/dna_card_front");
+            if (texCardBack == null) texCardBack = Resources.Load<Texture2D>("UI/dna_card_back");
+            if (texGlow == null)
+            {
+                const int N = 64;
+                texGlow = new Texture2D(N, N, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = "CardGlow" };
+                var px = new Color32[N * N];
+                for (int y = 0; y < N; y++)
+                    for (int x = 0; x < N; x++)
+                    {
+                        float dx = (x + 0.5f) / N * 2f - 1f, dy = (y + 0.5f) / N * 2f - 1f;
+                        float a = Mathf.Clamp01(1f - Mathf.Sqrt(dx * dx + dy * dy));
+                        px[y * N + x] = new Color32(255, 255, 255, (byte)(a * a * 255));
+                    }
+                texGlow.SetPixels32(px); texGlow.Apply();
+            }
         }
 
         // ---------- 종족 선택 화면 ----------
         void DrawSoloPick()
         {
-            if (pickLeft < 0f) pickLeft = Abil.PickTime;
-            DrawRacePick(pickLeft, id => null, myPickId, id => { myPickId = id; Sfx.Pick(); }, true);
+            if (pickLeft < 0f) OpenSoloPick();
+            DrawRacePick(pickLeft, soloOffer, myPickId, id => { myPickId = id; Sfx.Pick(); }, true);
         }
 
         void DrawOnlinePick()
         {
             var net = Net.I;
-            DrawRacePick(net.draftLeft, id =>
-            {
-                for (int i = 0; i < net.draftPicks.Count; i++) if (net.draftPicks[i] == id && i != net.MyDraftIdx) return net.draftMembers[i].name;
-                return null;
-            }, net.MyDraftIdx >= 0 ? net.draftPicks[net.MyDraftIdx] : null, id => { net.Pick(id); Sfx.Pick(); }, false);
+            DrawRacePick(net.draftLeft, net.MyOffer, net.MyDraftIdx >= 0 ? net.draftPicks[net.MyDraftIdx] : null, id => { net.Pick(id); Sfx.Pick(); }, false);
         }
 
-        void DrawRacePick(float left, System.Func<string, string> takenBy, string mine, System.Action<string> onPick, bool solo)
-        {
-            Fill(new Rect(0, 0, VW, VH), new Color(0.06f, 0.05f, 0.13f, lobby != null ? 0.62f : 0.86f)); // 뒤에 모선 대기실이 비쳐 보이게
-            float W = Mathf.Min(1180f, VW - 30f), x0 = (VW - W) / 2f, y = 18f;
-            GUI.Label(new Rect(0, y, VW, 44), "이번 판 변신 DNA 고르기", new GUIStyle(sTitle) { alignment = TextAnchor.MiddleCenter }); y += 46;
+        static readonly Color CGold = DB.Hex(0xffd36b);
+        static readonly Color CCardInk = DB.Hex(0x2e2850);
 
-            // 남은 시간
+        void DrawRacePick(float left, string[] offer, string mine, System.Action<string> onPick, bool solo)
+        {
+            LoadCardTex();
+            Fill(new Rect(0, 0, VW, VH), new Color(0.06f, 0.05f, 0.13f, lobby != null ? 0.55f : 0.86f)); // 뒤에 모선 대기실이 비쳐 보이게
+            float W = Mathf.Min(1180f, VW - 30f), x0 = (VW - W) / 2f, y = 16f;
+            float tt = Time.unscaledTime;
+
+            // 제목 띠 (그림처럼 보라 알약 + 금색 글씨 + 반짝이)
+            const string title = "이번 판 변신 DNA 고르기";
+            var ts = St(sTitle, 30, TextAnchor.MiddleCenter, false);
+            float tw = ts.CalcSize(Tmp(title)).x + 90f;
+            Rect tr = new Rect((VW - tw) / 2f, y, tw, 54);
+            Fill(new Rect(tr.x - 3, tr.y - 3, tr.width + 6, tr.height + 6), new Color(1f, 0.85f, 0.45f, 0.55f), 30f);
+            Fill(tr, DB.Hex(0x6b4fb8), 27f);
+            Fill(new Rect(tr.x + 6, tr.y + 4, tr.width - 12, tr.height * 0.42f), new Color(1f, 1f, 1f, 0.10f), 20f);
+            Shadowed(tr, title, ts, CGold, new Color(0.18f, 0.08f, 0.3f, 0.9f), 3f);
+            for (int s = 0; s < 4; s++)
+            {
+                float tw2 = 0.6f + 0.4f * Mathf.Sin(tt * 3f + s * 1.7f);
+                float sz = (s % 2 == 0 ? 22f : 14f) * tw2;
+                Vector2 p = new Vector2(s < 2 ? tr.x - 8 + (s == 1 ? -18 : 0) : tr.xMax + 8 + (s == 3 ? 18 : 0), tr.y + (s % 2 == 0 ? 10 : 40));
+                GUI.Label(new Rect(p.x - 20, p.y - 20, 40, 40), "✦", St(sLabel, Mathf.Max(8, Mathf.RoundToInt(sz)), TextAnchor.MiddleCenter, false, col: CGold));
+            }
+            y += 62;
+
+            // 안내 + 남은 시간
             int sec = Mathf.Max(0, Mathf.CeilToInt(left));
             bool hurry = left < 5f;
             string sub = mine != null
-                ? "<b>" + DB.Race(mine).name + "</b> DNA 선택! " + (solo ? "곧 변신해요 (다른 걸 누르면 바꿀 수 있음)" : "다른 이주민을 기다리는 중… 아직 바꿀 수 있어요")
-                : "<b>" + sec + "초</b> 안에 골라요. 이 몸으로 새 행성에서 버텨 봐요! 안 고르면 남은 DNA로 자동 변신" + (solo ? "" : " · 먼저 고른 사람이 임자");
-            GUI.Label(new Rect(0, y, VW, 24), "<color=" + Hx(hurry && mine == null ? CBad : CDim) + ">" + sub + "</color>", new GUIStyle(sLabel) { alignment = TextAnchor.MiddleCenter }); y += 28;
-            Bar(new Rect(x0 + W * 0.2f, y, W * 0.6f, 10), left / Abil.PickTime, hurry ? CBad : CAccent); y += 22;
+                ? "<b>" + DB.Race(mine).name + "</b> DNA 선택! " + (solo ? "곧 변신해요 (다른 카드를 누르면 바꿀 수 있음)" : "다른 이주민을 기다리는 중… 아직 바꿀 수 있어요")
+                : "DNA 카드 2장 중 1장! <b>" + sec + "초</b> 안에 안 고르면 둘 중 하나로 자동 변신";
+            GUI.Label(new Rect(0, y, VW, 24), "<color=" + Hx(hurry && mine == null ? CBad : CDim) + ">" + sub + "</color>", St(sLabel, 0, TextAnchor.MiddleCenter, false, true)); y += 28;
+            Rect bar = new Rect(VW / 2f - W * 0.25f, y, W * 0.5f, 12);
+            Bar(bar, left / Abil.PickTime, hurry ? CBad : DB.Hex(0x5fe0d0));
+            GUI.Label(new Rect(bar.x - 34, bar.y - 9, 30, 30), "⏱", St(sLabel, 18, TextAnchor.MiddleCenter, false, col: CGold));
+            y += 26;
 
-            // 4 × 3 카드
-            const int cols = 4;
-            float gap = 10f, cw = (W - gap * (cols - 1)) / cols, ch = Mathf.Clamp((VH - y - 130f) / 3f - gap, 132f, 178f);
-            for (int i = 0; i < DB.Races.Length; i++)
+            // 카드 2장
+            float bottomH = solo && !(solo && soloLobby) ? 150f : 96f;
+            float ch = Mathf.Clamp(VH - y - bottomH - 64f, 300f, 600f), cw = ch * 0.64f;
+            float gap = Mathf.Max(70f, cw * 0.32f);
+            float cy = y + 34f + ch / 2f; // 들린 카드가 시간 막대를 덮지 않게 위를 띄움
+            if (offer != null && offer.Length >= 2)
             {
-                var r = DB.Races[i];
-                Rect rr = new Rect(x0 + (i % cols) * (cw + gap), y + (i / cols) * (ch + gap), cw, ch);
-                string who = takenBy(r.id);
-                bool isMine = mine == r.id, taken = who != null;
-                bool hover = !taken && rr.Contains(Event.current.mousePosition);
-                Color edge = isMine ? CAccent : hover ? CDim : CEdge;
-                GUI.DrawTexture(rr, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, edge, 0f, 14f);
-                GUI.DrawTexture(new Rect(rr.x + (isMine ? 3 : 1), rr.y + (isMine ? 3 : 1), rr.width - (isMine ? 6 : 2), rr.height - (isMine ? 6 : 2)), Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, isMine ? new Color(0.22f, 0.17f, 0.32f, 0.97f) : CPanel, 0f, 13f);
-                Fill(new Rect(rr.x + 14, rr.y + 14, 26, 26), r.col, 13f);
-                GUI.Label(new Rect(rr.x + 48, rr.y + 10, cw - 60, 32), r.name, new GUIStyle(sBig) { fontSize = 21 });
-                var chip = new GUIStyle(sSmall) { alignment = TextAnchor.MiddleCenter, fontSize = 12, wordWrap = false };
-                chip.normal.textColor = Color.white;
-                Rect cr = new Rect(rr.xMax - 62, rr.y + 15, 50, 20);
-                Fill(cr, new Color(r.col.r, r.col.g, r.col.b, 0.45f), 10f);
-                GUI.Label(cr, r.tag, chip);
-                GUI.Label(new Rect(rr.x + 14, rr.y + 44, cw - 26, 22), "<color=" + Hx(CAccent) + "><b>" + r.abil + "</b></color>", sLabel);
-                GUI.Label(new Rect(rr.x + 14, rr.y + 66, cw - 26, ch - 92), r.desc, new GUIStyle(sSmall) { fontSize = 13, normal = { textColor = Color.white } });
-                GUI.Label(new Rect(rr.x + 14, rr.yMax - 26, cw - 26, 22), r.tip, new GUIStyle(sSmall) { fontSize = 11, wordWrap = false, clipping = TextClipping.Clip });
-                if (taken)
+                for (int i = 0; i < 2; i++)
                 {
-                    Fill(rr, new Color(0.04f, 0.03f, 0.08f, 0.72f), 14f);
-                    GUI.Label(rr, "<b>" + who + "</b> 선택", new GUIStyle(sCenter) { fontSize = 18 });
+                    Vector2 c = new Vector2(VW / 2f + (i == 0 ? -1f : 1f) * (cw / 2f + gap / 2f), cy);
+                    DrawDnaCard(i, offer[i], c, cw, ch, mine, onPick);
                 }
-                else if (isMine) GUI.Label(new Rect(rr.xMax - 90, rr.yMax - 28, 80, 22), "<color=" + Hx(CAccent) + "><b>내 선택 ✓</b></color>", new GUIStyle(sLabel) { alignment = TextAnchor.MiddleRight });
-                if (!taken && !isMine && GUI.Button(rr, GUIContent.none, GUIStyle.none)) onPick(r.id);
             }
-            y += 3 * (ch + gap) + 4;
+            else GUI.Label(new Rect(0, cy - 20, VW, 40), "<color=" + Hx(CDim) + ">카드를 나눠 주는 중…</color>", St(sBig, 0, TextAnchor.MiddleCenter, false, true));
+            y = cy + ch / 2f + 34f;
 
             // 아래 버튼
             GUILayout.BeginArea(new Rect(x0, y, W, VH - y));
             GUILayout.BeginHorizontal(); GUILayout.FlexibleSpace();
-            if (Btn("랜덤으로 고르기", true, false, GUILayout.Width(200), GUILayout.Height(40)))
+            if (Btn("✦ 운에 맡기기", offer != null, true, GUILayout.Width(220), GUILayout.Height(44)))
             {
                 var free = new List<string>();
-                foreach (var r in DB.Races) if (takenBy(r.id) == null && r.id != mine) free.Add(r.id);
-                if (free.Count > 0) onPick(U.Pick(free));
+                foreach (var id in offer) if (id != mine) free.Add(id);
+                if (free.Count > 0) { var pick = U.Pick(free); cardFlipWant[System.Array.IndexOf(offer, pick)] = true; onPick(pick); }
             }
             bool fromLobby = solo && soloLobby; // 대기실에서 왔으면 컴퓨터 수/난이도는 대기실에서 정함
             if (solo && !fromLobby)
             {
                 GUILayout.Space(30);
-                GUILayout.Label("봇 수", sLabel, GUILayout.Width(46), GUILayout.Height(40));
-                for (int n = 1; n <= 5; n++) if (Btn(n.ToString(), true, botCount == n, GUILayout.Width(44), GUILayout.Height(40))) botCount = n;
+                GUILayout.Label("봇 수", sLabel, GUILayout.Width(46), GUILayout.Height(44));
+                for (int n = 1; n <= 5; n++) if (Btn(n.ToString(), true, botCount == n, GUILayout.Width(44), GUILayout.Height(44))) botCount = n;
             }
             if (solo)
             {
                 GUILayout.Space(30);
-                if (Btn(fromLobby ? "← 대기실로" : "← 홈으로", true, false, GUILayout.Width(140), GUILayout.Height(40))) { atHome = true; pickLeft = -1f; myPickId = null; }
+                if (Btn(fromLobby ? "← 대기실로" : "← 홈으로", true, false, GUILayout.Width(140), GUILayout.Height(44))) { atHome = true; pickLeft = -1f; myPickId = null; }
             }
             GUILayout.FlexibleSpace(); GUILayout.EndHorizontal();
             if (solo && !fromLobby)
@@ -126,11 +255,88 @@ namespace Dopamin
                 GUILayout.BeginHorizontal(); GUILayout.FlexibleSpace();
                 BotLvButtons(32);
                 GUILayout.Space(12);
-                GUILayout.Label("<color=" + Hx(CDim) + ">" + BotCfg.Descs[BotLv] + "</color>", new GUIStyle(sSmall) { wordWrap = false }, GUILayout.Height(32));
+                GUILayout.Label("<color=" + Hx(CDim) + ">" + BotCfg.Descs[BotLv] + "</color>", St(sSmall, 0, null, false), GUILayout.Height(32));
                 GUILayout.FlexibleSpace(); GUILayout.EndHorizontal();
             }
-            GUILayout.Label("<color=" + Hx(CDim) + ">DNA는 종족마다 한 개뿐이라 한 판에 같은 종족은 한 명만. " + (solo ? "봇은 남은 DNA로 변신해요." : "봇은 사람이 다 고른 뒤 남은 DNA를 가져가요.") + " 꾸미기와 기지 우주선은 변신해도 그대로!</color>", new GUIStyle(sSmall) { alignment = TextAnchor.MiddleCenter });
+            GUILayout.Label("<color=" + Hx(CDim) + ">DNA는 종족마다 한 개뿐이라 모두 서로 다른 카드를 받아요. " + (solo ? "봇은 남은 DNA로 변신해요." : "봇은 남은 DNA를 가져가요.") + " 꾸미기와 기지 우주선은 변신해도 그대로!</color>", St(sSmall, 0, TextAnchor.MiddleCenter));
             GUILayout.EndArea();
+        }
+
+        // 카드 한 장: 아래에서 날아와 앉고 → 뒤집히고 → 마우스 올리면 들림, 누르면 선택
+        void DrawDnaCard(int i, string id, Vector2 c, float cw, float ch, string mine, System.Action<string> onPick)
+        {
+            var r = DB.Race(id);
+            float d = Mathf.Clamp01((pickOpenT - i * 0.18f) / 0.55f), e = 1f - Mathf.Pow(1f - d, 3f);
+            bool isMine = mine == id, front = cardFlip[i] >= 0.5f, landed = d >= 1f;
+            float tt = Time.unscaledTime, lift = cardLift[i];
+            Vector2 pos = Vector2.LerpUnclamped(new Vector2(VW / 2f, VH + ch * 0.7f), c, e);
+            pos.y += Mathf.Sin(tt * 1.4f + i * 1.9f) * 4f * e - lift * 18f - (isMine ? 12f : 0f); // 둥실둥실 + 들림
+            float tilt = (i == 0 ? -4f : 4f) * (1f - Mathf.Max(lift, isMine ? 1f : 0f)) + (1f - e) * (i == 0 ? -30f : 30f);
+            float sc = 1f + lift * 0.05f + (isMine ? 0.04f : 0f);
+            Rect rr = new Rect(pos.x - cw / 2f, pos.y - ch / 2f, cw, ch);
+            bool hover = landed && rr.Contains(Event.current.mousePosition);
+            if (Event.current.type == EventType.Repaint) cardHover[i] = hover;
+            float sx = Mathf.Max(0.02f, Mathf.Abs(Mathf.Cos(cardFlip[i] * Mathf.PI)));
+
+            Matrix4x4 m0 = GUI.matrix;
+            GUIUtility.RotateAroundPivot(tilt, pos);
+            GUIUtility.ScaleAroundPivot(new Vector2(sc * sx, sc), pos);
+            // 그림자 + 빛
+            GUI.DrawTexture(new Rect(rr.x - cw * 0.08f, rr.yMax - ch * 0.02f, cw * 1.16f, ch * 0.12f), texGlow, ScaleMode.StretchToFill, true, 0f, new Color(0f, 0f, 0f, 0.55f * e), 0f, 0f);
+            if (isMine || hover)
+            {
+                float pulse = isMine ? 0.75f + 0.25f * Mathf.Sin(tt * 4f) : 0.55f;
+                Color gc = isMine ? new Color(1f, 0.8f, 0.3f, pulse) : new Color(1f, 0.9f, 0.6f, pulse * 0.7f);
+                GUI.DrawTexture(new Rect(rr.x - cw * 0.22f, rr.y - ch * 0.14f, cw * 1.44f, ch * 1.28f), texGlow, ScaleMode.StretchToFill, true, 0f, gc, 0f, 0f);
+                Fill(new Rect(rr.x - 4, rr.y - 4, cw + 8, ch + 8), new Color(1f, 0.86f, 0.45f, isMine ? 0.95f : 0.55f), cw * 0.075f);
+            }
+            Texture tex = front ? texCardFront : texCardBack;
+            if (tex != null) GUI.DrawTexture(rr, tex, ScaleMode.StretchToFill, true);
+            else Fill(rr, CPanel, cw * 0.07f);
+            if (front) DrawCardFace(rr, r, i, isMine);
+            else if (hover) GUI.Label(new Rect(rr.x, rr.yMax - ch * 0.16f, cw, 30), "<b>클릭해서 뒤집기</b>", St(sLabel, Mathf.RoundToInt(cw / 384f * 17f), TextAnchor.MiddleCenter, false, true, col: CGold));
+            if (landed && GUI.Button(rr, GUIContent.none, GUIStyle.none))
+            {
+                if (!front) cardFlipWant[i] = true;
+                else if (!isMine) onPick(id);
+            }
+            GUI.matrix = m0;
+
+            // 카드 밑에 한 줄 팁 (뒤집힌 뒤)
+            if (front && cardFlip[i] >= 1f)
+                GUI.Label(new Rect(pos.x - cw * 0.75f, pos.y + ch * sc / 2f + 6f, cw * 1.5f, 22), "<color=" + Hx(CDim) + ">" + r.tip + "</color>", St(sSmall, 12, TextAnchor.MiddleCenter, false, true, clip: TextClipping.Clip));
+        }
+
+        // 카드 앞면 내용: 창 = 꾸민 3D 캐릭터, 오른쪽 위 동그라미 = 종족 색 + 분류, 리본 = 이름, 띠 = 능력, 상자 = 설명
+        void DrawCardFace(Rect rr, RaceDef r, int i, bool isMine)
+        {
+            float W = rr.width, H = rr.height, k = W / 384f;
+            Rect win = new Rect(rr.x + W * 0.15f, rr.y + H * 0.06f, W * 0.706f, H * 0.47f);
+            // 발밑에 종족 색 빛
+            GUI.DrawTexture(new Rect(win.x + win.width * 0.12f, win.y + win.height * 0.62f, win.width * 0.76f, win.height * 0.36f), texGlow, ScaleMode.StretchToFill, true, 0f, new Color(r.col.r, r.col.g, r.col.b, 0.55f), 0f, 0f);
+            if (pickRT[i] != null) GUI.DrawTexture(win, pickRT[i], ScaleMode.ScaleAndCrop, true);
+            // 동그라미 배지
+            float br = W * 0.06f;
+            Rect bd = new Rect(rr.x + W * 0.878f - br, rr.y + H * 0.079f - br, br * 2f, br * 2f);
+            Fill(bd, r.col, br);
+            Fill(new Rect(bd.x + br * 0.25f, bd.y + br * 0.12f, br * 1.5f, br * 0.7f), new Color(1f, 1f, 1f, 0.22f), br * 0.35f);
+            Shadowed(bd, r.tag, St(sBig, Mathf.RoundToInt(15f * k), TextAnchor.MiddleCenter, false), Color.white, new Color(0f, 0f, 0f, 0.45f), 1.5f);
+            // 이름 (리본)
+            Rect nr = new Rect(rr.x + W * 0.18f, rr.y + H * 0.533f, W * 0.64f, H * 0.062f);
+            Shadowed(nr, r.name, St(sTitle, Mathf.RoundToInt(28f * k), TextAnchor.MiddleCenter, false), DB.Hex(0x5b3417), new Color(1f, 1f, 1f, 0.55f), 1.5f);
+            // 능력 이름 (작은 띠)
+            Rect ar = new Rect(rr.x + W * 0.27f, rr.y + H * 0.661f, W * 0.46f, H * 0.04f);
+            GUI.Label(ar, "<b>" + r.abil + "</b>", St(sLabel, Mathf.RoundToInt(16f * k), TextAnchor.MiddleCenter, false, true, col: DB.Hex(0x4a2f9a)));
+            // 설명 (큰 상자)
+            Rect dr = new Rect(rr.x + W * 0.175f, rr.y + H * 0.718f, W * 0.65f, H * 0.172f);
+            float dsz = r.desc.Length > 85 ? 12.5f : r.desc.Length > 60 ? 13.5f : 15f; // 긴 설명(행성족 등)은 상자에 들어가게 글씨를 줄임
+            GUI.Label(dr, r.desc, St(sSmall, Mathf.RoundToInt(dsz * k), TextAnchor.MiddleCenter, true, false, col: CCardInk));
+            if (isMine)
+            {
+                Rect pill = new Rect(rr.x + W * 0.08f, rr.y + H * 0.035f, W * 0.34f, H * 0.05f);
+                Fill(pill, CGold, pill.height / 2f);
+                GUI.Label(pill, "<b>내 선택 ✓</b>", St(sLabel, Mathf.RoundToInt(14f * k), TextAnchor.MiddleCenter, false, true, col: DB.Hex(0x3a2200)));
+            }
         }
 
         // ---------- 게임 중 능력 표시 ----------
