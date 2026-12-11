@@ -113,7 +113,7 @@ namespace Dopamin
             launchT += dt;
             if (msOut != null) foreach (var a in msOut.anim) a(T);
             RenderSettings.fogStartDistance = 160f; RenderSettings.fogEndDistance = 480f;
-            bool skip = launchT > 0.8f && (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return) || Input.GetMouseButtonDown(0));
+            bool skip = launchT > 0.8f && (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return) || Input.GetMouseButtonDown(0) || Pad.Down(PadIn.A));
             bool all = true;
             for (int i = 0; i < lships.Count; i++)
             {
@@ -215,7 +215,7 @@ namespace Dopamin
             launchT = -1f;
             snapCam = true;
             camYaw = Mathf.Atan2(me.pos.x, me.pos.z);
-            Toast("착륙 완료! 여기가 내 기지예요. 끝까지 버티면 정착권 획득!", 2);
+            Toast(L.T("착륙 완료! 여기가 내 기지예요. 끝까지 버티면 정착권 획득!"), 2);
             Sfx.Win();
         }
 
@@ -272,8 +272,8 @@ namespace Dopamin
             {
                 var st = new GUIStyle(sHuge) { fontSize = 58 };
                 Color old = GUI.color; GUI.color = new Color(1f, 1f, 1f, a);
-                UiFonts.ShadowLabel(new Rect(0, bar + 26, VW, 80), "<color=#ffd890>행성으로 출발!</color>", st);
-                UiFonts.ShadowLabel(new Rect(0, bar + 100, VW, 30), "변신 완료! 기지 우주선을 타고 새 행성으로", new GUIStyle(sCenter) { fontSize = 20 });
+                UiFonts.ShadowLabel(new Rect(0, bar + 26, VW, 80), L.T("<color=#ffd890>행성으로 출발!</color>"), st);
+                UiFonts.ShadowLabel(new Rect(0, bar + 100, VW, 30), L.T("변신 완료! 기지 우주선을 타고 새 행성으로"), new GUIStyle(sCenter) { fontSize = 20 });
                 GUI.color = old;
             }
             LShip my = lships.Find(l => l.p == me);
@@ -281,16 +281,16 @@ namespace Dopamin
             {
                 float b = Mathf.Clamp01((t - my.start - LFly + 0.2f) / 0.4f);
                 Color old = GUI.color; GUI.color = new Color(1f, 1f, 1f, b);
-                UiFonts.ShadowLabel(new Rect(0, bar + 30, VW, 70), "<color=#9ff0b0>착륙!</color>", new GUIStyle(sHuge) { fontSize = 52 });
+                UiFonts.ShadowLabel(new Rect(0, bar + 30, VW, 70), L.T("<color=#9ff0b0>착륙!</color>"), new GUIStyle(sHuge) { fontSize = 52 });
                 GUI.color = old;
             }
-            if (t > 0.8f) GUI.Label(new Rect(VW - 300, VH - bar + bar / 2 - 12, 280, 24), "<color=#ffffffaa>Space · 클릭: 건너뛰기</color>", new GUIStyle(sSmall) { alignment = TextAnchor.MiddleRight, fontSize = 14 });
+            if (t > 0.8f) GUI.Label(new Rect(VW - 300, VH - bar + bar / 2 - 12, 280, 24), L.T("<color=#ffffffaa>Space · 클릭: 건너뛰기</color>"), new GUIStyle(sSmall) { alignment = TextAnchor.MiddleRight, fontSize = 14 });
             // 아래 띠: 누가 어떤 기지로
             float x = 24f;
             foreach (var ls in lships)
             {
                 if (ls.done || x > VW - 360f) continue;
-                string nm = ls.p == me ? "나" : ls.p.name;
+                string nm = ls.p == me ? L.T("나") : ls.p.name;
                 GUI.Label(new Rect(x, VH - bar + bar / 2 - 12, 160, 24), "<color=" + Hx(Color.Lerp(ls.p.race.col, Color.white, 0.3f)) + ">●</color> " + nm, new GUIStyle(sSmall) { wordWrap = false, fontSize = 14, normal = { textColor = Color.white } });
                 x += 140f;
             }

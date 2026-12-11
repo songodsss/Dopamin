@@ -55,6 +55,9 @@ namespace Dopamin
         public float draftLeft;
         public readonly List<NetMember> draftMembers = new List<NetMember>();
         public readonly List<string> draftPicks = new List<string>(); // draftMembers 와 같은 순서, 안 골랐으면 ""
+        public readonly List<string> draftOffers = new List<string>(); // 각자 받은 DNA 카드 2장 "a,b" (서로 안 겹침, 유저 2026-12-11)
+        public string[] MyOffer { get { int i = MyDraftIdx; return i >= 0 && i < draftOffers.Count && draftOffers[i].Contains(",") ? draftOffers[i].Split(',') : null; } }
+        bool OfferHas(int idx, string raceId) { return idx >= 0 && idx < draftOffers.Count && System.Array.IndexOf(draftOffers[idx].Split(','), raceId) >= 0; }
         float draftSendAcc;
         public int MyDraftIdx { get { return nm == null ? -1 : draftMembers.FindIndex(m => m.id == nm.LocalClientId); } }
         public bool AmHost { get { return nm != null && nm.IsHost; } }
@@ -75,8 +78,8 @@ namespace Dopamin
         void Awake()
         {
             for (int i = 0; i < remote.Length; i++) remote[i] = new Remote();
-            myName = PlayerPrefs.GetString("dop_name", "");
-            if (string.IsNullOrEmpty(myName)) myName = "광부" + Random.Range(100, 1000);
+            myName = Prefs.GetString("dop_name", "");
+            if (string.IsNullOrEmpty(myName)) myName = L.T("광부") + Random.Range(100, 1000);
             Market.OnSold = OnLocalSell;
         }
 
@@ -117,7 +120,7 @@ namespace Dopamin
             catch (System.Exception e)
             {
                 Debug.LogException(e);
-                error = "Unity 온라인 서비스에 연결 못 했어요. 프로젝트를 Unity Cloud에 연결했는지 확인해 주세요 (README의 '온라인 준비').";
+                error = L.T("Unity 온라인 서비스에 연결 못 했어요. 프로젝트를 Unity Cloud에 연결했는지 확인해 주세요 (README의 '온라인 준비').");
                 return false;
             }
         }
@@ -128,13 +131,13 @@ namespace Dopamin
             if (n.Length > 10) n = n.Substring(0, 10);
             if (n.Length == 0) return;
             myName = n;
-            PlayerPrefs.SetString("dop_name", n);
+            Prefs.SetString("dop_name", n);
         }
 
         public async void Host()
         {
             if (busy || session != null) return;
-            busy = true; error = ""; status = "방 만드는 중…";
+            busy = true; error = ""; status = L.T("방 만드는 중…");
             EnsureNM();
             if (!await InitServices()) { busy = false; status = ""; return; }
             try
@@ -149,7 +152,7 @@ namespace Dopamin
             catch (System.Exception e)
             {
                 Debug.LogException(e);
-                error = "방을 못 만들었어요: " + e.Message;
+                error = L.T("방을 못 만들었어요: ") + e.Message;
                 session = null; status = "";
             }
             busy = false;
@@ -159,8 +162,8 @@ namespace Dopamin
         {
             if (busy || session != null) return;
             joinCode = (joinCode ?? "").Trim().ToUpperInvariant();
-            if (joinCode.Length == 0) { error = "코드를 입력해 주세요"; return; }
-            busy = true; error = ""; status = "참가하는 중…";
+            if (joinCode.Length == 0) { error = L.T("코드를 입력해 주세요"); return; }
+            busy = true; error = ""; status = L.T("참가하는 중…");
             EnsureNM();
             if (!await InitServices()) { busy = false; status = ""; return; }
             try
@@ -168,12 +171,12 @@ namespace Dopamin
                 session = await MultiplayerService.Instance.JoinSessionByCodeAsync(joinCode);
                 code = session.Code;
                 baseId = session.Id;
-                status = "방장 컴퓨터에 연결 중…";
+                status = L.T("방장 컴퓨터에 연결 중…");
             }
             catch (System.Exception e)
             {
                 Debug.LogException(e);
-                error = "참가 못 했어요. 코드가 맞는지, 방이 아직 있는지 확인해 주세요.";
+                error = L.T("참가 못 했어요. 코드가 맞는지, 방이 아직 있는지 확인해 주세요.");
                 session = null; status = "";
             }
             busy = false;
@@ -187,7 +190,7 @@ namespace Dopamin
             if (session != null && code == joinCode) return; // 이미 그 방
             if (session != null || drafting)
             {
-                busy = true; status = "지금 방에서 나오는 중…";
+                busy = true; status = L.T("지금 방에서 나오는 중…");
                 var s = session; session = null;
                 drafting = false; members.Clear(); roster.Clear(); mySlot = -1; code = "";
                 helloSent = false; wasConnected = false; MigReset();
@@ -202,7 +205,7 @@ namespace Dopamin
 
         public async void Leave()
         {
-            drafting = false; draftMembers.Clear(); draftPicks.Clear();
+            drafting = false; draftMembers.Clear(); draftPicks.Clear(); draftOffers.Clear();
             MigReset();
             bool had = session != null || inGame;
             var s = session;
@@ -225,12 +228,12 @@ namespace Dopamin
             {
                 if (id == nm.LocalClientId) return;
                 int mi = members.FindIndex(m => m.id == id);
-                string who = mi >= 0 ? members[mi].name : "누군가";
+                string who = mi >= 0 ? members[mi].name : L.T("누군가");
                 if (mi >= 0) members.RemoveAt(mi);
                 if (!inGame)
                 {
                     int di = draftMembers.FindIndex(m => m.id == id);
-                    if (di >= 0) { draftMembers.RemoveAt(di); draftPicks.RemoveAt(di); SendPicks(); }
+                    if (di >= 0) { draftMembers.RemoveAt(di); draftPicks.RemoveAt(di); if (di < draftOffers.Count) draftOffers.RemoveAt(di); SendPicks(); }
                     SendLobby(); return;
                 }
                 int slot = roster.FindIndex(r => !r.bot && r.owner == id);
@@ -247,7 +250,7 @@ namespace Dopamin
             bool wasInGame = inGame;
             Leave();
             if (wasInGame && Game.I != null) Game.I.NetHostGone();
-            else error = "방이 닫혔어요 (방장이 나갔거나 연결이 끊김)";
+            else error = L.T("방이 닫혔어요 (방장이 나갔거나 연결이 끊김)");
         }
 
         // ---------- 매 프레임 ----------
@@ -490,8 +493,13 @@ namespace Dopamin
         public void StartMatch()
         {
             if (!AmHost || inGame || drafting || members.Count + botCount < 2 || !AllReady) return;
-            draftMembers.Clear(); draftPicks.Clear();
-            foreach (var m in members) { draftMembers.Add(new NetMember { id = m.id, name = m.name }); draftPicks.Add(""); }
+            draftMembers.Clear(); draftPicks.Clear(); draftOffers.Clear();
+            // DNA 카드 나눠 주기: 12종족을 섞어서 한 사람에 2장씩 (최대 6명 = 12장이라 겹치지 않음)
+            var deck = new List<string>();
+            foreach (var rd in DB.Races) deck.Add(rd.id);
+            U.Shuffle(deck);
+            int di = 0;
+            foreach (var m in members) { draftMembers.Add(new NetMember { id = m.id, name = m.name }); draftPicks.Add(""); draftOffers.Add(deck[di % deck.Count] + "," + deck[(di + 1) % deck.Count]); di += 2; }
             drafting = true;
             draftLeft = Abil.PickTime;
             SendPicks();
@@ -503,7 +511,7 @@ namespace Dopamin
             if (!drafting) return;
             if (nm.IsHost) { TryPick(MyDraftIdx, raceId); return; }
             int me = MyDraftIdx;
-            if (me >= 0 && !draftPicks.Contains(raceId)) draftPicks[me] = raceId; // 화면엔 바로 보이게 (방장이 거절하면 다음 소식에 되돌아감)
+            if (me >= 0 && OfferHas(me, raceId)) draftPicks[me] = raceId; // 화면엔 바로 보이게 (방장이 거절하면 다음 소식에 되돌아감)
             var w = W();
             try { w.WriteByteSafe(C_RACE); w.WriteValueSafe(raceId, false); ToHost(ref w, NetworkDelivery.ReliableSequenced); }
             finally { w.Dispose(); }
@@ -514,7 +522,7 @@ namespace Dopamin
             if (!drafting || idx < 0 || idx >= draftPicks.Count) return;
             bool valid = false;
             foreach (var rd in DB.Races) if (rd.id == raceId) valid = true;
-            if (!valid) return;
+            if (!valid || !OfferHas(idx, raceId)) return; // 내가 받은 카드 2장 중에서만
             for (int i = 0; i < draftPicks.Count; i++) if (i != idx && draftPicks[i] == raceId) { SendPicks(); return; } // 이미 누가 가져감
             draftPicks[idx] = raceId;
             SendPicks();
@@ -531,7 +539,7 @@ namespace Dopamin
                 w.WriteValueSafe(drafting);
                 w.WriteValueSafe(draftLeft);
                 w.WriteValueSafe(draftMembers.Count);
-                for (int i = 0; i < draftMembers.Count; i++) { w.WriteValueSafe(draftMembers[i].name, false); w.WriteValueSafe(draftMembers[i].id); w.WriteValueSafe(draftPicks[i], false); }
+                for (int i = 0; i < draftMembers.Count; i++) { w.WriteValueSafe(draftMembers[i].name, false); w.WriteValueSafe(draftMembers[i].id); w.WriteValueSafe(draftPicks[i], false); w.WriteValueSafe(i < draftOffers.Count ? draftOffers[i] : "", false); }
                 ToClients(ref w, NetworkDelivery.ReliableSequenced);
             }
             finally { w.Dispose(); }
@@ -542,6 +550,14 @@ namespace Dopamin
         {
             drafting = false;
             var free = new List<string>();
+            // 안 고른 사람 → 받은 카드 2장 중 랜덤 (다른 사람이 이미 가진 건 빼고)
+            for (int i = 0; i < draftPicks.Count; i++)
+            {
+                if (!string.IsNullOrEmpty(draftPicks[i])) continue;
+                var mine = new List<string>();
+                if (i < draftOffers.Count) foreach (var o in draftOffers[i].Split(',')) if (o.Length > 0 && !draftPicks.Contains(o)) mine.Add(o);
+                if (mine.Count > 0) draftPicks[i] = U.Pick(mine);
+            }
             foreach (var rd in DB.Races) if (!draftPicks.Contains(rd.id)) free.Add(rd.id);
             U.Shuffle(free);
             int k = 0;
@@ -746,11 +762,11 @@ namespace Dopamin
                     if (inGame || drafting || members.Count >= MaxPlayers)
                     {
                         var w = W();
-                        try { w.WriteByteSafe(H_REJECT); w.WriteValueSafe(inGame || drafting ? "이미 게임이 시작된 방이에요" : "방이 꽉 찼어요", false); ToClients(ref w, NetworkDelivery.ReliableSequenced, sender); }
+                        try { w.WriteByteSafe(H_REJECT); w.WriteValueSafe(inGame || drafting ? "이미 게임이 시작된 방이에요" : "방이 꽉 찼어요" /* 한국어로 보내고 받는 쪽이 번역 */, false); ToClients(ref w, NetworkDelivery.ReliableSequenced, sender); }
                         finally { w.Dispose(); }
                         return;
                     }
-                    if (string.IsNullOrEmpty(n)) n = "광부";
+                    if (string.IsNullOrEmpty(n)) n = L.T("광부");
                     if (n.Length > 10) n = n.Substring(0, 10);
                     members.RemoveAll(m => m.id == sender);
                     members.Add(new NetMember { id = sender, name = n });
@@ -842,12 +858,12 @@ namespace Dopamin
                     {
                         bool on; float left; int n;
                         r.ReadValueSafe(out on); r.ReadValueSafe(out left); r.ReadValueSafe(out n);
-                        draftMembers.Clear(); draftPicks.Clear();
+                        draftMembers.Clear(); draftPicks.Clear(); draftOffers.Clear();
                         for (int i = 0; i < n; i++)
                         {
-                            var m = new NetMember(); string pk;
-                            r.ReadValueSafe(out m.name, false); r.ReadValueSafe(out m.id); r.ReadValueSafe(out pk, false);
-                            draftMembers.Add(m); draftPicks.Add(pk);
+                            var m = new NetMember(); string pk, of;
+                            r.ReadValueSafe(out m.name, false); r.ReadValueSafe(out m.id); r.ReadValueSafe(out pk, false); r.ReadValueSafe(out of, false);
+                            draftMembers.Add(m); draftPicks.Add(pk); draftOffers.Add(of);
                         }
                         drafting = on && !inGame; draftLeft = left;
                         break;
@@ -868,7 +884,7 @@ namespace Dopamin
                     }
                 case H_REJECT:
                     {
-                        string s; r.ReadValueSafe(out s, false);
+                        string s; r.ReadValueSafe(out s, false); s = L.T(s); // 방장이 한국어로 보냄 → 내 언어로
                         bool wasIn = inGame;
                         Leave();
                         error = s;

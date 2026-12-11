@@ -173,13 +173,13 @@ namespace Dopamin
                         if (a.Length < 2 || !int.TryParse(a[1], out to) || to == from || to < 0 || to >= players.Count) return;
                         var q = players[to];
                         if (me_.dead || q.dead || SessOf(from) != null) return;
-                        if (SessOf(to) != null) { TradeTell(from, "note|" + q.name + "님은 다른 광부와 거래 중이에요"); return; }
+                        if (SessOf(to) != null) { TradeTell(from, "note|" + q.name + L.T("님은 다른 광부와 거래 중이에요")); return; }
                         if (U.DistXZ(me_.pos, q.pos) > TradeCfg.Range + 4f || me_.room != q.room) return;
                         if (LocalBot(to)) { TradeStart(from, to); return; }
                         tAsks.RemoveAll(x => x.from == from);
                         tAsks.Add(new TradeAsk { from = from, to = to, t = TradeCfg.AskTime });
                         TradeTell(to, "ask|" + from);
-                        TradeTell(from, "note|" + q.name + "님에게 거래를 신청했어요");
+                        TradeTell(from, "note|" + q.name + L.T("님에게 거래를 신청했어요"));
                         break;
                     }
                 case "yes":
@@ -190,8 +190,8 @@ namespace Dopamin
                         var ask = tAsks.Find(x => x.from == asker && x.to == from);
                         if (ask == null) return;
                         tAsks.Remove(ask);
-                        if (a[0] == "no") { TradeTell(asker, "note|" + me_.name + "님이 거래를 거절했어요"); return; }
-                        if (SessOf(asker) != null || SessOf(from) != null || players[asker].dead || me_.dead) { TradeTell(from, "note|지금은 거래할 수 없어요"); return; }
+                        if (a[0] == "no") { TradeTell(asker, "note|" + me_.name + L.T("님이 거래를 거절했어요")); return; }
+                        if (SessOf(asker) != null || SessOf(from) != null || players[asker].dead || me_.dead) { TradeTell(from, L.T("note|지금은 거래할 수 없어요")); return; }
                         TradeStart(asker, from);
                         break;
                     }
@@ -226,7 +226,7 @@ namespace Dopamin
                 case "x":
                     {
                         var s = SessOf(from);
-                        if (s != null) TradeEnd(s, me_.name + "님이 거래를 취소했어요", from);
+                        if (s != null) TradeEnd(s, me_.name + L.T("님이 거래를 취소했어요"), from);
                         break;
                     }
             }
@@ -238,7 +238,7 @@ namespace Dopamin
             var s = new TradeSess();
             s.who[0] = a; s.who[1] = b;
             tSess.Add(s);
-            if (LocalBot(b)) s.botNote = "뭘 바꿀래요? 내 쪽 칸도 골라서 제안해 봐요";
+            if (LocalBot(b)) s.botNote = L.T("뭘 바꿀래요? 내 쪽 칸도 골라서 제안해 봐요");
             TradeTell(a, "open|" + b);
             TradeTell(b, "open|" + a);
             TradeSendState(s);
@@ -283,7 +283,7 @@ namespace Dopamin
             {
                 bool had = p.R(kv.Key) != null;
                 var r = GiveResearcher(p, kv.Key, kv.Value.grade, kv.Value.lv, kv.Value.race);
-                if (p == me && r != null) Toast(r.def.name + (had ? " 합쳐짐 → " : " 합류! ") + new string('★', r.grade + 1) + " Lv" + r.lv + (me.Kin(r) ? " (동족 보너스)" : ""), 2);
+                if (p == me && r != null) Toast(r.def.name + (had ? L.T(" 합쳐짐 → ") : L.T(" 합류! ")) + new string('★', r.grade + 1) + " Lv" + r.lv + (me.Kin(r) ? L.T(" (동족 보너스)") : ""), 2);
             }
         }
 
@@ -294,14 +294,14 @@ namespace Dopamin
             {
                 var k = tAsks[i];
                 k.t -= dt;
-                if (k.t <= 0f || k.to >= players.Count) { tAsks.RemoveAt(i); TradeTell(k.from, "note|거래 신청에 답이 없어요"); }
+                if (k.t <= 0f || k.to >= players.Count) { tAsks.RemoveAt(i); TradeTell(k.from, L.T("note|거래 신청에 답이 없어요")); }
             }
             for (int i = tSess.Count - 1; i >= 0; i--)
             {
                 var s = tSess[i];
                 if (s.who[0] >= players.Count || s.who[1] >= players.Count) { tSess.RemoveAt(i); continue; }
                 Miner p0 = players[s.who[0]], p1 = players[s.who[1]];
-                if (p0.dead || p1.dead || p0.room != p1.room || U.DistXZ(p0.pos, p1.pos) > TradeCfg.KeepRange) { TradeEnd(s, "거리가 멀어져서 거래가 취소됐어요"); continue; }
+                if (p0.dead || p1.dead || p0.room != p1.room || U.DistXZ(p0.pos, p1.pos) > TradeCfg.KeepRange) { TradeEnd(s, L.T("거리가 멀어져서 거래가 취소됐어요")); continue; }
                 if (s.botT > 0f)
                 {
                     s.botT -= dt;
@@ -316,18 +316,18 @@ namespace Dopamin
             var bot = players[s.who[b]];
             s.off[b].ClampTo(bot);
             int give = s.off[b].Value(market) + s.off[b].ResWorth(bot), get = s.off[1 - b].Value(market) + s.off[1 - b].ResWorth(bot);
-            if (s.off[b].Empty && s.off[1 - b].Empty) { s.ready[b] = false; s.botNote = "뭘 바꿀래요?"; }
-            else if (s.off[b].Empty) { s.ready[b] = true; s.botNote = "선물이에요? 고마워요!"; }
+            if (s.off[b].Empty && s.off[1 - b].Empty) { s.ready[b] = false; s.botNote = L.T("뭘 바꿀래요?"); }
+            else if (s.off[b].Empty) { s.ready[b] = true; s.botNote = L.T("선물이에요? 고마워요!"); }
             else if (get >= give * TradeCfg.BotGreed[BotLv])
             {
                 s.ready[b] = true;
-                s.botNote = get > give * 1.3f ? "오, 좋은 거래네요! 수락!" : "좋아요, 수락할게요";
+                s.botNote = get > give * 1.3f ? L.T("오, 좋은 거래네요! 수락!") : L.T("좋아요, 수락할게요");
             }
             else
             {
                 s.ready[b] = false;
                 int more = Mathf.CeilToInt(give * TradeCfg.BotGreed[BotLv]) - get;
-                s.botNote = get * 2 < give ? "에이, 그건 너무 손해예요" : "음… 시세로 " + Mathf.Max(10, (more + 9) / 10 * 10) + "코인어치 정도 더 주면 생각해 볼게요";
+                s.botNote = get * 2 < give ? L.T("에이, 그건 너무 손해예요") : L.T("음… 시세로 ") + Mathf.Max(10, (more + 9) / 10 * 10) + L.T("코인어치 정도 더 주면 생각해 볼게요");
             }
             TradeSendState(s);
             TradeTryFinish(s);
@@ -371,7 +371,7 @@ namespace Dopamin
                         tWith = -1;
                         if (panel == PanelType.Trade) ClosePanel(true);
                         Sfx.Coin(); Sfx.Win();
-                        Toast(a[3] + "님과 거래 완료!", 2);
+                        Toast(a[3] + L.T("님과 거래 완료!"), 2);
                         Ach.Traded(gv, rv);
                         break;
                     }
@@ -422,7 +422,7 @@ namespace Dopamin
             if (tAskFrom >= 0) { TradeAct("yes|" + tAskFrom); tAskFrom = -1; return; }
             int n = NearestTradeable();
             if (n >= 0) TradeAct("req|" + n);
-            else Toast("가까이에 거래할 광부가 없어요");
+            else Toast(L.T("가까이에 거래할 광부가 없어요"));
         }
 
         void TradeSendOffer(int side, TradeOff o)
@@ -439,18 +439,18 @@ namespace Dopamin
             string line = null;
             if (tAskFrom >= 0 && tAskFrom < players.Count)
             {
-                line = "<b>" + players[tAskFrom].name + "</b>님이 거래를 원해요  <color=" + Hx(CAccent) + "><b>[" + Keys.Name("trade") + "]</b></color> 수락 · " + Mathf.CeilToInt(tAskT) + "초";
+                line = "<b>" + players[tAskFrom].name + L.T("</b>님이 거래를 원해요  <color=") + Hx(CAccent) + "><b>[" + Keys.Name("trade") + L.T("]</b></color> 수락 · ") + Mathf.CeilToInt(tAskT) + L.T("초");
                 Vector2 sz = sCenter.CalcSize(new GUIContent(line));
                 Rect r = new Rect(VW / 2 - sz.x / 2 - 24, 104, sz.x + 48 + 70, 46);
                 Box(r);
                 GUI.Label(new Rect(r.x, r.y, r.width - 70, r.height), line, sCenter);
-                if (GUI.Button(new Rect(r.xMax - 66, r.y + 8, 56, 30), "거절", UiBtn)) { Sfx.Tick(); TradeAct("no|" + tAskFrom); tAskFrom = -1; }
+                if (GUI.Button(new Rect(r.xMax - 66, r.y + 8, 56, 30), L.T("거절"), UiBtn)) { Sfx.Tick(); TradeAct("no|" + tAskFrom); tAskFrom = -1; }
                 return;
             }
             if (nearInter != null || tWith >= 0) return;
             int n = NearestTradeable();
             if (n < 0) return;
-            line = "<color=" + Hx(CAccent) + "><b>[" + Keys.Name("trade") + "]</b></color> " + players[n].name + "에게 거래 신청";
+            line = "<color=" + Hx(CAccent) + "><b>[" + Keys.Name("trade") + "]</b></color> " + players[n].name + L.T("에게 거래 신청");
             Vector2 s2 = sCenter.CalcSize(new GUIContent(line));
             Rect pr = new Rect(VW / 2 - s2.x / 2 - 20, VH - 200, s2.x + 40, 44);
             Box(pr);
@@ -459,28 +459,28 @@ namespace Dopamin
 
         void DrawTrade()
         {
-            if (tWith < 0 || tWith >= players.Count) { GUILayout.Label("거래 준비 중…", sCenter); return; }
+            if (tWith < 0 || tWith >= players.Count) { GUILayout.Label(L.T("거래 준비 중…"), sCenter); return; }
             var them = players[tWith];
             bool vsBot = tBotHave != null;
-            Header("거래 · " + them.name, "코인·광석·연구원을 가진 만큼만 올릴 수 있어요. 연구원은 받는 쪽에 같은 게 있으면 합쳐져요(높은 등급 + Lv+1). 둘 다 수락하면 바로 바뀌고, 내용이 바뀌면 수락이 풀려요." + (vsBot ? " 봇과는 오른쪽 칸도 골라서 제안해요." : " 조건은 음성으로 흥정!"));
+            Header(L.T("거래 · ") + them.name, L.T("코인·광석·연구원을 가진 만큼만 올릴 수 있어요. 연구원은 받는 쪽에 같은 게 있으면 합쳐져요(높은 등급 + Lv+1). 둘 다 수락하면 바로 바뀌고, 내용이 바뀌면 수락이 풀려요.") + (vsBot ? L.T(" 봇과는 오른쪽 칸도 골라서 제안해요.") : L.T(" 조건은 음성으로 흥정!")));
 
             GUILayout.BeginHorizontal();
             GUILayout.BeginVertical(GUILayout.Width(350));
-            GUILayout.Label("<b>내가 줄 것</b>", sLabel);
+            GUILayout.Label(L.T("<b>내가 줄 것</b>"), sLabel);
             var mineEdit = TradeEditor(tMine, TradeOff.Holdings(me), true);
             if (mineEdit != null) TradeSendOffer(0, mineEdit);
-            GUILayout.Label("시세로 약 <b>" + tMine.Value(market) + "</b>코인어치" + (tMine.res.Count > 0 ? " + 연구원 " + tMine.res.Count + "명" : ""), sSmall);
+            GUILayout.Label(L.T("시세로 약 <b>") + tMine.Value(market) + L.T("</b>코인어치") + (tMine.res.Count > 0 ? L.T(" + 연구원 ") + tMine.res.Count + L.T("명") : ""), sSmall);
             GUILayout.EndVertical();
             GUILayout.Space(16);
             GUILayout.BeginVertical(GUILayout.Width(350));
-            GUILayout.Label("<b>" + them.name + "이(가) 줄 것</b>", sLabel);
+            GUILayout.Label("<b>" + them.name + L.T("이(가) 줄 것</b>"), sLabel);
             if (vsBot)
             {
                 var e = TradeEditor(tTheirs, tBotHave, true);
                 if (e != null) TradeSendOffer(1, e);
             }
             else TradeEditor(tTheirs, null, false);
-            GUILayout.Label("시세로 약 <b>" + tTheirs.Value(market) + "</b>코인어치" + (tTheirs.res.Count > 0 ? " + 연구원 " + tTheirs.res.Count + "명" : ""), sSmall);
+            GUILayout.Label(L.T("시세로 약 <b>") + tTheirs.Value(market) + L.T("</b>코인어치") + (tTheirs.res.Count > 0 ? L.T(" + 연구원 ") + tTheirs.res.Count + L.T("명") : ""), sSmall);
             GUILayout.EndVertical();
             GUILayout.EndHorizontal();
 
@@ -489,18 +489,18 @@ namespace Dopamin
             int after = me.BagCount() - tMine.OreCount() + tTheirs.OreCount();
             bool overflow = after > me.cap;
             bool empty = tMine.Empty && tTheirs.Empty;
-            string st = "나: " + (tMyReady ? "<color=" + Hx(CGood) + ">수락 ✓</color>" : "고민 중") + "    " + them.name + ": " + (tTheirReady ? "<color=" + Hx(CGood) + ">수락 ✓</color>" : "고민 중");
-            if (overflow) st += "    <color=" + Hx(CBad) + ">가방이 넘쳐요 (" + after + "/" + me.cap + ")</color>";
+            string st = L.T("나: ") + (tMyReady ? "<color=" + Hx(CGood) + L.T(">수락 ✓</color>") : L.T("고민 중")) + "    " + them.name + ": " + (tTheirReady ? "<color=" + Hx(CGood) + L.T(">수락 ✓</color>") : L.T("고민 중"));
+            if (overflow) st += "    <color=" + Hx(CBad) + L.T(">가방이 넘쳐요 (") + after + "/" + me.cap + ")</color>";
             GUILayout.Label(st, sCenter);
             GUILayout.Space(6);
             GUILayout.BeginHorizontal(); GUILayout.FlexibleSpace();
-            if (Btn(tMyReady ? "수락 취소" : "수락", !empty && !overflow, !tMyReady, GUILayout.Width(170), GUILayout.Height(44)))
+            if (Btn(tMyReady ? L.T("수락 취소") : L.T("수락"), !empty && !overflow, !tMyReady, GUILayout.Width(170), GUILayout.Height(44)))
             {
                 tMyReady = !tMyReady;
                 TradeAct("rdy|" + tVer + "|" + (tMyReady ? 1 : 0));
             }
             GUILayout.Space(12);
-            if (Btn("거래 그만두기", true, false, GUILayout.Width(150), GUILayout.Height(44))) ClosePanel(true);
+            if (Btn(L.T("거래 그만두기"), true, false, GUILayout.Width(150), GUILayout.Height(44))) ClosePanel(true);
             GUILayout.FlexibleSpace(); GUILayout.EndHorizontal();
         }
 
@@ -510,7 +510,7 @@ namespace Dopamin
             TradeOff res = null;
             System.Func<TradeOff> copy = () => TradeOff.Parse(cur.ToString());
             GUILayout.BeginHorizontal(GUILayout.Height(34));
-            GUILayout.Label("<color=" + Hx(CAccent) + ">●</color> 코인 <b>" + cur.coins + "</b>" + (have != null ? " <size=12><color=" + Hx(CDim) + ">/ " + have.coins + "</color></size>" : ""), sLabel, GUILayout.Width(150));
+            GUILayout.Label("<color=" + Hx(CAccent) + L.T(">●</color> 코인 <b>") + cur.coins + "</b>" + (have != null ? " <size=12><color=" + Hx(CDim) + ">/ " + have.coins + "</color></size>" : ""), sLabel, GUILayout.Width(150));
             if (edit && have != null)
             {
                 int[] steps = { -100, -10, 10, 100 };
@@ -531,7 +531,7 @@ namespace Dopamin
                 {
                     if (Btn("-", n > 0, false, GUILayout.Width(40))) { res = copy(); res.Set(o.id, n - 1); }
                     if (Btn("+", n < h, false, GUILayout.Width(40))) { res = copy(); res.Set(o.id, n + 1); }
-                    if (Btn("전부", n < h, false, GUILayout.Width(60))) { res = copy(); res.Set(o.id, h); }
+                    if (Btn(L.T("전부"), n < h, false, GUILayout.Width(60))) { res = copy(); res.Set(o.id, h); }
                 }
                 GUILayout.EndHorizontal();
             }
@@ -543,15 +543,15 @@ namespace Dopamin
                 var show = rs ?? hs;
                 var rc = DB.Race(show.race);
                 GUILayout.BeginHorizontal(GUILayout.Height(30));
-                GUILayout.Label((rs != null ? "" : "<color=" + Hx(CDim) + ">") + "<color=" + Hx(ResCfg.GradeCol[show.grade]) + ">" + new string('★', show.grade + 1) + "</color> " + d.name.Replace(" 연구원", "") + " 연구원 Lv" + show.lv + " <color=" + Hx(rc.col) + ">" + rc.name + "</color>" + (rs != null ? "" : "</color>"), St(sLabel, size: 13), GUILayout.Width(230));
+                GUILayout.Label((rs != null ? "" : "<color=" + Hx(CDim) + ">") + "<color=" + Hx(ResCfg.GradeCol[show.grade]) + ">" + new string('★', show.grade + 1) + "</color> " + d.name.Replace(" 연구원", "") + L.T(" 연구원 Lv") + show.lv + " <color=" + Hx(rc.col) + ">" + rc.name + "</color>" + (rs != null ? "" : "</color>"), St(sLabel, size: 13), GUILayout.Width(230));
                 if (edit && have != null)
                 {
-                    if (rs == null) { if (Btn("올리기", true, false, GUILayout.Width(70))) { res = copy(); res.res[d.id] = hs; } }
-                    else if (Btn("빼기", true, false, GUILayout.Width(70))) { res = copy(); res.res.Remove(d.id); }
+                    if (rs == null) { if (Btn(L.T("올리기"), true, false, GUILayout.Width(70))) { res = copy(); res.res[d.id] = hs; } }
+                    else if (Btn(L.T("빼기"), true, false, GUILayout.Width(70))) { res = copy(); res.res.Remove(d.id); }
                 }
                 GUILayout.EndHorizontal();
             }
-            if (cur.Empty && !edit) GUILayout.Label("<color=" + Hx(CDim) + ">아직 아무것도 안 올렸어요</color>", sSmall);
+            if (cur.Empty && !edit) GUILayout.Label("<color=" + Hx(CDim) + L.T(">아직 아무것도 안 올렸어요</color>"), sSmall);
             return res;
         }
     }

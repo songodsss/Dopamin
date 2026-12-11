@@ -36,7 +36,7 @@ namespace Dopamin
             market.remote = Net.IsClientOnly;
             BeginMatch();
             LaunchBegin(); // 각자 기지 우주선을 타고 모선에서 행성으로 (LaunchSeq.cs)
-            Toast("온라인 게임! 말빨로 협상하고 미사일로 끝내요", 2);
+            Toast(L.T("온라인 게임! 말빨로 협상하고 미사일로 끝내요"), 2);
         }
 
         // ---------- 미사일 ----------
@@ -78,7 +78,7 @@ namespace Dopamin
         void ClaimPick(int type, int idx, string k, ref float warnT)
         {
             if (idx < 0) return;
-            if (me.BagCount() >= me.cap) { if (warnT <= 0f) { warnT = 4f; Toast("가방이 꽉 찼어요. 상인에게 팔고 오세요", 1); } return; }
+            if (me.BagCount() >= me.cap) { if (warnT <= 0f) { warnT = 4f; Toast(L.T("가방이 꽉 찼어요. 상인에게 팔고 오세요"), 1); } return; }
             int key = type * 10000 + idx;
             float t;
             if (pickCd.TryGetValue(key, out t) && Time.time < t) return;
@@ -106,7 +106,7 @@ namespace Dopamin
                 g.alive = false; g.respawn = 50f; g.t.gameObject.SetActive(false);
             }
             NetPickSync(type, idx);
-            Net.I.SendGive(slot, k, type == 0 && p.Is("owl") ? Abil.OwlNodeMul : 1, type == 1 ? " (노천 광맥)" : type == 0 && p.Is("owl") ? " (부엉이족)" : "");
+            Net.I.SendGive(slot, k, type == 0 && p.Is("owl") ? Abil.OwlNodeMul : 1, type == 1 ? " (노천 광맥)" : type == 0 && p.Is("owl") ? " (부엉이족)" : "" /* 받는 쪽이 번역 (NetGive) */);
         }
 
         // 참가자: 방장이 알려 준 상태 적용
@@ -133,7 +133,7 @@ namespace Dopamin
         public void NetGive(string k, int n, string note)
         {
             int t = me.AddOre(k, n);
-            if (t > 0) { Sfx.Pick(); Toast("+" + t + " " + DB.Ore(k).name + note); }
+            if (t > 0) { Sfx.Pick(); Toast("+" + t + " " + DB.Ore(k).name + L.T(note)); }
         }
 
         public void NetExplored(int idx)
@@ -156,6 +156,7 @@ namespace Dopamin
             sb.Append(betSlot).Append(',').Append(p.betAmt).Append(',').Append(p.betMul);
             sb.Append('|').Append(p.look.ToNet()); // 6번째 칸: 꾸미기 (모자/깃발/궤적/칭호/춤…)
             sb.Append('|').Append(p.EnhToNet()); // 7번째 칸: 운빨 강화 단계 (Enhance.cs). 기지 장갑은 방장이 피해 계산에 씀
+            sb.Append('|').Append(p == me ? SteamHub.MyId : 0UL); // 8번째 칸: 스팀 ID (음성 음소거/신고 → 스팀 프로필, Voice.cs)
             return sb.ToString();
         }
 
@@ -213,6 +214,7 @@ namespace Dopamin
                 int.TryParse(b[1], out p.betAmt); int.TryParse(b[2], out p.betMul);
             }
             if (parts.Length > 5) CosNetApply(p, parts[5]); // 남의 꾸미기도 내 화면에 보이게
+            ulong sid; if (parts.Length > 7 && ulong.TryParse(parts[7], out sid)) p.steamId = sid;
             if (parts.Length > 6) p.EnhFromNet(parts[6]); // 운빨 강화 단계
         }
 
@@ -241,7 +243,7 @@ namespace Dopamin
                 ck.n -= got;
                 if (ck.n <= 0) { Destroy(ck.t.gameObject); chunks.RemoveAt(i); }
                 Net.I.SendGrant(slot, got);
-                if (U.DistXZ(me.pos, p.pos) < 60f) Toast(p.name + "이(가) 운석을 주웠어요");
+                if (U.DistXZ(me.pos, p.pos) < 60f) Toast(p.name + L.T("이(가) 운석을 주웠어요"));
                 return;
             }
         }
@@ -252,14 +254,14 @@ namespace Dopamin
             if (Time.time < claimCd || ck.id == 0) return;
             claimCd = Time.time + 0.5f;
             int space = ck.gold ? 1 : Mathf.Min(want, me.cap - me.BagCount()); // 황금 덩이는 가방 상관없음
-            if (space <= 0) { if (ck.warnT <= 0f) { ck.warnT = 4f; Toast("가방 꽉 참! 운석을 못 담아요", 1); } return; }
+            if (space <= 0) { if (ck.warnT <= 0f) { ck.warnT = 4f; Toast(L.T("가방 꽉 참! 운석을 못 담아요"), 1); } return; }
             Net.I.SendClaim(ck.id, space);
         }
 
         public void NetGranted(int got)
         {
             int t = me.AddOre("met", got);
-            if (t > 0) { Sfx.Coin(); Toast("운석 " + t + "개 획득!", 2); }
+            if (t > 0) { Sfx.Coin(); Toast(L.T("운석 ") + t + L.T("개 획득!"), 2); }
         }
 
         // ---------- 나간 사람 ----------
@@ -267,7 +269,7 @@ namespace Dopamin
         {
             if (slot < 0 || slot >= players.Count) return;
             var p = players[slot];
-            Toast(who + " 님이 나갔어요", 1);
+            Toast(who + L.T(" 님이 나갔어요"), 1);
             if (!p.dead && !gameOver) Eliminate(p, p);
         }
 
@@ -277,7 +279,7 @@ namespace Dopamin
         // 모두: 방장이 끊겨서 새 방장 찾기 시작. 나간 방장 기지는 다른 사람이 나갔을 때처럼 탈락
         public void NetMigrationBegin(int hostSlot, string hostName)
         {
-            if (hostSlot >= 0 && hostSlot < players.Count) NetPlayerLeft(hostSlot, hostName + "(방장)");
+            if (hostSlot >= 0 && hostSlot < players.Count) NetPlayerLeft(hostSlot, hostName + L.T("(방장)"));
         }
 
         // 내가 새 방장이 됨: 봇/유성/시세/광석 되살리기를 이어받음
@@ -290,13 +292,13 @@ namespace Dopamin
             foreach (var n in nodes) if (!n.alive && n.respawn <= 0f) n.respawn = U.R(10f, 60f);
             foreach (var g in gems) if (!g.alive && g.respawn <= 0f) g.respawn = U.R(10f, 50f);
             LuckBecameHost(); // 시세 폭등 / 정체불명 원석 이어받기
-            Toast("내가 새 방장이 됐어요! 게임은 그대로 이어져요", 2);
+            Toast(L.T("내가 새 방장이 됐어요! 게임은 그대로 이어져요"), 2);
         }
 
         public void NetHostGone()
         {
             ClosePanel(true);
-            fadeText = "방장이 나가서 게임이 끝났어요";
+            fadeText = L.T("방장이 나가서 게임이 끝났어요");
             fadeT = 2.5f;
             StartCoroutine(HomeLater(2.5f));
         }

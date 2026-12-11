@@ -43,14 +43,14 @@ namespace Dopamin
         {
             switch (id)
             {
-                case "drill": return "채굴 드릴";
-                case "shovel": return "탐사 삽";
-                case "scanner": return "유성 스캐너";
-                case "missile": return "미사일";
-                case "tmissile": return "지정 미사일";
-                case "bigmissile": return "큰 미사일";
-                case "shield": return "방어막";
-                case "o2pack": return "산소팩";
+                case "drill": return L.T("채굴 드릴");
+                case "shovel": return L.T("탐사 삽");
+                case "scanner": return L.T("유성 스캐너");
+                case "missile": return L.T("미사일");
+                case "tmissile": return L.T("지정 미사일");
+                case "bigmissile": return L.T("큰 미사일");
+                case "shield": return L.T("방어막");
+                case "o2pack": return L.T("산소팩");
             }
             if (id.StartsWith("veh:")) { var v = p.V(id.Substring(4)); return v != null ? v.def.name : id; }
             return id;
@@ -58,25 +58,25 @@ namespace Dopamin
         static string BatHint(Miner p, string vid)
         {
             var v = p.V(vid);
-            return v == null ? "" : " · 배터리 " + Mathf.RoundToInt(v.bat * 100) + "% (약 " + Mathf.RoundToInt(v.bat * p.VehRange(v)) + "m, 달리면 절반)";
+            return v == null ? "" : L.T(" · 배터리 ") + Mathf.RoundToInt(v.bat * 100) + L.T("% (약 ") + Mathf.RoundToInt(v.bat * p.VehRange(v)) + L.T("m, 달리면 절반)");
         }
 
         static string ItemHint(Miner p, string id)
         {
             switch (id)
             {
-                case "drill": return Keys.Name("drill") + " 꾹: 황무지 광석 · 노천 광맥 · 유성 덩이 캐기";
-                case "shovel": return "들고 탐사 → 3초가 " + EnhCfg.ShovelTime(p.E("shovel")).ToString("0.##") + "초, 광석 +1" + (p.E("shovel") > 0 ? " (강화 +" + p.E("shovel") + ")" : "");
-                case "veh:beacon": return Keys.Name("use") + ": 내 기지로 순간이동";
-                case "scanner": return "떨어진 유성 위치가 보여요";
-                case "missile": return "발사 관제실에서 랜덤 상대에게 발사 (" + p.missiles + "개)";
-                case "tmissile": return "발사 관제실에서 상대를 골라 발사 (" + p.tMissiles + "개)";
-                case "bigmissile": return "발사 관제실에서 랜덤 상대에게 발사, 피해 " + Cfg.BigMissileMul + "배 (" + p.bigMissiles + "개)";
-                case "shield": return "켜져 있음: 다음에 맞는 미사일 피해 절반 (요격은 안 통함)";
-                case "o2pack": return Keys.Name("use") + ": 산소 가득 (" + p.o2packs + "개)";
-                case "veh:jet": return Keys.Name("use") + ": 착용/벗기 · 착용 중 " + Keys.Name("jump") + " 꾹 = 비행" + BatHint(p, "jet");
+                case "drill": return Keys.Name("drill") + L.T(" 꾹: 황무지 광석 · 노천 광맥 · 유성 덩이 캐기");
+                case "shovel": return L.T("들고 탐사 → 3초가 ") + EnhCfg.ShovelTime(p.E("shovel")).ToString("0.##") + L.T("초, 광석 +1") + (p.E("shovel") > 0 ? L.T(" (강화 +") + p.E("shovel") + ")" : "");
+                case "veh:beacon": return Keys.Name("use") + L.T(": 내 기지로 순간이동");
+                case "scanner": return L.T("떨어진 유성 위치가 보여요");
+                case "missile": return L.T("발사 관제실에서 랜덤 상대에게 발사 (") + p.missiles + L.T("개)");
+                case "tmissile": return L.T("발사 관제실에서 상대를 골라 발사 (") + p.tMissiles + L.T("개)");
+                case "bigmissile": return L.T("발사 관제실에서 랜덤 상대에게 발사, 피해 ") + Cfg.BigMissileMul + L.T("배 (") + p.bigMissiles + L.T("개)");
+                case "shield": return L.T("켜져 있음: 다음에 맞는 미사일 피해 절반 (요격은 안 통함)");
+                case "o2pack": return Keys.Name("use") + L.T(": 산소 가득 (") + p.o2packs + L.T("개)");
+                case "veh:jet": return Keys.Name("use") + L.T(": 착용/벗기 · 착용 중 ") + Keys.Name("jump") + L.T(" 꾹 = 비행") + BatHint(p, "jet");
             }
-            if (id.StartsWith("veh:")) return Keys.Name("use") + ": 설치 (멀리 있으면 불러오기) → " + Keys.Name("interact") + " 타기 → " + Keys.Name("use") + " 내리기" + BatHint(p, id.Substring(4));
+            if (id.StartsWith("veh:")) return Keys.Name("use") + L.T(": 설치 (멀리 있으면 불러오기) → ") + Keys.Name("interact") + L.T(" 타기 → ") + Keys.Name("use") + L.T(" 내리기") + BatHint(p, id.Substring(4));
             return "";
         }
         static Color ItemCol(string id)
@@ -138,7 +138,7 @@ namespace Dopamin
             if (sp.cd > 0f || exploring != null) { if (exploring == null) Explore(me, sp); return; }
             exploring = sp; exploreT = 0f;
             exploreDur = me.Holding("shovel") ? EnhCfg.ShovelTime(me.E("shovel")) : 3f; // 운빨 강화로 더 빨라짐
-            if (!me.Holding("shovel")) Toast("탐사 중… (탐사 삽을 들면 훨씬 빨라요)");
+            if (!me.Holding("shovel")) Toast(L.T("탐사 중… (탐사 삽을 들면 훨씬 빨라요)"));
         }
 
         void UpdateExplore(float dt)
@@ -146,7 +146,7 @@ namespace Dopamin
             if (exploring == null) return;
             if (me.dead || me.stun > 0f || U.DistXZ(me.pos, new Vector3(exploring.x, 0, exploring.z)) > 10f || exploring.cd > 0f)
             {
-                if (exploring.cd > 0f && exploreT < exploreDur) Toast(exploring.name + ": 누가 먼저 뒤졌어요!", 1);
+                if (exploring.cd > 0f && exploreT < exploreDur) Toast(exploring.name + L.T(": 누가 먼저 뒤졌어요!"), 1);
                 exploring = null; return;
             }
             exploreT += dt;
@@ -161,7 +161,7 @@ namespace Dopamin
                 {
                     string k = U.Pick(new[] { "ag", "au", "sap" });
                     int n = U.Chance(EnhCfg.ShovelDouble(me.E("shovel"))) ? 2 : 1; // 강화하면 가끔 2개
-                    if (me.AddOre(k, n) > 0) Toast("삽 보너스: " + DB.Ore(k).name + " +" + n, 2);
+                    if (me.AddOre(k, n) > 0) Toast(L.T("삽 보너스: ") + DB.Ore(k).name + " +" + n, 2);
                 }
             }
         }
@@ -179,6 +179,9 @@ namespace Dopamin
                     {
                         if (i < me.hotbar.Count) { me.hotSel = i; Sfx.Tick(); } else me.hotSel = i;
                     }
+                int ps = Pad.HotStep(); // 패드 LB/RB: 단축칸 넘기기
+                int hn = me.hotbar.Count;
+                if (ps != 0 && !panelOpen && hn > 0) { int cur = me.hotSel >= 0 && me.hotSel < hn ? me.hotSel : (ps > 0 ? -1 : 0); me.hotSel = (cur + ps + hn) % hn; Sfx.Tick(); }
                 if (!panelOpen && Keys.Down("bag")) { bagOpen = !bagOpen; Sfx.Tick(); }
                 if (!panelOpen && me.stun <= 0f && Keys.Down("use"))
                 {
@@ -245,7 +248,7 @@ namespace Dopamin
             }
             // 손에 든 것 이름 + 설명
             string held = me.Held;
-            string line = held == null ? "<color=" + Hx(CDim) + ">빈 손</color>" : "<b>" + ItemName(me, held) + "</b>  <color=" + Hx(CDim) + ">" + ItemHint(me, held) + "</color>";
+            string line = held == null ? "<color=" + Hx(CDim) + L.T(">빈 손</color>") : "<b>" + ItemName(me, held) + "</b>  <color=" + Hx(CDim) + ">" + ItemHint(me, held) + "</color>";
             GUI.Label(new Rect(VW / 2 - 400, y0 - 30, 800, 22), line, St(sLabel, size: 14, align: TextAnchor.MiddleCenter, wrap: false));
 
             DrawDrillHud(y0); // 드릴 캐기 안내 + 진행 막대 (DrillMine.cs)
@@ -256,7 +259,7 @@ namespace Dopamin
                 Rect pr = new Rect(VW / 2 - 150, y0 - 66, 300, 26);
                 Fill(pr, new Color(0.08f, 0.07f, 0.16f, 0.9f), 13f);
                 Bar(new Rect(pr.x + 8, pr.y + 17, pr.width - 16, 5), exploreT / exploreDur, CAccent);
-                GUI.Label(new Rect(pr.x, pr.y - 1, pr.width, 20), exploring.name + " 탐사 중…", St(sLabel, size: 13, align: TextAnchor.UpperCenter));
+                GUI.Label(new Rect(pr.x, pr.y - 1, pr.width, 20), exploring.name + L.T(" 탐사 중…"), St(sLabel, size: 13, align: TextAnchor.UpperCenter));
             }
         }
 
@@ -277,12 +280,12 @@ namespace Dopamin
             float h = rows * (s + gap) + 150f + ts + 58f;
             Rect r = new Rect(VW / 2 - w / 2, VH / 2 - h / 2 - 40f, w, h);
             Box(r);
-            GUI.Label(new Rect(r.x + 18, r.y + 12, w - 36, 30), "가방 " + me.BagCount() + "/" + cap, sBig);
-            GUI.Label(new Rect(r.x + 18, r.y + 14, w - 36, 30), "<color=" + Hx(CDim) + ">B 닫기</color>", St(sSmall, align: TextAnchor.UpperRight));
+            GUI.Label(new Rect(r.x + 18, r.y + 12, w - 36, 30), L.T("가방 ") + me.BagCount() + "/" + cap, sBig);
+            GUI.Label(new Rect(r.x + 18, r.y + 14, w - 36, 30), "<color=" + Hx(CDim) + L.T(">B 닫기</color>"), St(sSmall, align: TextAnchor.UpperRight));
 
             // 도구
             float gx = r.x + 18, gy = r.y + 50;
-            GUI.Label(new Rect(gx, gy, w - 36, 18), "<color=" + Hx(CDim) + ">도구</color>", sSmall);
+            GUI.Label(new Rect(gx, gy, w - 36, 18), "<color=" + Hx(CDim) + L.T(">도구</color>"), sSmall);
             gy += 20;
             string hover = null;
             for (int i = 0; i < tools.Count; i++)
@@ -304,7 +307,7 @@ namespace Dopamin
             gy += ts + 30;
 
             // 광석 하나 = 한 칸
-            GUI.Label(new Rect(gx, gy, w - 36, 18), "<color=" + Hx(CDim) + ">광석</color>", sSmall);
+            GUI.Label(new Rect(gx, gy, w - 36, 18), "<color=" + Hx(CDim) + L.T(">광석</color>"), sSmall);
             gy += 20;
             var cells = new List<string>();
             foreach (var o in DB.Ores) for (int i = 0; i < me.Get(o.id); i++) cells.Add(o.id);
@@ -336,14 +339,14 @@ namespace Dopamin
                 value += n * market.m[o.id].price * (1f + me.SellBonus);
             }
             float yy = gy + rows * (s + gap) + 4;
-            GUI.Label(new Rect(r.x + 18, yy, w - 36, 40), parts.Count > 0 ? string.Join("  ", parts) : "비어 있음", St(sLabel, size: 13));
-            GUI.Label(new Rect(r.x + 18, yy + 40, w - 36, 22), "지금 다 팔면 약 <b>" + Mathf.RoundToInt(value) + "</b> 코인" + (me.StoreCount() > 0 ? " · 기지 창고 " + me.StoreCount() + "개" : ""), sSmall);
+            GUI.Label(new Rect(r.x + 18, yy, w - 36, 40), parts.Count > 0 ? string.Join("  ", parts) : L.T("비어 있음"), St(sLabel, size: 13));
+            GUI.Label(new Rect(r.x + 18, yy + 40, w - 36, 22), L.T("지금 다 팔면 약 <b>") + Mathf.RoundToInt(value) + L.T("</b> 코인") + (me.StoreCount() > 0 ? L.T(" · 기지 창고 ") + me.StoreCount() + L.T("개") : ""), sSmall);
 
             // 마우스 올린 칸 이름 (Alt 로 커서를 띄웠을 때)
             if (hover != null)
             {
                 string nm, ds;
-                if (hover.StartsWith("ore:")) { var o = DB.Ore(hover.Substring(4)); nm = o.name; ds = "지금 시세 " + Mathf.RoundToInt(market.m[o.id].price) + "코인"; }
+                if (hover.StartsWith("ore:")) { var o = DB.Ore(hover.Substring(4)); nm = o.name; ds = L.T("지금 시세 ") + Mathf.RoundToInt(market.m[o.id].price) + L.T("코인"); }
                 else { nm = ItemName(me, hover); ds = ItemHint(me, hover); }
                 Vector2 mp = Event.current.mousePosition;
                 var st = St(sSmall, wrap: false, rich: true);

@@ -1,0 +1,1644 @@
+# Jackpot Survival — English (영어 번역표). 한 줄에 "한국어<탭>English". \n = 줄바꿈. Extras/Loc.cs 참고
+# 코드의 L.T("한국어") 글씨가 여기서 바뀜. 같은 한국어 조각이 여러 곳에서 쓰일 수 있으니 바꿀 땐 조심
+# 일본어/중국어 간체를 넣으려면 이 파일을 복사해서 ja.txt / zh-Hans.txt 로 만들고 오른쪽만 번역
+쉬움	Easy
+보통	Normal
+어려움	Hard
+천천히 생각하고 미사일을 늦게·가끔 쏴요. 처음 하는 사람에게 추천	Thinks slowly and fires missiles late and rarely. Recommended for first-timers
+적당히 잘해요. 맞으면 복수하고 종족 능력도 써요	Plays reasonably well. Takes revenge when hit and uses race abilities
+빠르고 계산적이에요. 약한 기지를 마무리하고 1등을 견제해요	Fast and calculating. Finishes off weak bases and keeps the leader in check
+봇 난이도	Bot level
+<color=#ffd34d>★ 정착민 선정식 ★</color>	<color=#ffd34d>★ Settler Selection ★</color>
+</color> 정착 확정!	</color> settles in!
+  <color=#ffd34d>(나)</color>	  <color=#ffd34d>(me)</color>
+<color=#ffd34d>정착민</color>  	<color=#ffd34d>Settler</color>  
+결과 보기  ▶	See results  ▶
+첫 승리	First Win
+승	wins
+5판 하기	Play 5 Matches
+판	matches
+미사일 명중 10번	Land 10 Missiles
+명중	hits
+잭팟 3번	3 Jackpots
+잭팟	jackpots
+종족 4개로 해보기	Play 4 Races
+종족	races
+기지 처음 부수기	Destroy Your First Base
+기지	bases
+우승자 베팅 맞히기	Win a Winner Bet
+적중	correct
+25판 하기	Play 25 Matches
+5번 우승	Win 5 Times
+기지 3개 부수기	Destroy 3 Bases
+우승자 베팅 3번 맞히기	Win 3 Winner Bets
+잭팟 10번	10 Jackpots
+미사일 명중 30번	Land 30 Missiles
+12종족 모두 해보기	Play All 12 Races
+10번 우승	Win 10 Times
+기지 25개 부수기	Destroy 25 Bases
+기지 체력 가득인 채로 우승	Win with Full Base HP
+번	times
+기지 체력 30 이하에서 역전 우승	Comeback Win at 30 HP or Less
+100판 하기	Play 100 Matches
+잭팟 30번	30 Jackpots
+우승자 베팅 10번 맞히기	Win 10 Winner Bets
+미사일 명중 100번	Land 100 Missiles
+12종족 모두로 1번씩 우승	Win Once with Each of the 12 Races
+잭팟 100번	100 Jackpots
+50번 우승	Win 50 Times
+미사일 명중 300번	Land 300 Missiles
+동	Bronze
+은	Silver
+금	Gold
+전설	Legend
+없음	None
+맨머리	Bare head
+광부 헬멧	Miner Helmet
+이마에 램프가 달린 기본 헬멧	Basic helmet with a lamp on the front
+파티 고깔	Party Hat
+판마다 생일 기분	Birthday mood every match
+털모자	Beanie
+방울 달린 포근한 털모자	Cozy knit beanie with a pom-pom
+새싹	Sprout
+머리에서 새싹이 쏙	A little sprout pops out of your head
+고양이 귀	Cat Ears
+쫑긋한 고양이 귀	Perky cat ears
+리본	Bow
+커다란 리본	A big bow
+신사 모자	Top Hat
+협상할 때 믿음직해 보임	Looks trustworthy in negotiations
+카우보이 모자	Cowboy Hat
+황무지의 무법자	Outlaw of the wasteland
+더듬이	Antennae
+통통 튀는 빛나는 더듬이	Bouncy glowing antennae
+마법사 모자	Wizard Hat
+슬롯 운이 좋아질 것 같은 기분 (기분만)	Feels like it boosts slot luck (just a feeling)
+왕관	Crown
+루비가 박힌 반짝 왕관	Sparkling crown set with rubies
+천사 고리	Halo
+머리 위에 둥실 떠 있는 빛나는 고리	A glowing ring floating above your head
+병아리	Chick
+머리 위에 앉은 노란 병아리가 삐약	A yellow chick sitting on your head, cheep!
+프로펠러 모자	Propeller Cap
+꼭대기 프로펠러가 뱅글뱅글	The propeller on top spins round and round
+바이킹 투구	Viking Helmet
+뿔 달린 강철 투구	Horned steel helmet
+해적 모자	Pirate Hat
+해골 무늬 삼각 모자, 금테 두름	Skull tricorn hat with gold trim
+불꽃 왕관	Flame Crown
+활활 타오르는 불꽃이 일렁이는 왕관	A crown with blazing, flickering flames
+유니콘 뿔	Unicorn Horn
+빛나는 무지개 뿔 + 반짝이 가루	Glowing rainbow horn + sparkle dust
+꼬마 UFO	Mini UFO
+머리 위에 떠서 빛을 쏘는 UFO, 불빛이 돌아가요	A UFO hovering over your head, beaming light with spinning lights
+잭팟 머신 모자	Jackpot Machine Hat
+머리 위 슬롯머신, 릴이 계속 돌고 전구가 번쩍	A slot machine on your head, reels spinning and bulbs flashing
+은하 왕관	Galaxy Crown
+작은 행성들이 빙글빙글 도는 별빛 왕관	A starlight crown with little planets orbiting
+맨얼굴	Bare face
+동그란 안경	Round Glasses
+똑똑해 보이는 안경	Glasses that make you look smart
+선글라스	Sunglasses
+베팅할 때 표정 숨기기	Hide your face when betting
+별 안경	Star Glasses
+파티용 반짝 별 안경	Sparkly star glasses for parties
+광부 고글	Miner Goggles
+이마에 올려 쓴 먼지 막는 고글	Dust goggles pushed up on the forehead
+외눈 안경	Monocle
+시세를 꿰뚫어 보는 척	Pretending to see through the market
+콧수염	Mustache
+끝이 말려 올라간 근엄한 콧수염	A dignified mustache curled at the ends
+하트 안경	Heart Glasses
+분홍 하트 렌즈	Pink heart lenses
+3D 안경	3D Glasses
+빨강 파랑 렌즈, 세상이 입체로	Red and blue lenses, the world in 3D
+사이버 바이저	Cyber Visor
+하늘색 빛줄기가 흐르는 바이저	A visor with flowing sky-blue light
+레이저 고글	Laser Goggles
+빨갛게 번쩍이는 고글, 눈빛이 깜빡여요	Flashing red goggles with blinking eyes
+다이아 안경	Diamond Glasses
+다이아몬드 테가 반짝반짝	Sparkling diamond frames
+우주 고글	Cosmic Goggles
+렌즈 속에서 은하가 소용돌이치고 별가루가 흩날려요	Galaxies swirl inside the lenses and stardust scatters
+기본 드릴	Basic Drill
+주황 몸통, 은색 나선 날, 초록 램프	Orange body, silver spiral bit, green lamp
+사탕 드릴	Candy Drill
+사탕처럼 빨강 하양 줄무늬, 민트 손잡이	Red and white candy stripes, mint handle
+네온 드릴	Neon Drill
+검은 몸통에 하늘색 빛줄기, 날도 빛나요	Black body with sky-blue light strips, the bit glows too
+얼음 드릴	Ice Drill
+얼음 결정이 돋은 몸통과 얼음 날	Body covered in ice crystals with an ice bit
+무지개 드릴	Rainbow Drill
+무지개 고리와 보라 날	Rainbow rings and a purple bit
+꿀벌 드릴	Bee Drill
+노랑 검정 줄무늬에 작은 날개가 파닥	Yellow and black stripes with tiny flapping wings
+황금 드릴	Golden Drill
+루비 박힌 황금 드릴	Golden drill set with rubies
+상어 드릴	Shark Drill
+등지느러미와 이빨이 달린 상어 드릴	A shark drill with a dorsal fin and teeth
+증기 드릴	Steam Drill
+황동 파이프와 압력계, 칙칙폭폭 김이 나요	Brass pipes and a pressure gauge, puffing steam
+플라즈마 드릴	Plasma Drill
+빛나는 고리가 돌고 날이 전기로 번쩍	Glowing rings spin and the bit crackles with electricity
+크리스탈 드릴	Crystal Drill
+투명한 보석 몸통, 날이 무지개빛으로 빛나요	Clear gem body with a rainbow-glowing bit
+용 드릴	Dragon Drill
+뿔과 비늘, 불붙은 날에서 불티가 튀어요	Horns and scales, sparks fly from the flaming bit
+은하 드릴	Galaxy Drill
+별이 박힌 밤하늘 몸통 주위로 행성이 돌아요	A starry night-sky body with planets orbiting it
+기본 깃발	Basic Flag
+흰 줄무늬	White stripes
+기본 돔	Basic Dome
+흰 돔에 종족 색 띠와 지붕, 산소통이 달린 기본 기지	Basic base: white dome with race-colored band and roof, plus oxygen tanks
+버섯 집	Mushroom House
+점박이 버섯 갓 지붕, 동그란 창과 꼬마 버섯	Spotted mushroom-cap roof, round windows and baby mushrooms
+얼음 이글루	Ice Igloo
+얼음 벽돌 돔과 터널 입구, 눈꽃이 천천히 돌아요	Ice-brick dome with a tunnel entrance, snowflakes slowly spinning
+케이크 기지	Cake Base
+3단 케이크에 크림이 흘러내리고 촛불이 일렁여요	Three-tier cake with dripping cream and flickering candles
+로켓 기지	Rocket Base
+발사대 위 로켓, 꼭대기 불빛이 깜빡깜빡	A rocket on a launch pad with a blinking light on top
+고양이 집	Cat House
+귀 쫑긋 고양이 얼굴 집, 꼬리가 살랑살랑	A cat-face house with perky ears and a swishing tail
+풍차 오두막	Windmill Cottage
+날개가 빙글빙글 도는 풍차, 창가에 꽃 상자	A windmill with spinning blades and flower boxes in the windows
+소라 껍데기 집	Seashell House
+나선 줄무늬 소라, 진주빛 둥근 문과 불가사리	Spiral-striped shell with a pearly round door and starfish
+찻주전자 집	Teapot House
+주둥이에서 김이 폴폴, 옆에 찻잔 창고	Steam puffs from the spout, with a teacup shed beside it
+등대	Lighthouse
+줄무늬 등대, 꼭대기 렌즈가 빙글빙글 돌아요	Striped lighthouse with a spinning lens on top
+열기구 기지	Hot Air Balloon Base
+바구니 집 위에 열기구가 둥실둥실	A hot air balloon floating above a basket house
+크리스탈 동굴	Crystal Cave
+보석 결정이 돋은 바위 갱도, 옆에 광차	A rocky mine shaft studded with gem crystals, with a mine cart
+UFO 기지	UFO Base
+다리 셋 달린 비행접시, 테두리 불빛이 돌아가요	A three-legged flying saucer with spinning rim lights
+슬롯머신 기지	Slot Machine Base
+릴이 돌고 레버가 철컥, 전구가 번쩍번쩍	Reels spin, the lever clunks, bulbs flash
+꼬마 성	Little Castle
+고깔 지붕 탑 다섯 개와 금테 성문	Five cone-roofed towers and a gold-trimmed gate
+기본 미사일	Basic Missile
+하양 빨강 미사일 + 주황 연기	White and red missile + orange smoke
+종이비행기	Paper Plane
+무지개 꼬리를 끌고 날아가서 색종이가 흩날려요	Flies with a rainbow tail and bursts into confetti
+물풍선	Water Balloon
+출렁이며 날아가서 첨벙! 물방울이 튀어요	Wobbles through the air and splash! Droplets everywhere
+고무오리	Rubber Duck
+꽥! 물보라와 비눗방울	Quack! Splashes and soap bubbles
+선물 상자	Gift Box
+사탕 줄무늬 꼬리를 끌고 날아가서 색종이 폭죽	Flies with a candy-stripe tail and pops into confetti
+별똥별	Shooting Star
+웃는 별이 금빛 꼬리와 작은 별을 흘리며 떨어져요	A smiling star falls trailing gold and little stars
+잭팟 동전 자루	Jackpot Coin Sack
+슬롯처럼 777이 뜨고 동전이 솟아올라 쌓여요	777 pops up like a slot and coins burst out and pile up
+다이아 운석	Diamond Meteor
+반짝이는 다이아가 파편을 흘리며 떨어져 깨져요	A sparkling diamond falls, shedding shards, and shatters
+장난감 로켓	Toy Rocket
+태엽 감는 양철 로켓, 펑! 하고 장난감 부품이 튀어요	A wind-up tin rocket, pop! and toy parts fly
+바나나	Banana
+빙글빙글 날아와 미끌! 바나나 껍질이 흩어져요	Spins in and slip! Banana peels scatter
+네잎클로버	Four-Leaf Clover
+행운의 잎이 날아와 초록 잎사귀가 흩날려요	A lucky leaf flies in and green leaves flutter
+외계인이 탄 접시가 내려와 빛줄기를 쏴요	A saucer piloted by aliens descends and fires a beam
+번개 구름	Thunder Cloud
+화난 구름이 날아와 번개가 우르릉 꽝	An angry cloud flies in, rumble, BOOM goes the lightning
+주사위	Dice
+데굴데굴 굴러와 주사위들이 튀고 6이 떠요	Dice come rolling in, bounce around and land on 6
+상어	Shark
+상어가 물살을 가르며 덥석! 물보라가 솟아요	A shark cuts through the waves and chomp! Spray shoots up
+불꽃놀이 로켓	Firework Rocket
+빨강 노랑 줄무늬 로켓, 맞으면 무지개 폭죽이 터져요	Red and yellow striped rocket, bursts into rainbow fireworks on hit
+행운 고양이	Lucky Cat
+손짓하는 고양이가 날아와 금화와 복주머니가 쏟아져요	A beckoning cat flies in and gold coins and lucky pouches pour out
+드래곤	Dragon
+꼬마 용이 날아와 불을 뿜어 불기둥이 솟아요	A baby dragon flies in and breathes a pillar of fire
+블랙홀	Black Hole
+주변을 빨아들이다가 보랏빛으로 폭발해요	Sucks in everything around, then explodes in purple
+수호천사	Guardian Angel
+날개 달린 천사가 내려와 빛기둥과 깃털이 쏟아져요	A winged angel descends with a pillar of light and falling feathers
+용암 운석	Lava Meteor
+갈라진 틈이 이글거리는 운석, 용암이 튀고 땅이 달아올라요	A meteor glowing through its cracks, lava splashes and the ground heats up
+불사조	Phoenix
+불꽃 날개의 불사조가 내리꽂혀 하늘까지 불기둥, 불깃털이 흩날려요	A phoenix with fiery wings dives down, a fire pillar to the sky and burning feathers scatter
+잭팟 머신	Jackpot Machine
+슬롯머신이 떨어져 777 대박! 금화 분수가 솟아요	A slot machine drops, 777 JACKPOT! A fountain of gold coins
+행성 충돌	Planet Crash
+고리 달린 행성이 떨어져 거대한 충격파가 연달아 퍼져요	A ringed planet falls and giant shockwaves spread one after another
+은하 고래	Galaxy Whale
+별빛 고래가 헤엄쳐 와 별의 물보라를 뿜어요	A starlight whale swims in and sprays a spout of stars
+방방	Bounce
+제자리에서 통통	Bounces in place
+빙글빙글	Spin
+제자리 회전	Spins in place
+흔들흔들	Wiggle
+좌우로 씰룩씰룩	Wiggles side to side
+꿀렁꿀렁	Squish
+납작해졌다 길쭉해졌다	Squashes flat, then stretches tall
+공중제비	Flip
+점프해서 한 바퀴	Jumps and does a flip
+둥실둥실	Float
+반짝이며 떠오름	Floats up, sparkling
+꾸벅 인사	Bow
+공손하게 꾸벅, 머리 위에 하트	A polite bow, with a heart overhead
+어질어질	Dizzy
+비틀비틀, 머리 위로 별이 빙글빙글	Wobbly, stars circling overhead
+문워크	Moonwalk
+미끄러지듯 뒤로 쓱쓱, 반짝이 발자국	Glides backwards, leaving sparkly footprints
+로켓 점프	Rocket Jump
+불꽃을 뿜으며 하늘로 슝 올랐다 쿵	Blasts into the sky on flames, then THUD
+돈비	Money Rain
+머리 위에서 금화가 쏟아져요	Gold coins pour down over your head
+초신성	Supernova
+빛을 모았다가 번쩍! 빛의 고리가 퍼져요	Gathers light, then FLASH! A ring of light spreads out
+이름만	Name only
+신입 광부	Rookie Miner
+말빨왕	Smooth Talker
+도박꾼	Gambler
+평화주의자	Pacifist
+미사일은 쏘지만	(but still fires missiles)
+잭팟 장인	Jackpot Master
+명사수	Sharpshooter
+마지막 생존자	Last Survivor
+광산왕	Mine King
+우주 여행자	Space Traveler
+첫 걸음	First Steps
+조준 연습생	Aim Trainee
+운 좋은 광부	Lucky Miner
+행성 관광객	Planet Tourist
+첫 폭파	First Blast
+눈치왕	Sharp Instincts
+기지 브레이커	Base Breaker
+예언자	Prophet
+베테랑	Veteran
+챔피언	Champion
+행성 파괴자	Planet Destroyer
+무결점	Flawless
+역전의 명수	Comeback King
+철인 광부	Iron Miner
+도박의 신	God of Gambling
+에이스 포병	Ace Gunner
+전설의 광부	Legendary Miner
+잭팟의 신	God of Jackpots
+은하 포병	Galactic Gunner
+우주 정복자	Conqueror of Space
+기본 색	Default Color
+원래 모습	Original look
+파스텔 스킨	Pastel Skin
+종족 레벨 3에서 열려요	Unlocks at race level 3
+황금 스킨	Golden Skin
+종족 레벨 5에서 열려요	Unlocks at race level 5
+종족 반짝이	Race Sparkles
+주변에 종족 색 반짝이가 맴돌아요. 종족 레벨 2에서 열려요	Race-colored sparkles swirl around you. Unlocks at race level 2
+모자	Hat
+얼굴	Face
+드릴	Drill
+미사일 테마	Missile Theme
+승리 춤	Victory Dance
+칭호	Title
+종족 스킨	Race Skin
+ 전용 반짝이	 sparkles
+ 파스텔 스킨	 pastel skin
+종족 레벨 4 보너스 별조각 100	Race level 4 bonus: 100 star shards
+ 황금 스킨	 golden skin
+구리	Copper
+사파이어	Sapphire
+에메랄드	Emerald
+다이아	Diamond
+별빛석	Starlight Stone
+운석	Meteorite
+돌멩이	Pebble
+바위족	Rock
+광맥 감각	Vein Sense
+슬롯 돌릴 때 4% 확률로 별빛석(900) 1개 덤	4% chance of a bonus Starlight Stone (900) on each slot spin
+광산	Mine
+광산에 붙어서 슬롯을 많이 돌릴수록 이득	The more you spin slots at the mine, the more you gain
+젤리족	Jelly
+말랑 기지	Squishy Base
+내 기지가 말랑해서 미사일을 맞으면 출렁 튕기며 피해 10% 감소 (-10 → -9)	Your base is squishy, so missiles bounce off with 10% less damage (-10 → -9)
+생존	Survival
+남보다 오래 버팀. 마지막 생존자 싸움에 강함	Lasts longer than others. Strong in the last-survivor fight
+기계족	Mech
+시세 분석	Market Analysis
+다음 시세가 오를지 내릴지 화살표로 보임 + 시세 폭등이 끝나자마자 다음 폭등 광석을 앎 (나만 봄)	Arrows show whether the next price will rise or fall + you learn the next boom ore as soon as a boom ends (only you see it)
+시세	Market
+팔 타이밍을 알고, 그 정보를 다른 사람에게 팔 수도 있음	Knows when to sell, and can even sell that info to others
+버섯족	Shroom
+포자 감지	Spore Sense
+유성이 떨어지기 시작할 때 착지 지점이 지도에 바로 보임 + 파편 위치 보임(스캐너 없이)	The landing spot shows on the map as soon as a meteor starts falling + fragment locations shown (no scanner needed)
+유성	Meteor
+유성 경쟁에서 몇 초 먼저 출발	Gets a few seconds' head start in meteor races
+소라족	Shell
+흥정	Haggling
+상인 가게 물건 전부 20% 할인 (미사일 1500 → 1200) + 내가 판 뒤 시세가 절반만 떨어짐	20% off everything at the merchant (missile 1500 → 1200) + prices drop only half as much after you sell
+상점	Shop
+미사일·방어막을 남보다 싸게, 같은 광석을 나눠 팔아도 값이 잘 안 떨어짐	Missiles and shields cheaper than others, and splitting sales of the same ore barely lowers the price
+솜털족	Fluff
+솜털 행운	Fluffy Luck
+슬롯이 꽝(셋 다 다름)이면 50% 확률로 솜털이 날려서 한 번 더 돌림 + 높이 뛰고 점프 키 꾹 누르면 활공	When a slot misses (all three different), 50% chance the fluff blows and you spin again + jumps high and glides when holding jump
+슬롯	Slots
+꽝이 잘 안 나와서 슬롯 수입이 꾸준함	Rarely misses, so slot income stays steady
+별족	Star
+별의 행운	Star Luck
+연구원 뽑기에서 좋은 게 더 잘 나옴 (전설 5% → 12%) + 연구소 강화 성공률 +5%p, 실패하면 다음 확률이 두 배로 오름(+10%p)	Better researcher pulls (Legend 5% → 12%) + lab upgrade success +5%p, and each failure raises the next chance twice as much (+10%p)
+뽑기	Gacha
+코인을 뽑기·강화에 쓸수록 이득	The more coins you spend on pulls and upgrades, the more you gain
+선인장족	Cactus
+산소 저장	Oxygen Storage
+산소가 절반 속도로 닳음. 기지에 덜 돌아가고 황무지 멀리 탐사	Oxygen drains at half speed. Return to base less and explore deep into the wasteland
+탐사	Exploration
+황무지 깊은 곳(좋은 광석)까지 오래 머무름	Stays long in the deep wasteland (where the good ores are)
+불꽃족	Flame
+불붙은 미사일	Fiery Missiles
+내가 쏜 미사일 피해 +20% (-10 → -12). 달리면 불길 자국이 남고, 밟은 사람은 누구나 잠깐 빨라짐	Your missiles deal +20% damage (-10 → -12). Running leaves a fire trail, and anyone who steps on it gets a short speed boost
+공격	Attack
+미사일 싸움에 강함. 남보다 적은 발로 기지를 부숨	Strong in missile fights. Destroys bases with fewer shots
+행성족	Planet
+중력 끌기	Gravity Pull
+유성이 떨어질 때 착지점 80m 안에 있으면 유성이 내 쪽으로 절반 휘어 옴 + 주변 14m의 작은 유성 파편과 황무지 광석이 나에게 끌려옴 (큰 덩이는 안 끌림)	If you're within 80m of a meteor's landing spot, it curves halfway toward you + small meteor fragments and wasteland ores within 14m are pulled to you (big chunks aren't)
+유성 싸움에서 작은 파편을 쓸어 담음	Sweeps up small fragments in meteor fights
+부엉이족	Owl
+밤눈	Night Vision
+황무지 시야가 훨씬 넓고, 주변 90m의 황무지 광석이 미니맵에 보임 + 황무지 광석을 캐면 2개	Much wider wasteland vision, wasteland ores within 90m show on the minimap + mining wasteland ores gives 2
+황무지에서 광석을 남보다 빨리 찾고 두 배로 캠	Finds wasteland ores faster than others and mines double
+유령족	Ghost
+유령 걸음	Ghost Step
+항상 20% 빠름. 대신 가방 18칸(-25%)	Always 20% faster. But only 18 bag slots (-25%)
+이동	Movement
+유성·탐사지점에 제일 먼저 도착. 자주 팔러 가야 함	First to reach meteors and exploration spots. Has to go sell often
+주황 불티 + 돌 조각 + 먼지	Orange sparks + rock chips + dust
+사탕 가루와 하트	Candy dust and hearts
+빛줄기 불티 (하늘·분홍)	Light-streak sparks (sky blue and pink)
+눈송이와 서리 김	Snowflakes and frosty mist
+무지개 반짝이	Rainbow sparkles
+꽃가루 + 꿀방울 + 윙윙	Pollen + honey drops + buzz
+금가루 + 튀는 동전	Gold dust + bouncing coins
+물보라 거품	Sea spray bubbles
+칙칙 증기 + 황동 불티	Puffing steam + brass sparks
+하늘색 번개 줄기 + 전기 고리	Sky-blue lightning bolts + electric rings
+보석 조각 + 무지개빛	Gem shards + rainbow light
+불길 + 불티 회오리	Flames + spark whirlwind
+소용돌이 성운 + 도는 행성	Swirling nebula + orbiting planets
+탈것에서 내려야 드릴을 쓸 수 있어요 (	Get off your vehicle to use the drill (
+근처에 캘 게 없어요. 황무지 광석 · 노천 광맥 · 유성 덩이 · 정체불명 원석 옆에서 꾹!	Nothing to mine nearby. Hold next to wasteland ore, surface veins, meteor chunks or mystery ore!
+가방이 꽉 찼어요. 상인에게 팔고 오세요	Your bag is full. Go sell to the merchant
+ (부엉이족)	 (Owl)
+ (노천 광맥)	 (surface vein)
+운석 +1	Meteorite +1
+ (덩이에 	 (
+개 남음)	 left in the chunk)
+이(가) 운석을 캤어요	 mined the meteorite
+콤보 x	Combo x
+ 캐는 중…	 mining…
+</b> 꾹: 드릴로 캐기	</b> hold: mine with drill
+탐사 삽	Exploration Shovel
+채굴 드릴	Mining Drill
+슬롯 행운	Slot Luck
+연구원	Researchers
+기지 장갑	Base Armor
+탈것 배터리	Vehicle Battery
+탐사 	Explore 
+초 · 보너스 광석 2개 	s · 2 bonus ores 
+캐기 속도 ×	Mining speed ×
+ · 슬롯 충전 -	 · slot charge -
+잭팟 확률 +	Jackpot chance +
+모든 연구원 효과 Lv +	All researcher effects Lv +
+미사일 피해 -	Missile damage -
+탈것 이동 거리 ×	Vehicle range ×
+탐사 삽을 들고 탐사할 때 더 빨리 파고, 보너스 광석이 2개 나올 때가 있어요	Dig faster when exploring with the shovel, and sometimes get 2 bonus ores
+R 꾹 직접 캐기가 빨라지고, 광산 슬롯 드릴 충전도 빨라져요	Hold-R mining gets faster, and the mine slot drill charges faster too
+광산 슬롯에서 잭팟(3개 같음)이 더 잘 터져요	Jackpots (three of a kind) hit more often at the mine slots
+내 연구원 전부 레벨이 오른 것처럼 효과가 세져요	All your researchers get stronger, as if they leveled up
+내 기지가 미사일에 덜 깎여요 (수리가 없으니 조금만)	Your base takes less missile damage (just a little, since there's no repair)
+탈것 배터리로 더 멀리 갈 수 있어요	Your vehicle battery goes farther
+이(가) 	: 
+대박 성공! 	GREAT success! 
+ 강화!	 upgrade!
+ 최대 강화 +5!	 maxed out at +5!
+운빨 강화	Lucky Upgrade
+코인을 넣고 +5까지 강화. 실패해도 <b>안 부서지고 안 내려가요</b> (코인만 날아감). 실패할수록 다음 확률이 <color=	Put in coins and upgrade up to +5. Failing <b>never breaks or downgrades</b> (you only lose the coins). Each failure raises the next chance by <color=
+%</color>씩 올라가고, 가끔 <color=#ffc93c><b>대박 성공(+2)</b></color>! 판 끝나면 초기화.	%</color>, and sometimes a <color=#ffc93c><b>GREAT success (+2)</b></color>! Resets when the match ends.
+<color=#ffc93c><b>대박 성공!</b></color> 	<color=#ffc93c><b>GREAT success!</b></color> 
+><b>성공!</b></color> 	><b>Success!</b></color> 
+>실패…</color> 그대로 +	>Failed…</color> stays at +
+. 다음 확률 <b>	. Next chance <b>
+%</b>로 올라감	%</b>
+>최대 강화!</color>  지금: 	>Max upgrade!</color>  Now: 
+지금 +	Now +
+최대 강화	Maxed out
+강화하기 (	Upgrade (
+코인 · 성공 	 coins · success 
+성공 확률: +1 	Success chance: +1 
+   (값 	   (cost 
+코인)	 coins)
+첫 잭팟	First Jackpot
+슬롯 드릴에서 3개를 맞추기	Match 3 on the slot drill
+잭팟 중독	Jackpot Addict
+잭팟 누적 10번	10 jackpots total
+다이아 비가 내려요	Raining Diamonds
+다이아몬드 3개로 잭팟	Jackpot with 3 diamonds
+오늘은 운이 없네	Not My Day
+꽝 5번 연속	5 misses in a row
+손목이 남아나질 않아	My Poor Wrist
+슬롯 누적 500번 돌리기	Spin the slots 500 times total
+장사	Trade
+광물 재벌	Mineral Tycoon
+광석을 팔아 누적 10,000코인 벌기	Earn 10,000 coins total from selling ore
+한 방에 팔아치우기	Sell It All at Once
+한 번에 2,000코인어치 팔기	Sell 2,000 coins' worth in one go
+주머니가 두둑	Deep Pockets
+코인 5,000개를 한꺼번에 들고 있기	Hold 5,000 coins at once
+별똥별 사냥꾼	Shooting Star Hunter
+떨어진 운석 줍기	Pick up a fallen meteorite
+운석 수집가	Meteorite Collector
+운석 누적 30개 줍기	Pick up 30 meteorites total
+베팅	Betting
+초록 0의 기적	Miracle of Green 0
+룰렛에서 초록(0)을 맞히기 (×20)	Hit green (0) on roulette (×20)
+럭키 세븐	Lucky Seven
+주사위에서 합 7을 맞히기	Bet on a dice total of 7 and win
+탈락한 뒤 우승자 베팅 맞히기	Win a winner bet after being eliminated
+탕진잼	Blew It All
+라운지에서 코인을 0개까지 날리기	Lose all your coins in the lounge
+연구소	Lab
+전설의 등장	A Legend Appears
+전설 등급 연구원 뽑기 또는 탈것 전설 업그레이드	Pull a legendary researcher or upgrade a vehicle to legendary
+만렙 연구원	Max-Level Researcher
+연구원 하나를 최대 레벨까지 강화	Upgrade a researcher to max level
+차고가 꽉 찼어요	Garage Is Full
+한 판에 탈것 4종 모두 모으기	Collect all 4 vehicles in one match
+전투	Combat
+발사!	Fire!
+미사일 처음 쏘기	Fire your first missile
+첫 격파	First Takedown
+내 미사일로 상대 기지 부수기	Destroy an enemy base with your missile
+철거 전문가	Demolition Expert
+한 판에 기지 3개 부수기	Destroy 3 bases in one match
+속사포	Rapid Fire
+한 판에 미사일 10번 쏘기	Fire 10 missiles in one match
+미사일 명중 누적 30번	Land 30 missiles total
+승리	Victory
+판에서 이기기	Win a match
+흠집 하나 없이	Not a Scratch
+기지 체력이 가득 찬 채로 이기기	Win with full base HP
+구사일생	Narrow Escape
+기지 체력 20 이하로 버텨서 이기기	Win while holding on at 20 base HP or less
+평화주의자?	Pacifist?
+미사일을 한 발도 안 쏘고 이기기	Win without firing a single missile
+대혼전의 왕	King of Chaos
+6명 판에서 이기기	Win a 6-player match
+광산의 전설	Legend of the Mine
+누적 10번 이기기	Win 10 times total
+숨 참기 실패	Couldn't Hold My Breath
+산소가 바닥나 기지로 끌려가기	Run out of oxygen and get dragged back to base
+12종족 체험단	12-Race Tester
+12종족으로 모두 한 판씩 하기	Play one match with each of the 12 races
+종족 마스터	Race Master
+12종족으로 모두 이기기	Win with all 12 races
+소통	Social
+여기는 광부, 오버	Miner Here, Over
+무전으로 한 명에게 말 걸기	Talk to someone over the radio
+전체 방송	Broadcast
+전체 방송으로 모두에게 말하기	Talk to everyone with a broadcast
+친구를 이겼다	Beat a Friend
+온라인 판에서 이기기	Win an online match
+같이 하자	Let's Play Together
+스팀 친구 초대 창 열기	Open the Steam friend invite window
+거래	Trading
+첫 거래	First Trade
+다른 광부와 거래 성사시키기	Complete a trade with another miner
+단골 거래처	Regular Partner
+거래 누적 20번	20 trades total
+큰손	Big Spender
+한 번 거래로 시세 3,000코인어치 이상 받기	Receive 3,000+ coins' worth in a single trade
+말빨의 달인	Master Negotiator
+준 것의 두 배 이상 값어치를 받아 내기 (300코인어치 이상 줬을 때)	Get back twice the value you gave (when giving 300+ coins' worth)
+산타 광부	Santa Miner
+아무것도 안 받고 선물만 주기	Give a gift without receiving anything
+업적 	Achievements 
+>업적 달성!</color>	>Achievement unlocked!</color>
+<color=#fff38a>보상: 	<color=#fff38a>Reward: 
+<b>업적</b>  	<b>Achievements</b>  
+  <color=#7dffa8>· 스팀 연결됨</color>	  <color=#7dffa8>· Steam connected</color>
+??? (숨은 업적)	??? (hidden achievement)
+별조각 +	Star shards +
+상인 가게	Merchant
+발사 관제실	Launch Control
+베팅 라운지	Betting Lounge
+낮음	Low
+높음	High
+최고	Ultra
+ FPS  ·  최저 	 FPS  ·  worst 
+십자↑	D-pad↑
+십자↓	D-pad↓
+십자←	D-pad←
+십자→	D-pad→
+왼스틱↑	L-stick↑
+왼스틱↓	L-stick↓
+왼스틱←	L-stick←
+왼스틱→	L-stick→
+Jackpot Survival 온라인 방에서 노는 중	Hanging out in a Jackpot Survival online room
+스팀 초대를 받았어요. 지금 판이 끝나면 그 방으로 가요	Got a Steam invite. You'll join that room when this match ends
+스팀 친구 초대	Invite Steam Friends
+스팀 오버레이(Shift+Tab)가 켜져야 열려요. 안 열리면 아래 목록에서 바로 초대하세요.</color>	Opens only if the Steam overlay (Shift+Tab) is enabled. If it doesn't open, invite directly from the list below.</color>
+친구 목록 ▸	Friends ▸
+<b>스팀 친구</b>	<b>Steam Friends</b>
+<b>방에 있는 스팀 친구</b>	<b>Steam Friends in Rooms</b>
+접기	Hide
+<color=#7dffa8>Jackpot Survival 방에 있음</color>	<color=#7dffa8>In a Jackpot Survival room</color>
+<color=#ffd166>Jackpot Survival 하는 중</color>	<color=#ffd166>Playing Jackpot Survival</color>
+온라인</color>	Online</color>
+같은 방</color>	Same room</color>
+<color=#7dffa8>보냄 ✓</color>	<color=#7dffa8>Sent ✓</color>
+초대	Invite
+참가	Join
+지금 온라인인 스팀 친구가 없어요.	No Steam friends are online right now.
+Jackpot Survival 방에 있는 친구가 없어요.\n친구가 방을 만들면 여기 떠요.	No friends are in a Jackpot Survival room.\nThey'll show up here when a friend makes a room.
+15분 경과! 이제 미사일 피해 ×2	15 minutes passed! Missile damage is now ×2
+25분 경과! 이제 미사일 피해 ×3	25 minutes passed! Missile damage is now ×3
+기지에서 산소 충전 중	Recharging oxygen at base
+산소 부족! 기지로 텔레포트…	Out of oxygen! Teleporting to base…
+ 산소 바닥 → 기지로 텔레포트	 ran out of oxygen → teleported to base
+산소 바닥 패널티: 	Out-of-oxygen penalty: can't move for 
+초 동안 못 움직여요	 seconds
+전설 미사일! 	Legendary missile! 
+ (홈 화면 꾸미기에서 써요)	 (use it in Customize on the home screen)
+새로 열림: 	New unlock: 
+>켜짐</color>	>On</color>
+>꺼짐</color>	>Off</color>
+>종족 Lv 2</color>	>Race Lv 2</color>
+>장착 중</color>	>Equipped</color>
+>가지고 있음</color>	>Owned</color>
+>종족 Lv 	>Race Lv 
+>잠김</color> <color=	>Locked</color> <color=
+>잠김 · 	>Locked · 
+꾸미기 상점	Cosmetic Shop
+별조각 · 테스트 기록 	Star shards · Trial records 
+테스트 모드: 전부 열림	Test mode: everything unlocked
+◀ 홈으로	◀ Home
+나	Me
+드래그해서 돌려보기	Drag to rotate
+다음 레벨까지 	Next level in 
+최고 레벨!	Max level!
+아이템을 누르면 왼쪽에서 미리 볼 수 있어요	Click an item to preview it on the left
+종족 스킨은 종족마다 따로예요. 지금은 	Race skins are per race. Right now only the 
+ 것만 바뀌고, 	 one changes, and it shows when you transform into 
+으로 변신할 때 보여요. ◀ ▶ 로 다른 종족도 골라 두세요. 종족 레벨 = 그 종족 적응 기록 (그 종족으로 한 판 수)	. Use ◀ ▶ to pick other races too. Race level = your adaptation record for that race (matches played as it)
+판에서 어떤 종족이 걸려도 자동으로 적용돼요. 별조각은 판이 끝나면 순위, 잭팟, 명중, 버틴 시간만큼 받아요.	Applied automatically to whatever race you get in a match. Star shards are earned at the end of a match for rank, jackpots, hits and time survived.
+사기	Buy
+이름 앞에 붙는 칭호	A title shown before your name
+ 테스트 기록] 	 trial record] 
+끄기	Turn off
+켜기	Turn on
+종족 Lv 2	Race Lv 2
+✓ 장착 중	✓ Equipped
+장착하기	Equip
+ 사기	 Buy
+별조각 	Need 
+ 모자라요	 more star shards
+잠김	Locked
+되돌리기	Revert
+켜짐	On
+꺼짐	Off
+장착 중	Equipped
+보유	Owned
+종족 Lv 	Race Lv 
+잠김 	Locked 
+>변신 이주민들의 새 행성 적응 테스트 · 슬롯은 운, 승부는 말빨</color>	>A new-planet adaptation test for shapeshifting migrants · Slots are luck, winning is talk</color>
+게임 시작	Start Game
+친구와 플레이	Play with Friends
+>혼자 컴퓨터와 · 친구 방 만들기/코드로 참가</color>	>Solo vs. computer · Make a friend room / join with a code</color>
+꾸미기  <color=#fff38a>★ 	Customize  <color=#fff38a>★ 
+게임 방법 닫기	Close How to Play
+게임 방법	How to Play
+튜토리얼	Tutorial
+설정	Settings
+나가기	Quit
+<b>이주 적응 테스트</b>: 고향 별을 잃은 우리는 변신 이주민! 판마다 다른 종족으로 변신해 새 행성에서 살아 봐요\n	<b>Migration Adaptation Test</b>: We lost our home star and became shapeshifting migrants! Each match, transform into a different race and try living on a new planet\n
+<b>목표</b>: 정착권은 한정! 미사일로 상대 기지를 전부 부수고 끝까지 버티기. 시간제한 없음\n	<b>Goal</b>: Settlement permits are limited! Destroy every rival base with missiles and outlast everyone. No time limit\n
+기지 체력 	Base HP 
+, 0이 되면 탈락 (모선에서 관전하면서 베팅 가능)\n\n	; at 0 you're out (you can watch from the mothership and bet)\n\n
+1. <b>광산</b>에 들어가 슬롯 드릴로 광석 캐기\n	1. Enter the <b>Mine</b> and dig ore with the slot drill\n
+2. <b>상인 가게</b>(모선 보급관)에서 팔기 (많이 팔리면 시세가 내려가요)\n	2. Sell at the <b>Merchant</b> (the mothership quartermaster) (selling a lot lowers the price)\n
+3. 코인으로 <b>발사 관제실</b> 미사일, <b>연구소</b> 연구원 뽑기(채굴 연구원은 기지에서 자동 채굴)·운빨 강화, <b>베팅 라운지</b> 도박\n	3. Spend coins on missiles at <b>Launch Control</b>, researcher pulls (mining researchers auto-mine at your base) and lucky upgrades at the <b>Lab</b>, and gambling at the <b>Betting Lounge</b>\n
+4. 산소는 계속 닳아요. <b>내 기지</b>에서 충전\n	4. Oxygen keeps draining. Recharge at <b>your base</b>\n
+5. 유성이 떨어지면 드릴(	5. When a meteor falls, the first to mine it with the drill (hold 
+ 꾹)로 먼저 캐는 사람이 임자\n\n	) keeps it\n\n
+프로토타입	Prototype
+지도  <size=14><color=	Map  <size=14><color=
+>M 또는 Esc 로 닫기</color></size>	>Close with M or Esc</color></size>
+>황무지 (산소 빨리 닳음)</color>	>Wasteland (oxygen drains faster)</color>
+초)	s)
+흑요석(금·에메랄드·다이아) · 산소 조심	Obsidian (gold, emerald, diamond) · watch your oxygen
+보물 상자 · 유사 조심	Treasure chests · watch for quicksand
+><b>마을</b> (오른쪽 확대 →)</color>	><b>Village</b> (zoomed in on the right →)</color>
+>마을</color>	>Village</color>
+예언된 유성	Prophesied meteor
+내 기지	My base
+ 기지	's base
+<b>나</b>	<b>Me</b>
+<b>마을 확대</b>	<b>Village close-up</b>
+><b>탈락</b></color> · 관전: <b>	><b>Eliminated</b></color> · Watching: <b>
+베팅하기	Place a bet
+보통 속도	Normal speed
+빨리 감기 ×3	Fast forward ×3
+홈으로	Home
+메뉴 (게임은 계속돼요)	Menu (the game keeps going)
+일시정지	Paused
+계속하기	Resume
+플레이어 (음소거·신고)	Players (mute · report)
+홈 화면으로	Back to home
+게임 끄기	Quit game
+온라인 게임! 말빨로 협상하고 미사일로 끝내요	Online match! Negotiate with your words and finish with missiles
+이(가) 운석을 주웠어요	 picked up a meteorite
+가방 꽉 참! 운석을 못 담아요	Bag full! Can't carry the meteorite
+운석 	Meteorite 
+개 획득!	 obtained!
+ 님이 나갔어요	 left the game
+(방장)	(host)
+내가 새 방장이 됐어요! 게임은 그대로 이어져요	You're the new host! The game continues
+방장이 나가서 게임이 끝났어요	The host left, so the game ended
+밖으로 나가기	Go outside
+ 들어가기	: enter
+슬롯 드릴 돌리기	Spin the slot drill
+상인에게 광석 팔기 · 물건 사기	Sell ore to the merchant · Buy items
+연구원 뽑기 · 운빨 강화	Researcher pulls · Lucky upgrades
+미사일 발사 (상인에게서 산 미사일)	Fire missiles (bought from the merchant)
+룰렛	Roulette
+우승자 베팅	Winner bet
+소리	Sound
+화면	Display
+조작	Controls
+효과	Effects
+>바꾸면 바로 적용 · 자동 저장 · Esc 닫기</color>	>Changes apply instantly · auto-saved · Esc to close</color>
+이 탭 기본값으로	Reset this tab
+닫기	Close
+전체 볼륨	Master volume
+배경음악	Music
+효과음	Sound effects
+음성 채팅 (다른 사람 목소리)	Voice chat (other players)
+>지금 나오는 곡: 	>Now playing: 
+>곡은 장소마다 바뀌어요: 홈 · 마을 · 황무지 · 건물 5곳 · 내 기지가 위험할 때</color>	>Music changes by place: home · village · wasteland · 5 buildings · when your base is in danger</color>
+홈 화면	Home screen
+마을	Village
+황무지	Wasteland
+베팅 라운지 (재즈)	Betting Lounge (jazz)
+기지 위험!	Base in danger!
+준비 중…	Loading…
+그래픽 품질	Graphics quality
+>낮음: 그림자 끔 · 최고: 부드러운 그림자 멀리까지 + 계단 현상 줄이기</color>	>Low: no shadows · Ultra: soft shadows far away + anti-aliasing</color>
+화면 모드	Display mode
+전체 화면	Fullscreen
+창 모드	Windowed
+해상도	Resolution
+화면 적용	Apply
+적용됨 (	Applied (
+최대 프레임	Max frame rate
+무제한	Unlimited
+수직 동기화 (화면 찢어짐 방지)	V-Sync (prevents screen tearing)
+FPS 표시 (화면 위쪽, 렉 확인용)	Show FPS (top of screen, for checking lag)
+글씨·버튼 크기	Text & button size
+마우스 감도	Mouse sensitivity
+배	x
+마우스 위아래 반전	Invert mouse Y
+마우스 시점 (커서 숨김, Alt 누르면 커서) · 끄면 드래그로 시점	Mouse look (hidden cursor, hold Alt for cursor) · off = drag to look
+캐릭터를 가리는 건물 반투명하게	Make buildings that hide your character see-through
+게임패드 시점 감도	Gamepad look sensitivity
+(패드 연결됨)	(gamepad connected)
+게임패드 오른스틱 위아래 반전	Invert gamepad right stick Y
+>이동·행동·단축칸·음성 키는 키 설정에서 바꿔요</color>	>Change movement, action, hotbar and voice keys in Key Bindings</color>
+키 설정 열기	Open Key Bindings
+카메라 연출 (흔들림, 화면 전환)	Camera effects (shake, transitions)
+Unity 툰 셰이더 (시험용)	Unity Toon Shader (experimental)
+>다음 판(홈 화면으로 → 새 게임)부터 적용돼요</color>	>Applies from the next match (Home → new game)</color>
+Kenney 효과음 (동전, 점프, 줍기)	Kenney sound effects (coins, jumps, pickups)
+발소리	Footsteps
+황무지 소품 (Props 폴더 모델)	Wasteland props (Props folder models)
+>트윈: 	>Tween: 
+DOTween 사용 중	Using DOTween
+기본 (DOTween 설치하면 자동 사용)	Default (DOTween is used automatically if installed)
+ · 스팀: 	 · Steam: 
+연결됨	Connected
+연결 안 됨	Not connected
+준비 중	coming soon
+처음 켤 때는 스팀 언어에 맞춰 자동으로 골라요.	On first launch, the language is picked automatically from your Steam language.
+일부 글씨(아이템 이름 등)는 게임을 다시 켜면 바뀌어요.	Some text (item names, etc.) changes after restarting the game.
+코인, 가끔 지정 미사일	Coins, sometimes a targeted missile
+사파이어 · 입구 안에선 산소 충전	Sapphire · oxygen recharges inside the entrance
+희귀 광석 + 다음 유성 위치 예언	Rare ore + prophecy of the next meteor
+은 · 분출 때 올라서면 산소 가득	Silver · stand on it during an eruption for full oxygen
+금/에메랄드 · 주변 광석은 그냥 주움	Gold/emerald · nearby ore is picked up automatically
+광석/산소 포자 · 작은 버섯은 트램펄린	Ore/oxygen spores · small mushrooms are trampolines
+동쪽	east
+북동쪽	northeast
+북쪽	north
+북서쪽	northwest
+서쪽	west
+남서쪽	southwest
+남쪽	south
+남동쪽	southeast
+간헐천 · 분출 중!	Geyser · erupting!
+간헐천 · 분출까지 	Geyser · erupts in 
+초	s
+얼음 동굴 · 산소 충전	Ice Cave · oxygen recharge
+ — 다시 탐사 가능까지 	 — explorable again in 
+ 탐사하기  (	 explore  (
+간헐천 분출! 산소 가득	Geyser eruption! Oxygen full
+: 누가 이미 뒤졌어요. 	: someone already searched it. Try again in 
+초 뒤 다시	s
+코인	 coins
+지정 미사일	Targeted missile
+예언: 다음 유성은 마을에서 	Prophecy: the next meteor lands 
+ 약 	 of the village, about 
+m (지도에 표시, 나만 보임)	m away (on the map, only you see it)
+산소 +40	Oxygen +40
+ 탐사: 	 explored: 
+가방이 꽉 차서 못 담음	bag full, couldn't carry
+황금 유성 낙하!! 가운데 황금 덩이를 먼저 깨면 +	Golden meteor incoming!! Break the gold chunk in the middle first for +
+ 코인	 coins
+유성 낙하! 하늘을 봐요	Meteor incoming! Look at the sky
+행성족 중력! 유성이 내 쪽으로 끌려와요	Planet gravity! The meteor is being pulled toward you
+의 중력에 유성이 끌려가요!	's gravity is pulling the meteor!
+황금 유성 착지! 빛기둥으로 가요	Golden meteor landed! Head for the pillar of light
+유성 착지! 위치가 지도에 표시됐어요	Meteor landed! Its location is marked on the map
+유성 착지! 어디 떨어졌는지 기억나요?	Meteor landed! Remember where it fell?
+내가	You
+이(가)	
+ 큰 미사일	 launched a big missile
+ 미사일	 launched a missile
+ 발사 → 	 → 
+대박 미사일! 피해 	Critical missile! Damage ×
+ 피격 -	 hit -
+ 체력 -	 HP -
+ (남은 	 (left 
+미사일을 샀어요	Bought a missile
+이(가) 광석을 팔았어요 (+	 sold ore (+
+에게 	: bet 
+코인 걸었어요 (맞히면 ×	 coins (if right ×
+탈락한 	Eliminated player 
+이(가) 우승자 베팅을 했어요	 placed a winner bet
+ 파괴! 	 destroyed! 
+ 탈락시켰어요	 knocked them out
+꽝	miss
+드릴 충전 중… 	Drill charging… 
+<color=#ffd76a>솜털 행운! 꽝이 날아가고 한 번 더</color> → 	<color=#ffd76a>Fluffy luck! The miss blew away, spin again</color> → 
+잭팟! 	JACKPOT! 
+두 개 일치! 	Two match! 
+꽝… 	Miss… 
+ · 광맥 감각: 별빛석!	 · Vein Sense: Starlight Stone!
+ (가방 꽉 차서 	 (bag full, dropped 
+개 버림)	)
+초록	green
+빨강	red
+검정	black
+합 	Total 
+기절 	Stunned 
+패널티 	Penalty 
+산소	Oxygen
+가방	Bag
+비어 있음	Empty
+드릴 충전	Drill charge
+스캐너	Scanner
+지정 미사일 ×	Targeted missile ×
+방어막	Shield
+산소팩 ×	Oxygen pack ×
+미사일 ×	Missile ×
+큰 미사일 ×	Big missile ×
+남은 기지 	Bases left 
+><b>미사일 피해 ×	><b>Missile damage ×
+ · 25분부터 ×3	 · ×3 from 25 min
+15분부터 미사일 피해 ×2	Missile damage ×2 from 15 min
+>탈락</color>	>Out</color>
+ 코인</color>	 coins</color>
+>미사일 	>Missiles 
+개 보유</color>	 owned</color>
+>미사일 살 돈 있음</color>	>Can afford a missile</color>
+숫자·막대 = 기지 체력 (0이면 탈락)	Number & bar = base HP (0 means out)
+쾅! 원석 폭발로 기절… 	BOOM! Stunned by the ore explosion… 
+산소 바닥 패널티… 	Out-of-oxygen penalty… 
+M 큰 지도	M Big map
+포자 감지: 유성 착지 	Spore Sense: meteor landing 
+산소! 기지 	Oxygen! Base 
+ 코인</b></color>	 coins</b></color>
+광산 슬롯	Mine Slots
+3개 같으면 대박(그 광석 9개), 2개 같으면 그 광석 2개, 다 다르면 꽝(돌멩이 2개). 드릴 충전 1개 소모.	3 of a kind = jackpot (9 of that ore), 2 of a kind = 2 of that ore, all different = miss (2 pebbles). Uses 1 drill charge.
+>바위족: 가끔 별빛석 덤!</color>	>Rock: sometimes a bonus Starlight Stone!</color>
+돌리기 (	Spin (
+  드릴 충전 <b>	  Drill charge <b>
+</b>   가방 <b>	</b>   Bag <b>
+내 슬롯 확률: 	My slot odds: 
+>슬롯 행운 +	>Slot Luck +
+: 잭팟 +	: jackpot +
+ (연구소 운빨 강화 '슬롯 행운'으로 잭팟 확률 UP)	 (Lab lucky upgrade 'Slot Luck' raises jackpot odds)
+대기 이주민들의 내기판 · 누가 끝까지 버틸까?   	The waiting migrants' betting table · Who will last to the end?   
+건 금액	Bet amount
+빨강 ×2	Red ×2
+검정 ×2	Black ×2
+초록(0) ×20	Green (0) ×20
+0~24 중 하나. 홀수 빨강, 짝수 검정, 0은 초록	One of 0–24. Odd is red, even is black, 0 is green
+주사위 	Dice 
+낮음 2~6 ×2.2	Low 2–6 ×2.2
+딱 7 ×5	Exactly 7 ×5
+높음 8~12 ×2.2	High 8–12 ×2.2
+<b>마지막까지 살아남을 사람</b>을 맞히면 건 돈 × <b>	Guess <b>who survives to the end</b> and win your bet × <b>
+</b> (지금 남은 기지 수). 한 판에 한 번, 탈락해도 걸 수 있어요.	</b> (bases left right now). Once per match, even after you're eliminated.
+ (체력 	 (HP 
+베팅한 사람: 	Bettors: 
+ · 누구한테 걸었는지는 말로 떠보세요.	 · Find out who they bet on by talking.
+우주선 잔해	Spaceship Wreck
+얼음 동굴	Ice Cave
+고대 유적	Ancient Ruins
+간헐천	Geyser
+노천 광맥	Surface Vein
+버섯 숲	Mushroom Forest
+상인 · 모선 보급관	Merchant · Mothership Quartermaster
+연구소 · 모선 과학팀	Lab · Mothership Science Team
+발사대	Launch Pad
+ (파괴됨)	 (destroyed)
+적응 테스트 시작! 상대 기지를 전부 부수고 끝까지 버티면 정착권 획득	Adaptation test begins! Destroy every rival base and survive to win a settlement permit
+으로 변신 완료! 능력: 	 transformation complete! Ability: 
+광산에서 슬롯을 돌려 광석을 캐 보세요 (E)	Spin the slots at the mine to dig ore (E)
+유성 받기	Meteor Catch
+슬롯 대결	Slot Duel
+얼음판 밀어내기	Ice Push
+달리기 경주	Race
+황무지 어딘가	Somewhere in the wasteland
+얼음 동굴 안 경기장	Arena inside the Ice Cave
+광장 출발 · 맵 곳곳	Start at the plaza · all over the map
+하늘에서 광석이 쏟아져요. 떨어진 광석 위로 지나가면 주워요	Ore rains from the sky. Run over fallen ore to pick it up
+좋은 광석일수록 점수가 커요 (구리 1 ~ 다이아 10점)	Better ore scores more (copper 1 ~ diamond 10 pts)
+회색 돌덩이는 피하세요! 맞으면 잠깐 기절	Avoid the gray rocks! Getting hit stuns you briefly
+주운 광석은 그대로 내 가방에 들어가요	Ore you pick up goes straight into your bag
+초 동안 점수가 제일 높은 사람이 1등	 seconds: highest score wins
+다 같이 동시에 슬롯을 	Everyone spins the slots together 
+번 돌려요	 times
+ 키로 레버를 당겨요 (안 당기면 알아서 돌아가요)	 key pulls the lever (it spins on its own if you don't)
+3개 같으면 대박 30점+, 2개 같으면 10점+, 비싼 광석일수록 더 큼	3 of a kind = jackpot 30+ pts, 2 of a kind = 10+ pts, pricier ore scores more
+나온 광석은 보통 슬롯처럼 그대로 가방에! 합계 점수가 제일 높은 사람이 1등	The ore you get goes into your bag like normal slots! Highest total score wins
+미끄러운 얼음판 위에서 서로 밀어 떨어뜨려요	Push each other off the slippery ice
+ 키로 몸통 박치기 (잠깐 쉬었다 다시 쓸 수 있음)	 key to body-slam (short cooldown)
+얼음판은 고리 3개! 	The ice has 3 rings! At 
+초에 바깥 고리, 	s the outer ring, at 
+초에 가운데 고리가 깨져서 떨어져요	s the middle ring breaks and falls
+목숨 	Lives: 
+개! 떨어지면 한 번은 다시 올라와요. 마지막까지 남은 사람이 1등	! Fall once and you climb back up. Last one standing wins
+광장에서 출발! 마을 건물과 황무지 탐사지점 	Start at the plaza! Tag village buildings and wasteland spots, 
+곳을 번갈아 찍고 광장으로 돌아와요	 in total, then return to the plaza
+찍을 곳은 판마다 달라요. 다음 장소 이름이 화면 위에 나와요 (길을 알면 유리!)	The spots change every match. The next spot's name shows at the top of the screen (knowing the way helps!)
+모두 똑같은 경주용 호버보드를 타요. 	Everyone rides the same racing hoverboard. 
+ 부스트는 	 boost lasts 
+초, 쓰고 나면 	s, then you rest for 
+초 쉬어야 해요	s
+장소 앞 깃발 문을 지나면 찍혀요. 종족 능력은 써도 돼요. 먼저 광장에 돌아온 사람이 1등	Pass through the flag gate in front of a spot to tag it. Race abilities are allowed. First back to the plaza wins
+전반전 끝! 하프타임 미니게임\n	First half over! Halftime minigame\n
+전반전 끝! 하프타임: 	First half over! Halftime: 
+탈락해서 이번 미니게임은 구경만 해요	You're eliminated, so you'll just watch this minigame
+ 키로 레버 당기기!	 key: pull the lever!
+ 키로 몸통 박치기!	 key: body-slam!
+출발! 첫 장소: 	Go! First spot: 
+광석을 주워요! 회색 돌덩이는 피하기	Grab the ore! Avoid the gray rocks
+미니게임 1등! +	Minigame 1st place! +
+ 코인 + 미사일 	 coins + missile 
+개	
+미니게임 	Minigame #
+등! +	! +
+ 미니게임 1등!	 is minigame 1st!
+후반전 시작!	Second half begins!
+돌덩이에 맞았어요! 잠깐 기절	Hit by a rock! Stunned briefly
+점 	 pts 
+대박!	JACKPOT!
+2개 일치	2 match
+광석 받음: 	Ore received: 
+바깥 얼음 고리가 깨지려 해요! 안쪽으로!	The outer ice ring is about to break! Move inward!
+가운데 고리도 깨져요! 한가운데로!	The middle ring is breaking too! Go to the center!
+다시 올라왔어요! 목숨 	Back up! Lives left: 
+개 남음	
+ 떨어졌다가 다시 올라옴 (목숨 	 fell and climbed back (lives 
+으앗, 떨어졌어요!	Whoa, you fell!
+ 탈락! 얼음판 밖으로	 is out! Off the ice
+통신탑	Comm Tower
+광장	Plaza
+결승 · 광장	Finish · Plaza
+결승!	Finish!
+ 결승 	 finished #
+등!	!
+얼음 동굴 경기장	Ice Cave Arena
+시작!	GO!
+<b>미니게임 · 	<b>Minigame · 
+ · 바깥 고리 깨지기까지 	 · outer ring breaks in 
+ · 가운데 고리 깨지기까지 	 · middle ring breaks in 
+ · 마지막 고리!	 · last ring!
+결승! 광장으로	Finish! To the plaza
+다음: 	Next: 
+   그다음: 	   Then: 
+부스트 중! 	Boosting! 
+부스트 충전 	Boost recharging 
+ 부스트 준비!	 Boost ready!
+몸통 박치기 	Body-slam 
+ 몸통 박치기 준비!	 Body-slam ready!
+떨어졌어요. 끝날 때까지 구경해요	You fell. Watch until it's over
+점	 pts
+탈락 	Out #
+번째	
+결승 	Finished #
+등	
+곳	
+미니게임 순위	Minigame ranking
+결과!	Results!
+ 키로 레버 당기기!  (	 key: pull the lever!  (
+다른 사람 기다리는 중… 	Waiting for others… 
+</b>점	</b> pts
+레버 당기기 (	Pull the lever (
+>전반전 끝! 하프타임 미니게임</color>	>First half over! Halftime minigame</color>
+장소: 	Place: 
+  ·  하는 동안 산소 안 닳고 미사일도 멈춰요	  ·  Oxygen doesn't drain and missiles pause during the game
+>상품</color>  1등 	>Prizes</color>  1st 
+코인 + 미사일 	 coins + missile 
+개 · 2등 	 · 2nd 
+ · 3등 	 · 3rd 
+ · 나머지 	 · others 
+  (잃는 건 없어요)	  (you can't lose anything)
+초 뒤 자동 시작	s until auto start
+준비 완료! 기다리는 중…	Ready! Waiting…
+준비 완료 (	Ready (
+탈락해서 구경만 해요	You're eliminated, just watching
+번째 탈락	 out
+끝까지 생존	Survived to the end
+미니게임 결과 · 	Minigame results · 
+<color=#ffd23c>1등</color>	<color=#ffd23c>1st</color>
+<color=#d8e0ea>2등</color>	<color=#d8e0ea>2nd</color>
+<color=#e09a5a>3등</color>	<color=#e09a5a>3rd</color>
+ + 미사일	 + missile
+초 뒤 원래 자리로 돌아가요	s until you return to where you were
+유성 스캐너	Meteor Scanner
+미사일	Missile
+큰 미사일	Big Missile
+산소팩	Oxygen Pack
+ · 배터리 	 · battery 
+% (약 	% (about 
+m, 달리면 절반)	m, half when running)
+ 꾹: 황무지 광석 · 노천 광맥 · 유성 덩이 캐기	 hold: mine wasteland ore · surface veins · meteor chunks
+들고 탐사 → 3초가 	Hold while exploring → 3s becomes 
+초, 광석 +1	s, ore +1
+ (강화 +	 (upgrade +
+: 내 기지로 순간이동	: teleport to your base
+떨어진 유성 위치가 보여요	Shows where meteors fell
+발사 관제실에서 랜덤 상대에게 발사 (	Fire at a random rival from Launch Control (
+개)	)
+발사 관제실에서 상대를 골라 발사 (	Pick a rival and fire from Launch Control (
+발사 관제실에서 랜덤 상대에게 발사, 피해 	Fire at a random rival from Launch Control, damage ×
+배 (	 (
+켜져 있음: 다음에 맞는 미사일 피해 절반 (요격은 안 통함)	Active: halves the damage of the next missile that hits (doesn't work on interceptions)
+: 산소 가득 (	: oxygen full (
+: 착용/벗기 · 착용 중 	: wear/remove · while wearing, 
+ 꾹 = 비행	 hold = fly
+: 설치 (멀리 있으면 불러오기) → 	: place (calls it over if far) → 
+ 타기 → 	 ride → 
+ 내리기	 get off
+탐사 중… (탐사 삽을 들면 훨씬 빨라요)	Exploring… (much faster holding the shovel)
+: 누가 먼저 뒤졌어요!	: someone searched it first!
+삽 보너스: 	Shovel bonus: 
+>빈 손</color>	>Empty hands</color>
+ 탐사 중…	 exploring…
+가방 	Bag 
+>B 닫기</color>	>B to close</color>
+>도구</color>	>Tools</color>
+>광석</color>	>Ore</color>
+지금 다 팔면 약 <b>	Sell everything now for about <b>
+</b> 코인	</b> coins
+ · 기지 창고 	 · base storage 
+지금 시세 	Current price 
+⚠ 내 기지로 미사일 접근!	⚠ Missile incoming at your base!
+  (방어 연구원 요격 	  (defense researcher interception 
+잭팟!	JACKPOT!
+내	Your
+ 방어 연구원이 미사일 요격!	's defense researcher intercepted a missile!
+요격 성공!	Intercepted!
+적응 성공!	Adapted!
+ 적응 성공	 adapted
+앞으로	Forward
+뒤로	Back
+왼쪽으로	Left
+오른쪽으로	Right
+달리기	Run
+점프 / 제트팩 비행	Jump / jetpack flight
+상호작용 / 들어가기 / 타기	Interact / enter / ride
+행동	Action
+드릴로 캐기 (꾹 누르기)	Mine with drill (hold)
+손에 든 것 사용 / 설치 / 내리기	Use / place / drop held item
+슬롯 돌리기 (광산 슬롯 창)	Spin slots (mine slot window)
+큰 지도	Big map
+관전 대상 바꾸기 (탈락 후)	Switch spectate target (after elimination)
+단축칸 1	Hotbar 1
+단축칸	Hotbar
+단축칸 2	Hotbar 2
+단축칸 3	Hotbar 3
+단축칸 4	Hotbar 4
+단축칸 5	Hotbar 5
+단축칸 6	Hotbar 6
+단축칸 7	Hotbar 7
+단축칸 8	Hotbar 8
+단축칸 9	Hotbar 9
+무전 (누르는 동안, 고른 한 명에게)	Radio (hold, to one chosen player)
+음성	Voice
+전체 방송 (누르는 동안)	Broadcast (hold)
+무전 상대 바꾸기	Change radio target
+근접 마이크 켜기/끄기	Toggle proximity mic
+거래 신청 / 수락 (가까운 광부와)	Request / accept trade (with a nearby miner)
+감정 표현 (꾸미기에서 고른 승리 춤)	Emote (victory dance chosen in Customize)
+왼Shift	L-Shift
+오른Shift	R-Shift
+왼Ctrl	L-Ctrl
+오른Ctrl	R-Ctrl
+왼Alt	L-Alt
+오른Alt	R-Alt
+마우스 왼쪽	Left mouse
+마우스 오른쪽	Right mouse
+마우스 휠 클릭	Mouse wheel click
+마우스 4	Mouse 4
+마우스 5	Mouse 5
+숫자패드 	Numpad 
+취소	Canceled
+ 키는 '	 key was removed from '
+'에서 빠졌어요	'
+기본값으로 되돌렸어요	Reset to defaults
+ 이동 · 마우스 시점 · 휠 줌 · Alt 누르는 동안 커서 · 	 move · mouse look · wheel zoom · hold Alt for cursor · 
+ 달리기 · 	 run · 
+ 점프 · 	 jump · 
+ 상호작용/타기 · 	 interact/ride · 
+ 꾹 드릴로 캐기 · 	 hold to drill · 
+ 손에 들기 · 	 hold item · 
+ 사용/설치/내리기 · 	 use/place/drop · 
+ 가방 · 	 bag · 
+ 지도 · Esc 메뉴	 map · Esc menu
+키 설정	Key Bindings
+패드 연결됨 · 패드 버튼은 스팀 컨트롤러 설정에서 바꿔요	Gamepad connected · change gamepad buttons in Steam controller settings
+><b>바꿀 키를 누르세요</b></color> · Backspace 비우기 · Esc 취소	><b>Press the new key</b></color> · Backspace to clear · Esc to cancel
+칸을 누르고 원하는 키를 누르면 바뀌어요. 자동 저장.	Click a slot and press the key you want. Auto-saved.
+패드	Pad
+… 누르세요	… press a key
+기본값으로	Defaults
+<color=#ffd166>내가</color>	<color=#ffd166>You</color>
+ 적응 성공!	 adapted!
+마지막까지 기지를 지켰어요  ·  <color=#9a9ab8>Space 건너뛰기</color>	Held your base to the end  ·  <color=#9a9ab8>Space to skip</color>
+</color> 기지	</color>'s base
+<color=#ffd166>내</color>	<color=#ffd166>Your</color>
+</color>의	</color>'s
+마지막 한 방!	The final blow!
+ 파괴!	 destroyed!
+탈락… 모선으로 돌아가 관전하며 우승자 베팅을 할 수 있어요	Eliminated… Return to the mothership to watch and place a winner bet
+탈락	Eliminated
+</color>이(가)	</color>
+  ·  남은 기지 	  ·  Bases left 
+착륙 완료! 여기가 내 기지예요. 끝까지 버티면 정착권 획득!	Landing complete! This is your base. Survive to the end to win a settlement permit!
+<color=#ffd890>행성으로 출발!</color>	<color=#ffd890>Off to the planet!</color>
+변신 완료! 기지 우주선을 타고 새 행성으로	Transformation complete! Ride your base ship to the new planet
+<color=#9ff0b0>착륙!</color>	<color=#9ff0b0>Touchdown!</color>
+<color=#ffffffaa>Space · 클릭: 건너뛰기</color>	<color=#ffffffaa>Space · Click: skip</color>
+시세 폭등! 	Price boom! 
+ 값이 	 price ×
+배! (	! (
+초 동안)	s)
+내 가방에 	You have 
+개! 상인에게 달려가요	 in your bag! Run to the merchant
+ 폭등 끝! 값이 다시 내려가요	 boom over! Prices are dropping again
+시세 분석: 다음 폭등은 	Market analysis: the next boom is 
+! (기계족만 알아요)	! (only Mech knows)
+황금 덩이 금 가는 중… (	Gold chunk cracking… (
+번 남음)	 hits left)
+황금 유성 대박! +	Golden meteor jackpot! +
+이(가) 황금 유성을 깼어요! +	 broke the golden meteor! +
+정체불명 원석 ?	Mystery ore ?
+근처에 정체불명 원석이 나타났어요! 드릴로 깨 볼까요?	A mystery ore appeared nearby! Break it with the drill?
+원석에 금이 갔어요… (	The ore cracked… (
+이(가) 정체불명 원석을 깼어요	 broke the mystery ore
+… 앗!	… oops!
+원석 안에 코인이! +	Coins inside the ore! +
+원석 안에 보석! 	A gem inside the ore! 
+ (가방이 차서 	 (bag full, converted to 
+코인으로)	 coins)
+원석 안에 미사일이! 가방에 넣었어요. 발사 관제실에서 쏠 수 있어요	A missile inside the ore! It's in your bag. Fire it from Launch Control
+꽝… 그냥 돌멩이였어요	Miss… just a pebble
+독가스! 산소 -	Poison gas! Oxygen -
+쾅! 원석이 터져서 	BOOM! The ore exploded, 
+초 기절	s stun
+<b>시세 폭등!</b>  <color=	<b>Price boom!</b>  <color=
+초 · 지금 	s · now 
+>다음 폭등 예측</color>  <color=	>Next boom forecast</color>  <color=
+ · 약 	 · in about 
+초 뒤	s
+황금 유성 	Golden meteor 
+m · 먼저 깨면 +	m · break it first for +
+황금 유성 낙하 중! 	Golden meteor falling! 
+단축칸이 꽉 찼어요	Your hotbar is full
+산소팩 사용! 산소 가득 (남은 	Used an oxygen pack! Oxygen full (left 
+미니게임 동안은 미사일을 못 쏴요	You can't fire missiles during a minigame
+ 방어막이 막았어요! 피해 	's shield blocked it! Damage 
+가진 미사일: 보통 <b>	Missiles: normal <b>
+</b> · 지정 <b>	</b> · targeted <b>
+</b> · 큰 <b>	</b> · big <b>
+</b>.  미사일은 <b>상인 가게</b>에서 사요.	</b>.  Buy missiles at the <b>Merchant</b>.
+>미사일이 없어요. 상인 가게에서 사 오세요</color>	>No missiles. Go buy some at the merchant</color>
+>재장전 중… 	>Reloading… 
+초</color>	s</color>
+미사일 랜덤 발사 (	Fire missile at random (
+큰 미사일 랜덤 발사 (	Fire big missile at random (
+지정 미사일 (	Targeted missiles (
+개): 맞힐 상대 고르기	): pick who to hit
+ · 방어막	 · shield
+반격! 	Revenge! 
+에게 보통 미사일 (정보 연구원)	: normal missile (intel researcher)
+ · 한 방 	 · one hit 
+, 큰 미사일 	, big missile 
+ (15분부터 ×2, 25분부터 ×3) · 다시 쏘려면 	 (×2 from 15 min, ×3 from 25 min) · fire again in 
+초(모두 같이). 기지 수리는 없어요	s (shared by everyone). Bases can't be repaired
+>운빨</color>: 쏠 때마다 	>Luck</color>: every shot has a 
+% 확률로 <b>대박 미사일</b> (피해 	% chance of a <b>critical missile</b> (damage ×
+배). 방어막 켜진 기지는 피해 절반	). Bases with a shield take half damage
+컴퓨터 	CPU 
+봇 	Bot 
+모선 대기실	Mothership Lobby
+>행성 궤도 위 · 창밖이 우리가 적응 테스트할 새 행성이에요</color>	>In orbit above the planet · the view outside is the new planet we'll be testing on</color>
+방 코드	Room code
+복사	Copy
+방 코드를 복사했어요	Copied the room code
+친구에게 보내면 '코드로 참가'로 들어와요	Send it to a friend and they can come in with 'Join with code'
+>대기실 모습</color></size>\n<b><color=	>Lobby look</color></size>\n<b><color=
+꾸미기 (거울)	Customize (mirror)
+2명 이상이어야 출발 (봇 추가 가능)	Need 2+ players to launch (you can add bots)
+모두 준비하면 출발 (	Launch when everyone is ready (
+출발!	Launch!
+준비 취소	Cancel ready
+준비 완료!	Ready!
+봇 추가	Add bots
+참가 	Players 
+명 + 봇 	 + bots 
+ · 출발하면 모두 이번 판 변신 DNA를 골라요 (	 · on launch, everyone picks this match's transformation DNA (
+초, 겹치기 없음)	s, no duplicates)
+방장 컴퓨터에 연결 중…	Connecting to the host…
+준비 완료! 방장이 출발하길 기다리는 중…	Ready! Waiting for the host to launch…
+준비 완료를 누르면 방장이 출발할 수 있어요	Press Ready so the host can launch
+ · 준비 	 · ready 
+방 나가기	Leave room
+<color=#ffffff55>빈 자리</color>	<color=#ffffff55>Empty seat</color>
+ (나)	 (me)
+<color=#fff38a>방장</color>	<color=#fff38a>Host</color>
+>봇</color>	>Bot</color>
+>준비 완료</color>	>Ready</color>
+<color=#ffd23a>준비 중</color>	<color=#ffd23a>Not ready</color>
+<color=#3a2a5a>꾸미는 중	<color=#3a2a5a>Customizing
+<color=#2a1700><b>꾸미기 부스</b></color>	<color=#2a1700><b>Customize Booth</b></color>
+<color=#ffd890><b>꾸미기 부스</b></color> <size=12>클릭</size>	<color=#ffd890><b>Customize Booth</b></color> <size=12>click</size>
+</b>  꾸미기</color>	</b>  Customize</color>
+ 걷기 · 	 walk · 
+ 점프 · 오른쪽 마우스 끌기 = 둘러보기 · 거울 앞에서 	 jump · drag right mouse = look around · at the mirror 
+ = 꾸미기</color>	 = customize</color>
+>혼자 하기 · 컴퓨터 이주민과 함께 출발해요. 창밖이 우리가 갈 새 행성!</color>	>Solo · launch with computer migrants. The view outside is the new planet we're heading to!</color>
+컴퓨터	CPUs
+>나 + 컴퓨터 	>Me + 
+명 · 	 CPUs · 
+ · 출발하면 이번 판 변신 DNA를 골라요 (	 · on launch, pick this match's transformation DNA (
+초)</color>	s)</color>
+← 홈으로	← Home
+친구와 온라인	Online with Friends
+내 이름	My name
+<b>방 만들기</b> · 코드를 친구에게 보내 주세요 (최대 	<b>Create room</b> · Send the code to your friends (up to 
+명)	 players)
+기다리는 중…	Waiting…
+방 만들기	Create room
+<b>코드로 참가</b>	<b>Join with code</b>
+꾸미기	Customize
+>대기실 모습</color></size>  <b><color=	>Lobby look</color></size>  <b><color=
+광부	Miner
+Unity 온라인 서비스에 연결 못 했어요. 프로젝트를 Unity Cloud에 연결했는지 확인해 주세요 (README의 '온라인 준비').	Couldn't connect to Unity Online Services. Make sure the project is linked to Unity Cloud (README 'Online setup').
+방 만드는 중…	Creating room…
+방을 못 만들었어요: 	Couldn't create the room: 
+코드를 입력해 주세요	Please enter a code
+참가하는 중…	Joining…
+참가 못 했어요. 코드가 맞는지, 방이 아직 있는지 확인해 주세요.	Couldn't join. Check that the code is right and the room still exists.
+지금 방에서 나오는 중…	Leaving the current room…
+누군가	Someone
+방이 닫혔어요 (방장이 나갔거나 연결이 끊김)	The room closed (the host left or the connection dropped)
+방장	Host
+ 님(방장)이 나갔어요. 새 방장으로 이어가는 중…	 (host) left. Continuing with a new host…
+새 방장 컴퓨터에 연결 중…	Connecting to the new host…
+새 방장에게 다시 연결됐어요. 게임 계속!	Reconnected to the new host. Game on!
+</b>\n<size=15>게임은 계속 돌아가요. 잠깐만 기다려 주세요</size>	</b>\n<size=15>The game keeps going. Please wait a moment</size>
+시간 끝! 자동으로 	Time's up! Automatically transformed into 
+으로 변신했어요	
+이번 판 변신 DNA 고르기	Pick your transformation DNA for this match
+</b> DNA 선택! 	</b> DNA chosen! 
+곧 변신해요 (다른 걸 누르면 바꿀 수 있음)	Transforming soon (click another to change)
+다른 이주민을 기다리는 중… 아직 바꿀 수 있어요	Waiting for other migrants… you can still change
+초</b> 안에 골라요. 이 몸으로 새 행성에서 버텨 봐요! 안 고르면 남은 DNA로 자동 변신	s</b> to choose. Survive on the new planet in this body! If you don't choose, you'll get a leftover DNA
+ · 먼저 고른 사람이 임자	 · first come, first served
+</b> 선택	</b> picked
+><b>내 선택 ✓</b></color>	><b>My pick ✓</b></color>
+랜덤으로 고르기	Pick randomly
+봇 수	Bots
+← 대기실로	← Lobby
+>DNA는 종족마다 한 개뿐이라 한 판에 같은 종족은 한 명만. 	>Each race has only one DNA, so only one of each race per match. 
+봇은 남은 DNA로 변신해요.	Bots take the leftover DNA.
+봇은 사람이 다 고른 뒤 남은 DNA를 가져가요.	Bots take whatever DNA is left after the humans pick.
+ 꾸미기와 기지 우주선은 변신해도 그대로!</color>	 Your cosmetics and base ship stay the same after transforming!</color>
+시세 예보 <color=	Price forecast <color=
+>(기계족)</color>	>(Mech)</color>
+탈것 충전 발판	Vehicle charging pad
+빙원	Ice Field
+매끈한 얼음은 미끄러워요! 얼음 결정을 드릴로 캐면 사파이어	Smooth ice is slippery! Drill ice crystals for sapphires
+온천 분지	Hot Spring Basin
+따뜻해서 산소가 덜 닳고, 온천물에 들어가면 산소가 차요. 노란 결정은 금·은	It's warm, so oxygen drains slower, and hot spring water refills oxygen. Yellow crystals are gold and silver
+말랑한 바닥이라 점프가 높아요. 빛버섯은 에메랄드, 파란 포자는 산소	Soft ground means higher jumps. Glow mushrooms are emeralds, blue spores are oxygen
+고철 지대	Scrapyard
+탈것 배터리가 천천히 차요 (충전 발판은 빨리). 고철 더미는 금속 광석	Vehicle batteries slowly recharge (charging pads are faster). Scrap piles are metal ores
+돌 바닥 위에선 빨라져요. 항아리를 캐면 뭐가 나올지 몰라요	You're faster on stone floors. Who knows what you'll find drilling the jars
+여기선 드릴이 빨라요. 금 덩어리를 캐요	Drilling is faster here. Mine the gold nuggets
+용암 균열대	Lava Rift
+산소가 빨리 닳아요! 용암 줄기와 튀는 용암 조심. 흑요석은 금·에메랄드·다이아	Oxygen drains fast! Watch for lava streams and splashes. Obsidian is gold, emerald and diamond
+모래 사구	Sand Dunes
+모래라 조금 느려요. 소용돌이 유사에 빠지면 점프! 보물 상자엔 뭐든 들어 있어요	Sand slows you a little. Jump if you sink in swirling quicksand! Treasure chests hold anything
+온천 퐁당! 따뜻해서 산소가 차요	Splash into the hot spring! Its warmth refills your oxygen
+유사에 빠졌어요! 점프로 빠져나와요	You're sinking in quicksand! Jump out
+앗 뜨거! 산소 -	Ouch, hot! Oxygen -
+포자 주머니 펑! 산소 +	Spore pod pop! Oxygen +
+튀는 용암에 맞았어요! 산소 -	Hit by splashing lava! Oxygen -
+일반	Common
+희귀	Rare
+채굴 연구원	Mining Researcher
+내 기지에서 천천히 자동 채굴 → 기지 창고에 쌓임 (대박은 직접 돌릴 때만)	Slowly auto-mines at your base → piles up in base storage (jackpots only when you spin yourself)
+탐사 연구원	Exploration Researcher
+탐사 지점에서 광석을 더 찾아냄	Finds more ore at exploration spots
+산소 연구원	Oxygen Researcher
+산소가 덜 닳음	Oxygen drains slower
+방어 연구원	Defense Researcher
+내 기지로 오는 미사일을 확률로 요격	Has a chance to intercept missiles coming at your base
+상인 연구원	Merchant Researcher
+광석 팔 때 코인 더 받음	More coins when selling ore
+포병 연구원	Gunner Researcher
+미사일을 더 싸게 쏨	Missiles cost less
+정보 연구원	Intel Researcher
+상대 코인이 보이고, 나를 쏜 사람을 추적해 발사 관제실에서 그 사람에게 보통 미사일로 반격 가능	See rivals' coins, and track who shot you so you can strike back with a normal missile from Launch Control
+초마다 1개 · 창고 	s per ore · storage 
+칸	 slots
+탐사할 때 광석 +	Ore when exploring +
+산소 	Oxygen 
+% 덜 닳음	% less drain
+요격 확률 	Intercept chance 
+판매가 +	Sell price +
+미사일 	Missiles 
+% 할인	% off
+상대 코인 보임 · 반격 추적 	See rivals' coins · revenge tracking 
+이(가) 전설 	 pulled a legendary 
+을(를) 뽑았어요!	!
+창고 	Storage 
+기지 창고에서 광석 	Took 
+개 챙김	 ore from base storage
+ (가방 꽉 참, 	 (bag full, 
+가방이 꽉 차서 창고 광석을 못 챙겨요	Bag full, can't take ore from storage
+정보 연구원: 	Intel researcher: found out 
+이(가) 쏜 걸 알아냈어요! 발사 관제실에서 보통 미사일로 반격 지정 가능	 shot you! You can target them for revenge with a normal missile at Launch Control
+연구원 발견: 	Researcher found: 
+연구원 뽑기 (	Researcher pull (
+연구원 뽑기	Researcher Pull
+일반 	Common 
+% · 희귀 	% · Rare 
+% · 전설 	% · Legend 
+>(별족 보너스)</color>	>(Star bonus)</color>
+. 같은 연구원이 또 나오면 강화 (최대 Lv	. Getting the same researcher again upgrades it (max Lv
+). 연구원은 이번 판 참가 종족 중에서만 나오고, <color=	). Researchers only come from races in this match, <color=
+>내 종족이면 동족 보너스(효과 Lv+1)</color>. 다른 광부와 [	>same race as you = kin bonus (effect Lv+1)</color>. Swap them with other miners via [
+] 거래로 바꾸거나 여기서 되팔 수 있어요. 판 끝나면 초기화.	] trade or sell them back here. Resets when the match ends.
+ 합류!	 joined!
+ 등급 업 → <color=	 grade up → <color=
+ 중복 → <b>Lv	 duplicate → <b>Lv
+</b> 강화!	</b> upgrade!
+ 이미 최고라 	 already maxed, refunded 
+코인으로 돌려받음	 coins
+>동족 연구원으로 교체!</color>	>Replaced with a kin researcher!</color>
+정말 팔기?	Really sell?
+되팔기 +	Sell back +
+>(동족)</color>	>(kin)</color>
+을(를) 내보내고 	 dismissed, received 
+코인을 받았어요	 coins
+  창고 	  storage 
+적응 성공! 마지막까지 기지를 지켜 정착권 획득	Adapted! You held your base to the end and won a settlement permit
+ 적응 성공! 정착권 획득	 adapted! Won a settlement permit
+선정식 다시 보기	Replay ceremony
+걸린 시간 	Time taken 
+분 	m 
+순위	Rank
+이주민	Migrant
+결과	Result
+ (나)</color>	 (me)</color>
+>생존 (체력 	>Survived (HP 
+초 탈락</color>	s out</color>
+<color=#fff38a>★ 별조각 +	<color=#fff38a>★ Star shards +
+순위 	Rank 
+  ·  잭팟 	  ·  Jackpots 
+  ·  미사일 명중 	  ·  Missile hits 
+  ·  버틴 시간 	  ·  Time survived 
+ 적응 기록 Lv 	 adaptation record Lv 
+>레벨 업!</color>	>Level up!</color>
+  (경험치 +	  (XP +
+>새로 열림: 	>New unlock: 
+>외 	>And 
+개 더 열림 (꾸미기에서 확인)</color>	 more unlocked (check Customize)</color>
+가진 별조각 	Star shards 
+  ·  홈 화면 → 꾸미기에서 써요	  ·  spend them in Home → Customize
+다시 하기	Play again
+같은 방에서 다시	Again in the same room
+방 닫고 홈으로	Close room and go home
+방장이 '같은 방에서 다시'를 누르면 같이 돌아가요	You'll go back together when the host presses 'Again in the same room'
+슬롯 드릴	Slot Drill
+시세판은 상인과 대화하면 보여요	Talk to the merchant to see the price board
+<color=#2a1a08>상인 가게</color>	<color=#2a1a08>Merchant</color>
+광석 팔기	Sell ore
+물건 사기	Buy items
+탈것	Vehicles
+산 물건은 가방(	Bought items go in your bag (
+)에 들어가요 · 미사일은 <b>발사 관제실</b>에서 쏴요	) · fire missiles at <b>Launch Control</b>
+>소라족 단골 할인 	>Shell regular discount 
+>포병 연구원 할인 중</color>	>Gunner researcher discount active</color>
+탈것은 단축칸에 들어가요 · <b>배터리</b>만큼 달릴 수 있고(빠르게 달리면 2배로 닳음) 내 기지 근처에서 충전 · 또 사면 등급 업	Vehicles go in your hotbar · they run as long as the <b>battery</b> lasts (drains 2× when running fast) and recharge near your base · buy again to upgrade
+개</color>	</color>
+>예측	>Forecast
+팔기 +	Sell +
+팔기	Sell
+전부 팔기	Sell all
+기계족: '예측'은 다음 시세 움직임 · 	Mech: 'Forecast' is the next price move · 
+팔면 그만큼 시세가 서서히 떨어지고, 안 팔리면 천천히 회복돼요</color>	Selling lowers the price gradually by that amount, and unsold ore slowly recovers</color>
+ 보유	 owned
+로	 upgrade
+최고 등급	Max grade
+다음 등급: 	Next grade: 
+상대 기지 -	Rival base -
+ · 랜덤 상대에게 날아가요. 발사 관제실에서 쏴요	 · flies at a random rival. Fire it from Launch Control
+ · 맞힐 상대를 골라서 쏴요	 · pick who to hit and fire
+ (보통의 	 (normal ×
+배) · 랜덤 상대. 쿨타임은 같이 써요	) · random rival. Shares the cooldown
+다음에 맞는 미사일 한 발 피해 절반. 켜져 있는 동안은 방어 연구원 요격이 안 통해요	Halves the damage of the next missile that hits. While it's on, defense researcher interceptions don't work
+단축칸에서 들고 	Hold it from the hotbar and 
+ → 산소 가득. 먼 황무지 탐사용	 → oxygen full. For long wasteland trips
+버섯족은 원래 유성이 보여요	Shroom can already see meteors
+떨어진 유성 위치가 보여요 (한 번 사면 끝)	Shows where meteors fell (buy once)
+보유 	Owned 
+보유 중	Owned
+가득	Full
+ 샀어요!	 bought!
+님은 다른 광부와 거래 중이에요	 is trading with another miner
+님에게 거래를 신청했어요	: trade request sent
+님이 거래를 거절했어요	 declined the trade
+note|지금은 거래할 수 없어요	note|Can't trade right now
+님이 거래를 취소했어요	 canceled the trade
+뭘 바꿀래요? 내 쪽 칸도 골라서 제안해 봐요	What do you want to swap? Pick from my side too and make an offer
+ 합쳐짐 → 	 merged → 
+ 합류! 	 joined! 
+ (동족 보너스)	 (kin bonus)
+note|거래 신청에 답이 없어요	note|No answer to the trade request
+거리가 멀어져서 거래가 취소됐어요	Trade canceled because you moved too far apart
+뭘 바꿀래요?	What do you want to swap?
+선물이에요? 고마워요!	A gift? Thank you!
+오, 좋은 거래네요! 수락!	Oh, good deal! Accepted!
+좋아요, 수락할게요	Okay, I'll accept
+에이, 그건 너무 손해예요	Nah, that's way too much of a loss
+음… 시세로 	Hmm… give me about 
+코인어치 정도 더 주면 생각해 볼게요	 coins' worth more and I'll think about it
+님과 거래 완료!	: trade complete!
+가까이에 거래할 광부가 없어요	No miner nearby to trade with
+</b>님이 거래를 원해요  <color=	</b> wants to trade  <color=
+]</b></color> 수락 · 	]</b></color> accept · 
+거절	Decline
+에게 거래 신청	: request trade
+거래 준비 중…	Preparing trade…
+거래 · 	Trade · 
+코인·광석·연구원을 가진 만큼만 올릴 수 있어요. 연구원은 받는 쪽에 같은 게 있으면 합쳐져요(높은 등급 + Lv+1). 둘 다 수락하면 바로 바뀌고, 내용이 바뀌면 수락이 풀려요.	You can only offer coins, ore and researchers you have. Researchers merge if the receiver already has the same one (higher grade + Lv+1). The swap happens as soon as both accept, and changing anything cancels acceptance.
+ 봇과는 오른쪽 칸도 골라서 제안해요.	 With bots, pick from the right side too and propose.
+ 조건은 음성으로 흥정!	 Haggle the terms by voice!
+<b>내가 줄 것</b>	<b>I give</b>
+시세로 약 <b>	About <b>
+</b>코인어치	</b> coins' worth
+ + 연구원 	 + researchers 
+명	
+이(가) 줄 것</b>	 gives</b>
+나: 	Me: 
+>수락 ✓</color>	>Accepted ✓</color>
+고민 중	Thinking
+>가방이 넘쳐요 (	>Bag overflow (
+수락 취소	Cancel accept
+수락	Accept
+거래 그만두기	Stop trading
+>●</color> 코인 <b>	>●</color> Coins <b>
+전부	All
+ 연구원 Lv	 Researcher Lv
+올리기	Add
+빼기	Remove
+>아직 아무것도 안 올렸어요</color>	>Nothing offered yet</color>
+▼ 여기서 	▼ Here 
+▼ 밖으로 나가기 (	▼ Go outside (
+새 행성에 온 걸 환영해요!	Welcome to the new planet!
+우리는 고향 별을 잃은 <b>변신 이주민</b>이에요. 모선이 찾은 이 행성에서 어떤 종족 몸이 살기 좋은지, 판마다 다른 종족으로 변신해 버텨 보는 <b>적응 테스트</b> 중이죠.\n\n	We're <b>shapeshifting migrants</b> who lost our home star. We're in an <b>adaptation test</b>, transforming into a different race each match to see which body survives best on the planet the mothership found.\n\n
+정착권은 한정! 목표는 <b>미사일로 상대 기지를 전부 부수고 마지막까지 버티기</b>예요. 시간제한은 없어요.\n\n	Settlement permits are limited! The goal is to <b>destroy every rival base with missiles and outlast everyone</b>. There's no time limit.\n\n
+캐기 → 팔기 → 코인으로 미사일. 이 순서만 알면 돼요. 하나씩 같이 해 봐요.\n	Dig → sell → buy missiles with coins. That's all you need to know. Let's do it together step by step.\n
+<color=#9a92b8>(튜토리얼 동안 봇은 한동안 미사일을 안 쏴요)</color>	<color=#9a92b8>(Bots won't fire missiles for a while during the tutorial)</color>
+1. 움직이기	1. Moving
+ 로 걸어요 (보는 쪽이 앞).\n	 to walk (forward is where you look).\n
+마우스를 움직이면 시점, 휠은 확대. 버튼을 누를 땐 Alt.\n	Move the mouse to look, wheel to zoom. Hold Alt to click buttons.\n
+ 달리기, 	 run, 
+ 점프.\n\n조금 걸어 보세요.	 jump.\n\nTry walking a bit.
+2. 광산으로 가기	2. Go to the mine
+화살표를 따라 <b>광산</b>으로 가요. 입구의 빛나는 발판 위에서 	Follow the arrow to the <b>Mine</b>. Stand on the glowing pad at the entrance and press 
+ 를 누르면 들어가요.\n	 to enter.\n
+<color=#9a92b8>막히면 	<color=#9a92b8>If you get stuck, check the 
+ 큰 지도로 위치를 봐요</color>	 big map</color>
+3. 슬롯 드릴 돌리기	3. Spin the slot drill
+슬롯 기계 앞에서 	At the slot machine press 
+ 로 돌려요.\n	 to spin.\n
+· 3개 같으면 <b>대박</b> (그 광석 9개)\n· 2개 같으면 그 광석 2개\n· 다 다르면 돌멩이 2개\n	· 3 of a kind = <b>jackpot</b> (9 of that ore)\n· 2 of a kind = 2 of that ore\n· all different = 2 pebbles\n
+드릴 충전이 있어야 돌아가요. 시간이 지나면 다시 차요.	You need a drill charge to spin. It refills over time.
+4. 상인에게 팔기	4. Sell to the merchant
+캔 광석을 <b>상인 가게</b>에서 코인으로 바꿔요.\n	Turn your ore into coins at the <b>Merchant</b>.\n
+많이 팔린 광석은 <b>시세가 내려가고</b>, 안 팔리면 천천히 회복돼요. 언제 팔지가 머리싸움!	Ore that sells a lot <b>drops in price</b>, and slowly recovers if nobody sells it. Timing your sales is the mind game!
+5. 단축칸 (손에 드는 것)	5. Hotbar (held items)
+화면 아래 칸들이 단축칸이에요. 숫자키 	The slots at the bottom are your hotbar. Number keys 
+ 로 손에 들 걸 바꿔요.\n	 switch what you hold.\n
+· 채굴 드릴: 황무지 광석·노천 광맥·유성 덩이 옆에서 	· Mining drill: next to wasteland ore, surface veins or meteor chunks, hold 
+ 꾹 = 직접 캐기\n· 탐사 삽: 황무지 탐사지점에서 빠르게 캐기\n	 = mine directly\n· Exploration shovel: dig fast at wasteland exploration spots\n
+상인 가게에서 산 탈것도 여기 들어가요. 	Vehicles bought at the merchant go here too. 
+ 는 가방.\n\n숫자키를 눌러 보세요.	 is your bag.\n\nTry pressing a number key.
+6. 산소 (중요!)	6. Oxygen (important!)
+왼쪽 위 <b>산소</b>는 마을에서도 계속 닳고, 바깥 황무지에선 더 빨리 닳아요.\n	<b>Oxygen</b> in the top left drains even in the village, and faster out in the wasteland.\n
+0이 되면 기지로 끌려가서 <b>한참 못 움직여요</b>.\n\n	At 0 you're dragged back to base and <b>can't move for a long time</b>.\n\n
+<b>내 기지</b>에 가면 산소가 충전돼요. 지금 기지로 가 보세요.	Oxygen recharges at <b>your base</b>. Head to your base now.
+7. 내 기지 지키기	7. Protect your base
+오른쪽 위가 모두의 <b>기지 체력</b>이에요. 	The top right shows everyone's <b>base HP</b>. It starts at 
+에서 시작, 0이 되면 탈락.\n	, and at 0 you're out.\n
+탈락해도 모선에서 관전하면서 베팅할 수 있어요.\n\n	Even when you're out, you can watch from the mothership and bet.\n\n
+기지 <b>수리는 없어요</b>. 한 번 깎인 체력은 돌아오지 않으니, 먼저 코인을 모아 쏘는 게 이기는 길!	There's <b>no base repair</b>. Lost HP never comes back, so collecting coins and firing first is the way to win!
+8. 미사일 쏘기	8. Fire missiles
+코인</b>이 모이면 <b>상인 가게</b>(물건 사기)에서 미사일을 사고, <b>발사 관제실</b>에 가서 쏴요. 상대 기지 -	 coins</b> earned? Buy missiles at the <b>Merchant</b> (Buy items) and fire them at <b>Launch Control</b>. Rival base -
+한 번 쏘면 	After firing, wait 
+초 기다려야 해요. 15분 뒤엔 피해 ×2, 25분 뒤엔 ×3.\n\n	s. After 15 minutes damage is ×2, after 25 minutes ×3.\n\n
+지금 코인: <b>	Coins now: <b>
+  <color=#7dffa8>미사일 있음! 발사 관제실로</color>	  <color=#7dffa8>You have a missile! Go to Launch Control</color>
+  <color=#9a92b8>(더 캐서 팔고 와요)</color>	  <color=#9a92b8>(dig and sell some more)</color>
+  <color=#7dffa8>상인 가게에서 살 수 있어요!</color>	  <color=#7dffa8>You can buy one at the merchant!</color>
+준비 끝!	All set!
+나머지는 해 보면서 익혀요:\n	Learn the rest as you play:\n
+· <b>유성</b>: 가끔 떨어져요. 드릴로 먼저 캐는 사람이 임자. 아주 가끔 <b>황금 유성</b>은 코인 대박!\n	· <b>Meteors</b>: fall now and then. First to drill it keeps it. Very rarely a <b>golden meteor</b> is a coin jackpot!\n
+· <b>시세 폭등</b>: 가끔 광석 하나가 잠깐 	· <b>Price boom</b>: sometimes one ore is briefly worth ×
+배! 기계족은 다음 폭등을 미리 알아요\n	! Mech knows the next boom in advance\n
+· <b>정체불명 원석</b>: 황무지의 보라색 바위. 드릴로 깨면 코인·보석·미사일… 가끔 독가스나 폭발\n	· <b>Mystery ore</b>: purple rocks in the wasteland. Drill them for coins, gems, missiles… sometimes poison gas or an explosion\n
+· <b>대박 미사일</b>: 쏠 때 가끔 피해 	· <b>Critical missile</b>: occasionally a shot deals ×
+배\n	 damage\n
+· <b>상인 가게</b>(모선 보급관): 지정 미사일(상대 고르기)·큰 미사일·방어막·산소팩·탈것도 팔아요\n	· <b>Merchant</b> (mothership quartermaster): also sells targeted missiles (pick a rival), big missiles, shields, oxygen packs and vehicles\n
+· <b>연구소</b>(모선 과학팀): 연구원 뽑기 (채굴 연구원은 기지에서 자동 채굴) · 운빨 강화\n	· <b>Lab</b> (mothership science team): researcher pulls (mining researchers auto-mine at your base) · lucky upgrades\n
+· <b>베팅 라운지</b>: 대기 이주민들의 내기판. 룰렛·주사위·우승자 베팅\n	· <b>Betting Lounge</b>: the waiting migrants' betting table. Roulette, dice, winner bets\n
+· 친구와 할 땐 <b>말로 협상</b>하는 게 핵심! 슬롯은 운, 승부는 말빨	· With friends, <b>negotiating with words</b> is the key! Slots are luck, winning is talk
+광산 입구	Mine entrance
+상인에게	To the merchant
+▼ 내 기지 	▼ My base 
+미사일 발사	Fire missile
+상인 가게 (미사일 사기)	Merchant (buy missiles)
+ 또는 버튼으로 돌려요!	 or the button to spin!
+팔 광석을 골라 팔아 보세요	Pick ore to sell and sell it
+'물건 사기'에서 미사일을 사요	Buy a missile in 'Buy items'
+골라서 발사!	Pick and fire!
+튜토리얼 · 	Tutorial · 
+>튜토리얼 	>Tutorial 
+시작하기 [Enter]	Start [Enter]
+다음 [Enter]	Next [Enter]
+나중에 쏠게요 [Enter]	I'll fire later [Enter]
+끝내기 [Enter]	Finish [Enter]
+이 단계 넘기기	Skip this step
+튜토리얼 끄기	Turn off tutorial
+튜토리얼을 껐어요. 홈의 '튜토리얼'에서 다시 볼 수 있어요	Tutorial turned off. You can watch it again from 'Tutorial' on the home screen
+맑은 고딕	맑은 고딕
+호버보드	Hoverboard
+빠르고 점프도 됨. 무난한 기본기	Fast and can jump. Solid all-rounder
+로버	Rover
+제일 빠르고 안에서는 산소가 덜 닳음. 대신 점프 못 함	Fastest, and oxygen drains slower inside. But it can't jump
+제트팩	Jetpack
+점프 키 꾹 누르면 날아오름. 언덕·지름길	Hold jump to fly up. Hills and shortcuts
+귀환 비콘	Return Beacon
+들고 사용하면 어디서든 내 기지로 순간이동 (대기시간 있음)	Hold and use to teleport to your base from anywhere (has a cooldown)
+ 배터리 방전! 내 기지 근처에 가면 충전돼요	 battery dead! It recharges near your base
+속도 ×	Speed ×
+m · 산소 	m · oxygen 
+m · 비행 	m · flight 
+귀환 대기 	Return cooldown 
+ 샀어요! 단축칸에서 들고 	 bought! Hold it from the hotbar and 
+ 등급!	 grade!
+귀환 비콘 충전 중… 	Return beacon charging… 
+건물 밖에서 써요	Use it outside buildings
+제트팩 착용! 	Jetpack on! 
+ 꾹 = 비행 · 	 hold = fly · 
+ 벗기	 take off
+ 설치! 가까이 가서 	 placed! Go up to it and press 
+ 또는 	 or 
+로 타요	 to ride
+ 타기	: ride
+미니게임 동안은 탈것을 못 타요	You can't ride vehicles during a minigame
+ 배터리가 없어요. 내 기지 근처에서 충전돼요	 has no battery. It recharges near your base
+ 탑승! (	 boarded! (
+ 내리기)	 get off)
+귀환 비콘! 기지로 순간이동	Return beacon! Teleported to base
+음성 연결 실패 — Unity 대시보드에서 Vivox를 켰는지 확인해 주세요 (README '음성 준비')	Voice connection failed — check that Vivox is enabled in the Unity dashboard (README 'Voice setup')
+음성 연결 중…	Connecting voice…
+<color=#9aa0c0>탈락 — 살아 있는 사람에겐 안 들려요</color>	<color=#9aa0c0>Out — living players can't hear you</color>
+<color=#7dffa8>● 근접 마이크 켜짐</color>	<color=#7dffa8>● Proximity mic on</color>
+<color=#c8f5d6>○ 근접 마이크 켜짐</color>	<color=#c8f5d6>○ Proximity mic on</color>
+<color=#ff8a8a>× 근접 마이크 꺼짐</color>	<color=#ff8a8a>× Proximity mic off</color>
+탈락한 사람끼리	Eliminated players
+<color=#9aa0c0>없음</color>	<color=#9aa0c0>none</color>
+무전 상대: <b>	Radio target: <b>
+] 바꾸기</color>	] change</color>
+] 누르고 무전 · [	] hold to radio · [
+] 누르고 전체 방송</color>	] hold to broadcast</color>
+<color=#ffd166>📢 전체 방송 중… (주변에도 들림)</color>	<color=#ffd166>📢 Broadcasting… (people nearby hear it too)</color>
+탈락자 무전	Eliminated radio
+에게 무전	 radio
+ 중… (주변에도 들림)</color>	 on… (people nearby hear it too)</color>
+(방송)	(broadcast)
+ 무전 들어옴</color>	 radio incoming</color>
+플레이어	Players
+음소거: 그 사람 목소리를 내 쪽에서만 꺼요 (다음 판에도 기억). 신고: 스팀 프로필이 열리면 오른쪽 위 … 메뉴에서 신고/차단	Mute: turns off that player's voice for you only (remembered next match). Report: when their Steam profile opens, use the … menu at the top right to report/block
+스팀에서 차단함	Blocked on Steam
+음소거됨	Muted
+말하는 중	Talking
+음성 연결됨	Voice connected
+음성 없음	No voice
+음소거 풀기	Unmute
+음소거	Mute
+{0} 목소리가 다시 들려요	You can hear {0} again
+{0} 목소리를 껐어요	Muted {0}
+신고	Report
+{0} 음소거함 · 스팀 프로필의 … 메뉴에서 신고해 주세요	Muted {0} · please report them from the … menu on their Steam profile
+{0} 음소거함 · 스팀이 꺼져 있거나 스팀 정보가 없어서 프로필을 못 열었어요	Muted {0} · couldn't open their profile (Steam is off or their Steam info is missing)
+같이 하는 사람이 없어요 (컴퓨터 상대는 목록에 안 나와요)	No one else is playing (computer players aren't listed)
+내 근접 마이크 끄기	Turn off my proximity mic
+내 근접 마이크 켜기	Turn on my proximity mic
+이미 게임이 시작된 방이에요	This room's game has already started
+방이 꽉 찼어요	The room is full
+이어서 할 자리를 못 찾았어요	Couldn't find a seat to continue in
+미니게임 시간!\n	Minigame time!\n
+미니게임 시간: 	Minigame time: 
+>미니게임 시간!</color>	>Minigame time!</color>
+왕관 뺏기	Crown Grab
+땅따먹기	Paint the Floor
+얼음! 땡	Red Light, Green Light
+뜨거운 운석 돌리기	Hot Rock
+마을 광장	Town plaza
+광장에 왕관이 하나 있어요. 먼저 주우면 내 머리 위에!	There is one crown in the plaza. Grab it first and it sits on your head!
+왕관을 쓰고 있는 시간이 점수예요	Your score is how long you wear the crown
+왕관 쓴 사람한테 부딪히면 왕관을 뺏어요 (뺏은 직후 잠깐은 안 뺏김)	Bump into the crown wearer to steal it (it can't be stolen right after a steal)
+왕관을 쓰면 달리기를 못 해요. 다른 사람은 달릴 수 있어요	The crown wearer can't sprint. Everyone else can
+초 동안 왕관을 제일 오래 쓴 사람이 1등	s: whoever wears the crown longest wins
+누군가 뜨거운 운석을 들고 시작해요. 곧 터져요!	Someone starts holding a hot rock. It's about to blow!
+운석을 든 사람은 다른 사람한테 부딪혀서 넘겨요 (방금 준 사람한테는 바로 못 돌려줘요)	Bump into someone to pass the rock (you can't pass it straight back)
+운석을 든 사람만 달릴 수 있어요	Only the rock holder can sprint
+터지면 든 사람만 잠깐 기절해요. 그래도 게임은 계속!	When it blows, only the holder is stunned for a moment. The game goes on!
+운석은 	The rock blows 
+번 터져요. 덜 터진 사람이 1등 (같으면 덜 들고 있던 사람)	 times. Fewest blasts wins (ties: least time holding)
+얼음판 바닥을 밟으면 내 색으로 칠해져요	Step on the ice floor to paint it your color
+남이 칠한 칸도 밟으면 내 색으로 바뀌어요	Stepping on someone else's tile turns it your color
+달리기 써도 돼요. 빈 곳을 찾아다니세요!	Sprinting is allowed. Hunt for empty spots!
+초가 끝났을 때 칸이 제일 많은 사람이 1등	s: whoever has the most tiles at the end wins
+출발선에서 결승선까지 가요. 결승선 너머에 모선 감시 로봇이 있어요	Go from the start line to the finish line. The mothership watch robot stands past the finish
+로봇 눈이 초록이면 움직여요. 로봇이 돌아보고 눈이 빨개지면 멈춰요!	Move while the robot's eye is green. Freeze when it turns around and the eye goes red!
+빨간 눈일 때 움직이면 출발선으로 돌아가요	Move on a red eye and you go back to the start
+먼저 결승선을 넘는 순서대로 등수. 시간이 끝나면 많이 간 순서	Ranked by who crosses first. If time runs out, by distance
+왕관을 먼저 주워요!	Grab the crown first!
+뜨거운 운석이 터지기 전에 넘겨요!	Pass the hot rock before it blows!
+바닥을 밟아서 내 색으로 칠해요!	Step on the floor to paint it your color!
+로봇 눈이 초록일 때만 움직여요!	Only move while the robot's eye is green!
+왕관을 주웠어요! 도망쳐요!	You got the crown! Run!
+왕관을 뺏었어요! 도망쳐요!	You stole the crown! Run!
+ 한테 왕관을 뺏겼어요!	 stole your crown!
+뜨거운 운석이 나한테! 부딪혀서 넘겨요!	You have the hot rock! Bump someone to pass it!
+운석을 받았어요! 얼른 넘겨요!	You got the rock! Pass it quick!
+운석을 넘겼어요!	Rock passed!
+펑! 운석이 터졌어요. 잠깐 어질어질	Boom! The rock blew up. You're dizzy for a moment
+ 손에서 운석이 펑!	's rock went boom!
+움직였다! 출발선으로 돌아가요	You moved! Back to the start
+도착! 	Finished! #
+ 도착 	 finished #
+ (왕관)	 (crown)
+펑 	Booms 
+ (운석)	 (rock)
+도착 	Finished #
+왕관을 쓰고 있어요! 도망쳐요 (달리기 못 함)	You're wearing the crown! Run away (no sprinting)
+왕관을 주워요!	Grab the crown!
+왕관 쓴 사람한테 부딪혀요!	Bump into the crown wearer!
+운석이 터지기 전에 부딪혀서 넘겨요! (달리기 가능)	Bump someone before it blows! (sprint allowed)
+운석 든 사람을 피해요!	Stay away from the rock holder!
+다음 운석 준비 중…	Next rock coming…
+내 칸 	My tiles: 
+도착! 다른 사람 기다리는 중	Finished! Waiting for others
+빨간불! 멈춰!	Red light! Freeze!
+초록불! 가요!	Green light! Go!
+</b>초	</b>s
+펑 <b>	Booms <b>
+</b>번	</b>
+</b>칸	</b> tiles
+다시 채굴 시작!	Back to mining!
+땅 	Tiles 

@@ -11,7 +11,7 @@ namespace Dopamin
         public const int Cost = 400;
         public const int MaxLv = 5;
         public const int MaxedRefund = 200; // 이미 최고 등급·최고 레벨인데 또 나오면 코인으로 돌려줌
-        public static readonly string[] GradeName = { "일반", "희귀", "전설" };
+        public static readonly string[] GradeName = { L.T("일반"), L.T("희귀"), L.T("전설") };
         public static readonly Color[] GradeCol = { DB.Hex(0xb7c4d8), DB.Hex(0x5aa8ff), DB.Hex(0xffc93c) };
         public static readonly float[] GradeW = { 70, 25, 5 };
         public static readonly float[] GradeWStar = { 55, 33, 12 }; // 별족: 좋은 등급이 더 잘 나옴
@@ -81,26 +81,26 @@ namespace Dopamin
     {
         public static readonly ResDef[] ResDefs =
         {
-            new ResDef("mine", "채굴 연구원", 24, "내 기지에서 천천히 자동 채굴 → 기지 창고에 쌓임 (대박은 직접 돌릴 때만)"),
-            new ResDef("explore", "탐사 연구원", 13, "탐사 지점에서 광석을 더 찾아냄"),
-            new ResDef("o2", "산소 연구원", 13, "산소가 덜 닳음"),
-            new ResDef("guard", "방어 연구원", 13, "내 기지로 오는 미사일을 확률로 요격"),
-            new ResDef("trade", "상인 연구원", 13, "광석 팔 때 코인 더 받음"),
-            new ResDef("gun", "포병 연구원", 13, "미사일을 더 싸게 쏨"),
-            new ResDef("intel", "정보 연구원", 13, "상대 코인이 보이고, 나를 쏜 사람을 추적해 발사 관제실에서 그 사람에게 보통 미사일로 반격 가능"),
+            new ResDef("mine", L.T("채굴 연구원"), 24, L.T("내 기지에서 천천히 자동 채굴 → 기지 창고에 쌓임 (대박은 직접 돌릴 때만)")),
+            new ResDef("explore", L.T("탐사 연구원"), 13, L.T("탐사 지점에서 광석을 더 찾아냄")),
+            new ResDef("o2", L.T("산소 연구원"), 13, L.T("산소가 덜 닳음")),
+            new ResDef("guard", L.T("방어 연구원"), 13, L.T("내 기지로 오는 미사일을 확률로 요격")),
+            new ResDef("trade", L.T("상인 연구원"), 13, L.T("광석 팔 때 코인 더 받음")),
+            new ResDef("gun", L.T("포병 연구원"), 13, L.T("미사일을 더 싸게 쏨")),
+            new ResDef("intel", L.T("정보 연구원"), 13, L.T("상대 코인이 보이고, 나를 쏜 사람을 추적해 발사 관제실에서 그 사람에게 보통 미사일로 반격 가능")),
         };
 
         public static string EffectText(string id, int g, int lv)
         {
             switch (id)
             {
-                case "mine": return Mathf.RoundToInt(Miner.DrillInterval(g, lv)) + "초마다 1개 · 창고 " + Miner.StoreCap(g, lv) + "칸";
-                case "explore": return "탐사할 때 광석 +" + Miner.ExploreOf(g, lv);
-                case "o2": return "산소 " + Mathf.RoundToInt(Miner.O2CutOf(g, lv) * 100) + "% 덜 닳음";
-                case "guard": return "요격 확률 " + Mathf.RoundToInt(Miner.GuardOf(g, lv) * 100) + "%";
-                case "trade": return "판매가 +" + Mathf.RoundToInt(Miner.TradeOf(g, lv) * 100) + "%";
-                case "gun": return "미사일 " + Mathf.RoundToInt(Miner.GunOf(g, lv) * 100) + "% 할인";
-                case "intel": return "상대 코인 보임 · 반격 추적 " + Mathf.RoundToInt(Miner.SpyOf(g, lv) * 100) + "%";
+                case "mine": return Mathf.RoundToInt(Miner.DrillInterval(g, lv)) + L.T("초마다 1개 · 창고 ") + Miner.StoreCap(g, lv) + L.T("칸");
+                case "explore": return L.T("탐사할 때 광석 +") + Miner.ExploreOf(g, lv);
+                case "o2": return L.T("산소 ") + Mathf.RoundToInt(Miner.O2CutOf(g, lv) * 100) + L.T("% 덜 닳음");
+                case "guard": return L.T("요격 확률 ") + Mathf.RoundToInt(Miner.GuardOf(g, lv) * 100) + "%";
+                case "trade": return L.T("판매가 +") + Mathf.RoundToInt(Miner.TradeOf(g, lv) * 100) + "%";
+                case "gun": return L.T("미사일 ") + Mathf.RoundToInt(Miner.GunOf(g, lv) * 100) + L.T("% 할인");
+                case "intel": return L.T("상대 코인 보임 · 반격 추적 ") + Mathf.RoundToInt(Miner.SpyOf(g, lv) * 100) + "%";
             }
             return "";
         }
@@ -132,7 +132,7 @@ namespace Dopamin
             pr.kin = false;
             if (pr.kind != "new" && pr.race == p.race.id && have.race != p.race.id) { SetResRace(have, pr.race); pr.kin = true; }
             pr.r = have;
-            if (p.isBot && pr.grade == 2 && me != null) Toast(p.name + "이(가) 전설 " + def.name + "을(를) 뽑았어요!", 2);
+            if (p.isBot && pr.grade == 2 && me != null) Toast(p.name + L.T("이(가) 전설 ") + def.name + L.T("을(를) 뽑았어요!"), 2);
             return pr;
         }
 
@@ -244,7 +244,7 @@ namespace Dopamin
             });
             if (p == me)
             {
-                r.label = new Label { pos = () => rig != null ? rig.position + Vector3.up * 3.6f : Vector3.one * 1e6f, text = () => pp.dead || rig == null ? null : "창고 " + pp.StoreCount() + "/" + Miner.StoreCap(rr.grade, pp.L(rr)), maxD = 60f };
+                r.label = new Label { pos = () => rig != null ? rig.position + Vector3.up * 3.6f : Vector3.one * 1e6f, text = () => pp.dead || rig == null ? null : L.T("창고 ") + pp.StoreCount() + "/" + Miner.StoreCap(rr.grade, pp.L(rr)), maxD = 60f };
                 labels.Add(r.label);
             }
         }
@@ -290,10 +290,10 @@ namespace Dopamin
                     if (took > 0 && p == me)
                     {
                         Snd.Collect();
-                        Toast("기지 창고에서 광석 " + took + "개 챙김" + (p.StoreCount() > 0 ? " (가방 꽉 참, " + p.StoreCount() + "개 남음)" : ""), 2);
+                        Toast(L.T("기지 창고에서 광석 ") + took + L.T("개 챙김") + (p.StoreCount() > 0 ? L.T(" (가방 꽉 참, ") + p.StoreCount() + L.T("개 남음)") : ""), 2);
                         if (r != null && r.rig != null) for (int i = 0; i < 12; i++) fx.Puff(r.rig.position + Vector3.up, CAccent, 0.3f, 0.6f, (me.pos - r.rig.position) * 1.5f + Vector3.up * 3f, 1f);
                     }
-                    else if (took == 0 && p == me && storeWarnT <= 0f) { storeWarnT = 6f; Toast("가방이 꽉 차서 창고 광석을 못 챙겨요", 1); }
+                    else if (took == 0 && p == me && storeWarnT <= 0f) { storeWarnT = 6f; Toast(L.T("가방이 꽉 차서 창고 광석을 못 챙겨요"), 1); }
                 }
             }
             storeWarnT -= dt;
@@ -308,7 +308,7 @@ namespace Dopamin
             bool mine = target == me || (target.isBot && !Net.IsClientOnly);
             if (!mine || target.SpyChance <= 0f || !U.Chance(target.SpyChance)) return;
             target.revenge = from;
-            if (target == me) Toast("정보 연구원: " + from.name + "이(가) 쏜 걸 알아냈어요! 발사 관제실에서 보통 미사일로 반격 지정 가능", 2);
+            if (target == me) Toast(L.T("정보 연구원: ") + from.name + L.T("이(가) 쏜 걸 알아냈어요! 발사 관제실에서 보통 미사일로 반격 지정 가능"), 2);
         }
 
         // 탐사 연구원 보너스
@@ -318,7 +318,7 @@ namespace Dopamin
             if (r == null) return;
             string k = U.Pick(new[] { "ag", "au", "au", "sap" });
             int t = p.AddOre(k, Miner.ExploreOf(r.grade, p.L(r)));
-            if (t > 0) got.Add("연구원 발견: " + DB.Ore(k).name + " " + t);
+            if (t > 0) got.Add(L.T("연구원 발견: ") + DB.Ore(k).name + " " + t);
         }
 
         // =====================================================================
@@ -357,8 +357,8 @@ namespace Dopamin
         {
             GUILayout.BeginHorizontal();
             bool idle = !resSpin && !enhSpin;
-            if (Btn("연구원 뽑기 (" + ResCfg.Cost + ")", idle, labTab == 0, GUILayout.Width(190))) labTab = 0;
-            if (Btn("운빨 강화", idle, labTab == 1, GUILayout.Width(170))) labTab = 1;
+            if (Btn(L.T("연구원 뽑기 (") + ResCfg.Cost + ")", idle, labTab == 0, GUILayout.Width(190))) labTab = 0;
+            if (Btn(L.T("운빨 강화"), idle, labTab == 1, GUILayout.Width(170))) labTab = 1;
             GUILayout.FlexibleSpace();
             GUILayout.Label(CoinsLine(), sLabel, GUILayout.Width(110));
             GUILayout.EndHorizontal();
@@ -367,8 +367,8 @@ namespace Dopamin
 
         void DrawResearcherTab()
         {
-            GUILayout.Label("연구원 뽑기", sTitle, GUILayout.Height(38));
-            GUILayout.Label("일반 " + (int)(me.Is("star") ? ResCfg.GradeWStar[0] : ResCfg.GradeW[0]) + "% · 희귀 " + (int)(me.Is("star") ? ResCfg.GradeWStar[1] : ResCfg.GradeW[1]) + "% · 전설 " + (int)(me.Is("star") ? ResCfg.GradeWStar[2] : ResCfg.GradeW[2]) + "%" + (me.Is("star") ? " <color=" + Hx(CAccent) + ">(별족 보너스)</color>" : "") + ". 같은 연구원이 또 나오면 강화 (최대 Lv" + ResCfg.MaxLv + "). 연구원은 이번 판 참가 종족 중에서만 나오고, <color=" + Hx(CAccent) + ">내 종족이면 동족 보너스(효과 Lv+1)</color>. 다른 광부와 [" + Keys.Name("trade") + "] 거래로 바꾸거나 여기서 되팔 수 있어요. 판 끝나면 초기화.", sSmall);
+            GUILayout.Label(L.T("연구원 뽑기"), sTitle, GUILayout.Height(38));
+            GUILayout.Label(L.T("일반 ") + (int)(me.Is("star") ? ResCfg.GradeWStar[0] : ResCfg.GradeW[0]) + L.T("% · 희귀 ") + (int)(me.Is("star") ? ResCfg.GradeWStar[1] : ResCfg.GradeW[1]) + L.T("% · 전설 ") + (int)(me.Is("star") ? ResCfg.GradeWStar[2] : ResCfg.GradeW[2]) + "%" + (me.Is("star") ? " <color=" + Hx(CAccent) + L.T(">(별족 보너스)</color>") : "") + L.T(". 같은 연구원이 또 나오면 강화 (최대 Lv") + ResCfg.MaxLv + L.T("). 연구원은 이번 판 참가 종족 중에서만 나오고, <color=") + Hx(CAccent) + L.T(">내 종족이면 동족 보너스(효과 Lv+1)</color>. 다른 광부와 [") + Keys.Name("trade") + L.T("] 거래로 바꾸거나 여기서 되팔 수 있어요. 판 끝나면 초기화."), sSmall);
             Rect row = GUILayoutUtility.GetRect(10, 150);
             Vector2 c = new Vector2(row.center.x, row.y + 75);
             if (resSpin)
@@ -414,16 +414,16 @@ namespace Dopamin
                 string who = DB.Race(resLast.race).name + " ";
                 switch (resLast.kind)
                 {
-                    case "new": msg = "<color=" + gc + ">[" + ResCfg.GradeName[resLast.grade] + "]</color> " + who + resLast.def.name + " 합류!"; break;
-                    case "gradeup": msg = resLast.def.name + " 등급 업 → <color=" + gc + ">" + ResCfg.GradeName[resLast.grade] + "</color>!"; break;
-                    case "lvup": msg = resLast.def.name + " 중복 → <b>Lv" + resLast.r.lv + "</b> 강화!"; break;
-                    default: msg = resLast.def.name + " 이미 최고라 " + ResCfg.MaxedRefund + "코인으로 돌려받음"; break;
+                    case "new": msg = "<color=" + gc + ">[" + ResCfg.GradeName[resLast.grade] + "]</color> " + who + resLast.def.name + L.T(" 합류!"); break;
+                    case "gradeup": msg = resLast.def.name + L.T(" 등급 업 → <color=") + gc + ">" + ResCfg.GradeName[resLast.grade] + "</color>!"; break;
+                    case "lvup": msg = resLast.def.name + L.T(" 중복 → <b>Lv") + resLast.r.lv + L.T("</b> 강화!"); break;
+                    default: msg = resLast.def.name + L.T(" 이미 최고라 ") + ResCfg.MaxedRefund + L.T("코인으로 돌려받음"); break;
                 }
-                if (resLast.kin) msg += " <color=" + Hx(CAccent) + ">동족 연구원으로 교체!</color>";
+                if (resLast.kin) msg += " <color=" + Hx(CAccent) + L.T(">동족 연구원으로 교체!</color>");
             }
             GUILayout.Label(msg, sCenter, GUILayout.Height(32));
             GUILayout.BeginHorizontal(); GUILayout.FlexibleSpace();
-            if (Btn("연구원 뽑기 (" + ResCfg.Cost + "코인)", me.coins >= ResCfg.Cost && !resSpin, true, GUILayout.Width(240))) DoResearcherPull();
+            if (Btn(L.T("연구원 뽑기 (") + ResCfg.Cost + L.T("코인)"), me.coins >= ResCfg.Cost && !resSpin, true, GUILayout.Width(240))) DoResearcherPull();
             GUILayout.FlexibleSpace(); GUILayout.EndHorizontal();
             GUILayout.Space(6);
             // 내 연구원 목록
@@ -440,7 +440,7 @@ namespace Dopamin
                     GUILayout.Label(ResLine(r) + "  <color=" + Hx(CDim) + ">" + EffectText(d.id, r.grade, me.L(r)) + "</color>", St(sLabel, size: 13));
                     int price = ResCfg.SellPrice(r.grade, r.lv);
                     bool confirm = sellAsk == d.id && T < sellAskT;
-                    if (Btn(confirm ? "정말 팔기?" : "되팔기 +" + price, !resSpin, confirm, GUILayout.Width(118)))
+                    if (Btn(confirm ? L.T("정말 팔기?") : L.T("되팔기 +") + price, !resSpin, confirm, GUILayout.Width(118)))
                     {
                         if (confirm) { DoResearcherSell(d.id); sellAsk = null; }
                         else { sellAsk = d.id; sellAskT = T + 3f; }
@@ -458,7 +458,7 @@ namespace Dopamin
             owner = owner ?? me;
             var rc = DB.Race(r.race);
             return "<color=" + Hx(ResCfg.GradeCol[r.grade]) + "><b>" + new string('★', r.grade + 1) + " " + r.def.name + "</b></color> Lv" + r.lv
-                + " <color=" + Hx(rc.col) + ">" + rc.name + "</color>" + (owner != null && owner.Kin(r) ? "<color=" + Hx(CAccent) + ">(동족)</color>" : "");
+                + " <color=" + Hx(rc.col) + ">" + rc.name + "</color>" + (owner != null && owner.Kin(r) ? "<color=" + Hx(CAccent) + L.T(">(동족)</color>") : "");
         }
 
         // 되팔기: 연구원을 내보내고 코인을 받음
@@ -471,7 +471,7 @@ namespace Dopamin
             me.coins += price;
             if (resLast != null && resLast.r == r) { resLast = null; resRevealT = -1f; }
             Snd.Collect();
-            Toast(r.def.name + "을(를) 내보내고 " + price + "코인을 받았어요", 2);
+            Toast(r.def.name + L.T("을(를) 내보내고 ") + price + L.T("코인을 받았어요"), 2);
         }
 
         void DrawCapsule(Vector2 c, float s, Color top)
@@ -493,13 +493,13 @@ namespace Dopamin
             float h = 28 + me.res.Count * 20;
             Rect r = new Rect(14, 222, 250, h);
             Box(r);
-            GUI.Label(new Rect(r.x + 14, r.y + 6, 220, 20), "연구원", sSmall);
+            GUI.Label(new Rect(r.x + 14, r.y + 6, 220, 20), L.T("연구원"), sSmall);
             float y = r.y + 24;
             foreach (var d in ResDefs)
             {
                 var rs = me.R(d.id);
                 if (rs == null) continue;
-                string extra = d.id == "mine" ? "  창고 " + me.StoreCount() + "/" + Miner.StoreCap(rs.grade, me.L(rs)) : "";
+                string extra = d.id == "mine" ? L.T("  창고 ") + me.StoreCount() + "/" + Miner.StoreCap(rs.grade, me.L(rs)) : "";
                 var rc = DB.Race(rs.race);
                 GUI.Label(new Rect(r.x + 14, y, 230, 20), "<color=" + Hx(ResCfg.GradeCol[rs.grade]) + ">" + new string('★', rs.grade + 1) + "</color> " + d.name.Replace(" 연구원", "") + " Lv" + rs.lv + " <color=" + Hx(rc.col) + ">" + rc.name.Replace("족", "") + (me.Kin(rs) ? "+" : "") + "</color><color=" + Hx(CDim) + ">" + extra + "</color>", St(sLabel, size: 13));
                 y += 20;

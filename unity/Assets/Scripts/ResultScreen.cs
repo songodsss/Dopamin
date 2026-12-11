@@ -59,19 +59,19 @@ namespace Dopamin
             float x0 = pad, w = RW - pad * 2, y = pad;
 
             // ---- 제목 ----
-            string title = winner == me ? "적응 성공! 마지막까지 기지를 지켜 정착권 획득" : winner.name + " 적응 성공! 정착권 획득";
+            string title = winner == me ? L.T("적응 성공! 마지막까지 기지를 지켜 정착권 획득") : winner.name + L.T(" 적응 성공! 정착권 획득");
             UiFonts.ShadowLabel(new Rect(x0, y, w, 56f), "<color=" + Hx(winner == me ? CAccent : Color.white) + ">" + title + "</color>", rsTitle);
-            if (GUI.Button(new Rect(RW - 14 - 150, 12, 150, 34), "선정식 다시 보기", St(sBtn, size: 14))) StartCeremony(); // Ceremony.cs
+            if (GUI.Button(new Rect(RW - 14 - 150, 12, 150, 34), L.T("선정식 다시 보기"), St(sBtn, size: 14))) StartCeremony(); // Ceremony.cs
             y += 56f;
-            GUI.Label(new Rect(x0, y, w, 32f), "걸린 시간 " + Mathf.FloorToInt(gameT / 60) + "분 " + Mathf.FloorToInt(gameT % 60) + "초", rsSub);
+            GUI.Label(new Rect(x0, y, w, 32f), L.T("걸린 시간 ") + Mathf.FloorToInt(gameT / 60) + L.T("분 ") + Mathf.FloorToInt(gameT % 60) + L.T("초"), rsSub);
             y += 32f + 18f;
 
             // ---- 순위표 ----
             float cRank = x0 + 14, cName = x0 + 80, cRes = x0 + 430, cCoin = x0 + w - 14;
-            GUI.Label(new Rect(cRank, y, 60, 28), "순위", rsHead);
-            GUI.Label(new Rect(cName, y, 300, 28), "이주민", rsHead);
-            GUI.Label(new Rect(cRes, y, 260, 28), "결과", rsHead);
-            GUI.Label(new Rect(cCoin - 140, y, 140, 28), "코인", St(rsHead, align: TextAnchor.MiddleRight));
+            GUI.Label(new Rect(cRank, y, 60, 28), L.T("순위"), rsHead);
+            GUI.Label(new Rect(cName, y, 300, 28), L.T("이주민"), rsHead);
+            GUI.Label(new Rect(cRes, y, 260, 28), L.T("결과"), rsHead);
+            GUI.Label(new Rect(cCoin - 140, y, 140, 28), L.T("코인"), St(rsHead, align: TextAnchor.MiddleRight));
             y += 32f;
             for (int i = 0; i < standings.Count; i++)
             {
@@ -82,11 +82,11 @@ namespace Dopamin
                 string rank = p == winner ? "<color=#ffd34d>★1</color>" : (i + 1).ToString();
                 GUI.Label(new Rect(cRank, y, 60, rowH), rank, rsRow);
                 Fill(new Rect(cName, y + rowH / 2 - 7, 14, 14), p.race.col, 7f);
-                string nm = (p == me ? "<color=" + Hx(CAccent) + ">" + p.name + " (나)</color>" : p.name)
+                string nm = (p == me ? "<color=" + Hx(CAccent) + ">" + p.name + L.T(" (나)</color>") : p.name)
                           + "  <size=16><color=" + Hx(RText2) + ">" + p.race.name + "</color></size>";
                 GUI.Label(new Rect(cName + 22, y, cRes - cName - 30, rowH), nm, rsRow);
-                string res = p == winner ? "<color=" + Hx(CGood) + ">생존 (체력 " + p.baseHP + ")</color>"
-                                         : "<color=" + Hx(RText2) + ">" + Mathf.FloorToInt(p.deadAt / 60) + "분 " + Mathf.FloorToInt(p.deadAt % 60) + "초 탈락</color>";
+                string res = p == winner ? "<color=" + Hx(CGood) + L.T(">생존 (체력 ") + p.baseHP + ")</color>"
+                                         : "<color=" + Hx(RText2) + ">" + Mathf.FloorToInt(p.deadAt / 60) + L.T("분 ") + Mathf.FloorToInt(p.deadAt % 60) + L.T("초 탈락</color>");
                 GUI.Label(new Rect(cRes, y, cCoin - 150 - cRes, rowH), res, rsRow);
                 GUI.Label(new Rect(cCoin - 140, y, 140, rowH), "<color=" + Hx(CAccent) + ">" + p.coins + "</color>", rsRowR);
                 y += rowH + 4f;
@@ -96,7 +96,7 @@ namespace Dopamin
             if (betLines.Count > 0)
             {
                 y += 18f;
-                GUI.Label(new Rect(x0, y, w, lineH), "우승자 베팅", rsHead); y += lineH;
+                GUI.Label(new Rect(x0, y, w, lineH), L.T("우승자 베팅"), rsHead); y += lineH;
                 foreach (var l in betLines) { GUI.Label(new Rect(x0 + 12, y, w - 12, lineH), "· " + l, rsSmall); y += lineH; }
             }
 
@@ -108,13 +108,13 @@ namespace Dopamin
                 float bh = 20f + 40f + lineH * 3 + unlShown * lineH;
                 Fill(new Rect(x0, y, w, bh), new Color(1f, 0.95f, 0.55f, 0.08f), 14f);
                 float bx = x0 + 18, bw = w - 36; y += 10f;
-                UiFonts.ShadowLabel(new Rect(bx, y, bw, 40f), "<color=#fff38a>★ 별조각 +" + R.total + "</color>", rsShard); y += 40f;
-                GUI.Label(new Rect(bx, y, bw, lineH), "순위 " + R.rankPts + "  ·  잭팟 " + R.jackPts + "  ·  미사일 명중 " + R.hitPts + "  ·  버틴 시간 " + R.timePts, rsSmall); y += lineH;
-                string lv = "<color=#ffffff>" + DB.Race(R.race).name + " 적응 기록 Lv " + R.lvAfter + "</color>" + (R.lvAfter > R.lvBefore ? "  <color=" + Hx(CGood) + ">레벨 업!</color>" : "") + "  (경험치 +" + R.xpGain + ")";
+                UiFonts.ShadowLabel(new Rect(bx, y, bw, 40f), L.T("<color=#fff38a>★ 별조각 +") + R.total + "</color>", rsShard); y += 40f;
+                GUI.Label(new Rect(bx, y, bw, lineH), L.T("순위 ") + R.rankPts + L.T("  ·  잭팟 ") + R.jackPts + L.T("  ·  미사일 명중 ") + R.hitPts + L.T("  ·  버틴 시간 ") + R.timePts, rsSmall); y += lineH;
+                string lv = "<color=#ffffff>" + DB.Race(R.race).name + L.T(" 적응 기록 Lv ") + R.lvAfter + "</color>" + (R.lvAfter > R.lvBefore ? "  <color=" + Hx(CGood) + L.T(">레벨 업!</color>") : "") + L.T("  (경험치 +") + R.xpGain + ")";
                 GUI.Label(new Rect(bx, y, bw, lineH), lv, rsSmall); y += lineH;
-                for (int i = 0; i < Mathf.Min(unl, RMaxUnlock); i++) { GUI.Label(new Rect(bx, y, bw, lineH), "<color=" + Hx(CGood) + ">새로 열림: " + R.unlocked[i] + "</color>", rsSmall); y += lineH; }
-                if (unl > RMaxUnlock) { GUI.Label(new Rect(bx, y, bw, lineH), "<color=" + Hx(CGood) + ">외 " + (unl - RMaxUnlock) + "개 더 열림 (꾸미기에서 확인)</color>", rsSmall); y += lineH; }
-                GUI.Label(new Rect(bx, y, bw, lineH), "가진 별조각 " + Cos.Shards + "  ·  홈 화면 → 꾸미기에서 써요", rsSmall); y += lineH;
+                for (int i = 0; i < Mathf.Min(unl, RMaxUnlock); i++) { GUI.Label(new Rect(bx, y, bw, lineH), "<color=" + Hx(CGood) + L.T(">새로 열림: ") + R.unlocked[i] + "</color>", rsSmall); y += lineH; }
+                if (unl > RMaxUnlock) { GUI.Label(new Rect(bx, y, bw, lineH), "<color=" + Hx(CGood) + L.T(">외 ") + (unl - RMaxUnlock) + L.T("개 더 열림 (꾸미기에서 확인)</color>"), rsSmall); y += lineH; }
+                GUI.Label(new Rect(bx, y, bw, lineH), L.T("가진 별조각 ") + Cos.Shards + L.T("  ·  홈 화면 → 꾸미기에서 써요"), rsSmall); y += lineH;
             }
 
             // ---- 버튼 ----
@@ -124,17 +124,17 @@ namespace Dopamin
             float cx = RW / 2f;
             if (!Net.Online)
             {
-                if (GUI.Button(new Rect(cx - 130, y, 260, 54), "다시 하기", bp)) { Sfx.Tick(); Restart(); }
+                if (GUI.Button(new Rect(cx - 130, y, 260, 54), L.T("다시 하기"), bp)) { Sfx.Tick(); Restart(); }
             }
             else if (Net.IsHost)
             {
-                if (GUI.Button(new Rect(cx - 280, y, 300, 54), "같은 방에서 다시", bp)) { Sfx.Tick(); Net.I.BackToLobby(); }
-                if (GUI.Button(new Rect(cx + 40, y, 240, 54), "방 닫고 홈으로", bs)) { Sfx.Tick(); Restart(); }
+                if (GUI.Button(new Rect(cx - 280, y, 300, 54), L.T("같은 방에서 다시"), bp)) { Sfx.Tick(); Net.I.BackToLobby(); }
+                if (GUI.Button(new Rect(cx + 40, y, 240, 54), L.T("방 닫고 홈으로"), bs)) { Sfx.Tick(); Restart(); }
             }
             else
             {
-                GUI.Label(new Rect(x0, y, w, lineH), "방장이 '같은 방에서 다시'를 누르면 같이 돌아가요", rsHint); y += lineH;
-                if (GUI.Button(new Rect(cx - 120, y, 240, 54), "방 나가기", bs)) { Sfx.Tick(); Restart(); }
+                GUI.Label(new Rect(x0, y, w, lineH), L.T("방장이 '같은 방에서 다시'를 누르면 같이 돌아가요"), rsHint); y += lineH;
+                if (GUI.Button(new Rect(cx - 120, y, 240, 54), L.T("방 나가기"), bs)) { Sfx.Tick(); Restart(); }
             }
 
             GUI.matrix = m0;

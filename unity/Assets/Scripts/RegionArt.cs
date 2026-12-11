@@ -583,7 +583,7 @@ namespace Dopamin
                     B.Add("cube", c + new Vector3(0, 1.3f, 0.31f), Quaternion.identity, new Vector3(0.45f, 0.55f, 0.04f), RHex(0x6ae8ff), 0.7f);
                 }
                 colls.Add(new Vector3(x, z, 1.2f));
-                labels.Add(new Label { pos = () => chargePad + Vector3.up * 3f, text = () => "탈것 충전 발판", maxD = 40f });
+                labels.Add(new Label { pos = () => chargePad + Vector3.up * 3f, text = () => L.T("탈것 충전 발판"), maxD = 40f });
             }
         }
 

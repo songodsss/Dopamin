@@ -3,17 +3,17 @@ using UnityEngine;
 
 namespace Dopamin
 {
-    // ---------- 플레이어 설정 (내 컴퓨터에 저장: PlayerPrefs) ----------
+    // ---------- 플레이어 설정 (Prefs: 내 컴퓨터 + 스팀 클라우드, 화면 설정은 이 컴퓨터에만) ----------
     // 소리: 전체 / 배경음악 / 효과음 / 음성 채팅 볼륨
     // 조작: 마우스 감도, 위아래 반전
     // 화면: 그래픽 품질, 전체 화면/창 모드, 해상도, 프레임 제한, 수직 동기화, UI 크기
     // 화면은 GameSettings.cs 의 설정 창에서 바꿈
     public static class Opt
     {
-        static float F(string k, float d) { return PlayerPrefs.GetFloat(k, d); }
-        static void SF(string k, float v) { PlayerPrefs.SetFloat(k, v); }
-        static int N(string k, int d) { return PlayerPrefs.GetInt(k, d); }
-        static void SN(string k, int v) { PlayerPrefs.SetInt(k, v); }
+        static float F(string k, float d) { return Prefs.GetFloat(k, d); }
+        static void SF(string k, float v) { Prefs.SetFloat(k, v); }
+        static int N(string k, int d) { return Prefs.GetInt(k, d); }
+        static void SN(string k, int v) { Prefs.SetInt(k, v); }
 
         // ---- 소리 (0~1) ----
         public static float Master { get { return F("opt_master", 0.6f); } set { SF("opt_master", Mathf.Clamp01(value)); AudioListener.volume = value; } }
@@ -27,10 +27,13 @@ namespace Dopamin
         public static bool MouseLook { get { return N("opt_mlook", 1) == 1; } set { SN("opt_mlook", value ? 1 : 0); } }
         // 카메라와 내 캐릭터 사이를 가리는 건물을 반투명하게
         public static bool SeeThrough { get { return N("opt_seethru", 1) == 1; } set { SN("opt_seethru", value ? 1 : 0); } }
+        // 게임패드: 오른스틱 시점 감도 / 위아래 반전 (창에서 커서 움직이는 속도도 같이)
+        public static float PadSens { get { return F("opt_padsens", 1f); } set { SF("opt_padsens", Mathf.Clamp(value, 0.3f, 3f)); } }
+        public static bool PadInvertY { get { return N("opt_padinv", 0) == 1; } set { SN("opt_padinv", value ? 1 : 0); } }
         public static bool InvertY { get { return N("opt_invy", 0) == 1; } set { SN("opt_invy", value ? 1 : 0); } }
 
         // ---- 화면 ----
-        public static readonly string[] QualityNames = { "낮음", "보통", "높음", "최고" };
+        public static readonly string[] QualityNames = { L.T("낮음"), L.T("보통"), L.T("높음"), L.T("최고") };
         public static int Quality { get { return N("opt_quality", 2); } set { SN("opt_quality", Mathf.Clamp(value, 0, 3)); ApplyGraphics(); } }
         public static readonly int[] FpsList = { 30, 60, 120, 144, 0 };
         public static int FpsIdx { get { return N("opt_fps", 2); } set { SN("opt_fps", Mathf.Clamp(value, 0, FpsList.Length - 1)); ApplyGraphics(); } }
@@ -58,7 +61,7 @@ namespace Dopamin
 
         public static void SetScreen(bool full, int w, int h)
         {
-            SN("opt_full", full ? 1 : 0); SN("opt_resw", w); SN("opt_resh", h); PlayerPrefs.Save();
+            SN("opt_full", full ? 1 : 0); SN("opt_resw", w); SN("opt_resh", h); Prefs.Save();
             if (w <= 0 || h <= 0) { w = Screen.currentResolution.width; h = Screen.currentResolution.height; }
             Screen.SetResolution(w, h, full ? FullScreenMode.FullScreenWindow : FullScreenMode.Windowed);
         }
@@ -168,7 +171,7 @@ namespace Dopamin
                 {
                     float fps = fpsFrames / fpsAcc;
                     fpsShowWorst = fpsWorst * 1000f;
-                    fpsText = Mathf.RoundToInt(fps) + " FPS  ·  최저 " + Mathf.RoundToInt(fpsShowWorst) + "ms";
+                    fpsText = Mathf.RoundToInt(fps) + L.T(" FPS  ·  최저 ") + Mathf.RoundToInt(fpsShowWorst) + "ms";
                     fpsCol = fps >= 55f ? new Color(0.49f, 1f, 0.66f) : fps >= 30f ? new Color(1f, 0.85f, 0.4f) : new Color(1f, 0.42f, 0.48f);
                     fpsAcc = 0f; fpsFrames = 0; fpsWorst = 0f;
                 }

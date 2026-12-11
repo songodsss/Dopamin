@@ -47,16 +47,16 @@ namespace Dopamin
             {
                 switch (s.id)
                 {
-                    case "ice": Add("ice", "빙원", "매끈한 얼음은 미끄러워요! 얼음 결정을 드릴로 캐면 사파이어", s.x, s.z, 48f); break;
-                    case "geyser": Add("geyser", "온천 분지", "따뜻해서 산소가 덜 닳고, 온천물에 들어가면 산소가 차요. 노란 결정은 금·은", s.x, s.z, 40f); break;
-                    case "shroomf": Add("shroomf", "버섯 숲", "말랑한 바닥이라 점프가 높아요. 빛버섯은 에메랄드, 파란 포자는 산소", s.x, s.z, 44f); break;
-                    case "wreck": Add("wreck", "고철 지대", "탈것 배터리가 천천히 차요 (충전 발판은 빨리). 고철 더미는 금속 광석", s.x, s.z, 42f); break;
-                    case "ruin": Add("ruin", "고대 유적", "돌 바닥 위에선 빨라져요. 항아리를 캐면 뭐가 나올지 몰라요", s.x, s.z, 42f); break;
-                    case "vein": Add("vein", "노천 광맥", "여기선 드릴이 빨라요. 금 덩어리를 캐요", s.x, s.z, 42f); break;
+                    case "ice": Add("ice", L.T("빙원"), L.T("매끈한 얼음은 미끄러워요! 얼음 결정을 드릴로 캐면 사파이어"), s.x, s.z, 48f); break;
+                    case "geyser": Add("geyser", L.T("온천 분지"), L.T("따뜻해서 산소가 덜 닳고, 온천물에 들어가면 산소가 차요. 노란 결정은 금·은"), s.x, s.z, 40f); break;
+                    case "shroomf": Add("shroomf", L.T("버섯 숲"), L.T("말랑한 바닥이라 점프가 높아요. 빛버섯은 에메랄드, 파란 포자는 산소"), s.x, s.z, 44f); break;
+                    case "wreck": Add("wreck", L.T("고철 지대"), L.T("탈것 배터리가 천천히 차요 (충전 발판은 빨리). 고철 더미는 금속 광석"), s.x, s.z, 42f); break;
+                    case "ruin": Add("ruin", L.T("고대 유적"), L.T("돌 바닥 위에선 빨라져요. 항아리를 캐면 뭐가 나올지 몰라요"), s.x, s.z, 42f); break;
+                    case "vein": Add("vein", L.T("노천 광맥"), L.T("여기선 드릴이 빨라요. 금 덩어리를 캐요"), s.x, s.z, 42f); break;
                 }
             }
-            Add("lava", "용암 균열대", "산소가 빨리 닳아요! 용암 줄기와 튀는 용암 조심. 흑요석은 금·에메랄드·다이아", Mathf.Cos(4.1f) * 150f, Mathf.Sin(4.1f) * 150f, 38f);
-            Add("dunes", "모래 사구", "모래라 조금 느려요. 소용돌이 유사에 빠지면 점프! 보물 상자엔 뭐든 들어 있어요", Mathf.Cos(0.95f) * 150f, Mathf.Sin(0.95f) * 150f, 36f);
+            Add("lava", L.T("용암 균열대"), L.T("산소가 빨리 닳아요! 용암 줄기와 튀는 용암 조심. 흑요석은 금·에메랄드·다이아"), Mathf.Cos(4.1f) * 150f, Mathf.Sin(4.1f) * 150f, 38f);
+            Add("dunes", L.T("모래 사구"), L.T("모래라 조금 느려요. 소용돌이 유사에 빠지면 점프! 보물 상자엔 뭐든 들어 있어요"), Mathf.Cos(0.95f) * 150f, Mathf.Sin(0.95f) * 150f, 36f);
 
             // 시드 고정 배치 (온라인에서도 같은 자리)
             var rnd = new System.Random(9191);
@@ -366,12 +366,12 @@ namespace Dopamin
                 {
                     p.sink = Mathf.MoveTowards(p.sink, RegCfg.PoolSink, dt * 3f);
                     p.o2 = Mathf.Min(100f, p.o2 + RegCfg.PoolO2 * dt);
-                    if (before < 0.05f) { RegSplash(p.pos, RHex(0xbff8f4), 8); if (p == me) Toast("온천 퐁당! 따뜻해서 산소가 차요"); }
+                    if (before < 0.05f) { RegSplash(p.pos, RHex(0xbff8f4), 8); if (p == me) Toast(L.T("온천 퐁당! 따뜻해서 산소가 차요")); }
                 }
                 else if (c != null && c.kind == "sand")
                 {
                     p.sink = Mathf.Min(RegCfg.SandSinkMax, p.sink + RegCfg.SandSinkRate * dt);
-                    if (before < 0.05f) { RegSplash(p.pos, RHex(0xf5c070), 6); if (p == me) Toast("유사에 빠졌어요! 점프로 빠져나와요", 1); }
+                    if (before < 0.05f) { RegSplash(p.pos, RHex(0xf5c070), 6); if (p == me) Toast(L.T("유사에 빠졌어요! 점프로 빠져나와요"), 1); }
                     if (U.Chance(dt * 6f)) Vfx("smoke", p.pos + new Vector3(U.R(-0.5f, 0.5f), 0.1f, U.R(-0.5f, 0.5f)), Vector3.up * 0.6f, new Color(0.91f, 0.69f, 0.38f, 0.7f), U.R(0.6f, 1f), 0.8f);
                 }
                 else p.sink = Mathf.MoveTowards(p.sink, 0f, dt * (p.onGround ? 2.5f : 8f));
@@ -387,7 +387,7 @@ namespace Dopamin
                         Vector3 away = new Vector3(p.pos.x - (bs.x + ex * tt), 0, p.pos.z - (bs.y + ez * tt));
                         if (away.sqrMagnitude < 1e-4f) away = new Vector3(-ez, 0, ex);
                         p.lavaCd = 1.2f;
-                        Hop(p, 10f, RegCfg.LavaO2Hit, away, "앗 뜨거! 산소 -" + (int)RegCfg.LavaO2Hit);
+                        Hop(p, 10f, RegCfg.LavaO2Hit, away, L.T("앗 뜨거! 산소 -") + (int)RegCfg.LavaO2Hit);
                         RegSplash(p.pos, RHex(0xffa030), 8);
                     }
                 }
@@ -407,7 +407,7 @@ namespace Dopamin
                         pod.cd = RegCfg.PodRegrow; pod.t.gameObject.SetActive(false);
                         p.o2 = Mathf.Min(100f, p.o2 + RegCfg.PodO2);
                         RegSplash(pod.p, RHex(0x9fe8ff), 12);
-                        if (p == me) { Sfx.Pick(); Toast("포자 주머니 펑! 산소 +" + (int)RegCfg.PodO2, 2); }
+                        if (p == me) { Sfx.Pick(); Toast(L.T("포자 주머니 펑! 산소 +") + (int)RegCfg.PodO2, 2); }
                     }
             }
 
@@ -462,7 +462,7 @@ namespace Dopamin
                     foreach (var p in players)
                     {
                         if (p.remote || p.dead || p.room != null || p.lavaCd > 0f) continue;
-                        if (U.DistXZ(p.pos, b.p) < 1.6f) { p.lavaCd = 1f; Hop(p, 9f, RegCfg.BlobO2Hit, p.pos - b.p, "튀는 용암에 맞았어요! 산소 -" + (int)RegCfg.BlobO2Hit); }
+                        if (U.DistXZ(p.pos, b.p) < 1.6f) { p.lavaCd = 1f; Hop(p, 9f, RegCfg.BlobO2Hit, p.pos - b.p, L.T("튀는 용암에 맞았어요! 산소 -") + (int)RegCfg.BlobO2Hit); }
                     }
                     if (b.t != null) Destroy(b.t.gameObject);
                     blobs.RemoveAt(i);

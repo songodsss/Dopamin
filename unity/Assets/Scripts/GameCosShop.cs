@@ -288,7 +288,7 @@ namespace Dopamin
             Rect ban = new Rect(VW / 2f - 230, -14, 460, 86);
             Fill(new Rect(ban.x - 4, ban.y, ban.width + 8, ban.height + 4), cream, 26f);
             GradFill(ban, DB.Hex(0xf7c08a), DB.Hex(0xe58c5c), 24f);
-            Shadowed(new Rect(ban.x, ban.y + 14, ban.width, 64), "꾸미기 상점", St(36), cream, DB.Hex(0x8a4a2a), 3f);
+            Shadowed(new Rect(ban.x, ban.y + 14, ban.width, 64), L.T("꾸미기 상점"), St(36), cream, DB.Hex(0x8a4a2a), 3f);
             Shadowed(new Rect(ban.x + 22, ban.y + 22, 40, 30), "★", St(22), DB.Hex(0xffe27a), DB.Hex(0x8a4a2a), 1.5f);
             Shadowed(new Rect(ban.xMax - 62, ban.y + 30, 40, 30), "★", St(18), DB.Hex(0xffe27a), DB.Hex(0x8a4a2a), 1.5f);
 
@@ -300,12 +300,12 @@ namespace Dopamin
             Shadowed(new Rect(sp.x + 8, sp.y + 5, 52, 52), "★", St(38), DB.Hex(0xffc93c), DB.Hex(0xa06a10), 1.5f);
             Shadowed(new Rect(sp.x + 64, sp.y, sp.width - 80, sp.height), Cos.Shards.ToString("N0"), St(32, TextAnchor.MiddleRight), Color.white, new Color(0, 0, 0, 0.4f), 2f);
             int achDone = 0; foreach (var ac in Cos.Achs) if (Cos.Done(ac)) achDone++;
-            Shadowed(new Rect(sp.x, sp.yMax + 6, sp.width, 22), "별조각 · 테스트 기록 " + achDone + "/" + Cos.Achs.Length, St(14), cream, new Color(0.3f, 0.1f, 0.2f, 0.5f), 1.2f);
-            if (Cos.TestUnlockAll) Shadowed(new Rect(sp.x, sp.yMax + 28, sp.width, 22), "테스트 모드: 전부 열림", St(14), DB.Hex(0x7dffa8), new Color(0.1f, 0.2f, 0.1f, 0.6f), 1.2f);
+            Shadowed(new Rect(sp.x, sp.yMax + 6, sp.width, 22), L.T("별조각 · 테스트 기록 ") + achDone + "/" + Cos.Achs.Length, St(14), cream, new Color(0.3f, 0.1f, 0.2f, 0.5f), 1.2f);
+            if (Cos.TestUnlockAll) Shadowed(new Rect(sp.x, sp.yMax + 28, sp.width, 22), L.T("테스트 모드: 전부 열림"), St(14), DB.Hex(0x7dffa8), new Color(0.1f, 0.2f, 0.1f, 0.6f), 1.2f);
 
             // 왼쪽 위 홈 버튼
             Rect hb = new Rect(28, 22, 150, 54);
-            if (BigBtn(hb, "◀ 홈으로", DB.Hex(0xf0b8b0), DB.Hex(0xd88a8a), cream) || (e.type == EventType.KeyDown && e.keyCode == KeyCode.Escape))
+            if (BigBtn(hb, L.T("◀ 홈으로"), DB.Hex(0xf0b8b0), DB.Hex(0xd88a8a), cream) || (e.type == EventType.KeyDown && e.keyCode == KeyCode.Escape))
             {
                 Sfx.Tick(); cosOpen = false; return;
             }
@@ -327,9 +327,9 @@ namespace Dopamin
             if (e.type == EventType.MouseDrag && pv.Contains(e.mousePosition)) { cosYaw += e.delta.x * 0.6f; e.Use(); }
             var look = PreviewLook();
             var title = Cos.Item(look.title);
-            string nameTag = (title != null && look.title != "title_none" ? "「" + title.name + "」 " : "") + "나";
+            string nameTag = (title != null && look.title != "title_none" ? "「" + title.name + "」 " : "") + L.T("나");
             Shadowed(new Rect(pv.x, pv.y + 14, pv.width, 30), nameTag, St(20), cream, new Color(0, 0, 0, 0.5f), 2f);
-            Shadowed(new Rect(pv.x, pv.yMax - 30, pv.width, 22), "드래그해서 돌려보기", St(13, TextAnchor.MiddleCenter, false), new Color(1, 1, 1, 0.75f), new Color(0, 0, 0, 0.4f), 1f);
+            Shadowed(new Rect(pv.x, pv.yMax - 30, pv.width, 22), L.T("드래그해서 돌려보기"), St(13, TextAnchor.MiddleCenter, false), new Color(1, 1, 1, 0.75f), new Color(0, 0, 0, 0.4f), 1f);
 
             // 종족 고르기 (패널 아래 알약)
             string race = CosRace;
@@ -343,9 +343,9 @@ namespace Dopamin
             {
                 int a = Cos.LvXp[lv - 1], b = Cos.LvXp[lv];
                 Bar(new Rect(rb.x + 80, rb.y + 40, rb.width - 160, 10), (xp - a) / (float)(b - a), DB.Hex(0xffd36b));
-                Shadowed(new Rect(rb.x, rb.y + 50, rb.width, 18), "다음 레벨까지 " + (b - xp) + "판", St(12, TextAnchor.MiddleCenter, false), new Color(1, 1, 1, 0.8f), new Color(0, 0, 0, 0.3f), 1f);
+                Shadowed(new Rect(rb.x, rb.y + 50, rb.width, 18), L.T("다음 레벨까지 ") + (b - xp) + L.T("판"), St(12, TextAnchor.MiddleCenter, false), new Color(1, 1, 1, 0.8f), new Color(0, 0, 0, 0.3f), 1f);
             }
-            else Shadowed(new Rect(rb.x, rb.y + 40, rb.width, 22), "최고 레벨!", St(14), CGood, new Color(0, 0, 0, 0.4f), 1f);
+            else Shadowed(new Rect(rb.x, rb.y + 40, rb.width, 22), L.T("최고 레벨!"), St(14), CGood, new Color(0, 0, 0, 0.4f), 1f);
 
             // ---------- 오른쪽: 탭 ----------
             float x = pv.xMax + 30, w = VW - x - 30;
@@ -439,54 +439,54 @@ namespace Dopamin
             Rect info = new Rect(ar.x + 6, ar.y + 6, back.x - ar.x - 20, ar.height - 12);
             if (si == null)
             {
-                Shadowed(new Rect(info.x, info.y + 8, info.width, 30), "아이템을 누르면 왼쪽에서 미리 볼 수 있어요", St(18, TextAnchor.MiddleLeft), cream, new Color(0.3f, 0.15f, 0.35f, 0.6f), 1.5f);
+                Shadowed(new Rect(info.x, info.y + 8, info.width, 30), L.T("아이템을 누르면 왼쪽에서 미리 볼 수 있어요"), St(18, TextAnchor.MiddleLeft), cream, new Color(0.3f, 0.15f, 0.35f, 0.6f), 1.5f);
                 var ds = St(14, TextAnchor.UpperLeft, false); ds.wordWrap = true;
                 Shadowed(new Rect(info.x, info.y + 42, info.width, 54),
-                    slot == "skin" ? "종족 스킨은 종족마다 따로예요. 지금은 " + DB.Race(race).name + " 것만 바뀌고, " + DB.Race(race).name + "으로 변신할 때 보여요. ◀ ▶ 로 다른 종족도 골라 두세요. 종족 레벨 = 그 종족 적응 기록 (그 종족으로 한 판 수)"
-                    : "판에서 어떤 종족이 걸려도 자동으로 적용돼요. 별조각은 판이 끝나면 순위, 잭팟, 명중, 버틴 시간만큼 받아요.", ds, new Color(1, 1, 1, 0.9f), new Color(0.3f, 0.15f, 0.35f, 0.5f), 1f);
-                BigBtn(buy, "사기", DB.Hex(0xffe27a), DB.Hex(0xffa53c), DB.Hex(0x7a3a10), false);
+                    slot == "skin" ? L.T("종족 스킨은 종족마다 따로예요. 지금은 ") + DB.Race(race).name + L.T(" 것만 바뀌고, ") + DB.Race(race).name + L.T("으로 변신할 때 보여요. ◀ ▶ 로 다른 종족도 골라 두세요. 종족 레벨 = 그 종족 적응 기록 (그 종족으로 한 판 수)")
+                    : L.T("판에서 어떤 종족이 걸려도 자동으로 적용돼요. 별조각은 판이 끝나면 순위, 잭팟, 명중, 버틴 시간만큼 받아요."), ds, new Color(1, 1, 1, 0.9f), new Color(0.3f, 0.15f, 0.35f, 0.5f), 1f);
+                BigBtn(buy, L.T("사기"), DB.Hex(0xffe27a), DB.Hex(0xffa53c), DB.Hex(0x7a3a10), false);
             }
             else
             {
                 bool own = Cos.OwnsFor(si.id, race), eq = IsEquipped(si, race);
                 Shadowed(new Rect(info.x, info.y + 4, info.width, 32), si.name + "  <size=14>" + Cos.SlotName(si.slot) + "</size>", St(22, TextAnchor.MiddleLeft), cream, new Color(0.3f, 0.15f, 0.35f, 0.6f), 2f);
                 var sa = Cos.AchOf(si);
-                string desc = si.desc.Length > 0 ? si.desc : (si.slot == "title" ? "이름 앞에 붙는 칭호" : " ");
-                if (sa != null) desc += "\n[" + Cos.TierNames[sa.tier] + " 테스트 기록] " + sa.name + "  " + Cos.Progress(sa) + "/" + sa.target + " " + sa.unit;
+                string desc = si.desc.Length > 0 ? si.desc : (si.slot == "title" ? L.T("이름 앞에 붙는 칭호") : " ");
+                if (sa != null) desc += "\n[" + Cos.TierNames[sa.tier] + L.T(" 테스트 기록] ") + sa.name + "  " + Cos.Progress(sa) + "/" + sa.target + " " + sa.unit;
                 var ds = St(15, TextAnchor.UpperLeft, false); ds.wordWrap = true;
                 Shadowed(new Rect(info.x, info.y + 40, info.width, 60), desc, ds, Color.white, new Color(0.3f, 0.15f, 0.35f, 0.5f), 1f);
                 Color yt = DB.Hex(0xffe27a), yb = DB.Hex(0xffa53c), ink = DB.Hex(0x7a3a10);
                 if (si.id == "aura")
                 {
-                    if (own) { if (BigBtn(buy, eq ? "끄기" : "켜기", yt, yb, ink)) { Sfx.Tick(); Cos.SetAura(race, !eq); } }
-                    else BigBtn(buy, "종족 Lv 2", yt, yb, ink, false);
+                    if (own) { if (BigBtn(buy, eq ? L.T("끄기") : L.T("켜기"), yt, yb, ink)) { Sfx.Tick(); Cos.SetAura(race, !eq); } }
+                    else BigBtn(buy, L.T("종족 Lv 2"), yt, yb, ink, false);
                 }
-                else if (eq) BigBtn(buy, "✓ 장착 중", DB.Hex(0xb8f4c0), DB.Hex(0x6ac884), DB.Hex(0x1a5a2a), false);
-                else if (own) { if (BigBtn(buy, "장착하기", DB.Hex(0xb8ecff), DB.Hex(0x5ab0f0), DB.Hex(0x10386a))) { Sfx.Coin(); Equip(si, race); } }
+                else if (eq) BigBtn(buy, L.T("✓ 장착 중"), DB.Hex(0xb8f4c0), DB.Hex(0x6ac884), DB.Hex(0x1a5a2a), false);
+                else if (own) { if (BigBtn(buy, L.T("장착하기"), DB.Hex(0xb8ecff), DB.Hex(0x5ab0f0), DB.Hex(0x10386a))) { Sfx.Coin(); Equip(si, race); } }
                 else if (si.unlock == "")
                 {
                     bool can = Cos.Shards >= si.price;
-                    if (BigBtn(buy, "★ " + si.price + " 사기", yt, yb, ink, can)) { if (Cos.Buy(si)) { Sfx.Coin(); Equip(si, race); } }
-                    if (!can) Shadowed(new Rect(buy.x, buy.yMax + 2, buy.width, 18), "별조각 " + (si.price - Cos.Shards) + " 모자라요", St(13), DB.Hex(0xffe0e0), new Color(0.4f, 0.1f, 0.1f, 0.6f), 1f);
+                    if (BigBtn(buy, "★ " + si.price + L.T(" 사기"), yt, yb, ink, can)) { if (Cos.Buy(si)) { Sfx.Coin(); Equip(si, race); } }
+                    if (!can) Shadowed(new Rect(buy.x, buy.yMax + 2, buy.width, 18), L.T("별조각 ") + (si.price - Cos.Shards) + L.T(" 모자라요"), St(13), DB.Hex(0xffe0e0), new Color(0.4f, 0.1f, 0.1f, 0.6f), 1f);
                 }
                 else
                 {
-                    BigBtn(buy, "잠김", yt, yb, ink, false);
+                    BigBtn(buy, L.T("잠김"), yt, yb, ink, false);
                     if (sa != null) Bar(new Rect(buy.x + 20, buy.yMax + 4, buy.width - 40, 6), Cos.Progress(sa) / (float)sa.target, Cos.TierCols[sa.tier]);
                 }
             }
-            if (BigBtn(back, "되돌리기", DB.Hex(0xf4eef8), DB.Hex(0xc8bcd8), DB.Hex(0x4a3a5a), si != null)) { Sfx.Tick(); cosSelId = null; }
+            if (BigBtn(back, L.T("되돌리기"), DB.Hex(0xf4eef8), DB.Hex(0xc8bcd8), DB.Hex(0x4a3a5a), si != null)) { Sfx.Tick(); cosSelId = null; }
         }
 
         void ShopStatus(CosItem it, string race, bool own, bool eq, out string text, out Color fg)
         {
-            if (it.id == "aura") { text = own ? (eq ? "켜짐" : "꺼짐") : "종족 Lv 2"; fg = own ? CGood : DB.Hex(0xffb0b8); return; }
-            if (eq) { text = "장착 중"; fg = DB.Hex(0x8affa0); return; }
-            if (own) { text = "보유"; fg = DB.Hex(0xb8ffc8); return; }
+            if (it.id == "aura") { text = own ? (eq ? L.T("켜짐") : L.T("꺼짐")) : L.T("종족 Lv 2"); fg = own ? CGood : DB.Hex(0xffb0b8); return; }
+            if (eq) { text = L.T("장착 중"); fg = DB.Hex(0x8affa0); return; }
+            if (own) { text = L.T("보유"); fg = DB.Hex(0xb8ffc8); return; }
             if (it.unlock == "") { text = "★ " + it.price; fg = Cos.Shards >= it.price ? DB.Hex(0xffe27a) : DB.Hex(0xffb0b8); return; }
-            if (it.unlock.StartsWith("lv:")) { text = "종족 Lv " + it.unlock.Substring(3); fg = DB.Hex(0xffb0b8); return; }
+            if (it.unlock.StartsWith("lv:")) { text = L.T("종족 Lv ") + it.unlock.Substring(3); fg = DB.Hex(0xffb0b8); return; }
             var a = Cos.AchOf(it);
-            text = a != null ? "잠김 " + Cos.Progress(a) + "/" + a.target : "잠김";
+            text = a != null ? L.T("잠김 ") + Cos.Progress(a) + "/" + a.target : L.T("잠김");
             fg = DB.Hex(0xffb0b8);
         }
     }

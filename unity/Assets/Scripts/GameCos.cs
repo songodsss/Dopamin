@@ -406,7 +406,7 @@ namespace Dopamin
             ImpactFX(from.look.trail, at, size);
             var it = Cos.Item(from.look.trail);
             if (it != null && it.Tier >= 4 && cam != null && (from == me || Vector3.Distance(cam.transform.position, at) < 70f))
-                Banner("전설 미사일! " + it.name, Cos.TierCols[4], 1.6f);
+                Banner(L.T("전설 미사일! ") + it.name, Cos.TierCols[4], 1.6f);
         }
 
         void ImpactFX(string id, Vector3 at, float size)
@@ -567,8 +567,8 @@ namespace Dopamin
         {
             if (cosReward != null || me == null) return;
             cosReward = Cos.Finish(me.race.id, rank, me.cosJack, me.cosHits, gameT / 60f, rank == 1, me.cosKills, me.baseHP, Cfg.BaseHP);
-            Toast("별조각 +" + cosReward.total + " (홈 화면 꾸미기에서 써요)", 2);
-            foreach (var u in cosReward.unlocked) Toast("새로 열림: " + u, 2);
+            Toast(L.T("별조각 +") + cosReward.total + L.T(" (홈 화면 꾸미기에서 써요)"), 2);
+            foreach (var u in cosReward.unlocked) Toast(L.T("새로 열림: ") + u, 2);
         }
 
         void CosOnEliminated(Miner p)
@@ -584,7 +584,7 @@ namespace Dopamin
             if (me != null && winner != null && me.betOn == winner.name)
             {
                 var got = Cos.BetWon();
-                foreach (var u in got) { Toast("새로 열림: " + u, 2); if (cosReward != null) cosReward.unlocked.Add(u); }
+                foreach (var u in got) { Toast(L.T("새로 열림: ") + u, 2); if (cosReward != null) cosReward.unlocked.Add(u); }
             }
             if (winner != null && !winner.dead) { winner.emoteT = 0f; winner.emoteId = winner.look.emote; }
         }
@@ -837,14 +837,14 @@ namespace Dopamin
 
         string StatusText(CosItem it, string race, bool own, bool eq)
         {
-            if (it.id == "aura") return own ? (eq ? "<color=" + Hx(CGood) + ">켜짐</color>" : "<color=" + Hx(CDim) + ">꺼짐</color>") : "<color=" + Hx(CBad) + ">종족 Lv 2</color>";
-            if (eq) return "<color=" + Hx(CGood) + ">장착 중</color>";
-            if (own) return "<color=" + Hx(CDim) + ">가지고 있음</color>";
+            if (it.id == "aura") return own ? (eq ? "<color=" + Hx(CGood) + L.T(">켜짐</color>") : "<color=" + Hx(CDim) + L.T(">꺼짐</color>")) : "<color=" + Hx(CBad) + L.T(">종족 Lv 2</color>");
+            if (eq) return "<color=" + Hx(CGood) + L.T(">장착 중</color>");
+            if (own) return "<color=" + Hx(CDim) + L.T(">가지고 있음</color>");
             if (it.unlock == "") return "<color=" + (Cos.Shards >= it.price ? "#fff38a" : Hx(CBad)) + ">★ " + it.price + "</color>";
-            if (it.unlock.StartsWith("lv:")) return "<color=" + Hx(CBad) + ">종족 Lv " + it.unlock.Substring(3) + "</color>";
+            if (it.unlock.StartsWith("lv:")) return "<color=" + Hx(CBad) + L.T(">종족 Lv ") + it.unlock.Substring(3) + "</color>";
             var a = Cos.AchOf(it);
-            if (a != null) return "<color=" + Hx(CBad) + ">잠김</color> <color=" + Hx(CDim) + ">· " + a.name + " " + Cos.Progress(a) + "/" + a.target + "</color>";
-            return "<color=" + Hx(CBad) + ">잠김 · " + it.desc + "</color>";
+            if (a != null) return "<color=" + Hx(CBad) + L.T(">잠김</color> <color=") + Hx(CDim) + ">· " + a.name + " " + Cos.Progress(a) + "/" + a.target + "</color>";
+            return "<color=" + Hx(CBad) + L.T(">잠김 · ") + it.desc + "</color>";
         }
 
         static bool IsEquipped(CosItem it, string race)
