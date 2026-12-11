@@ -55,6 +55,9 @@ namespace Dopamin
         public float draftLeft;
         public readonly List<NetMember> draftMembers = new List<NetMember>();
         public readonly List<string> draftPicks = new List<string>(); // draftMembers 와 같은 순서, 안 골랐으면 ""
+        public readonly List<string> draftOffers = new List<string>(); // 각자 받은 DNA 카드 2장 "a,b" (서로 안 겹침, 유저 2026-12-11)
+        public string[] MyOffer { get { int i = MyDraftIdx; return i >= 0 && i < draftOffers.Count && draftOffers[i].Contains(",") ? draftOffers[i].Split(',') : null; } }
+        bool OfferHas(int idx, string raceId) { return idx >= 0 && idx < draftOffers.Count && System.Array.IndexOf(draftOffers[idx].Split(','), raceId) >= 0; }
         float draftSendAcc;
         public int MyDraftIdx { get { return nm == null ? -1 : draftMembers.FindIndex(m => m.id == nm.LocalClientId); } }
         public bool AmHost { get { return nm != null && nm.IsHost; } }
@@ -202,7 +205,7 @@ namespace Dopamin
 
         public async void Leave()
         {
-            drafting = false; draftMembers.Clear(); draftPicks.Clear();
+            drafting = false; draftMembers.Clear(); draftPicks.Clear(); draftOffers.Clear();
             MigReset();
             bool had = session != null || inGame;
             var s = session;
@@ -230,7 +233,7 @@ namespace Dopamin
                 if (!inGame)
                 {
                     int di = draftMembers.FindIndex(m => m.id == id);
-                    if (di >= 0) { draftMembers.RemoveAt(di); draftPicks.RemoveAt(di); SendPicks(); }
+                    if (di >= 0) { draftMembers.RemoveAt(di); draftPicks.RemoveAt(di); if (di < draftOffers.Count) draftOffers.RemoveAt(di); SendPicks(); }
                     SendLobby(); return;
                 }
                 int slot = roster.FindIndex(r => !r.bot && r.owner == id);
@@ -490,8 +493,13 @@ namespace Dopamin
         public void StartMatch()
         {
             if (!AmHost || inGame || drafting || members.Count + botCount < 2 || !AllReady) return;
-            draftMembers.Clear(); draftPicks.Clear();
-            foreach (var m in members) { draftMembers.Add(new NetMember { id = m.id, name = m.name }); draftPicks.Add(""); }
+            draftMembers.Clear(); draftPicks.Clear(); draftOffers.Clear();
+            // DNA 카드 나눠 주기: 12종족을 섞어서 한 사람에 2장씩 (최대 6명 = 12장이라 겹치지 않음)
+            var deck = new List<string>();
+            foreach (var rd in DB.Races) deck.Add(rd.id);
+            U.Shuffle(deck);
+            int di = 0;
+            foreach (var m in members) { draftMembers.Add(new NetMember { id = m.id, name = m.name }); draftPicks.Add(""); draftOffers.Add(deck[di % deck.Count] + "," + deck[(di + 1) % deck.Count]); di += 2; }
             drafting = true;
             draftLeft = Abil.PickTime;
             SendPicks();
@@ -503,7 +511,7 @@ namespace Dopamin
             if (!drafting) return;
             if (nm.IsHost) { TryPick(MyDraftIdx, raceId); return; }
             int me = MyDraftIdx;
-            if (me >= 0 && !draftPicks.Contains(raceId)) draftPicks[me] = raceId; // 화면엔 바로 보이게 (방장이 거절하면 다음 소식에 되돌아감)
+            if (me >= 0 && OfferHas(me, raceId)) draftPicks[me] = raceId; // 화면엔 바로 보이게 (방장이 거절하면 다음 소식에 되돌아감)
             var w = W();
             try { w.WriteByteSafe(C_RACE); w.WriteValueSafe(raceId, false); ToHost(ref w, NetworkDelivery.ReliableSequenced); }
             finally { w.Dispose(); }
@@ -514,7 +522,7 @@ namespace Dopamin
             if (!drafting || idx < 0 || idx >= draftPicks.Count) return;
             bool valid = false;
             foreach (var rd in DB.Races) if (rd.id == raceId) valid = true;
-            if (!valid) return;
+            if (!valid || !OfferHas(idx, raceId)) return; // 내가 받은 카드 2장 중에서만
             for (int i = 0; i < draftPicks.Count; i++) if (i != idx && draftPicks[i] == raceId) { SendPicks(); return; } // 이미 누가 가져감
             draftPicks[idx] = raceId;
             SendPicks();
@@ -531,7 +539,7 @@ namespace Dopamin
                 w.WriteValueSafe(drafting);
                 w.WriteValueSafe(draftLeft);
                 w.WriteValueSafe(draftMembers.Count);
-                for (int i = 0; i < draftMembers.Count; i++) { w.WriteValueSafe(draftMembers[i].name, false); w.WriteValueSafe(draftMembers[i].id); w.WriteValueSafe(draftPicks[i], false); }
+                for (int i = 0; i < draftMembers.Count; i++) { w.WriteValueSafe(draftMembers[i].name, false); w.WriteValueSafe(draftMembers[i].id); w.WriteValueSafe(draftPicks[i], false); w.WriteValueSafe(i < draftOffers.Count ? draftOffers[i] : "", false); }
                 ToClients(ref w, NetworkDelivery.ReliableSequenced);
             }
             finally { w.Dispose(); }
@@ -542,6 +550,14 @@ namespace Dopamin
         {
             drafting = false;
             var free = new List<string>();
+            // 안 고른 사람 → 받은 카드 2장 중 랜덤 (다른 사람이 이미 가진 건 빼고)
+            for (int i = 0; i < draftPicks.Count; i++)
+            {
+                if (!string.IsNullOrEmpty(draftPicks[i])) continue;
+                var mine = new List<string>();
+                if (i < draftOffers.Count) foreach (var o in draftOffers[i].Split(',')) if (o.Length > 0 && !draftPicks.Contains(o)) mine.Add(o);
+                if (mine.Count > 0) draftPicks[i] = U.Pick(mine);
+            }
             foreach (var rd in DB.Races) if (!draftPicks.Contains(rd.id)) free.Add(rd.id);
             U.Shuffle(free);
             int k = 0;
@@ -842,12 +858,12 @@ namespace Dopamin
                     {
                         bool on; float left; int n;
                         r.ReadValueSafe(out on); r.ReadValueSafe(out left); r.ReadValueSafe(out n);
-                        draftMembers.Clear(); draftPicks.Clear();
+                        draftMembers.Clear(); draftPicks.Clear(); draftOffers.Clear();
                         for (int i = 0; i < n; i++)
                         {
-                            var m = new NetMember(); string pk;
-                            r.ReadValueSafe(out m.name, false); r.ReadValueSafe(out m.id); r.ReadValueSafe(out pk, false);
-                            draftMembers.Add(m); draftPicks.Add(pk);
+                            var m = new NetMember(); string pk, of;
+                            r.ReadValueSafe(out m.name, false); r.ReadValueSafe(out m.id); r.ReadValueSafe(out pk, false); r.ReadValueSafe(out of, false);
+                            draftMembers.Add(m); draftPicks.Add(pk); draftOffers.Add(of);
                         }
                         drafting = on && !inGame; draftLeft = left;
                         break;
