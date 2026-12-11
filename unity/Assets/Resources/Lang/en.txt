@@ -897,12 +897,12 @@ M 큰 지도	M Big map
  키로 몸통 박치기!	 key: body-slam!
 출발! 첫 장소: 	Go! First spot: 
 광석을 주워요! 회색 돌덩이는 피하기	Grab the ore! Avoid the gray rocks
-하프타임 1등! +	Halftime 1st place! +
+미니게임 1등! +	Minigame 1st place! +
  코인 + 미사일 	 coins + missile 
 개	
-하프타임 	Halftime #
+미니게임 	Minigame #
 등! +	! +
- 하프타임 1등!	 is halftime 1st!
+ 미니게임 1등!	 is minigame 1st!
 후반전 시작!	Second half begins!
 돌덩이에 맞았어요! 잠깐 기절	Hit by a rock! Stunned briefly
 점 	 pts 
@@ -924,7 +924,7 @@ M 큰 지도	M Big map
 등!	!
 얼음 동굴 경기장	Ice Cave Arena
 시작!	GO!
-<b>하프타임 · 	<b>Halftime · 
+<b>미니게임 · 	<b>Minigame · 
  · 바깥 고리 깨지기까지 	 · outer ring breaks in 
  · 가운데 고리 깨지기까지 	 · middle ring breaks in 
  · 마지막 고리!	 · last ring!
@@ -943,7 +943,7 @@ M 큰 지도	M Big map
 결승 	Finished #
 등	
 곳	
-하프타임 순위	Halftime ranking
+미니게임 순위	Minigame ranking
 결과!	Results!
  키로 레버 당기기!  (	 key: pull the lever!  (
 다른 사람 기다리는 중… 	Waiting for others… 
@@ -964,7 +964,7 @@ M 큰 지도	M Big map
 탈락해서 구경만 해요	You're eliminated, just watching
 번째 탈락	 out
 끝까지 생존	Survived to the end
-하프타임 결과 · 	Halftime results · 
+미니게임 결과 · 	Minigame results · 
 <color=#ffd23c>1등</color>	<color=#ffd23c>1st</color>
 <color=#d8e0ea>2등</color>	<color=#d8e0ea>2nd</color>
 <color=#e09a5a>3등</color>	<color=#e09a5a>3rd</color>
@@ -1132,7 +1132,7 @@ m · 먼저 깨면 +	m · break it first for +
 황금 유성 낙하 중! 	Golden meteor falling! 
 단축칸이 꽉 찼어요	Your hotbar is full
 산소팩 사용! 산소 가득 (남은 	Used an oxygen pack! Oxygen full (left 
-하프타임 동안은 미사일을 못 쏴요	You can't fire missiles during halftime
+미니게임 동안은 미사일을 못 쏴요	You can't fire missiles during a minigame
  방어막이 막았어요! 피해 	's shield blocked it! Damage 
 가진 미사일: 보통 <b>	Missiles: normal <b>
 </b> · 지정 <b>	</b> · targeted <b>
@@ -1537,7 +1537,7 @@ m · 비행 	m · flight
  또는 	 or 
 로 타요	 to ride
  타기	: ride
-하프타임 동안은 탈것을 못 타요	You can't ride vehicles during halftime
+미니게임 동안은 탈것을 못 타요	You can't ride vehicles during a minigame
  배터리가 없어요. 내 기지 근처에서 충전돼요	 has no battery. It recharges near your base
  탑승! (	 boarded! (
  내리기)	 get off)
@@ -1580,3 +1580,65 @@ m · 비행 	m · flight
 이미 게임이 시작된 방이에요	This room's game has already started
 방이 꽉 찼어요	The room is full
 이어서 할 자리를 못 찾았어요	Couldn't find a seat to continue in
+미니게임 시간!\n	Minigame time!\n
+미니게임 시간: 	Minigame time: 
+>미니게임 시간!</color>	>Minigame time!</color>
+왕관 뺏기	Crown Grab
+땅따먹기	Paint the Floor
+얼음! 땡	Red Light, Green Light
+뜨거운 운석 돌리기	Hot Rock
+마을 광장	Town plaza
+광장에 왕관이 하나 있어요. 먼저 주우면 내 머리 위에!	There is one crown in the plaza. Grab it first and it sits on your head!
+왕관을 쓰고 있는 시간이 점수예요	Your score is how long you wear the crown
+왕관 쓴 사람한테 부딪히면 왕관을 뺏어요 (뺏은 직후 잠깐은 안 뺏김)	Bump into the crown wearer to steal it (it can't be stolen right after a steal)
+왕관을 쓰면 달리기를 못 해요. 다른 사람은 달릴 수 있어요	The crown wearer can't sprint. Everyone else can
+초 동안 왕관을 제일 오래 쓴 사람이 1등	s: whoever wears the crown longest wins
+누군가 뜨거운 운석을 들고 시작해요. 곧 터져요!	Someone starts holding a hot rock. It's about to blow!
+운석을 든 사람은 다른 사람한테 부딪혀서 넘겨요 (방금 준 사람한테는 바로 못 돌려줘요)	Bump into someone to pass the rock (you can't pass it straight back)
+운석을 든 사람만 달릴 수 있어요	Only the rock holder can sprint
+터지면 든 사람만 잠깐 기절해요. 그래도 게임은 계속!	When it blows, only the holder is stunned for a moment. The game goes on!
+운석은 	The rock blows 
+번 터져요. 덜 터진 사람이 1등 (같으면 덜 들고 있던 사람)	 times. Fewest blasts wins (ties: least time holding)
+얼음판 바닥을 밟으면 내 색으로 칠해져요	Step on the ice floor to paint it your color
+남이 칠한 칸도 밟으면 내 색으로 바뀌어요	Stepping on someone else's tile turns it your color
+달리기 써도 돼요. 빈 곳을 찾아다니세요!	Sprinting is allowed. Hunt for empty spots!
+초가 끝났을 때 칸이 제일 많은 사람이 1등	s: whoever has the most tiles at the end wins
+출발선에서 결승선까지 가요. 결승선 너머에 모선 감시 로봇이 있어요	Go from the start line to the finish line. The mothership watch robot stands past the finish
+로봇 눈이 초록이면 움직여요. 로봇이 돌아보고 눈이 빨개지면 멈춰요!	Move while the robot's eye is green. Freeze when it turns around and the eye goes red!
+빨간 눈일 때 움직이면 출발선으로 돌아가요	Move on a red eye and you go back to the start
+먼저 결승선을 넘는 순서대로 등수. 시간이 끝나면 많이 간 순서	Ranked by who crosses first. If time runs out, by distance
+왕관을 먼저 주워요!	Grab the crown first!
+뜨거운 운석이 터지기 전에 넘겨요!	Pass the hot rock before it blows!
+바닥을 밟아서 내 색으로 칠해요!	Step on the floor to paint it your color!
+로봇 눈이 초록일 때만 움직여요!	Only move while the robot's eye is green!
+왕관을 주웠어요! 도망쳐요!	You got the crown! Run!
+왕관을 뺏었어요! 도망쳐요!	You stole the crown! Run!
+ 한테 왕관을 뺏겼어요!	 stole your crown!
+뜨거운 운석이 나한테! 부딪혀서 넘겨요!	You have the hot rock! Bump someone to pass it!
+운석을 받았어요! 얼른 넘겨요!	You got the rock! Pass it quick!
+운석을 넘겼어요!	Rock passed!
+펑! 운석이 터졌어요. 잠깐 어질어질	Boom! The rock blew up. You're dizzy for a moment
+ 손에서 운석이 펑!	's rock went boom!
+움직였다! 출발선으로 돌아가요	You moved! Back to the start
+도착! 	Finished! #
+ 도착 	 finished #
+ (왕관)	 (crown)
+펑 	Booms 
+ (운석)	 (rock)
+도착 	Finished #
+왕관을 쓰고 있어요! 도망쳐요 (달리기 못 함)	You're wearing the crown! Run away (no sprinting)
+왕관을 주워요!	Grab the crown!
+왕관 쓴 사람한테 부딪혀요!	Bump into the crown wearer!
+운석이 터지기 전에 부딪혀서 넘겨요! (달리기 가능)	Bump someone before it blows! (sprint allowed)
+운석 든 사람을 피해요!	Stay away from the rock holder!
+다음 운석 준비 중…	Next rock coming…
+내 칸 	My tiles: 
+도착! 다른 사람 기다리는 중	Finished! Waiting for others
+빨간불! 멈춰!	Red light! Freeze!
+초록불! 가요!	Green light! Go!
+</b>초	</b>s
+펑 <b>	Booms <b>
+</b>번	</b>
+</b>칸	</b> tiles
+다시 채굴 시작!	Back to mining!
+땅 	Tiles 
