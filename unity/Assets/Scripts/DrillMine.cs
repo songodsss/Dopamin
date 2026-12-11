@@ -61,6 +61,15 @@ namespace Dopamin
             { "drill_crystal", new DrillFxDef("prism",   420f, 3, "보석 조각 + 무지개빛",       0xff9ae8, 0x9ff4ff, 0xffffff, 0xffd0f4) },
             { "drill_dragon",  new DrillFxDef("fire",    110f, 2, "불길 + 불티 회오리",         0xff5a1a, 0xffb03a, 0xffe45c, 0xc02a3a) },
             { "drill_galaxy",  new DrillFxDef("star",    330f, 0, "소용돌이 성운 + 도는 행성",  0xfff38a, 0xff8ad8, 0x8a7ad0, 0xffffff) },
+            // 2차 추가: 총 모양 드릴 (CosRef2Drill.cs)
+            { "drill_melon",   new DrillFxDef("candy",   260f, 3, "수박 즙과 씨가 톡톡",        0xf0424e, 0x2a1a1a, 0x4aa83a, 0xb8e88a) },
+            { "drill_block",   new DrillFxDef("rainbow", 230f, 1, "장난감 블록 색 조각",        0xe8343a, 0x2a6ad8, 0xffd23c, 0x3ab84a) },
+            { "drill_pirate",  new DrillFxDef("gold",    140f, 2, "금화 + 나무 부스러기",       0xd8a43a, 0xffe27a, 0x9a5e34) },
+            { "drill_icecream",new DrillFxDef("candy",   320f, 3, "아이스크림 가루 + 스프링클", 0xffb0c8, 0xfff4e8, 0x5ab0ff, 0xffd23c) },
+            { "drill_robot",   new DrillFxDef("zap",     240f, 1, "삐빅! 하늘색 전기 불티",     0x5cf0ff, 0xffffff, 0xff8a2a) },
+            { "drill_kitty",   new DrillFxDef("candy",   360f, 0, "분홍 하트 + 반짝이",         0xffb4c6, 0xffffff, 0xff8aa8) },
+            { "drill_cactus",  new DrillFxDef("spark",   190f, 3, "모래 + 초록 가시 조각",      0x4aa84a, 0xe8d8a0, 0xff8ab0) },
+            { "drill_star",    new DrillFxDef("star",    380f, 0, "금빛 별가루 소용돌이",       0xffd84a, 0xfff6c0, 0x5a3ab8, 0xffffff) },
         };
         public static DrillFxDef Of(string id) { DrillFxDef d; return id != null && Defs.TryGetValue(id, out d) ? d : Defs["drill_base"]; }
         public static int TierOf(string id) { var it = Cos.Item(id); return it == null ? 0 : it.Tier; }

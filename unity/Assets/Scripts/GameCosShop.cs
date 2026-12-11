@@ -83,7 +83,7 @@ namespace Dopamin
                     case "drill":
                         {
                             var inner = new GameObject("in").transform; inner.SetParent(root, false);
-                            inner.localRotation = Quaternion.Euler(0, 0, -35f);
+                            inner.localRotation = CosRef2.IsGunDrill(id) ? CosRef2.GunThumbRot : Quaternion.Euler(0, 0, -35f);
                             CosBuild.Drill(id, inner);
                             break;
                         }

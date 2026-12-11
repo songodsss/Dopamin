@@ -85,6 +85,19 @@ namespace Dopamin
             new CosItem("hat", "hat_saucer", "꼬마 UFO", 0, "ach:kills25", "머리 위에 떠서 빛을 쏘는 UFO, 불빛이 돌아가요", 0x9aa8c8, 0x7dff8a),
             new CosItem("hat", "hat_jackpot", "잭팟 머신 모자", 0, "ach:jackpot100", "머리 위 슬롯머신, 릴이 계속 돌고 전구가 번쩍", 0xe8304a, 0xffc93c),
             new CosItem("hat", "hat_galaxy", "은하 왕관", 0, "ach:wonraces12", "작은 행성들이 빙글빙글 도는 별빛 왕관", 0x6a4ad6, 0xfff38a),
+            // 2차 추가 (제미나이 그림 2026-12-11, CosRef2.cs)
+            new CosItem("hat", "hat_chef", "요리사 모자", 150, "", "뭉게뭉게 부푼 하얀 요리사 모자", 0xfbfaf6, 0xe6e2dc),
+            new CosItem("hat", "hat_frog", "개구리 후드", 220, "", "큰 눈이 달린 초록 개구리 후드", 0x7cc84a, 0xffffff),
+            new CosItem("hat", "hat_straw", "밀짚모자", 180, "", "분홍 꽃이 달린 여름 밀짚모자", 0xe8c27a, 0xff8aa8),
+            new CosItem("hat", "hat_berry", "딸기 모자", 200, "", "씨가 콕콕 박힌 새빨간 딸기", 0xe8343e, 0x5aa83a),
+            new CosItem("hat", "hat_grad", "학사모", 250, "", "금색 술이 달린 졸업 모자", 0x2a3050, 0xffc93c),
+            new CosItem("hat", "hat_bunny", "토끼 귀", 200, "", "한쪽이 살짝 접힌 토끼 귀 머리띠", 0xfbf8fb, 0xffb0c4),
+            new CosItem("hat", "hat_pumpkin", "호박 모자", 260, "", "노랗게 빛나는 잭오랜턴 호박", 0xff8a2a, 0x4a8a2a),
+            new CosItem("hat", "hat_snowman", "눈사람 머리", 300, "", "당근 코 눈사람이 머리 위에", 0xfbfdff, 0xff8a2a),
+            new CosItem("hat", "hat_knight", "기사 투구", 350, "", "금 면갑과 빨간 깃털 장식 투구", 0xe8b84a, 0xe8303a),
+            new CosItem("hat", "hat_astro", "우주 헬멧", 400, "", "머리를 통째로 감싸는 투명 공기방울 헬멧", 0xd8dce6, 0x9fe8ff),
+            new CosItem("hat", "hat_cloud", "먹구름", 0, "ach:comeback1", "머리 위 먹구름에서 번개가 번쩍", 0x8a90a8, 0xffe45c),
+            new CosItem("hat", "hat_coins", "금화 왕관", 0, "ach:jackpot30", "금화 탑을 얹은 번쩍이는 왕관", 0xffc93c, 0xffd84a),
 
             // 얼굴
             new CosItem("face", "face_none", "없음", 0, "free", "맨얼굴"),
@@ -114,6 +127,14 @@ namespace Dopamin
             new CosItem("drill", "drill_plasma", "플라즈마 드릴", 0, "ach:kills25", "빛나는 고리가 돌고 날이 전기로 번쩍", 0x1e1a2e, 0xc06aff),
             new CosItem("drill", "drill_crystal", "크리스탈 드릴", 0, "ach:flawless1", "투명한 보석 몸통, 날이 무지개빛으로 빛나요", 0xd8f4ff, 0xff9ae8),
             new CosItem("drill", "drill_dragon", "용 드릴", 0, "ach:wins50", "뿔과 비늘, 불붙은 날에서 불티가 튀어요", 0xc02a3a, 0xffb03a),
+            new CosItem("drill", "drill_melon", "수박 드릴", 200, "", "줄무늬 수박 몸통에 씨가 박힌 빨간 날", 0x4aa83a, 0xf0424e),
+            new CosItem("drill", "drill_block", "장난감 블록 드릴", 220, "", "알록달록 블록을 끼워 만든 드릴", 0x2a6ad8, 0xffd23c),
+            new CosItem("drill", "drill_pirate", "해적 드릴", 300, "", "나무통 몸통, 황동 날, 해골 장식", 0x9a5e34, 0xd8a43a),
+            new CosItem("drill", "drill_icecream", "아이스크림 드릴", 280, "", "와플 콘 몸통에 소프트아이스크림 날", 0xe8b06a, 0xffb0c8),
+            new CosItem("drill", "drill_robot", "로봇 드릴", 350, "", "화면 얼굴이 웃는 로봇, 빛나는 고리 날", 0xd8dce6, 0x5cf0ff),
+            new CosItem("drill", "drill_kitty", "고양이 드릴", 320, "", "고양이 얼굴 몸통에 분홍 소라 날", 0xfff2f4, 0xffb4c6),
+            new CosItem("drill", "drill_cactus", "선인장 드릴", 260, "", "가시 돋친 선인장, 위에 분홍 꽃", 0x4aa84a, 0xff8ab0),
+            new CosItem("drill", "drill_star", "전설의 별 드릴", 0, "ach:bets10", "밤하늘 몸통에 금빛 별 날이 반짝반짝", 0x2a2470, 0xffd84a),
             new CosItem("drill", "drill_galaxy", "은하 드릴", 0, "ach:wonraces12", "별이 박힌 밤하늘 몸통 주위로 행성이 돌아요", 0x2a1a5a, 0xfff38a),
 
             // 기지 깃발 문장: 유저 결정(2026-12-06)으로 뺌. 기본만 남김 (목록에 안 보임)
@@ -718,6 +739,7 @@ namespace Dopamin
         // 위: T자 손잡이, 가운데: 모터 몸통(통풍구, 배터리, 램프), 아래: 척 + 나선 날("bit", 돌아감)
         public static void Drill(string id, Transform t)
         {
+            if (CosRef2.Drill(id, t)) return; // 총 모양 드릴 (2차 추가)
             var it = Cos.Item(id) ?? Cos.Item("drill_base");
             Color body = it.c1, bitC = it.c2;
             Color grip = DB.Hex(0x3a3448), metal = DB.Hex(0xb8bccb), dark = DB.Hex(0x2a2636), lamp = DB.Hex(0x7dff8a), acc = DB.Hex(0x4a4458);
