@@ -403,6 +403,42 @@ namespace Dopamin
                         fx.Puff(pos + o, U.Chance(0.8f) ? DB.Hex(0xffc93c) : Color.white, 0.18f, 0.8f, Vector3.down * 5f, 0.1f);
                     }
                     break;
+                case "emote_shy":
+                    if (U.Chance(dt * 3f)) fx.Puff(pos + up * 2.1f + Random.insideUnitSphere * 0.4f, DB.Hex(0xff7aa8), 0.22f, 1f, up * 1.1f, 0.5f);
+                    break;
+                case "emote_pogo":
+                    {
+                        float p = Mathf.Repeat(t * 2.4f, 1f), p0 = Mathf.Repeat((t - dt) * 2.4f, 1f);
+                        if (p < p0) for (int i = 0; i < 5; i++) fx.Puff(pos + up * 0.05f, DB.Hex(0xe8dcc8), 0.2f, 0.4f, new Vector3(U.R(-1, 1), 0.3f, U.R(-1, 1)) * 2f, 0.6f);
+                        break;
+                    }
+                case "emote_headbang":
+                    if (U.Chance(dt * 6f)) fx.Puff(pos + up * 2f + Random.insideUnitSphere * 0.5f, U.Pick(new[] { DB.Hex(0xff4d6d), DB.Hex(0x9a7aff), Color.white }), 0.16f, 0.5f, up * 1.5f, 0.3f);
+                    break;
+                case "emote_ballet":
+                    if (U.Chance(dt * 12f)) { float ag = t * 9f; fx.Puff(pos + up * 0.3f + new Vector3(Mathf.Cos(ag), 0, Mathf.Sin(ag)) * 0.9f, DB.Hex(0xffd0f0), 0.14f, 0.7f, up * 0.8f, 0.4f); }
+                    break;
+                case "emote_roll":
+                    if (U.Chance(dt * 10f)) fx.Puff(pos + up * 0.05f + Random.insideUnitSphere * 0.6f, DB.Hex(0xd8c8b0), 0.25f, 0.5f, up * 0.4f, 0.6f);
+                    break;
+                case "emote_coins":
+                    {
+                        float p = Mathf.Repeat(t * 2f, 1f), p0 = Mathf.Repeat((t - dt) * 2f, 1f);
+                        if (p < p0) for (int i = 0; i < 6; i++) fx.Puff(pos + up * 1.4f, U.Chance(0.75f) ? DB.Hex(0xffc93c) : DB.Hex(0xff4d5a), 0.2f, 0.9f, new Vector3(U.R(-1, 1), U.R(1.2f, 2f), U.R(-1, 1)) * 2.6f, 1.2f);
+                        break;
+                    }
+                case "emote_tornado":
+                    {
+                        float p = Mathf.Repeat(t, 3f) / 3f;
+                        if (p < 0.75f)
+                            for (int i = 0; i < 2; i++)
+                                if (U.Chance(dt * (10f + p * 50f)))
+                                {
+                                    float ag = t * 12f + i * Mathf.PI, h = U.R(0f, 2.5f), r = 0.6f + h * 0.45f;
+                                    fx.Puff(pos + new Vector3(Mathf.Cos(ag) * r, h, Mathf.Sin(ag) * r), U.Chance(0.6f) ? DB.Hex(0xd8c8b0) : DB.Hex(0x9ff4ff), 0.22f, 0.5f, new Vector3(-Mathf.Sin(ag), 0.6f, Mathf.Cos(ag)) * 4f, 0.2f);
+                                }
+                        break;
+                    }
                 case "emote_nova":
                     {
                         float p = Mathf.Repeat(t, 2.5f) / 2.5f, p0 = Mathf.Repeat(t - dt, 2.5f) / 2.5f;

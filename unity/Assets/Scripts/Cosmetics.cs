@@ -177,6 +177,14 @@ namespace Dopamin
             new CosItem("emote", "emote_rocket", "로켓 점프", 0, "ach:wins10", "불꽃을 뿜으며 하늘로 슝 올랐다 쿵"),
             new CosItem("emote", "emote_rain", "돈비", 0, "ach:jackpot30", "머리 위에서 금화가 쏟아져요"),
             new CosItem("emote", "emote_nova", "초신성", 0, "ach:wins50", "빛을 모았다가 번쩍! 빛의 고리가 퍼져요"),
+            new CosItem("emote", "emote_pogo", "콩콩 스텝", 180, "", "좌우로 번갈아 콩콩 뛰기"),
+            new CosItem("emote", "emote_shy", "부끄부끄", 180, "", "몸을 배배 꼬며 하트 뿅"),
+            new CosItem("emote", "emote_jelly", "젤리 출렁", 220, "", "젤리처럼 출렁출렁 흔들려요"),
+            new CosItem("emote", "emote_headbang", "헤드뱅잉", 250, "", "앞뒤로 격하게 끄덕끄덕"),
+            new CosItem("emote", "emote_ballet", "발레 회전", 300, "", "까치발로 쭉 늘어나며 우아하게 빙글"),
+            new CosItem("emote", "emote_roll", "데굴데굴", 350, "", "동그라미를 그리며 데굴데굴 굴러요"),
+            new CosItem("emote", "emote_coins", "잭팟 댄스", 0, "ach:jackpot10", "777! 흔들 때마다 금화가 튀어요"),
+            new CosItem("emote", "emote_tornado", "회오리", 0, "ach:kills25", "점점 빨라지며 먼지 회오리를 일으켜요"),
 
             // 칭호 (이름 앞에 붙음)
             new CosItem("title", "title_none", "없음", 0, "free", "이름만"),
@@ -209,6 +217,16 @@ namespace Dopamin
             new CosItem("title", "title_jackgod", "잭팟의 신", 0, "ach:jackpot100", ""),
             new CosItem("title", "title_gunner", "은하 포병", 0, "ach:hits300", ""),
             new CosItem("title", "title_universe", "우주 정복자", 0, "ach:wonraces12", ""),
+            new CosItem("title", "title_dealer", "거래의 달인", 300, "", ""),
+            new CosItem("title", "title_bluff", "허세왕", 250, "", ""),
+            new CosItem("title", "title_rich", "부자 광부", 400, "", ""),
+            new CosItem("title", "title_digger", "땅굴 장인", 150, "", ""),
+            new CosItem("title", "title_oxygen", "산소 부족", 150, "", "늘 숨이 차요"),
+            new CosItem("title", "title_dust", "우주 먼지", 100, "", ""),
+            new CosItem("title", "title_spy", "시세 스파이", 250, "", ""),
+            new CosItem("title", "title_migrant", "새내기 이주민", 120, "", ""),
+            new CosItem("title", "title_hunter", "대박 사냥꾼", 0, "ach:jackpot30", ""),
+            new CosItem("title", "title_wall", "철벽 기지", 0, "ach:flawless1", ""),
 
             // 종족 전용 (종족마다 따로 저장)
             new CosItem("skin", "skin_base", "기본 색", 0, "free", "원래 모습"),
@@ -1143,6 +1161,67 @@ namespace Dopamin
                             y = Mathf.Sin(Mathf.Min(1f, k * 1.4f) * Mathf.PI) * 0.9f;
                             R = Quaternion.Euler(0f, k * 360f, 0f);
                         }
+                        break;
+                    }
+                case "emote_pogo":
+                    {
+                        float p = Mathf.Repeat(t * 2.4f, 1f), side = Mathf.Repeat(t * 1.2f, 1f) < 0.5f ? 1f : -1f;
+                        y = Mathf.Sin(p * Mathf.PI) * 0.45f;
+                        R = Quaternion.Euler(0f, 0f, side * 14f * Mathf.Sin(p * Mathf.PI));
+                        sq = p < 0.12f ? 0.82f : 1f;
+                        break;
+                    }
+                case "emote_shy":
+                    R = Quaternion.Euler(10f, Mathf.Sin(t * 3f) * 35f, Mathf.Sin(t * 3f) * 8f);
+                    sq = 0.92f + Mathf.Sin(t * 6f) * 0.03f;
+                    break;
+                case "emote_jelly":
+                    {
+                        float w = Mathf.Sin(t * 14f) * Mathf.Lerp(0.3f, 0.08f, Mathf.Repeat(t, 1.4f) / 1.4f);
+                        sq = 1f + w;
+                        R = Quaternion.Euler(Mathf.Sin(t * 7f) * 6f, 0f, Mathf.Cos(t * 7f) * 6f);
+                        break;
+                    }
+                case "emote_headbang":
+                    R = Quaternion.Euler(Mathf.Sin(t * 12f) * 28f, 0f, 0f);
+                    y = Mathf.Abs(Mathf.Sin(t * 12f)) * 0.08f;
+                    break;
+                case "emote_ballet":
+                    {
+                        float p = Mathf.Repeat(t, 2f) / 2f;
+                        float k = Mathf.Sin(p * Mathf.PI);
+                        sq = 1f + k * 0.28f;
+                        y = k * 0.25f;
+                        R = Quaternion.Euler(0f, Mathf.SmoothStep(0f, 1f, p) * 720f, Mathf.Sin(t * 3f) * 5f);
+                        break;
+                    }
+                case "emote_roll":
+                    {
+                        float ag = t * 2.2f;
+                        z = Mathf.Sin(ag) * 0.6f;
+                        float x = (Mathf.Cos(ag) - 1f) * 0.6f;
+                        R = Quaternion.Euler(0f, -ag * Mathf.Rad2Deg, 0f) * Quaternion.Euler(t * 300f, 0f, 0f);
+                        y = Mathf.Abs(Mathf.Sin(t * 4.4f)) * 0.05f;
+                        vis.body.localScale = Vector3.one;
+                        vis.body.localRotation = R;
+                        vis.body.localPosition = new Vector3(x, y, z) + pivot - R * pivot;
+                        return;
+                    }
+                case "emote_coins":
+                    {
+                        float p = Mathf.Repeat(t * 2f, 1f);
+                        R = Quaternion.Euler(0f, Mathf.Sin(t * 4f) * 30f, Mathf.Sin(t * 8f) * 14f);
+                        y = Mathf.Sin(p * Mathf.PI) * 0.35f;
+                        sq = p < 0.1f ? 0.85f : 1f;
+                        break;
+                    }
+                case "emote_tornado":
+                    {
+                        float p = Mathf.Repeat(t, 3f) / 3f;
+                        float spd = p < 0.7f ? Mathf.Lerp(200f, 1500f, p / 0.7f) : Mathf.Lerp(1500f, 0f, (p - 0.7f) / 0.3f);
+                        R = Quaternion.Euler(0f, t * spd, 0f);
+                        sq = 1f + (p < 0.7f ? p / 0.7f * 0.25f : 0f);
+                        y = p < 0.7f ? p / 0.7f * 0.6f : Mathf.Lerp(0.6f, 0f, (p - 0.7f) / 0.3f);
                         break;
                     }
                 default: // 방방
