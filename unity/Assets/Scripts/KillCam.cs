@@ -160,7 +160,7 @@ namespace Dopamin
             if (wcT < 0f) return;
             if (CeremonyOn || winner == null) { wcT = -1f; return; }
             wcT += Time.unscaledDeltaTime;
-            bool skip = wcT > 0.8f && !menuOpen && (Input.GetKeyDown(KeyCode.Space) || Input.GetMouseButtonDown(0));
+            bool skip = wcT > 0.8f && !menuOpen && (Input.GetKeyDown(KeyCode.Space) || Input.GetMouseButtonDown(0) || Pad.Down(PadIn.A));
             if (wcT >= WinCamLen || skip) { wcT = -1f; StartCeremony(); }
         }
 
@@ -186,12 +186,12 @@ namespace Dopamin
             Fill(new Rect(0, VH - bar, VW, bar), Color.black);
             float tk = Mathf.Clamp01((wcT - 0.3f) / 0.5f) * Mathf.Clamp01((WinCamLen - wcT) / 0.4f);
             if (tk <= 0f) return;
-            string who = winner == me ? "<color=#ffd166>내가</color>" : "<color=" + Hx(winner.race.col) + ">" + winner.name + "</color>";
+            string who = winner == me ? L.T("<color=#ffd166>내가</color>") : "<color=" + Hx(winner.race.col) + ">" + winner.name + "</color>";
             Color old = GUI.color;
             GUI.color = new Color(1f, 1f, 1f, tk);
             float y = VH - bar - 120f + (1f - tk) * 24f;
-            UiFonts.ShadowLabel(new Rect(0, y, VW, 70), who + " 적응 성공!", St(sHuge, size: 54, rich: true), 3f);
-            UiFonts.ShadowLabel(new Rect(0, VH - bar + bar * 0.5f - 16f, VW, 32), "마지막까지 기지를 지켰어요  ·  <color=#9a9ab8>Space 건너뛰기</color>", St(sCenter, size: 22, rich: true));
+            UiFonts.ShadowLabel(new Rect(0, y, VW, 70), who + L.T(" 적응 성공!"), St(sHuge, size: 54, rich: true), 3f);
+            UiFonts.ShadowLabel(new Rect(0, VH - bar + bar * 0.5f - 16f, VW, 32), L.T("마지막까지 기지를 지켰어요  ·  <color=#9a9ab8>Space 건너뛰기</color>"), St(sCenter, size: 22, rich: true));
             GUI.color = old;
         }
 
@@ -378,23 +378,23 @@ namespace Dopamin
             Fill(new Rect(0, VH - bar, VW, bar), Color.black);
 
             var p = kcTarget;
-            string who = p == me ? "내 기지" : "<color=" + Hx(p.race.col) + ">" + p.name + "</color> 기지";
-            string byName = kcBy == null || kcBy == p ? null : kcBy == me ? "<color=#ffd166>내</color>" : "<color=" + Hx(kcBy.race.col) + ">" + kcBy.name + "</color>의";
+            string who = p == me ? L.T("내 기지") : "<color=" + Hx(p.race.col) + ">" + p.name + L.T("</color> 기지");
+            string byName = kcBy == null || kcBy == p ? null : kcBy == me ? L.T("<color=#ffd166>내</color>") : "<color=" + Hx(kcBy.race.col) + ">" + kcBy.name + L.T("</color>의");
             string title, sub;
             if (fly)
             {
-                title = "마지막 한 방!";
-                string mname = kcMissile.big ? "큰 미사일" : "미사일";
+                title = L.T("마지막 한 방!");
+                string mname = kcMissile.big ? L.T("큰 미사일") : L.T("미사일");
                 sub = (byName != null ? byName + " " + mname : mname) + " → " + who;
             }
             else
             {
-                title = who + " 파괴!";
-                if (p == me) sub = "탈락… 모선으로 돌아가 관전하며 우승자 베팅을 할 수 있어요";
-                else if (byName == null) sub = "탈락";
-                else sub = (kcBy == me ? "<color=#ffd166>내가</color>" : "<color=" + Hx(kcBy.race.col) + ">" + kcBy.name + "</color>이(가)") + " 탈락시켰어요";
+                title = who + L.T(" 파괴!");
+                if (p == me) sub = L.T("탈락… 모선으로 돌아가 관전하며 우승자 베팅을 할 수 있어요");
+                else if (byName == null) sub = L.T("탈락");
+                else sub = (kcBy == me ? L.T("<color=#ffd166>내가</color>") : "<color=" + Hx(kcBy.race.col) + ">" + kcBy.name + L.T("</color>이(가)")) + L.T(" 탈락시켰어요");
                 int left = Alive().Count;
-                if (left >= 2) sub += "  ·  남은 기지 " + left;
+                if (left >= 2) sub += L.T("  ·  남은 기지 ") + left;
             }
 
             float tk = Mathf.Clamp01((kcT - (fly ? 0f : kcExtra) - 0.25f) / 0.5f) * outK; // 자막은 살짝 늦게, 아래에서 떠오름 (스킨 터짐을 보는 동안은 비워 둠)

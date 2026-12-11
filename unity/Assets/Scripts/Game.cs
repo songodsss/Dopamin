@@ -134,9 +134,9 @@ namespace Dopamin
             RoomCulling(T); // 카메라가 있는 건물 내부만 켬 (GameRooms.cs)
             bool wasCapturing = Keys.Capturing;
             Keys.CaptureUpdate(); // 키 설정에서 새 키를 기다리는 중이면 여기서 받음
-            if (keyMenuOpen && !wasCapturing && Input.GetKeyDown(KeyCode.Escape)) keyMenuOpen = false;
-            else if (settingsOpen && !wasCapturing && Input.GetKeyDown(KeyCode.Escape)) settingsOpen = false; // 설정 창 (GameSettings.cs)
-            else if (started && !LaunchOn && !panelOpen && !keyMenuOpen && !wasCapturing && Input.GetKeyDown(KeyCode.Escape))
+            if (keyMenuOpen && !wasCapturing && Keys.EscDown(true)) keyMenuOpen = false;
+            else if (settingsOpen && !wasCapturing && Keys.EscDown(true)) settingsOpen = false; // 설정 창 (GameSettings.cs)
+            else if (started && !LaunchOn && !panelOpen && !keyMenuOpen && !wasCapturing && Keys.EscDown(menuOpen || bigMap)) // 패드: Menu, 메뉴/지도가 열려 있으면 B 로도 닫기
             {
                 if (bigMap) bigMap = false; else menuOpen = !menuOpen;
             }
@@ -249,6 +249,14 @@ namespace Dopamin
                 camYaw += mx * 0.045f * ms;
                 camPitch = Mathf.Clamp(camPitch - my * 0.03f * ms * inv, 0.05f, 1.2f);
             }
+            // 패드 오른스틱 시점 (커서가 잠겼든 아니든)
+            Vector2 pl = Pad.Look;
+            if (pl != Vector2.zero && (look || !Cursor.visible || Cursor.lockState == CursorLockMode.Locked || !Opt.MouseLook))
+            {
+                float ps = Opt.PadSens * Time.unscaledDeltaTime;
+                camYaw += pl.x * 2.6f * ps;
+                camPitch = Mathf.Clamp(camPitch - pl.y * 1.5f * ps * (Opt.PadInvertY ? -1f : 1f), 0.05f, 1.2f);
+            }
             else
             {
                 if (Input.GetMouseButtonDown(0) || Input.GetMouseButtonDown(1)) { dragging = true; lastMouse = Input.mousePosition; }
@@ -270,8 +278,8 @@ namespace Dopamin
             UpdateHalftime(dt);
             // 유성: 1분 반~2분마다 하나씩
             if (!Net.IsClientOnly && gameT >= meteorAt) { meteorAt += U.R(85f, 125f); StartMeteor(); }
-            if (gameT - dt < Cfg.Overheat1 && gameT >= Cfg.Overheat1) { Toast("15분 경과! 이제 미사일 피해 ×2", 1); Sfx.Bad(); }
-            if (gameT - dt < Cfg.Overheat2 && gameT >= Cfg.Overheat2) { Toast("25분 경과! 이제 미사일 피해 ×3", 1); Sfx.Bad(); }
+            if (gameT - dt < Cfg.Overheat1 && gameT >= Cfg.Overheat1) { Toast(L.T("15분 경과! 이제 미사일 피해 ×2"), 1); Sfx.Bad(); }
+            if (gameT - dt < Cfg.Overheat2 && gameT >= Cfg.Overheat2) { Toast(L.T("25분 경과! 이제 미사일 피해 ×3"), 1); Sfx.Bad(); }
             market.Update(dt);
             foreach (var sp in spots) sp.cd = Mathf.Max(0f, sp.cd - dt);
 
@@ -280,8 +288,7 @@ namespace Dopamin
             bool canMove = !panelOpen && !menuOpen && !keyMenuOpen && me.stun <= 0f && !me.dead && !KillCamOn && !HtFrozen(me);
             if (canMove)
             {
-                float f = (Keys.Held("forward") ? 1f : 0f) - (Keys.Held("back") ? 1f : 0f);
-                float r = (Keys.Held("turnRight") ? 1f : 0f) - (Keys.Held("turnLeft") ? 1f : 0f);
+                float f, r; Keys.Move(out f, out r); // 키보드 + 패드 왼스틱 (Keys.cs)
                 // W/S = 카메라가 보는 쪽 앞뒤, A/D = 옆으로. 캐릭터는 가는 쪽을 바라봄
                 float fx_ = -Mathf.Sin(camYaw), fz = -Mathf.Cos(camYaw);
                 float rx = fz, rz = -fx_;
@@ -300,7 +307,7 @@ namespace Dopamin
                 if (p.isBot && !p.remote) { if (HtBot(p, dt)) { } else if (BotTrading(p)) MovePlayer(p, 0f, 0f, false, false, dt); else UpdateBot(p, dt); if (htPhase == 0) UpdateO2(p, dt, p.ai != null && p.ai.s == "meteor"); }
             }
             bool atBase = !me.dead && htPhase == 0 && UpdateO2(me, dt, running);
-            if (atBase && me.o2 < 100f && !me.chargeMsg) { me.chargeMsg = true; Toast("기지에서 산소 충전 중"); }
+            if (atBase && me.o2 < 100f && !me.chargeMsg) { me.chargeMsg = true; Toast(L.T("기지에서 산소 충전 중")); }
             if (!atBase) me.chargeMsg = false;
 
             UpdateTrails(dt); UpdateNodes(dt); UpdateSpots(dt); UpdateRegions(dt); UpdateMeteor(dt); UpdateChunks(dt); UpdateDrilling(dt); UpdateMissiles(dt); UpdateShieldBubbles(); UpdateResearchers(dt); UpdateVehicles(dt); UpdateLuck(dt);
@@ -456,7 +463,7 @@ namespace Dopamin
             {
                 ClosePanel(true);
                 Sfx.Bad();
-                fadeText = "산소 부족! 기지로 텔레포트…";
+                fadeText = L.T("산소 부족! 기지로 텔레포트…");
                 fadeT = 1.4f;
                 p.stun = 99f; // 연출 중 이동 금지
                 StartCoroutine(TeleportLater(p, 0.9f));
@@ -464,7 +471,7 @@ namespace Dopamin
             else
             {
                 Teleport(p);
-                Toast(p.name + " 산소 바닥 → 기지로 텔레포트");
+                Toast(p.name + L.T(" 산소 바닥 → 기지로 텔레포트"));
             }
         }
 
@@ -472,7 +479,7 @@ namespace Dopamin
         {
             yield return new WaitForSeconds(wait);
             Teleport(p);
-            Toast("산소 바닥 패널티: " + (int)Cfg.O2Penalty + "초 동안 못 움직여요", 1);
+            Toast(L.T("산소 바닥 패널티: ") + (int)Cfg.O2Penalty + L.T("초 동안 못 움직여요"), 1);
         }
 
         void Teleport(Miner p)

@@ -152,14 +152,12 @@ namespace Dopamin
             var who = g.MusicSubject ?? me;
             if (who.room != null)
             {
-                switch (who.room.name)
-                {
-                    case "광산": return "mine";
-                    case "상인 가게": return "shop";
-                    case "연구소": return "lab";
-                    case "발사 관제실": return "launch";
-                    case "베팅 라운지": return "lounge";
-                }
+                string rn = who.room.name; // 방 이름은 고른 언어로 번역돼 있음 (Loc.cs)
+                if (rn == L.T("광산")) return "mine";
+                if (rn == L.T("상인 가게")) return "shop";
+                if (rn == L.T("연구소")) return "lab";
+                if (rn == L.T("발사 관제실")) return "launch";
+                if (rn == L.T("베팅 라운지")) return "lounge";
                 return "shop";
             }
             float r = new Vector2(who.pos.x, who.pos.z).magnitude;

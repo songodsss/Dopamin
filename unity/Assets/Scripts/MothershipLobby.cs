@@ -53,14 +53,14 @@ namespace Dopamin
             {
                 if (lobbyRace == null)
                 {
-                    lobbyRace = PlayerPrefs.GetString("dop_lobby_race", "");
+                    lobbyRace = Prefs.GetString("dop_lobby_race", "");
                     if (!ValidRace(lobbyRace)) lobbyRace = DB.Races[Random.Range(0, DB.Races.Length)].id;
                 }
                 return lobbyRace;
             }
         }
         static bool ValidRace(string id) { if (string.IsNullOrEmpty(id)) return false; foreach (var r in DB.Races) if (r.id == id) return true; return false; }
-        void SetLobbyRace(string id) { lobbyRace = id; PlayerPrefs.SetString("dop_lobby_race", id); }
+        void SetLobbyRace(string id) { lobbyRace = id; Prefs.SetString("dop_lobby_race", id); }
         void StepLobbyRace(int d)
         {
             int i = 0; for (int k = 0; k < DB.Races.Length; k++) if (DB.Races[k].id == LobbyRaceId) i = k;
@@ -165,9 +165,9 @@ namespace Dopamin
             if (soloLobby && !netLobby)
             {
                 int ns = 0;
-                Occupy(lpads[ns++], "나", LobbyRaceId, myLookStr, true, cosOpen, true, false, true);
+                Occupy(lpads[ns++], L.T("나"), LobbyRaceId, myLookStr, true, cosOpen, true, false, true);
                 var usedS = new List<string> { LobbyRaceId };
-                for (int b = 0; b < botCount && ns < 6; b++) Occupy(lpads[ns++], "컴퓨터 " + (b + 1), BotLobbyRace(b, usedS), "", true, false, false, true, false);
+                for (int b = 0; b < botCount && ns < 6; b++) Occupy(lpads[ns++], L.T("컴퓨터 ") + (b + 1), BotLobbyRace(b, usedS), "", true, false, false, true, false);
                 for (int i = ns; i < 6; i++) lpads[i].occ = false;
                 for (int i = 0; i < 6; i++) UpdatePad(i, lpads[i], dt, null);
                 return;
@@ -184,7 +184,7 @@ namespace Dopamin
             int n = 0;
             if (!net.InSession || net.members.Count == 0)
             {
-                Occupy(lpads[n++], "나", LobbyRaceId, myLookStr, lobbyReady, cosOpen, true, false, true);
+                Occupy(lpads[n++], L.T("나"), LobbyRaceId, myLookStr, lobbyReady, cosOpen, true, false, true);
             }
             else
             {
@@ -199,7 +199,7 @@ namespace Dopamin
                     else Occupy(lpads[n++], m.name, race, m.look, i == 0 || m.ready, m.dressing, false, false, i == 0);
                 }
                 for (int b = 0; b < net.botCount && n < 6; b++)
-                    Occupy(lpads[n++], "봇 " + (b + 1), BotLobbyRace(b, used), "", true, false, false, true, false);
+                    Occupy(lpads[n++], L.T("봇 ") + (b + 1), BotLobbyRace(b, used), "", true, false, false, true, false);
             }
             for (int i = n; i < 6; i++) lpads[i].occ = false;
             if (!host && !net.InSession) lobbyReady = false;
@@ -487,8 +487,8 @@ namespace Dopamin
 
             // 제목
             var title = new GUIStyle(sTitle) { fontSize = 30 };
-            UiFonts.ShadowLabel(new Rect(22, 14, 500, 40), "모선 대기실", title);
-            GUI.Label(new Rect(24, 50, 640, 22), "<color=" + Hx(CDim) + ">행성 궤도 위 · 창밖이 우리가 적응 테스트할 새 행성이에요</color>", sSmall);
+            UiFonts.ShadowLabel(new Rect(22, 14, 500, 40), L.T("모선 대기실"), title);
+            GUI.Label(new Rect(24, 50, 640, 22), "<color=" + Hx(CDim) + L.T(">행성 궤도 위 · 창밖이 우리가 적응 테스트할 새 행성이에요</color>"), sSmall);
 
             if (lobby != null) DrawLobbyTags(net.InSession);
             DrawLobbyWalkHint(net.InSession ? 128f : 84f);
@@ -498,12 +498,12 @@ namespace Dopamin
             // 방 코드 (오른쪽 위)
             Rect cr = new Rect(VW - 330, 16, 310, 92);
             Box(cr);
-            GUI.Label(new Rect(cr.x + 16, cr.y + 8, 200, 20), "방 코드", sSmall);
+            GUI.Label(new Rect(cr.x + 16, cr.y + 8, 200, 20), L.T("방 코드"), sSmall);
             GUI.Label(new Rect(cr.x + 16, cr.y + 26, 200, 44), "<b><color=" + Hx(CAccent) + ">" + (net.code.Length > 0 ? net.code : "…") + "</color></b>", new GUIStyle(sTitle) { fontSize = 32 });
             GUI.enabled = net.code.Length > 0;
-            if (GUI.Button(new Rect(cr.xMax - 92, cr.y + 30, 76, 36), "복사", sBtn)) { Sfx.Tick(); GUIUtility.systemCopyBuffer = net.code; Toast("방 코드를 복사했어요"); }
+            if (GUI.Button(new Rect(cr.xMax - 92, cr.y + 30, 76, 36), L.T("복사"), sBtn)) { Sfx.Tick(); GUIUtility.systemCopyBuffer = net.code; Toast(L.T("방 코드를 복사했어요")); }
             GUI.enabled = true;
-            GUI.Label(new Rect(cr.x + 16, cr.y + 68, cr.width - 30, 20), "친구에게 보내면 '코드로 참가'로 들어와요", new GUIStyle(sSmall) { fontSize = 12 });
+            GUI.Label(new Rect(cr.x + 16, cr.y + 68, cr.width - 30, 20), L.T("친구에게 보내면 '코드로 참가'로 들어와요"), new GUIStyle(sSmall) { fontSize = 12 });
 
             // 아래 조작판
             bool host = net.AmHost;
@@ -517,27 +517,27 @@ namespace Dopamin
             // 대기실 모습 종족
             if (Btn("◀", true, false, GUILayout.Width(44), GUILayout.Height(46))) StepLobbyRace(-1);
             var rd = DB.Race(LobbyRaceId);
-            GUILayout.Label("<size=12><color=" + Hx(CDim) + ">대기실 모습</color></size>\n<b><color=" + Hx(Color.Lerp(rd.col, Color.white, 0.35f)) + ">" + rd.name + "</color></b>", new GUIStyle(sLabel) { alignment = TextAnchor.MiddleCenter, wordWrap = false }, GUILayout.Width(110), GUILayout.Height(46));
+            GUILayout.Label("<size=12><color=" + Hx(CDim) + L.T(">대기실 모습</color></size>\n<b><color=") + Hx(Color.Lerp(rd.col, Color.white, 0.35f)) + ">" + rd.name + "</color></b>", new GUIStyle(sLabel) { alignment = TextAnchor.MiddleCenter, wordWrap = false }, GUILayout.Width(110), GUILayout.Height(46));
             if (Btn("▶", true, false, GUILayout.Width(44), GUILayout.Height(46))) StepLobbyRace(1);
             GUILayout.Space(12);
-            if (Btn("꾸미기 (거울)", true, false, GUILayout.Width(150), GUILayout.Height(46))) OpenLobbyCos();
+            if (Btn(L.T("꾸미기 (거울)"), true, false, GUILayout.Width(150), GUILayout.Height(46))) OpenLobbyCos();
             GUILayout.FlexibleSpace();
             if (host)
             {
                 bool ok = total >= 2 && readyN >= need;
-                string label = total < 2 ? "2명 이상이어야 출발 (봇 추가 가능)" : readyN < need ? "모두 준비하면 출발 (" + readyN + "/" + need + ")" : "출발!";
+                string label = total < 2 ? L.T("2명 이상이어야 출발 (봇 추가 가능)") : readyN < need ? L.T("모두 준비하면 출발 (") + readyN + "/" + need + ")" : L.T("출발!");
                 if (Btn(label, ok, true, GUILayout.Width(300), GUILayout.Height(50))) net.StartMatch();
             }
             else
             {
-                if (Btn(lobbyReady ? "준비 취소" : "준비 완료!", !net.busy, !lobbyReady, GUILayout.Width(220), GUILayout.Height(50))) lobbyReady = !lobbyReady;
+                if (Btn(lobbyReady ? L.T("준비 취소") : L.T("준비 완료!"), !net.busy, !lobbyReady, GUILayout.Width(220), GUILayout.Height(50))) lobbyReady = !lobbyReady;
             }
             GUILayout.EndHorizontal();
             GUILayout.Space(4);
             if (host)
             {
                 GUILayout.BeginHorizontal();
-                GUILayout.Label("봇 추가", sLabel, GUILayout.Width(62), GUILayout.Height(32));
+                GUILayout.Label(L.T("봇 추가"), sLabel, GUILayout.Width(62), GUILayout.Height(32));
                 int maxB = Net.MaxPlayers - net.members.Count;
                 for (int b = 0; b <= maxB; b++) if (Btn(b.ToString(), true, net.botCount == b, GUILayout.Width(40), GUILayout.Height(32))) net.SetBots(b);
                 GUILayout.Space(16);
@@ -546,13 +546,13 @@ namespace Dopamin
                 GUILayout.EndHorizontal();
             }
             string info = host
-                ? "참가 " + humans + "명 + 봇 " + net.botCount + " · 출발하면 모두 이번 판 변신 DNA를 골라요 (" + (int)Abil.PickTime + "초, 겹치기 없음)"
-                : net.members.Count == 0 ? "방장 컴퓨터에 연결 중…" : (lobbyReady ? "준비 완료! 방장이 출발하길 기다리는 중…" : "준비 완료를 누르면 방장이 출발할 수 있어요") + " · 준비 " + readyN + "/" + need;
+                ? L.T("참가 ") + humans + L.T("명 + 봇 ") + net.botCount + L.T(" · 출발하면 모두 이번 판 변신 DNA를 골라요 (") + (int)Abil.PickTime + L.T("초, 겹치기 없음)")
+                : net.members.Count == 0 ? L.T("방장 컴퓨터에 연결 중…") : (lobbyReady ? L.T("준비 완료! 방장이 출발하길 기다리는 중…") : L.T("준비 완료를 누르면 방장이 출발할 수 있어요")) + L.T(" · 준비 ") + readyN + "/" + need;
             GUILayout.Label("<color=" + Hx(CDim) + ">" + info + "</color>", new GUIStyle(sSmall) { wordWrap = false });
             GUILayout.EndArea();
 
             // 방 나가기 (왼쪽 아래)
-            if (GUI.Button(new Rect(20, VH - 62, 140, 44), "방 나가기", sBtn)) { Sfx.Tick(); net.Leave(); net.error = ""; lobbyReady = false; }
+            if (GUI.Button(new Rect(20, VH - 62, 140, 44), L.T("방 나가기"), sBtn)) { Sfx.Tick(); net.Leave(); net.error = ""; lobbyReady = false; }
             float sy = br.y - 26;
             if (net.status.Length > 0) { GUI.Label(new Rect(br.x, sy, br.width, 22), "<color=" + Hx(CDim) + ">" + net.status + "</color>", new GUIStyle(sLabel) { alignment = TextAnchor.MiddleCenter }); sy -= 22; }
             if (net.error.Length > 0) GUI.Label(new Rect(br.x, sy, br.width, 22), "<color=" + Hx(CBad) + ">" + net.error + "</color>", new GUIStyle(sLabel) { alignment = TextAnchor.MiddleCenter });
@@ -578,24 +578,24 @@ namespace Dopamin
                 if (!ToGui(root.TransformPoint(at + new Vector3(0, 0f, 1.25f)), out g)) continue;
                 if (!p.occ)
                 {
-                    if (inSession) GUI.Label(new Rect(g.x - 60, g.y - 2, 120, 24), "<color=#ffffff55>빈 자리</color>", tag);
+                    if (inSession) GUI.Label(new Rect(g.x - 60, g.y - 2, 120, 24), L.T("<color=#ffffff55>빈 자리</color>"), tag);
                     continue;
                 }
                 var rd = DB.Race(p.race);
-                string nm = p.name + (p.me ? " (나)" : "");
+                string nm = p.name + (p.me ? L.T(" (나)") : "");
                 float w = Mathf.Max(90f, tag.CalcSize(new GUIContent(nm)).x + 40f);
                 Rect r = new Rect(g.x - w / 2, g.y - 2, w, 26);
                 Fill(r, new Color(0.08f, 0.06f, 0.16f, 0.78f), 13f);
                 if (p.me) { Fill(new Rect(r.x - 2, r.y - 2, r.width + 4, r.height + 4), new Color(CAccent.r, CAccent.g, CAccent.b, 0.55f), 15f); Fill(r, new Color(0.08f, 0.06f, 0.16f, 0.9f), 13f); }
                 Fill(new Rect(r.x + 8, r.y + 7, 12, 12), rd.col, 6f);
                 GUI.Label(new Rect(r.x + 16, r.y, r.width - 18, r.height), nm, tag);
-                string sub = p.host ? "<color=#fff38a>방장</color>" : p.bot ? "<color=" + Hx(CDim) + ">봇</color>" : p.ready ? "<color=" + Hx(CGood) + ">준비 완료</color>" : "<color=#ffd23a>준비 중</color>";
+                string sub = p.host ? L.T("<color=#fff38a>방장</color>") : p.bot ? "<color=" + Hx(CDim) + L.T(">봇</color>") : p.ready ? "<color=" + Hx(CGood) + L.T(">준비 완료</color>") : L.T("<color=#ffd23a>준비 중</color>");
                 if (inSession) GUI.Label(new Rect(g.x - 60, r.yMax, 120, 18), sub, new GUIStyle(sSmall) { alignment = TextAnchor.MiddleCenter, wordWrap = false, fontSize = 12 });
                 if (p.dressing && p.vis != null && ToGui(p.vis.root.position + Vector3.up * 2.6f, out g))
                 {
                     Rect b = new Rect(g.x - 58, g.y - 30, 116, 28);
                     Fill(b, new Color(1f, 1f, 1f, 0.92f), 14f);
-                    GUI.Label(b, "<color=#3a2a5a>꾸미는 중" + new string('.', 1 + (int)(T * 2f) % 3) + "</color>", tag);
+                    GUI.Label(b, L.T("<color=#3a2a5a>꾸미는 중") + new string('.', 1 + (int)(T * 2f) % 3) + "</color>", tag);
                 }
             }
             // 꾸미기 부스: 거울 위 안내 + 부스를 누르면 열림
@@ -605,7 +605,7 @@ namespace Dopamin
                 Rect lr = new Rect(bg.x - 80, bg.y - 6, 160, 30);
                 bool hov = lr.Contains(Event.current.mousePosition);
                 Fill(lr, hov ? new Color(1f, 0.75f, 0.4f, 0.95f) : new Color(0.08f, 0.06f, 0.16f, 0.8f), 15f);
-                GUI.Label(lr, hov ? "<color=#2a1700><b>꾸미기 부스</b></color>" : "<color=#ffd890><b>꾸미기 부스</b></color> <size=12>클릭</size>", tag);
+                GUI.Label(lr, hov ? L.T("<color=#2a1700><b>꾸미기 부스</b></color>") : L.T("<color=#ffd890><b>꾸미기 부스</b></color> <size=12>클릭</size>"), tag);
                 Vector2 b0, b1;
                 bool a0 = ToGui(root.TransformPoint(lobby.boothTop + new Vector3(3.4f, -8f, 2f)), out b0);
                 bool a1 = ToGui(root.TransformPoint(lobby.boothTop + new Vector3(-3f, -1f, -1f)), out b1);
@@ -618,7 +618,7 @@ namespace Dopamin
             {
                 Rect er = new Rect(mg.x - 70, mg.y - 34, 140, 30);
                 Fill(er, new Color(1f, 1f, 1f, 0.94f), 15f);
-                GUI.Label(er, "<color=#3a2a5a><b>" + Keys.Name("interact") + "</b>  꾸미기</color>", tag);
+                GUI.Label(er, "<color=#3a2a5a><b>" + Keys.Name("interact") + L.T("</b>  꾸미기</color>"), tag);
             }
         }
 
@@ -626,7 +626,7 @@ namespace Dopamin
         void DrawLobbyWalkHint(float y)
         {
             if (cosOpen) return;
-            string t = "<color=" + Hx(CDim) + ">" + Keys.Name("forward") + Keys.Name("turnLeft") + Keys.Name("back") + Keys.Name("turnRight") + " 걷기 · " + Keys.Name("run") + " 달리기 · " + Keys.Name("jump") + " 점프 · 오른쪽 마우스 끌기 = 둘러보기 · 거울 앞에서 " + Keys.Name("interact") + " = 꾸미기</color>";
+            string t = "<color=" + Hx(CDim) + ">" + Keys.Name("forward") + Keys.Name("turnLeft") + Keys.Name("back") + Keys.Name("turnRight") + L.T(" 걷기 · ") + Keys.Name("run") + L.T(" 달리기 · ") + Keys.Name("jump") + L.T(" 점프 · 오른쪽 마우스 끌기 = 둘러보기 · 거울 앞에서 ") + Keys.Name("interact") + L.T(" = 꾸미기</color>");
             GUI.Label(new Rect(24, y, 820, 22), t, new GUIStyle(sSmall) { wordWrap = false, fontSize = 13 });
         }
 
@@ -635,8 +635,8 @@ namespace Dopamin
         {
             for (int i = 0; i < 6; i++) Fill(new Rect(0, i * 14f, VW, 14f), new Color(0.06f, 0.05f, 0.13f, 0.36f - i * 0.06f));
             for (int i = 0; i < 8; i++) Fill(new Rect(0, VH - (i + 1) * 18f, VW, 18f), new Color(0.06f, 0.05f, 0.13f, 0.5f - i * 0.06f));
-            UiFonts.ShadowLabel(new Rect(22, 14, 500, 40), "모선 대기실", new GUIStyle(sTitle) { fontSize = 30 });
-            GUI.Label(new Rect(24, 50, 640, 22), "<color=" + Hx(CDim) + ">혼자 하기 · 컴퓨터 이주민과 함께 출발해요. 창밖이 우리가 갈 새 행성!</color>", sSmall);
+            UiFonts.ShadowLabel(new Rect(22, 14, 500, 40), L.T("모선 대기실"), new GUIStyle(sTitle) { fontSize = 30 });
+            GUI.Label(new Rect(24, 50, 640, 22), "<color=" + Hx(CDim) + L.T(">혼자 하기 · 컴퓨터 이주민과 함께 출발해요. 창밖이 우리가 갈 새 행성!</color>"), sSmall);
             if (lobby != null) DrawLobbyTags(false);
             DrawLobbyWalkHint(84f);
 
@@ -647,25 +647,25 @@ namespace Dopamin
             GUILayout.BeginHorizontal();
             if (Btn("◀", true, false, GUILayout.Width(44), GUILayout.Height(46))) StepLobbyRace(-1);
             var rd = DB.Race(LobbyRaceId);
-            GUILayout.Label("<size=12><color=" + Hx(CDim) + ">대기실 모습</color></size>\n<b><color=" + Hx(Color.Lerp(rd.col, Color.white, 0.35f)) + ">" + rd.name + "</color></b>", new GUIStyle(sLabel) { alignment = TextAnchor.MiddleCenter, wordWrap = false }, GUILayout.Width(110), GUILayout.Height(46));
+            GUILayout.Label("<size=12><color=" + Hx(CDim) + L.T(">대기실 모습</color></size>\n<b><color=") + Hx(Color.Lerp(rd.col, Color.white, 0.35f)) + ">" + rd.name + "</color></b>", new GUIStyle(sLabel) { alignment = TextAnchor.MiddleCenter, wordWrap = false }, GUILayout.Width(110), GUILayout.Height(46));
             if (Btn("▶", true, false, GUILayout.Width(44), GUILayout.Height(46))) StepLobbyRace(1);
             GUILayout.Space(12);
-            if (Btn("꾸미기 (거울)", true, false, GUILayout.Width(150), GUILayout.Height(46))) OpenLobbyCos();
+            if (Btn(L.T("꾸미기 (거울)"), true, false, GUILayout.Width(150), GUILayout.Height(46))) OpenLobbyCos();
             GUILayout.FlexibleSpace();
-            if (Btn("출발!", true, true, GUILayout.Width(260), GUILayout.Height(50))) { Sfx.Tick(); tutForce = false; OpenSoloPick(); }
+            if (Btn(L.T("출발!"), true, true, GUILayout.Width(260), GUILayout.Height(50))) { Sfx.Tick(); tutForce = false; OpenSoloPick(); }
             GUILayout.EndHorizontal();
             GUILayout.Space(4);
             GUILayout.BeginHorizontal();
-            GUILayout.Label("컴퓨터", sLabel, GUILayout.Width(62), GUILayout.Height(32));
+            GUILayout.Label(L.T("컴퓨터"), sLabel, GUILayout.Width(62), GUILayout.Height(32));
             for (int b = 1; b <= 5; b++) if (Btn(b.ToString(), true, botCount == b, GUILayout.Width(40), GUILayout.Height(32))) { botCount = b; Sfx.Tick(); }
             GUILayout.Space(16);
             BotLvButtons(32); // 봇 난이도 (Bots.cs)
             GUILayout.FlexibleSpace();
             GUILayout.EndHorizontal();
-            GUILayout.Label("<color=" + Hx(CDim) + ">나 + 컴퓨터 " + botCount + "명 · " + BotCfg.Descs[BotLv] + " · 출발하면 이번 판 변신 DNA를 골라요 (" + (int)Abil.PickTime + "초)</color>", new GUIStyle(sSmall) { wordWrap = false });
+            GUILayout.Label("<color=" + Hx(CDim) + L.T(">나 + 컴퓨터 ") + botCount + L.T("명 · ") + BotCfg.Descs[BotLv] + L.T(" · 출발하면 이번 판 변신 DNA를 골라요 (") + (int)Abil.PickTime + L.T("초)</color>"), new GUIStyle(sSmall) { wordWrap = false });
             GUILayout.EndArea();
 
-            if (GUI.Button(new Rect(20, VH - 62, 140, 44), "← 홈으로", sBtn)) { Sfx.Tick(); soloLobby = false; }
+            if (GUI.Button(new Rect(20, VH - 62, 140, 44), L.T("← 홈으로"), sBtn)) { Sfx.Tick(); soloLobby = false; }
         }
 
         // 방에 들어가기 전: 이름 + 방 만들기 / 코드로 참가 (오른쪽 판)
@@ -676,26 +676,26 @@ namespace Dopamin
             Box(r);
             var field = new GUIStyle(GUI.skin.textField) { font = font, fontSize = 20, padding = new RectOffset(10, 10, 8, 8) };
             GUILayout.BeginArea(new Rect(r.x + 24, r.y + 18, r.width - 48, r.height - 32));
-            GUILayout.Label("친구와 온라인", sTitle);
+            GUILayout.Label(L.T("친구와 온라인"), sTitle);
             GUILayout.Space(6);
-            GUILayout.Label("내 이름", sSmall);
+            GUILayout.Label(L.T("내 이름"), sSmall);
             nameInput = GUILayout.TextField(nameInput ?? "", 10, field, GUILayout.Width(260), GUILayout.Height(42));
             GUILayout.Space(12);
-            GUILayout.Label("<b>방 만들기</b> · 코드를 친구에게 보내 주세요 (최대 " + Net.MaxPlayers + "명)", sLabel);
-            if (Btn(net.busy ? "기다리는 중…" : "방 만들기", !net.busy, true, GUILayout.Width(220), GUILayout.Height(50))) { net.SetName(nameInput); net.Host(); }
+            GUILayout.Label(L.T("<b>방 만들기</b> · 코드를 친구에게 보내 주세요 (최대 ") + Net.MaxPlayers + L.T("명)"), sLabel);
+            if (Btn(net.busy ? L.T("기다리는 중…") : L.T("방 만들기"), !net.busy, true, GUILayout.Width(220), GUILayout.Height(50))) { net.SetName(nameInput); net.Host(); }
             GUILayout.Space(14);
-            GUILayout.Label("<b>코드로 참가</b>", sLabel);
+            GUILayout.Label(L.T("<b>코드로 참가</b>"), sLabel);
             GUILayout.BeginHorizontal();
             joinInput = GUILayout.TextField(joinInput ?? "", 12, field, GUILayout.Width(200), GUILayout.Height(46));
-            if (Btn("참가", !net.busy, true, GUILayout.Width(110), GUILayout.Height(46))) { net.SetName(nameInput); net.Join(joinInput); }
+            if (Btn(L.T("참가"), !net.busy, true, GUILayout.Width(110), GUILayout.Height(46))) { net.SetName(nameInput); net.Join(joinInput); }
             GUILayout.EndHorizontal();
             if (net.status.Length > 0) GUILayout.Label("<color=" + Hx(CDim) + ">" + net.status + "</color>", sLabel);
             if (net.error.Length > 0) GUILayout.Label("<color=" + Hx(CBad) + ">" + net.error + "</color>", sLabel);
             GUILayout.FlexibleSpace();
             GUILayout.BeginHorizontal();
-            if (Btn("← 홈으로", !net.busy, false, GUILayout.Width(150))) { netLobby = false; net.error = ""; }
+            if (Btn(L.T("← 홈으로"), !net.busy, false, GUILayout.Width(150))) { netLobby = false; net.error = ""; }
             GUILayout.FlexibleSpace();
-            if (Btn("꾸미기", true, false, GUILayout.Width(120))) OpenLobbyCos();
+            if (Btn(L.T("꾸미기"), true, false, GUILayout.Width(120))) OpenLobbyCos();
             GUILayout.EndHorizontal();
             GUILayout.EndArea();
             // 대기실 모습 종족 (왼쪽 아래)
@@ -705,7 +705,7 @@ namespace Dopamin
             GUILayout.BeginHorizontal();
             if (Btn("◀", true, false, GUILayout.Width(40), GUILayout.Height(40))) StepLobbyRace(-1);
             var rd = DB.Race(LobbyRaceId);
-            GUILayout.Label("<size=12><color=" + Hx(CDim) + ">대기실 모습</color></size>  <b><color=" + Hx(Color.Lerp(rd.col, Color.white, 0.35f)) + ">" + rd.name + "</color></b>", new GUIStyle(sLabel) { alignment = TextAnchor.MiddleCenter, wordWrap = false }, GUILayout.Height(40));
+            GUILayout.Label("<size=12><color=" + Hx(CDim) + L.T(">대기실 모습</color></size>  <b><color=") + Hx(Color.Lerp(rd.col, Color.white, 0.35f)) + ">" + rd.name + "</color></b>", new GUIStyle(sLabel) { alignment = TextAnchor.MiddleCenter, wordWrap = false }, GUILayout.Height(40));
             if (Btn("▶", true, false, GUILayout.Width(40), GUILayout.Height(40))) StepLobbyRace(1);
             GUILayout.EndHorizontal();
             GUILayout.EndArea();

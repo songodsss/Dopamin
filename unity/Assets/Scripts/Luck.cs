@@ -161,9 +161,9 @@ namespace Dopamin
             {
                 e.boost = Luck.SpikeMul;
                 if (!Net.IsClientOnly) e.price *= Luck.SpikeMul; // 바로 뜀 (참가자는 방장이 보내 주는 시세를 씀)
-                Toast("시세 폭등! " + Nm(k) + " 값이 " + (int)Luck.SpikeMul + "배! (" + (int)left + "초 동안)", 2);
+                Toast(L.T("시세 폭등! ") + Nm(k) + L.T(" 값이 ") + (int)Luck.SpikeMul + L.T("배! (") + (int)left + L.T("초 동안)"), 2);
                 Sfx.Win(); Snd.Siren(0.5f);
-                if (me.Get(k) > 0) Toast("내 가방에 " + Nm(k) + " " + me.Get(k) + "개! 상인에게 달려가요", 2);
+                if (me.Get(k) > 0) Toast(L.T("내 가방에 ") + Nm(k) + " " + me.Get(k) + L.T("개! 상인에게 달려가요"), 2);
             }
         }
 
@@ -171,14 +171,14 @@ namespace Dopamin
         {
             Market.Entry e;
             if (k != null && market.m.TryGetValue(k, out e)) e.boost = 1f; // 이후 서서히 원래 값으로 (시세 규칙 그대로)
-            if (k != null && spikeOre == k) { Toast(Nm(k) + " 폭등 끝! 값이 다시 내려가요"); spikeOre = null; spikeLeft = 0f; }
+            if (k != null && spikeOre == k) { Toast(Nm(k) + L.T(" 폭등 끝! 값이 다시 내려가요")); spikeOre = null; spikeLeft = 0f; }
         }
 
         void SpikeNextToast()
         {
             if (me != null && me.Is("robot") && spikeNext != null && !me.dead)
             {
-                Toast("시세 분석: 다음 폭등은 " + Nm(spikeNext) + "! (기계족만 알아요)", 2);
+                Toast(L.T("시세 분석: 다음 폭등은 ") + Nm(spikeNext) + L.T("! (기계족만 알아요)"), 2);
                 Sfx.Coin();
             }
         }
@@ -252,7 +252,7 @@ namespace Dopamin
             ck.n--;
             if (ck.n > 0)
             {
-                if (p == me) { Sfx.Pick(); Toast("황금 덩이 금 가는 중… (" + ck.n + "번 남음)", 2); }
+                if (p == me) { Sfx.Pick(); Toast(L.T("황금 덩이 금 가는 중… (") + ck.n + L.T("번 남음)"), 2); }
                 ck.t.localScale = Vector3.one * (0.7f + 0.3f * ck.n / Luck.GoldHits);
                 return;
             }
@@ -269,8 +269,8 @@ namespace Dopamin
             if (LuckOwns(p)) { p.coins += Luck.GoldCoins; p.roundEarn += Luck.GoldCoins; }
             LightFlash(p.pos + Vector3.up * 3f, DB.Hex(0xffd23c), 10f, 50f, 0.8f);
             for (int i = 0; i < 40; i++) fx.Puff(p.pos + Vector3.up, U.Pick(new[] { DB.Hex(0xffd23c), DB.Hex(0xfff2a0) }), U.R(0.4f, 0.9f), U.R(0.8f, 1.6f), new Vector3(U.R(-6, 6), U.R(5, 14), U.R(-6, 6)), 1.4f);
-            if (p == me) { Sfx.Win(); Sfx.Coin(); Toast("황금 유성 대박! +" + Luck.GoldCoins + " 코인", 2); }
-            else Toast(p.name + "이(가) 황금 유성을 깼어요! +" + Luck.GoldCoins + " 코인", 1);
+            if (p == me) { Sfx.Win(); Sfx.Coin(); Toast(L.T("황금 유성 대박! +") + Luck.GoldCoins + L.T(" 코인"), 2); }
+            else Toast(p.name + L.T("이(가) 황금 유성을 깼어요! +") + Luck.GoldCoins + L.T(" 코인"), 1);
         }
 
         Chunk GoldChunk() { foreach (var c in chunks) if (c.gold) return c; return null; }
@@ -320,8 +320,8 @@ namespace Dopamin
             o.t = root;
             odds.Add(o);
             var oo = o;
-            labels.Add(new Label { pos = () => oo.p + Vector3.up * 3.6f, text = () => oo.t == null ? null : "정체불명 원석 ?", maxD = 70f });
-            if (U.DistXZ(me.pos, o.p) < Luck.OddSeeR) Toast("근처에 정체불명 원석이 나타났어요! 드릴로 깨 볼까요?");
+            labels.Add(new Label { pos = () => oo.p + Vector3.up * 3.6f, text = () => oo.t == null ? null : L.T("정체불명 원석 ?"), maxD = 70f });
+            if (U.DistXZ(me.pos, o.p) < Luck.OddSeeR) Toast(L.T("근처에 정체불명 원석이 나타났어요! 드릴로 깨 볼까요?"));
             return o;
         }
 
@@ -331,7 +331,7 @@ namespace Dopamin
             if (Net.IsClientOnly)
             {
                 if (p != me) return;
-                if (o.hits > 1) { o.hits--; Sfx.Pick(); Toast("원석에 금이 갔어요… (" + o.hits + "번 남음)"); }
+                if (o.hits > 1) { o.hits--; Sfx.Pick(); Toast(L.T("원석에 금이 갔어요… (") + o.hits + L.T("번 남음)")); }
                 Net.I.SendLuckReq("hit|" + o.id);
                 return;
             }
@@ -343,7 +343,7 @@ namespace Dopamin
             o.hits--;
             if (o.hits > 0)
             {
-                if (p == me) { Sfx.Pick(); Toast("원석에 금이 갔어요… (" + o.hits + "번 남음)"); }
+                if (p == me) { Sfx.Pick(); Toast(L.T("원석에 금이 갔어요… (") + o.hits + L.T("번 남음)")); }
                 if (o.t != null) o.t.localScale = Vector3.one * (0.75f + 0.25f * o.hits / Luck.OddHits);
                 return;
             }
@@ -380,23 +380,23 @@ namespace Dopamin
                 LightFlash(at + Vector3.up * 2f, DB.Hex(0x9a5cff), 6f, 30f, 0.5f);
                 for (int i = 0; i < 24; i++) fx.Puff(at + Vector3.up, U.Pick(new[] { DB.Hex(0x9a5cff), DB.Hex(0x5cfff0), DB.Hex(0xffffff) }), U.R(0.3f, 0.7f), U.R(0.6f, 1.2f), new Vector3(U.R(-5, 5), U.R(4, 10), U.R(-5, 5)), 1.2f);
             }
-            if (!LuckOwns(p)) { if (U.DistXZ(me.pos, at) < 50f) Toast(p.name + "이(가) 정체불명 원석을 깼어요" + (bad ? "… 앗!" : "")); return; }
+            if (!LuckOwns(p)) { if (U.DistXZ(me.pos, at) < 50f) Toast(p.name + L.T("이(가) 정체불명 원석을 깼어요") + (bad ? L.T("… 앗!") : "")); return; }
             string msg = null;
             switch (kind)
             {
-                case "coin": p.coins += amt; p.roundEarn += amt; msg = "원석 안에 코인이! +" + amt + " 코인"; break;
+                case "coin": p.coins += amt; p.roundEarn += amt; msg = L.T("원석 안에 코인이! +") + amt + L.T(" 코인"); break;
                 case "gem":
                     {
                         int got = p.AddOre(ore, amt), rest = amt - got;
                         int cash = rest > 0 ? Mathf.RoundToInt(rest * market.m[ore].price) : 0;
                         if (cash > 0) { p.coins += cash; p.roundEarn += cash; }
-                        msg = "원석 안에 보석! " + Nm(ore) + " +" + amt + (cash > 0 ? " (가방이 차서 " + cash + "코인으로)" : "");
+                        msg = L.T("원석 안에 보석! ") + Nm(ore) + " +" + amt + (cash > 0 ? L.T(" (가방이 차서 ") + cash + L.T("코인으로)") : "");
                         break;
                     }
-                case "missile": p.missiles += amt; msg = "원석 안에 미사일이! 가방에 넣었어요. 발사 관제실에서 쏠 수 있어요"; break;
-                case "stone": p.AddOre("stone", amt); msg = "꽝… 그냥 돌멩이였어요"; break;
-                case "gas": p.o2 = Mathf.Max(5f, p.o2 - Luck.GasO2); msg = "독가스! 산소 -" + (int)Luck.GasO2; break;
-                case "blast": p.stun = Mathf.Max(p.stun, Luck.BlastStun); p.luckStunUntil = gameT + Luck.BlastStun; p.drilling = false; msg = "쾅! 원석이 터져서 " + (int)Luck.BlastStun + "초 기절"; break;
+                case "missile": p.missiles += amt; msg = L.T("원석 안에 미사일이! 가방에 넣었어요. 발사 관제실에서 쏠 수 있어요"); break;
+                case "stone": p.AddOre("stone", amt); msg = L.T("꽝… 그냥 돌멩이였어요"); break;
+                case "gas": p.o2 = Mathf.Max(5f, p.o2 - Luck.GasO2); msg = L.T("독가스! 산소 -") + (int)Luck.GasO2; break;
+                case "blast": p.stun = Mathf.Max(p.stun, Luck.BlastStun); p.luckStunUntil = gameT + Luck.BlastStun; p.drilling = false; msg = L.T("쾅! 원석이 터져서 ") + (int)Luck.BlastStun + L.T("초 기절"); break;
             }
             if (p == me && msg != null)
             {
@@ -462,7 +462,7 @@ namespace Dopamin
             if (spikeOre != null)
             {
                 var o = DB.Ore(spikeOre);
-                string t = "<b>시세 폭등!</b>  <color=" + Hx(o.col) + ">◆</color> " + o.name + " ×" + (int)Luck.SpikeMul + "  ·  " + Mathf.CeilToInt(Mathf.Max(0f, spikeLeft)) + "초 · 지금 " + market.Price(spikeOre) + "코인";
+                string t = L.T("<b>시세 폭등!</b>  <color=") + Hx(o.col) + ">◆</color> " + o.name + " ×" + (int)Luck.SpikeMul + "  ·  " + Mathf.CeilToInt(Mathf.Max(0f, spikeLeft)) + L.T("초 · 지금 ") + market.Price(spikeOre) + L.T("코인");
                 var st = St(sCenter, size: 18, rich: true);
                 Vector2 sz = st.CalcSize(new GUIContent(t));
                 float pulse = 0.75f + 0.25f * Mathf.Sin(T * 6f);
@@ -476,7 +476,7 @@ namespace Dopamin
             {
                 var o = DB.Ore(spikeNext);
                 float left = Net.IsClientOnly ? spikeNextIn : Mathf.Max(0f, spikeAt - gameT);
-                string t = "<color=" + Hx(CAccent) + ">다음 폭등 예측</color>  <color=" + Hx(o.col) + ">◆</color> <b>" + o.name + "</b> ×" + (int)Luck.SpikeMul + " · 약 " + Mathf.CeilToInt(left / 10f) * 10 + "초 뒤";
+                string t = "<color=" + Hx(CAccent) + L.T(">다음 폭등 예측</color>  <color=") + Hx(o.col) + ">◆</color> <b>" + o.name + "</b> ×" + (int)Luck.SpikeMul + L.T(" · 약 ") + Mathf.CeilToInt(left / 10f) * 10 + L.T("초 뒤");
                 Rect r = new Rect(14, VH - 240, 300, 30);
                 Box(r);
                 GUI.Label(new Rect(r.x + 12, r.y + 5, r.width - 20, 22), t, St(sSmall, rich: true, wrap: false));
@@ -502,8 +502,8 @@ namespace Dopamin
         void LuckEdgeMarkers()
         {
             var gc = GoldChunk();
-            if (gc != null) EdgeMarker(gc.t.position + Vector3.up * 3f, "황금 유성 " + Mathf.RoundToInt(U.DistXZ(gc.t.position, me.pos)) + "m · 먼저 깨면 +" + Luck.GoldCoins, DB.Hex(0xffc93c), DB.Hex(0x2a1700));
-            else if (goldFalling && meteorObj != null) EdgeMarker(meteorTo + Vector3.up * 2f, "황금 유성 낙하 중! " + Mathf.RoundToInt(U.DistXZ(meteorTo, me.pos)) + "m", DB.Hex(0xffc93c), DB.Hex(0x2a1700));
+            if (gc != null) EdgeMarker(gc.t.position + Vector3.up * 3f, L.T("황금 유성 ") + Mathf.RoundToInt(U.DistXZ(gc.t.position, me.pos)) + L.T("m · 먼저 깨면 +") + Luck.GoldCoins, DB.Hex(0xffc93c), DB.Hex(0x2a1700));
+            else if (goldFalling && meteorObj != null) EdgeMarker(meteorTo + Vector3.up * 2f, L.T("황금 유성 낙하 중! ") + Mathf.RoundToInt(U.DistXZ(meteorTo, me.pos)) + "m", DB.Hex(0xffc93c), DB.Hex(0x2a1700));
         }
     }
 

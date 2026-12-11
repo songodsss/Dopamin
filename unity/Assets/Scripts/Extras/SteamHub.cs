@@ -15,7 +15,7 @@ namespace Dopamin
     // - 친구 초대: 온라인 방에 있으면 "스팀 친구 초대" 버튼이 뜸. 친구가 초대를 받거나
     //   친구 목록에서 "게임 참가"를 누르면 그 방 코드로 바로 들어옴.
     // - 게임 안 친구 목록: 방에 있으면 온라인 친구 옆 "초대" 버튼(스팀 오버레이 없이 바로 초대 보냄).
-    //   방에 없으면 "잭팟 서바이벌 방에 있는 친구" 목록이 떠서 "참가"로 바로 들어감.
+    //   방에 없으면 "Jackpot Survival 방에 있는 친구" 목록이 떠서 "참가"로 바로 들어감.
     // - 다른 방 로비에 있을 때 초대를 받으면 그 방에서 나와서 초대한 방으로 감. 게임 중이면 판이 끝난 뒤 들어감.
     // - 지금은 테스트용 앱 번호 480(Valve 의 Spacewar)을 씀 (unity/steam_appid.txt).
     //   480 에는 우리 업적이 등록돼 있지 않아서 스팀 쪽 업적은 안 뜨고 게임 안 업적으로만 기록됨.
@@ -24,10 +24,10 @@ namespace Dopamin
     {
         public const uint AppId = 480;
         public static SteamHub I;
-        public static bool Ready { get { return I != null && I.ok; } }
+        public static bool Ready { get { return ok; } }
         public static string Status = "";
 
-        bool ok;
+        static bool ok, tried;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
@@ -39,6 +39,11 @@ namespace Dopamin
         }
 
 #if DISABLESTEAMWORKS
+        public static void TryInit() { }
+        public static string Language { get { return ""; } }
+        public static ulong MyId { get { return 0; } }
+        public static bool IsIgnored(ulong id) { return false; }
+        public static void OpenProfile(ulong id) { }
         void Awake() { Status = "이 플랫폼에선 스팀을 안 씀"; }
         public static void Unlock(string id) { }
         public static void Progress(string id, int cur, int max) { }
@@ -48,8 +53,11 @@ namespace Dopamin
         string presenceCode = null;
         bool warned480;
 
-        void Awake()
+        // 스팀 켜기 (한 번만). 저장(Prefs)이 클라우드 파일을 읽으려고 제일 먼저 부를 수 있음
+        public static void TryInit()
         {
+            if (tried) return;
+            tried = true;
             if (!Packsize.Test()) { Status = "Steamworks.NET 패키지 버전이 플랫폼과 안 맞아요"; return; }
             if (!DllCheck.Test()) { Status = "steam_api 파일 버전이 안 맞아요"; return; }
             try
@@ -67,13 +75,38 @@ namespace Dopamin
                 return;
             }
             if (!ok) { Status = "스팀이 꺼져 있어서 연결 안 함 (게임은 그대로 할 수 있어요)"; Debug.Log("[도파민] " + Status); return; }
-
             Status = "스팀 연결됨: " + SteamFriends.GetPersonaName();
             Debug.Log("[도파민] " + Status);
+        }
+
+        // 스팀 클라이언트 언어 ("koreana", "english", "japanese", "schinese" …). 스팀이 없으면 ""
+        public static string Language
+        {
+            get { try { return ok ? SteamApps.GetCurrentGameLanguage() : ""; } catch (System.Exception) { return ""; } }
+        }
+        public static ulong MyId { get { try { return ok ? SteamUser.GetSteamID().m_SteamID : 0; } catch (System.Exception) { return 0; } } }
+        // 스팀에서 "차단"한 사람이면 음성을 처음부터 음소거
+        public static bool IsIgnored(ulong id)
+        {
+            if (!ok || id == 0) return false;
+            try { return SteamFriends.GetFriendRelationship(new CSteamID(id)) == EFriendRelationship.k_EFriendRelationshipIgnored; }
+            catch (System.Exception) { return false; }
+        }
+        // 그 사람 스팀 프로필을 오버레이로 열기 (프로필의 "…" → "신고" / "차단")
+        public static void OpenProfile(ulong id)
+        {
+            if (!ok || id == 0) return;
+            SteamFriends.ActivateGameOverlayToUser("steamid", new CSteamID(id));
+        }
+
+        void Awake()
+        {
+            TryInit();
+            if (!ok) return;
             joinCb = Callback<GameRichPresenceJoinRequested_t>.Create(OnJoinRequested);
 
             // 온라인 이름을 아직 안 정했으면 스팀 이름으로
-            if (!PlayerPrefs.HasKey("dop_name")) PlayerPrefs.SetString("dop_name", SteamFriends.GetPersonaName());
+            if (!Prefs.HasKey("dop_name")) Prefs.SetString("dop_name", SteamFriends.GetPersonaName());
 
             // 스팀 친구 목록에서 "게임 참가"로 켜졌으면 명령줄에 방 코드가 붙어 옴
             var args = System.Environment.GetCommandLineArgs();
@@ -113,7 +146,7 @@ namespace Dopamin
                 if (code != null)
                 {
                     SteamFriends.SetRichPresence("connect", "+dopjoin " + code);
-                    SteamFriends.SetRichPresence("status", "잭팟 서바이벌 온라인 방에서 노는 중");
+                    SteamFriends.SetRichPresence("status", L.T("Jackpot Survival 온라인 방에서 노는 중"));
                 }
                 else SteamFriends.ClearRichPresence();
             }
@@ -129,7 +162,7 @@ namespace Dopamin
             if (g != null && g.started)
             {
                 pendingJoin = code; // 판이 끝나고 홈/로비로 돌아가면 들어감
-                g.Toast("스팀 초대를 받았어요. 지금 판이 끝나면 그 방으로 가요", 2);
+                g.Toast(L.T("스팀 초대를 받았어요. 지금 판이 끝나면 그 방으로 가요"), 2);
                 return;
             }
             if (g != null) g.OpenNetLobbyAndJoin(code); else pendingJoin = code;
@@ -219,24 +252,24 @@ namespace Dopamin
 
             if (inRoom)
             {
-                if (GUI.Button(new Rect(VW - 230, 16, 210, 44), "스팀 친구 초대", g.UiBtnPri)) { Sfx.Tick(); OpenInvite(); }
-                GUI.Label(new Rect(VW - 330, 62, 310, 40), dim + "스팀 오버레이(Shift+Tab)가 켜져야 열려요. 안 열리면 아래 목록에서 바로 초대하세요.</color>", g.UiSmall);
+                if (GUI.Button(new Rect(VW - 230, 16, 210, 44), L.T("스팀 친구 초대"), g.UiBtnPri)) { Sfx.Tick(); OpenInvite(); }
+                GUI.Label(new Rect(VW - 330, 62, 310, 40), dim + L.T("스팀 오버레이(Shift+Tab)가 켜져야 열려요. 안 열리면 아래 목록에서 바로 초대하세요.</color>"), g.UiSmall);
             }
 
             // 화면이 좁으면 접기 버튼만
             float w = 300f, x = VW - w - 20f, y = 108f, h = Mathf.Min(460f, VH - y - 20f);
             if (VW < 1180f && !showFriends)
             {
-                if (GUI.Button(new Rect(VW - 170, y, 150, 40), "친구 목록 ▸", g.UiBtn)) showFriends = true;
+                if (GUI.Button(new Rect(VW - 170, y, 150, 40), L.T("친구 목록 ▸"), g.UiBtn)) showFriends = true;
                 return;
             }
             var box = new Rect(x, y, w, h);
             Game.UiBox(box);
             GUILayout.BeginArea(new Rect(box.x + 14, box.y + 10, box.width - 28, box.height - 20));
             GUILayout.BeginHorizontal();
-            GUILayout.Label(inRoom ? "<b>스팀 친구</b>" : "<b>방에 있는 스팀 친구</b>", g.UiLabel);
+            GUILayout.Label(inRoom ? L.T("<b>스팀 친구</b>") : L.T("<b>방에 있는 스팀 친구</b>"), g.UiLabel);
             GUILayout.FlexibleSpace();
-            if (VW < 1180f && GUILayout.Button("접기", g.UiBtn, GUILayout.Width(64))) showFriends = false;
+            if (VW < 1180f && GUILayout.Button(L.T("접기"), g.UiBtn, GUILayout.Width(64))) showFriends = false;
             GUILayout.EndHorizontal();
             friendScroll = GUILayout.BeginScrollView(friendScroll);
             int shown = 0;
@@ -245,7 +278,7 @@ namespace Dopamin
                 if (!inRoom && f.room == null) continue; // 방 밖: 참가할 수 있는 친구만
                 shown++;
                 GUILayout.BeginHorizontal();
-                string tag = f.room != null ? "<color=#7dffa8>잭팟 서바이벌 방에 있음</color>" : f.playing ? "<color=#ffd166>잭팟 서바이벌 하는 중</color>" : dim + "온라인</color>";
+                string tag = f.room != null ? L.T("<color=#7dffa8>Jackpot Survival 방에 있음</color>") : f.playing ? L.T("<color=#ffd166>Jackpot Survival 하는 중</color>") : dim + L.T("온라인</color>");
                 GUILayout.Label(f.name + "\n<size=13>" + tag + "</size>", g.UiSmall, GUILayout.Width(160));
                 GUILayout.FlexibleSpace();
                 if (inRoom)
@@ -253,22 +286,23 @@ namespace Dopamin
                     bool same = f.room != null && f.room == Net.I.code;
                     float t;
                     bool recent = invitedAt.TryGetValue(f.id.m_SteamID, out t) && Time.unscaledTime - t < 8f;
-                    if (same) GUILayout.Label(dim + "같은 방</color>", g.UiSmall, GUILayout.Width(70));
-                    else if (recent) GUILayout.Label("<color=#7dffa8>보냄 ✓</color>", g.UiSmall, GUILayout.Width(70));
-                    else if (GUILayout.Button("초대", g.UiBtnPri, GUILayout.Width(70), GUILayout.Height(36))) { Sfx.Tick(); InviteFriend(f.id); }
+                    if (same) GUILayout.Label(dim + L.T("같은 방</color>"), g.UiSmall, GUILayout.Width(70));
+                    else if (recent) GUILayout.Label(L.T("<color=#7dffa8>보냄 ✓</color>"), g.UiSmall, GUILayout.Width(70));
+                    else if (GUILayout.Button(L.T("초대"), g.UiBtnPri, GUILayout.Width(70), GUILayout.Height(36))) { Sfx.Tick(); InviteFriend(f.id); }
                 }
-                else if (GUILayout.Button("참가", g.UiBtnPri, GUILayout.Width(70), GUILayout.Height(36)) && !Net.I.busy) { Sfx.Tick(); g.OpenNetLobbyAndJoin(f.room); }
+                else if (GUILayout.Button(L.T("참가"), g.UiBtnPri, GUILayout.Width(70), GUILayout.Height(36)) && !Net.I.busy) { Sfx.Tick(); g.OpenNetLobbyAndJoin(f.room); }
                 GUILayout.EndHorizontal();
                 GUILayout.Space(4);
             }
             if (shown == 0)
-                GUILayout.Label(dim + (inRoom ? "지금 온라인인 스팀 친구가 없어요." : "잭팟 서바이벌 방에 있는 친구가 없어요.\n친구가 방을 만들면 여기 떠요.") + "</color>", g.UiSmall);
+                GUILayout.Label(dim + (inRoom ? L.T("지금 온라인인 스팀 친구가 없어요.") : L.T("Jackpot Survival 방에 있는 친구가 없어요.\n친구가 방을 만들면 여기 떠요.")) + "</color>", g.UiSmall);
             GUILayout.EndScrollView();
             GUILayout.EndArea();
         }
 
         void OnApplicationQuit()
         {
+            Prefs.Flush(); // 스팀이 꺼지기 전에 클라우드 파일 쓰기
             if (ok) { SteamAPI.Shutdown(); ok = false; }
         }
 #endif

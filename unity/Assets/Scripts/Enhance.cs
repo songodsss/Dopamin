@@ -25,12 +25,12 @@ namespace Dopamin
         {
             switch (id)
             {
-                case "shovel": return "탐사 삽";
-                case "drill": return "채굴 드릴";
-                case "slot": return "슬롯 행운";
-                case "res": return "연구원";
-                case "armor": return "기지 장갑";
-                case "veh": return "탈것 배터리";
+                case "shovel": return L.T("탐사 삽");
+                case "drill": return L.T("채굴 드릴");
+                case "slot": return L.T("슬롯 행운");
+                case "res": return L.T("연구원");
+                case "armor": return L.T("기지 장갑");
+                case "veh": return L.T("탈것 배터리");
             }
             return id;
         }
@@ -75,12 +75,12 @@ namespace Dopamin
         {
             switch (id)
             {
-                case "shovel": return "탐사 " + ShovelTime(lv).ToString("0.00") + "초 · 보너스 광석 2개 " + Mathf.RoundToInt(ShovelDouble(lv) * 100) + "%";
-                case "drill": return "캐기 속도 ×" + DrillSpeed(lv).ToString("0.00") + " · 슬롯 충전 -" + Mathf.RoundToInt((1f - DrillCharge(lv)) * 100) + "%";
-                case "slot": return "잭팟 확률 +" + (SlotJack(lv) * 100f).ToString("0.#") + "%";
-                case "res": return "모든 연구원 효과 Lv +" + ResBonus(lv);
-                case "armor": return "미사일 피해 -" + Mathf.RoundToInt(Armor(lv) * 100) + "%";
-                case "veh": return "탈것 이동 거리 ×" + VehRange(lv).ToString("0.0");
+                case "shovel": return L.T("탐사 ") + ShovelTime(lv).ToString("0.00") + L.T("초 · 보너스 광석 2개 ") + Mathf.RoundToInt(ShovelDouble(lv) * 100) + "%";
+                case "drill": return L.T("캐기 속도 ×") + DrillSpeed(lv).ToString("0.00") + L.T(" · 슬롯 충전 -") + Mathf.RoundToInt((1f - DrillCharge(lv)) * 100) + "%";
+                case "slot": return L.T("잭팟 확률 +") + (SlotJack(lv) * 100f).ToString("0.#") + "%";
+                case "res": return L.T("모든 연구원 효과 Lv +") + ResBonus(lv);
+                case "armor": return L.T("미사일 피해 -") + Mathf.RoundToInt(Armor(lv) * 100) + "%";
+                case "veh": return L.T("탈것 이동 거리 ×") + VehRange(lv).ToString("0.0");
             }
             return "";
         }
@@ -88,12 +88,12 @@ namespace Dopamin
         {
             switch (id)
             {
-                case "shovel": return "탐사 삽을 들고 탐사할 때 더 빨리 파고, 보너스 광석이 2개 나올 때가 있어요";
-                case "drill": return "R 꾹 직접 캐기가 빨라지고, 광산 슬롯 드릴 충전도 빨라져요";
-                case "slot": return "광산 슬롯에서 잭팟(3개 같음)이 더 잘 터져요";
-                case "res": return "내 연구원 전부 레벨이 오른 것처럼 효과가 세져요";
-                case "armor": return "내 기지가 미사일에 덜 깎여요 (수리가 없으니 조금만)";
-                case "veh": return "탈것 배터리로 더 멀리 갈 수 있어요";
+                case "shovel": return L.T("탐사 삽을 들고 탐사할 때 더 빨리 파고, 보너스 광석이 2개 나올 때가 있어요");
+                case "drill": return L.T("R 꾹 직접 캐기가 빨라지고, 광산 슬롯 드릴 충전도 빨라져요");
+                case "slot": return L.T("광산 슬롯에서 잭팟(3개 같음)이 더 잘 터져요");
+                case "res": return L.T("내 연구원 전부 레벨이 오른 것처럼 효과가 세져요");
+                case "armor": return L.T("내 기지가 미사일에 덜 깎여요 (수리가 없으니 조금만)");
+                case "veh": return L.T("탈것 배터리로 더 멀리 갈 수 있어요");
             }
             return "";
         }
@@ -157,7 +157,7 @@ namespace Dopamin
             bool great = U.Chance(EnhCfg.GreatChance) && lv + 2 <= EnhCfg.MaxLv;
             p.enh[id] = Mathf.Min(EnhCfg.MaxLv, lv + (great ? 2 : 1));
             if (p.isBot && me != null && (great || p.enh[id] == EnhCfg.MaxLv))
-                Toast(p.name + "이(가) " + EnhCfg.Name(id) + " " + (great ? "대박 성공! " : "") + "+" + p.enh[id] + " 강화!", 2);
+                Toast(p.name + L.T("이(가) ") + EnhCfg.Name(id) + " " + (great ? L.T("대박 성공! ") : "") + "+" + p.enh[id] + L.T(" 강화!"), 2);
             return great ? 2 : 1;
         }
 
@@ -227,12 +227,12 @@ namespace Dopamin
                 {
                     Snd.Jackpot(); Flash(DB.Hex(0xffc93c), 1f); shake = Mathf.Max(shake, 0.7f);
                     CoinRain(60, DB.Hex(0xffc93c));
-                    Banner("대박 성공! " + EnhCfg.Name(enhLastId) + " +" + me.E(enhLastId), DB.Hex(0xffc93c), 2.6f);
+                    Banner(L.T("대박 성공! ") + EnhCfg.Name(enhLastId) + " +" + me.E(enhLastId), DB.Hex(0xffc93c), 2.6f);
                 }
                 else if (enhLast == 1)
                 {
                     Snd.Reveal(me.E(enhLastId) >= 4 ? 2 : 1); Flash(c, 0.5f);
-                    if (me.E(enhLastId) == EnhCfg.MaxLv) { CoinRain(30, c); Banner(EnhCfg.Name(enhLastId) + " 최대 강화 +5!", c, 2f); }
+                    if (me.E(enhLastId) == EnhCfg.MaxLv) { CoinRain(30, c); Banner(EnhCfg.Name(enhLastId) + L.T(" 최대 강화 +5!"), c, 2f); }
                 }
                 else { Sfx.Bad(); shake = Mathf.Max(shake, 0.2f); }
             }
@@ -240,8 +240,8 @@ namespace Dopamin
 
         void DrawEnhanceTab()
         {
-            GUILayout.Label("운빨 강화", sTitle, GUILayout.Height(34));
-            GUILayout.Label("코인을 넣고 +5까지 강화. 실패해도 <b>안 부서지고 안 내려가요</b> (코인만 날아감). 실패할수록 다음 확률이 <color=" + Hx(CGood) + ">+" + Mathf.RoundToInt(EnhCfg.Pity * 100) + "%</color>씩 올라가고, 가끔 <color=#ffc93c><b>대박 성공(+2)</b></color>! 판 끝나면 초기화.", sSmall);
+            GUILayout.Label(L.T("운빨 강화"), sTitle, GUILayout.Height(34));
+            GUILayout.Label(L.T("코인을 넣고 +5까지 강화. 실패해도 <b>안 부서지고 안 내려가요</b> (코인만 날아감). 실패할수록 다음 확률이 <color=") + Hx(CGood) + ">+" + Mathf.RoundToInt(EnhCfg.Pity * 100) + L.T("%</color>씩 올라가고, 가끔 <color=#ffc93c><b>대박 성공(+2)</b></color>! 판 끝나면 초기화."), sSmall);
             GUILayout.Space(4);
             // 대상 고르기: 6칸
             Rect grid = GUILayoutUtility.GetRect(10, 112);
@@ -312,9 +312,9 @@ namespace Dopamin
             string msg;
             if (!enhSpin && enhRevealT >= 0f && enhLastId != null)
             {
-                if (enhLast == 2) msg = "<color=#ffc93c><b>대박 성공!</b></color> " + EnhCfg.Name(enhLastId) + " +" + enhLastLv + " → <b>+" + me.E(enhLastId) + "</b>";
-                else if (enhLast == 1) msg = "<color=" + Hx(CGood) + "><b>성공!</b></color> " + EnhCfg.Name(enhLastId) + " <b>+" + me.E(enhLastId) + "</b>";
-                else msg = "<color=" + Hx(CBad) + ">실패…</color> 그대로 +" + me.E(enhLastId) + ". 다음 확률 <b>" + Mathf.RoundToInt(me.EnhChance(enhLastId) * 100) + "%</b>로 올라감";
+                if (enhLast == 2) msg = L.T("<color=#ffc93c><b>대박 성공!</b></color> ") + EnhCfg.Name(enhLastId) + " +" + enhLastLv + " → <b>+" + me.E(enhLastId) + "</b>";
+                else if (enhLast == 1) msg = "<color=" + Hx(CGood) + L.T("><b>성공!</b></color> ") + EnhCfg.Name(enhLastId) + " <b>+" + me.E(enhLastId) + "</b>";
+                else msg = "<color=" + Hx(CBad) + L.T(">실패…</color> 그대로 +") + me.E(enhLastId) + L.T(". 다음 확률 <b>") + Mathf.RoundToInt(me.EnhChance(enhLastId) * 100) + L.T("%</b>로 올라감");
             }
             else msg = "<b>" + EnhCfg.Name(enhSel) + "</b>  <color=" + Hx(CDim) + ">" + EnhCfg.Desc(enhSel) + "</color>";
             GUILayout.Label(msg, sCenter, GUILayout.Height(30));
@@ -322,14 +322,14 @@ namespace Dopamin
             int cur = me.E(enhSel);
             bool maxed = cur >= EnhCfg.MaxLv;
             GUILayout.Label(maxed
-                ? "<color=" + Hx(CGood) + ">최대 강화!</color>  지금: " + EnhCfg.Effect(enhSel, cur)
-                : "지금 +" + cur + ": <color=" + Hx(CDim) + ">" + EnhCfg.Effect(enhSel, cur) + "</color>   →   +" + (cur + 1) + ": <b>" + EnhCfg.Effect(enhSel, cur + 1) + "</b>", St(sSmall, align: TextAnchor.MiddleCenter), GUILayout.Height(22));
+                ? "<color=" + Hx(CGood) + L.T(">최대 강화!</color>  지금: ") + EnhCfg.Effect(enhSel, cur)
+                : L.T("지금 +") + cur + ": <color=" + Hx(CDim) + ">" + EnhCfg.Effect(enhSel, cur) + "</color>   →   +" + (cur + 1) + ": <b>" + EnhCfg.Effect(enhSel, cur + 1) + "</b>", St(sSmall, align: TextAnchor.MiddleCenter), GUILayout.Height(22));
             GUILayout.BeginHorizontal(); GUILayout.FlexibleSpace();
-            string bl = maxed ? "최대 강화" : "강화하기 (" + me.EnhCost(enhSel) + "코인 · 성공 " + Mathf.RoundToInt(me.EnhChance(enhSel) * 100) + "%)";
+            string bl = maxed ? L.T("최대 강화") : L.T("강화하기 (") + me.EnhCost(enhSel) + L.T("코인 · 성공 ") + Mathf.RoundToInt(me.EnhChance(enhSel) * 100) + "%)";
             if (Btn(bl, !maxed && !enhSpin && me.coins >= me.EnhCost(enhSel), true, GUILayout.Width(330))) DoEnhance();
             GUILayout.FlexibleSpace(); GUILayout.EndHorizontal();
             GUILayout.Space(4);
-            GUILayout.Label("성공 확률: +1 " + P(0) + " · +2 " + P(1) + " · +3 " + P(2) + " · +4 " + P(3) + " · +5 " + P(4) + "   (값 " + string.Join("/", System.Array.ConvertAll(EnhCfg.Cost, x => x.ToString())) + "코인)", St(sSmall, align: TextAnchor.MiddleCenter));
+            GUILayout.Label(L.T("성공 확률: +1 ") + P(0) + " · +2 " + P(1) + " · +3 " + P(2) + " · +4 " + P(3) + " · +5 " + P(4) + L.T("   (값 ") + string.Join("/", System.Array.ConvertAll(EnhCfg.Cost, x => x.ToString())) + L.T("코인)"), St(sSmall, align: TextAnchor.MiddleCenter));
         }
         static string P(int i) { return Mathf.RoundToInt(EnhCfg.Chance[i] * 100) + "%"; }
     }

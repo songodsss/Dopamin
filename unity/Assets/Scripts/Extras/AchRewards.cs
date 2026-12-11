@@ -25,20 +25,20 @@ namespace Dopamin
         public static string Give(string achId)
         {
             var d = Ach.Def(achId);
-            if (d == null || PlayerPrefs.GetInt("achr_" + achId, 0) == 1) return null;
-            PlayerPrefs.SetInt("achr_" + achId, 1);
+            if (d == null || Prefs.GetInt("achr_" + achId, 0) == 1) return null;
+            Prefs.SetInt("achr_" + achId, 1);
             int n = d.hidden ? HiddenShards : Shards;
-            Cos.AddShards(n, "업적 " + d.name);
-            var got = new List<string> { "별조각 +" + n };
+            Cos.AddShards(n, L.T("업적 ") + d.name);
+            var got = new List<string> { L.T("별조각 +") + n };
             string key;
             if (CosKey.TryGetValue(achId, out key))
                 foreach (var it in Cos.Items)
                     if (it.unlock == "ach:" + key)
                     {
                         if (!Cos.Owns(it.id)) got.Add(Cos.SlotName(it.slot) + " " + it.name);
-                        Cos.Unlock(it.id, "업적 " + d.name);
+                        Cos.Unlock(it.id, L.T("업적 ") + d.name);
                     }
-            PlayerPrefs.Save();
+            Prefs.Save();
             return string.Join(" · ", got.ToArray());
         }
 

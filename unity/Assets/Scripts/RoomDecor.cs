@@ -497,7 +497,7 @@ namespace Dopamin
         {
             float hw = c.hw, hd = c.hd;
             for (int i = 0; i < 3; i++) SlotDrill(c, new Vector3((i - 1) * 7.5f, 0, hd - 3.4f), i);
-            c.labels.Add(new KeyValuePair<string, Vector3>("슬롯 드릴", new Vector3(0, 6.6f, hd - 3.4f)));
+            c.labels.Add(new KeyValuePair<string, Vector3>(L.T("슬롯 드릴"), new Vector3(0, 6.6f, hd - 3.4f)));
             // 벽 속 보석
             Crystals(c.t, new Vector3(-10.5f, 5.2f, hd - 0.6f), Vector3.back + Vector3.up * 0.3f, H(0x4aa8ff), 5, 1.1f, 1);
             Crystals(c.t, new Vector3(-4.2f, 6.2f, hd - 0.6f), Vector3.back + Vector3.up * 0.4f, H(0x3ae07a), 4, 1f, 2);
@@ -741,7 +741,7 @@ namespace Dopamin
             Coll(c, -hw + 0.9f, -3f, 1f); Coll(c, -hw + 0.9f, -0.2f, 1f); Coll(c, -8.8f, hd - 0.9f, 1f); Coll(c, -6f, hd - 0.9f, 1f);
             // 네온 시세판 (안쪽 벽 오른편)
             PriceBoard(c, new Vector3(5.2f, 4.9f, hd - 0.25f));
-            c.labels.Add(new KeyValuePair<string, Vector3>("시세판은 상인과 대화하면 보여요", new Vector3(5.2f, 7.1f, hd - 0.5f)));
+            c.labels.Add(new KeyValuePair<string, Vector3>(L.T("시세판은 상인과 대화하면 보여요"), new Vector3(5.2f, 7.1f, hd - 0.5f)));
             // 등불
             for (int s = -1; s <= 1; s += 2)
             {
@@ -846,7 +846,7 @@ namespace Dopamin
             Gumball(c, mc);
             Coll(c, mc.x, mc.z, 2.6f);
             // 등급 포스터 (안쪽 벽 오른편)
-            string[] names = { "일반", "희귀", "전설" };
+            string[] names = { L.T("일반"), L.T("희귀"), L.T("전설") };
             Color[] bg = { H(0x5a4a44), H(0x4a5468), H(0x6a5430) }, star = { H(0xc88a5a), H(0xd8dce8), H(0xffd040) };
             for (int i = 0; i < 3; i++)
             {
@@ -1192,9 +1192,9 @@ namespace Dopamin
                 for (int k = 0; k < 3; k++) S(c.t, cp + new Vector3(-0.35f + k * 0.35f, -0.6f, -0.04f), new Vector3(0.18f, 0.18f, 0.04f), k == i % 3 ? H(0xff5a6a) : H(0x8a7aa8), k == i % 3 ? H(0x8a2030) : (Color?)null, 0f);
             }
             NoShadow(B(c, sp0 + new Vector3(-2.6f, 1.45f, -0.15f), new Vector3(0.9f, 0.18f, 0.03f), H(0x6aff8a), H(0x3aa04a), 0f));
-            c.labels.Add(new KeyValuePair<string, Vector3>("우승자 베팅", sp0 + new Vector3(0, 2.3f, -0.4f)));
-            c.labels.Add(new KeyValuePair<string, Vector3>("룰렛", rt + new Vector3(0, 3.2f, 0)));
-            c.labels.Add(new KeyValuePair<string, Vector3>("주사위", dt + new Vector3(0, 3.2f, 0)));
+            c.labels.Add(new KeyValuePair<string, Vector3>(L.T("우승자 베팅"), sp0 + new Vector3(0, 2.3f, -0.4f)));
+            c.labels.Add(new KeyValuePair<string, Vector3>(L.T("룰렛"), rt + new Vector3(0, 3.2f, 0)));
+            c.labels.Add(new KeyValuePair<string, Vector3>(L.T("주사위"), dt + new Vector3(0, 3.2f, 0)));
             // 네온 별 (오른쪽 벽)
             var smallStar = Geo.Frame("neon_star_s", Geo.StarPts(5, 0.55f, 0.24f), Geo.StarPts(5, 0.45f, 0.19f), 0.08f);
             Vector3[] ns = { new Vector3(hw - 0.25f, 5.2f, 5.5f), new Vector3(hw - 0.25f, 4.2f, 3.6f), new Vector3(hw - 0.25f, 5.8f, 2.2f), new Vector3(hw - 0.25f, 4.6f, 0.8f), new Vector3(hw - 0.25f, 3.3f, 7.4f) };

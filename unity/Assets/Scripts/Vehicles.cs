@@ -82,10 +82,10 @@ namespace Dopamin
     {
         public static readonly VehDef[] VehDefs =
         {
-            new VehDef("hover", "호버보드", 34, "빠르고 점프도 됨. 무난한 기본기"),
-            new VehDef("rover", "로버", 24, "제일 빠르고 안에서는 산소가 덜 닳음. 대신 점프 못 함"),
-            new VehDef("jet", "제트팩", 24, "점프 키 꾹 누르면 날아오름. 언덕·지름길"),
-            new VehDef("beacon", "귀환 비콘", 18, "들고 사용하면 어디서든 내 기지로 순간이동 (대기시간 있음)"),
+            new VehDef("hover", L.T("호버보드"), 34, L.T("빠르고 점프도 됨. 무난한 기본기")),
+            new VehDef("rover", L.T("로버"), 24, L.T("제일 빠르고 안에서는 산소가 덜 닳음. 대신 점프 못 함")),
+            new VehDef("jet", L.T("제트팩"), 24, L.T("점프 키 꾹 누르면 날아오름. 언덕·지름길")),
+            new VehDef("beacon", L.T("귀환 비콘"), 18, L.T("들고 사용하면 어디서든 내 기지로 순간이동 (대기시간 있음)")),
         };
         public const float VehRunDrain = 2f;   // 달리면서(빠르게) 타면 배터리가 2배로 닳음
         public const float VehChargeTime = 8f; // 내 기지 근처에서 0 → 가득까지 (초)
@@ -100,7 +100,7 @@ namespace Dopamin
             if (v.bat <= 0f)
             {
                 Dismount(p);
-                if (p == me) { Snd.Tone(300f, 0.25f, 1, 0.5f, -200f); Toast(v.def.name + " 배터리 방전! 내 기지 근처에 가면 충전돼요", 1); }
+                if (p == me) { Snd.Tone(300f, 0.25f, 1, 0.5f, -200f); Toast(v.def.name + L.T(" 배터리 방전! 내 기지 근처에 가면 충전돼요"), 1); }
             }
         }
 
@@ -108,10 +108,10 @@ namespace Dopamin
         {
             switch (id)
             {
-                case "hover": return "속도 ×" + Miner.SpeedOf(id, g, lv).ToString("0.00") + " · 배터리 " + Mathf.RoundToInt(Miner.RangeOf(id, g, lv)) + "m";
-                case "rover": return "속도 ×" + Miner.SpeedOf(id, g, lv).ToString("0.00") + " · 배터리 " + Mathf.RoundToInt(Miner.RangeOf(id, g, lv)) + "m · 산소 " + Mathf.RoundToInt(Miner.RoverO2(g, lv) * 100) + "% 덜 닳음";
-                case "jet": return "속도 ×" + Miner.SpeedOf(id, g, lv).ToString("0.00") + " · 배터리 " + Mathf.RoundToInt(Miner.RangeOf(id, g, lv)) + "m · 비행 " + Miner.JetTime(g, lv).ToString("0.0") + "초";
-                case "beacon": return "귀환 대기 " + Mathf.RoundToInt(Miner.BeaconCd(g, lv)) + "초";
+                case "hover": return L.T("속도 ×") + Miner.SpeedOf(id, g, lv).ToString("0.00") + L.T(" · 배터리 ") + Mathf.RoundToInt(Miner.RangeOf(id, g, lv)) + "m";
+                case "rover": return L.T("속도 ×") + Miner.SpeedOf(id, g, lv).ToString("0.00") + L.T(" · 배터리 ") + Mathf.RoundToInt(Miner.RangeOf(id, g, lv)) + L.T("m · 산소 ") + Mathf.RoundToInt(Miner.RoverO2(g, lv) * 100) + L.T("% 덜 닳음");
+                case "jet": return L.T("속도 ×") + Miner.SpeedOf(id, g, lv).ToString("0.00") + L.T(" · 배터리 ") + Mathf.RoundToInt(Miner.RangeOf(id, g, lv)) + L.T("m · 비행 ") + Miner.JetTime(g, lv).ToString("0.0") + L.T("초");
+                case "beacon": return L.T("귀환 대기 ") + Mathf.RoundToInt(Miner.BeaconCd(g, lv)) + L.T("초");
             }
             return "";
         }
@@ -123,7 +123,7 @@ namespace Dopamin
             int cost = VehCfg.NextCost(p, id);
             if (def == null || cost <= 0 || p.coins < cost) return false;
             var have = p.V(id);
-            if (have == null && !p.isBot && p.hotbar.Count >= HotbarSize) { if (p == me) Toast("단축칸이 꽉 찼어요", 1); return false; }
+            if (have == null && !p.isBot && p.hotbar.Count >= HotbarSize) { if (p == me) Toast(L.T("단축칸이 꽉 찼어요"), 1); return false; }
             p.coins -= cost;
             if (have == null)
             {
@@ -138,7 +138,7 @@ namespace Dopamin
             {
                 Snd.Reveal(have.grade);
                 if (have.grade == 2) { Flash(ResCfg.GradeCol[2], 0.7f); CoinRain(30, ResCfg.GradeCol[2]); }
-                Toast(have.grade == 0 ? def.name + " 샀어요! 단축칸에서 들고 " + Keys.Name("use") : def.name + " → " + ResCfg.GradeName[have.grade] + " 등급!", 2);
+                Toast(have.grade == 0 ? def.name + L.T(" 샀어요! 단축칸에서 들고 ") + Keys.Name("use") : def.name + " → " + ResCfg.GradeName[have.grade] + L.T(" 등급!"), 2);
             }
             return true;
         }
@@ -247,19 +247,19 @@ namespace Dopamin
             if (v == null) return;
             if (id == "beacon")
             {
-                if (me.beaconCd > 0f) Toast("귀환 비콘 충전 중… " + Mathf.CeilToInt(me.beaconCd) + "초", 1); else UseBeacon(me);
+                if (me.beaconCd > 0f) Toast(L.T("귀환 비콘 충전 중… ") + Mathf.CeilToInt(me.beaconCd) + L.T("초"), 1); else UseBeacon(me);
                 return;
             }
-            if (me.room != null) { Toast("건물 밖에서 써요", 1); return; }
+            if (me.room != null) { Toast(L.T("건물 밖에서 써요"), 1); return; }
             if (me.riding) { bool same = me.rideId == id; Dismount(me); if (same) return; }
-            if (id == "jet") { Mount(me, id); Toast("제트팩 착용! " + Keys.Name("jump") + " 꾹 = 비행 · " + Keys.Name("use") + " 벗기", 2); return; }
+            if (id == "jet") { Mount(me, id); Toast(L.T("제트팩 착용! ") + Keys.Name("jump") + L.T(" 꾹 = 비행 · ") + Keys.Name("use") + L.T(" 벗기"), 2); return; }
             Vector3 front = me.pos + Quaternion.Euler(0, me.yaw, 0) * Vector3.forward * 2.6f;
             if (!v.placed || v.model == null || U.DistXZ(v.model.position, me.pos) > 8f)
             {
                 PlaceVehicle(me, v, front);
                 Snd.Tone(660f, 0.1f, 3, 0.6f, 200f);
                 for (int i = 0; i < 10; i++) fx.Puff(front + Vector3.up * 0.5f, VehCol[id], 0.3f, 0.5f, new Vector3(U.R(-2, 2), U.R(1, 3), U.R(-2, 2)), 1f);
-                Toast(v.def.name + " 설치! 가까이 가서 " + Keys.Name("interact") + " 또는 " + Keys.Name("use") + "로 타요", 2);
+                Toast(v.def.name + L.T(" 설치! 가까이 가서 ") + Keys.Name("interact") + L.T(" 또는 ") + Keys.Name("use") + L.T("로 타요"), 2);
             }
             else Mount(me, id);
         }
@@ -275,7 +275,7 @@ namespace Dopamin
             if (p == me && v.inter == null)
             {
                 var vv = v;
-                v.inter = new Inter { p = at, r = 3.2f, text = () => vv.def.name + " 타기", act = () => Mount(me, vv.def.id) };
+                v.inter = new Inter { p = at, r = 3.2f, text = () => vv.def.name + L.T(" 타기"), act = () => Mount(me, vv.def.id) };
                 inters.Add(v.inter);
             }
         }
@@ -284,8 +284,8 @@ namespace Dopamin
         {
             var v = p.V(id);
             if (v == null || id == "beacon" || p.room != null) return;
-            if (htPhase > 0) { if (p == me) Toast("하프타임 동안은 탈것을 못 타요", 1); return; }
-            if (v.bat <= 0.02f && !p.remote) { if (p == me) Toast(v.def.name + " 배터리가 없어요. 내 기지 근처에서 충전돼요", 1); return; }
+            if (htPhase > 0) { if (p == me) Toast(L.T("하프타임 동안은 탈것을 못 타요"), 1); return; }
+            if (v.bat <= 0.02f && !p.remote) { if (p == me) Toast(v.def.name + L.T(" 배터리가 없어요. 내 기지 근처에서 충전돼요"), 1); return; }
             if (p.riding) Dismount(p);
             p.rideId = id; p.riding = true; v.placed = false;
             if (v.model != null)
@@ -295,7 +295,7 @@ namespace Dopamin
                 v.model.gameObject.SetActive(true);
             }
             if (p.vis != null && p.vis.root != null) p.vis.root.localPosition = new Vector3(0, RideLift(id), 0);
-            if (p == me) { Snd.Tone(880f, 0.08f, 0, 0.5f, 300f); Toast(v.def.name + " 탑승! (" + Keys.Name("use") + " 내리기)"); }
+            if (p == me) { Snd.Tone(880f, 0.08f, 0, 0.5f, 300f); Toast(v.def.name + L.T(" 탑승! (") + Keys.Name("use") + L.T(" 내리기)")); }
         }
 
         void Dismount(Miner p)
@@ -320,7 +320,7 @@ namespace Dopamin
         void UseBeacon(Miner p)
         {
             var b = p.V("beacon");
-            if (b == null || p.room != null) { if (p == me && p.room != null) Toast("건물 밖에서 써요", 1); return; }
+            if (b == null || p.room != null) { if (p == me && p.room != null) Toast(L.T("건물 밖에서 써요"), 1); return; }
             if (p.riding) Dismount(p);
             p.beaconCd = Miner.BeaconCd(b.grade, b.lv);
             Vector3 from = p.pos;
@@ -329,7 +329,7 @@ namespace Dopamin
             p.vy = 0f; p.onGround = true;
             for (int i = 0; i < 20; i++) fx.Puff(p.pos + Vector3.up, DB.Hex(0xb9a6ff), U.R(0.3f, 0.6f), 0.7f, new Vector3(U.R(-3, 3), U.R(1, 5), U.R(-3, 3)), 1f);
             Shockwave(p.pos + Vector3.up * 0.2f, DB.Hex(0xb9a6ff), 4f, 0.5f);
-            if (p == me) { snapCam = true; Flash(DB.Hex(0xb9a6ff), 0.5f); Snd.Zap(0.6f); Toast("귀환 비콘! 기지로 순간이동", 2); }
+            if (p == me) { snapCam = true; Flash(DB.Hex(0xb9a6ff), 0.5f); Snd.Zap(0.6f); Toast(L.T("귀환 비콘! 기지로 순간이동"), 2); }
         }
 
         // MovePlayer 에서 부름: 제트팩 비행

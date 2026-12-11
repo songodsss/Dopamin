@@ -37,6 +37,7 @@ namespace Dopamin.EditorTools
         {
             EnsureScene();
             DisableBurstAot();
+            DopaminPadSetup.Ensure(false); // 게임패드 축 (Editor/DopaminPadSetup.cs)
 
             PlayerSettings.productName = ProductName;
             PlayerSettings.companyName = CompanyName;

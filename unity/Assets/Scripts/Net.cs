@@ -75,8 +75,8 @@ namespace Dopamin
         void Awake()
         {
             for (int i = 0; i < remote.Length; i++) remote[i] = new Remote();
-            myName = PlayerPrefs.GetString("dop_name", "");
-            if (string.IsNullOrEmpty(myName)) myName = "광부" + Random.Range(100, 1000);
+            myName = Prefs.GetString("dop_name", "");
+            if (string.IsNullOrEmpty(myName)) myName = L.T("광부") + Random.Range(100, 1000);
             Market.OnSold = OnLocalSell;
         }
 
@@ -117,7 +117,7 @@ namespace Dopamin
             catch (System.Exception e)
             {
                 Debug.LogException(e);
-                error = "Unity 온라인 서비스에 연결 못 했어요. 프로젝트를 Unity Cloud에 연결했는지 확인해 주세요 (README의 '온라인 준비').";
+                error = L.T("Unity 온라인 서비스에 연결 못 했어요. 프로젝트를 Unity Cloud에 연결했는지 확인해 주세요 (README의 '온라인 준비').");
                 return false;
             }
         }
@@ -128,13 +128,13 @@ namespace Dopamin
             if (n.Length > 10) n = n.Substring(0, 10);
             if (n.Length == 0) return;
             myName = n;
-            PlayerPrefs.SetString("dop_name", n);
+            Prefs.SetString("dop_name", n);
         }
 
         public async void Host()
         {
             if (busy || session != null) return;
-            busy = true; error = ""; status = "방 만드는 중…";
+            busy = true; error = ""; status = L.T("방 만드는 중…");
             EnsureNM();
             if (!await InitServices()) { busy = false; status = ""; return; }
             try
@@ -149,7 +149,7 @@ namespace Dopamin
             catch (System.Exception e)
             {
                 Debug.LogException(e);
-                error = "방을 못 만들었어요: " + e.Message;
+                error = L.T("방을 못 만들었어요: ") + e.Message;
                 session = null; status = "";
             }
             busy = false;
@@ -159,8 +159,8 @@ namespace Dopamin
         {
             if (busy || session != null) return;
             joinCode = (joinCode ?? "").Trim().ToUpperInvariant();
-            if (joinCode.Length == 0) { error = "코드를 입력해 주세요"; return; }
-            busy = true; error = ""; status = "참가하는 중…";
+            if (joinCode.Length == 0) { error = L.T("코드를 입력해 주세요"); return; }
+            busy = true; error = ""; status = L.T("참가하는 중…");
             EnsureNM();
             if (!await InitServices()) { busy = false; status = ""; return; }
             try
@@ -168,12 +168,12 @@ namespace Dopamin
                 session = await MultiplayerService.Instance.JoinSessionByCodeAsync(joinCode);
                 code = session.Code;
                 baseId = session.Id;
-                status = "방장 컴퓨터에 연결 중…";
+                status = L.T("방장 컴퓨터에 연결 중…");
             }
             catch (System.Exception e)
             {
                 Debug.LogException(e);
-                error = "참가 못 했어요. 코드가 맞는지, 방이 아직 있는지 확인해 주세요.";
+                error = L.T("참가 못 했어요. 코드가 맞는지, 방이 아직 있는지 확인해 주세요.");
                 session = null; status = "";
             }
             busy = false;
@@ -187,7 +187,7 @@ namespace Dopamin
             if (session != null && code == joinCode) return; // 이미 그 방
             if (session != null || drafting)
             {
-                busy = true; status = "지금 방에서 나오는 중…";
+                busy = true; status = L.T("지금 방에서 나오는 중…");
                 var s = session; session = null;
                 drafting = false; members.Clear(); roster.Clear(); mySlot = -1; code = "";
                 helloSent = false; wasConnected = false; MigReset();
@@ -225,7 +225,7 @@ namespace Dopamin
             {
                 if (id == nm.LocalClientId) return;
                 int mi = members.FindIndex(m => m.id == id);
-                string who = mi >= 0 ? members[mi].name : "누군가";
+                string who = mi >= 0 ? members[mi].name : L.T("누군가");
                 if (mi >= 0) members.RemoveAt(mi);
                 if (!inGame)
                 {
@@ -247,7 +247,7 @@ namespace Dopamin
             bool wasInGame = inGame;
             Leave();
             if (wasInGame && Game.I != null) Game.I.NetHostGone();
-            else error = "방이 닫혔어요 (방장이 나갔거나 연결이 끊김)";
+            else error = L.T("방이 닫혔어요 (방장이 나갔거나 연결이 끊김)");
         }
 
         // ---------- 매 프레임 ----------
@@ -746,11 +746,11 @@ namespace Dopamin
                     if (inGame || drafting || members.Count >= MaxPlayers)
                     {
                         var w = W();
-                        try { w.WriteByteSafe(H_REJECT); w.WriteValueSafe(inGame || drafting ? "이미 게임이 시작된 방이에요" : "방이 꽉 찼어요", false); ToClients(ref w, NetworkDelivery.ReliableSequenced, sender); }
+                        try { w.WriteByteSafe(H_REJECT); w.WriteValueSafe(inGame || drafting ? "이미 게임이 시작된 방이에요" : "방이 꽉 찼어요" /* 한국어로 보내고 받는 쪽이 번역 */, false); ToClients(ref w, NetworkDelivery.ReliableSequenced, sender); }
                         finally { w.Dispose(); }
                         return;
                     }
-                    if (string.IsNullOrEmpty(n)) n = "광부";
+                    if (string.IsNullOrEmpty(n)) n = L.T("광부");
                     if (n.Length > 10) n = n.Substring(0, 10);
                     members.RemoveAll(m => m.id == sender);
                     members.Add(new NetMember { id = sender, name = n });
@@ -868,7 +868,7 @@ namespace Dopamin
                     }
                 case H_REJECT:
                     {
-                        string s; r.ReadValueSafe(out s, false);
+                        string s; r.ReadValueSafe(out s, false); s = L.T(s); // 방장이 한국어로 보냄 → 내 언어로
                         bool wasIn = inGame;
                         Leave();
                         error = s;

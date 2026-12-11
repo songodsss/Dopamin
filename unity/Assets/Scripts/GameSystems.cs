@@ -138,12 +138,12 @@ namespace Dopamin
             g.position = meteorFrom;
             meteorObj = g;
             meteorT = 0f;
-            if (gold) { Toast("황금 유성 낙하!! 가운데 황금 덩이를 먼저 깨면 +" + Luck.GoldCoins + " 코인", 2); Snd.Siren(0.6f); }
-            else Toast("유성 낙하! 하늘을 봐요", 2);
+            if (gold) { Toast(L.T("황금 유성 낙하!! 가운데 황금 덩이를 먼저 깨면 +") + Luck.GoldCoins + L.T(" 코인"), 2); Snd.Siren(0.6f); }
+            else Toast(L.T("유성 낙하! 하늘을 봐요"), 2);
             foreach (var p in players) // 행성족이 끌어당긴 유성이면 알려 줌 (온라인 참가자도 착지점 근처 행성족으로 판단)
                 if (!p.dead && p.Is("planet") && U.DistXZ(BotOut(p), to) < Abil.PlanetMeteorR * (1f - Abil.PlanetBend) + 4f)
                 {
-                    Toast(p == me ? "행성족 중력! 유성이 내 쪽으로 끌려와요" : p.name + "의 중력에 유성이 끌려가요!", 1);
+                    Toast(p == me ? L.T("행성족 중력! 유성이 내 쪽으로 끌려와요") : p.name + L.T("의 중력에 유성이 끌려가요!"), 1);
                     break;
                 }
             Sfx.Bad();
@@ -163,7 +163,7 @@ namespace Dopamin
             Destroy(meteorObj.gameObject); meteorObj = null;
             Boom(c + Vector3.up, 2.2f);
             for (int i = 0; i < 20; i++) fx.Puff(c + new Vector3(U.R(-3, 3), 1, U.R(-3, 3)), DB.Hex(0x6a4a4a), U.R(1.5f, 3f), U.R(3, 6), new Vector3(U.R(-1, 1), U.R(4, 9), U.R(-1, 1)), 3f);
-            if (Net.IsClientOnly) { Toast(goldFalling ? "황금 유성 착지! 빛기둥으로 가요" : me.SeesMeteor ? "유성 착지! 위치가 지도에 표시됐어요" : "유성 착지! 어디 떨어졌는지 기억나요?", 2); return; } // 파편은 방장이 보내 줌
+            if (Net.IsClientOnly) { Toast(goldFalling ? L.T("황금 유성 착지! 빛기둥으로 가요") : me.SeesMeteor ? L.T("유성 착지! 위치가 지도에 표시됐어요") : L.T("유성 착지! 어디 떨어졌는지 기억나요?"), 2); return; } // 파편은 방장이 보내 줌
             // 큰 덩이 3개 + 작은 덩이 7개, 빈 돌 없음
             for (int i = 0; i < 10; i++)
             {
@@ -175,7 +175,7 @@ namespace Dopamin
             }
             bool gold = goldFalling;
             if (gold) SpawnGoldChunk(c); // 황금 덩이 (Luck.cs)
-            Toast(gold ? "황금 유성 착지! 빛기둥으로 가요" : me.SeesMeteor ? "유성 착지! 위치가 지도에 표시됐어요" : "유성 착지! 어디 떨어졌는지 기억나요?", 2);
+            Toast(gold ? L.T("황금 유성 착지! 빛기둥으로 가요") : me.SeesMeteor ? L.T("유성 착지! 위치가 지도에 표시됐어요") : L.T("유성 착지! 어디 떨어졌는지 기억나요?"), 2);
             foreach (var p in players)
                 if (p.isBot && !p.dead && !p.remote && U.Chance(BotMeteorChance(p) + (gold ? 0.5f : 0f))) p.ai = new BotAI { s = "meteor", tx = c.x + U.R(-3, 3), tz = c.z + U.R(-3, 3) };
         }
@@ -246,8 +246,8 @@ namespace Dopamin
             LuckRollCrit(missiles[missiles.Count - 1]); // 가끔 대박 (맞을 때 공개)
             SpyTrace(from, target); // 정보 연구원
             for (int i = 0; i < 20; i++) fx.Puff(a, DB.Hex(0xd8d0e0), U.R(1, 2), U.R(1, 2), new Vector3(U.R(-5, 5), U.R(0, 3), U.R(-5, 5)), 2.5f);
-            string who = target == me ? "내 기지" : target.name + " 기지";
-            Toast((from == me ? "내가" : from.name + "이(가)") + (big ? " 큰 미사일" : " 미사일") + " 발사 → " + who, target == me || big ? 1 : 0);
+            string who = target == me ? L.T("내 기지") : target.name + L.T(" 기지");
+            Toast((from == me ? L.T("내가") : from.name + L.T("이(가)")) + (big ? L.T(" 큰 미사일") : L.T(" 미사일")) + L.T(" 발사 → ") + who, target == me || big ? 1 : 0);
             Sfx.Launch();
             Snd.Whoosh(VolAt(a));
             LightFlash(a, DB.Hex(0xffb050), big ? 9f : 5f, big ? 45f : 25f, 0.5f);
@@ -291,7 +291,7 @@ namespace Dopamin
                 if (ms.target.dead || gameOver) continue;
                 ms.from.cosHits++; // 판 끝 별조각
                 int dmg = MissileDmgFor(ms);
-                if (ms.crit) { LuckCritFx(ms); Toast("대박 미사일! 피해 " + Luck.CritMul + "배", 2); }
+                if (ms.crit) { LuckCritFx(ms); Toast(L.T("대박 미사일! 피해 ") + Luck.CritMul + L.T("배"), 2); }
                 dmg = ShieldHit(ms.target, dmg); // 방어막: 피해 절반 (MissileShop.cs)
                 dmg = ms.target.ArmorDmg(dmg); // 운빨 강화 "기지 장갑" (Enhance.cs)
                 if (ms.target.Is("jelly")) // 젤리족 말랑 기지: 피해 감소 + 초록 젤리 튕김
@@ -299,10 +299,10 @@ namespace Dopamin
                     dmg = Mathf.Max(1, Mathf.RoundToInt(dmg * Abil.JellyBaseDmg));
                     for (int j = 0; j < 12; j++) fx.Puff(ms.b + Vector3.up * U.R(0.5f, 2f), U.Chance(0.5f) ? DB.Hex(0x6ee36a) : DB.Hex(0xb8ffb0), U.R(0.5f, 1f), 0.9f, new Vector3(U.R(-5, 5), U.R(4, 9), U.R(-5, 5)), 1.5f);
                 }
-                if (Net.IsClientOnly) { Toast((ms.target == me ? "내 기지" : ms.target.name + " 기지") + " 피격 -" + dmg, ms.target == me ? 1 : 0); continue; } // 체력은 방장이 정함
+                if (Net.IsClientOnly) { Toast((ms.target == me ? L.T("내 기지") : ms.target.name + L.T(" 기지")) + L.T(" 피격 -") + dmg, ms.target == me ? 1 : 0); continue; } // 체력은 방장이 정함
                 ms.target.baseHP = Mathf.Max(0, ms.target.baseHP - dmg);
                 BotOnHit(ms.target, ms.from); // 봇 복수용 (Bots.cs)
-                Toast((ms.target == me ? "내 기지" : ms.target.name + " 기지") + " 체력 -" + dmg + " (남은 " + ms.target.baseHP + ")", ms.target == me ? 1 : 0);
+                Toast((ms.target == me ? L.T("내 기지") : ms.target.name + L.T(" 기지")) + L.T(" 체력 -") + dmg + L.T(" (남은 ") + ms.target.baseHP + ")", ms.target == me ? 1 : 0);
                 if (ms.target.baseHP <= 0) Eliminate(ms.target, ms.from);
             }
         }
@@ -319,7 +319,7 @@ namespace Dopamin
                     else if (lv > 0 && p.coins >= p.TMissileCost + 300 && U.Chance(0.5f)) BuyMissile(p, 2);
                     else if (p.coins >= p.MissileCost + 100) BuyMissile(p, 0);
                     else break;
-                    BotSay(p, "미사일을 샀어요");
+                    BotSay(p, L.T("미사일을 샀어요"));
                 }
             if (lv > 0 && !p.shield && p.coins >= p.ShieldCost + 1500 && p.baseHP < Cfg.BaseHP * 0.7f) BuyShield(p);
             if (BotCfg.Scanner[lv] && !p.SeesMeteor && p.coins >= p.ScannerCost + 300) { p.coins -= p.ScannerCost; p.scanner = true; }
@@ -539,7 +539,7 @@ namespace Dopamin
                         int tot = 0;
                         foreach (var o in DB.Ores)
                             if (p.Get(o.id) > 0 && (GoodPrice(p, o.id) || nearFull || o.id == "stone")) tot += market.Sell(p, o.id, p.Get(o.id));
-                        if (tot > 0 && (U.DistXZ(me.pos, p.pos) < 50f || me.room == p.room)) Toast(p.name + "이(가) 광석을 팔았어요 (+" + tot + ")");
+                        if (tot > 0 && (U.DistXZ(me.pos, p.pos) < 50f || me.room == p.room)) Toast(p.name + L.T("이(가) 광석을 팔았어요 (+") + tot + ")");
                         BotShop(p); // 온 김에 살 것 사기
                         break;
                     }
@@ -611,8 +611,8 @@ namespace Dopamin
             if (who.betOn != null || amt <= 0 || on.dead) return;
             amt = Mathf.Min(amt, who.coins);
             who.coins -= amt; who.betOn = on.name; who.betAmt = amt; who.betMul = Mathf.Max(2, Alive().Count);
-            if (who == me) { Sfx.Coin(); Toast(on.name + "에게 " + amt + "코인 걸었어요 (맞히면 ×" + who.betMul + ")", 2); }
-            else if (who.dead) Toast("탈락한 " + who.name + "이(가) 우승자 베팅을 했어요");
+            if (who == me) { Sfx.Coin(); Toast(on.name + L.T("에게 ") + amt + L.T("코인 걸었어요 (맞히면 ×") + who.betMul + ")", 2); }
+            else if (who.dead) Toast(L.T("탈락한 ") + who.name + L.T("이(가) 우승자 베팅을 했어요"));
         }
 
         void Eliminate(Miner p, Miner by)
@@ -625,7 +625,7 @@ namespace Dopamin
             StartCoroutine(BaseDestroyFX(p, delay, theme)); // 큰 폭발 + 연쇄 폭발 + 무너짐 + 연기 (기지 어두워짐도 여기서)
             StartKillCam(p, by, delay); // 모두의 카메라가 그 기지로 가서 슬로모션 (KillCam.cs)
             p.tr.gameObject.SetActive(false);
-            Toast((p == me ? "내 기지" : p.name + " 기지") + " 파괴! " + (by == me ? "내가" : by.name + "이(가)") + " 탈락시켰어요", p == me ? 1 : 2);
+            Toast((p == me ? L.T("내 기지") : p.name + L.T(" 기지")) + L.T(" 파괴! ") + (by == me ? L.T("내가") : by.name + L.T("이(가)")) + L.T(" 탈락시켰어요"), p == me ? 1 : 2);
             if (p == me)
             {
                 ClosePanel(true); // 탈락 안내는 연출 자막으로 (KillCam.cs)
@@ -655,7 +655,7 @@ namespace Dopamin
                 if (p.betOn == null) continue;
                 bool win = p.betOn == winner.name;
                 if (win) p.coins += p.betAmt * p.betMul;
-                betLines.Add(p.name + ": " + p.betOn + "에게 " + p.betAmt + " → " + (win ? "+" + p.betAmt * p.betMul : "꽝"));
+                betLines.Add(p.name + ": " + p.betOn + L.T("에게 ") + p.betAmt + " → " + (win ? "+" + p.betAmt * p.betMul : L.T("꽝")));
             }
             // 마지막 기지가 터지는 연출(KillCam.cs)을 다 본 다음에 승리 화면
             winPending = true;
