@@ -53,14 +53,14 @@ namespace Dopamin
             for (int s = -1; s <= 1; s += 2) Toon.Prim(PrimitiveType.Cube, t, new Vector3(s * 1.75f, 2f, -R.hd + 0.1f), new Vector3(0.3f, 4.3f, 0.3f), trim * 0.8f, 0f, trim * 0.5f);
             Toon.Prim(PrimitiveType.Cylinder, t, new Vector3(0, 0.08f, -R.hd + 1.2f), new Vector3(2.6f, 0.03f, 1.4f), DB.Hex(0x6fd6ff), 0f, DB.Hex(0x2a7a9a));
             var RR = R;
-            AddInter(R.c + new Vector3(0, 0, -R.hd + 1.2f), 2.6f, () => "밖으로 나가기", () => ExitRoom(RR));
+            AddInter(R.c + new Vector3(0, 0, -R.hd + 1.2f), 2.6f, () => L.T("밖으로 나가기"), () => ExitRoom(RR));
 
             // 바깥 입구 표시 (빛나는 발판)
             var mat = Toon.Prim(PrimitiveType.Cylinder, world, door + Vector3.up * 0.06f, new Vector3(3f, 0.04f, 3f), DB.Hex(0xffb84d), 0f, DB.Hex(0x8a5a10));
             mat.transform.position = U.OnGround(door.x, door.z, 0.06f);
             var mt = mat.transform;
             anim.Add(T => { if (mt != null) mt.localScale = new Vector3(3f + Mathf.Sin(T * 3f) * 0.2f, 0.04f, 3f + Mathf.Sin(T * 3f) * 0.2f); });
-            AddInter(door, 4.5f, () => name + " 들어가기", () => EnterRoom(RR));
+            AddInter(door, 4.5f, () => name + L.T(" 들어가기"), () => EnterRoom(RR));
             return ctx;
         }
 
@@ -99,27 +99,27 @@ namespace Dopamin
         {
             Room R;
             // 광산: 슬롯 드릴 3대 (안쪽 벽 앞)
-            var c0 = MakeRoom(0, "광산", Sites[0], mineDoor, RoomDecor.Style.Mine, DB.Hex(0xffb84d), out R);
+            var c0 = MakeRoom(0, L.T("광산"), Sites[0], mineDoor, RoomDecor.Style.Mine, DB.Hex(0xffb84d), out R);
             RoomDecor.Mine(c0); FinishRoom(R, c0);
-            for (int i = 0; i < 3; i++) Station(R, new Vector3((i - 1) * 7.5f, 0, R.hd - 3.4f - 3.2f), 2.6f, "슬롯 드릴 돌리기", () => OpenPanel(PanelType.Slot));
+            for (int i = 0; i < 3; i++) Station(R, new Vector3((i - 1) * 7.5f, 0, R.hd - 3.4f - 3.2f), 2.6f, L.T("슬롯 드릴 돌리기"), () => OpenPanel(PanelType.Slot));
             // 상인 가게: 계산대 앞
-            var c1 = MakeRoom(1, "상인 가게", Sites[1], shopDoor, RoomDecor.Style.Shop, DB.Hex(0x3fb8a8), out R);
+            var c1 = MakeRoom(1, L.T("상인 가게"), Sites[1], shopDoor, RoomDecor.Style.Shop, DB.Hex(0x3fb8a8), out R);
             RoomDecor.Shop(c1); FinishRoom(R, c1);
-            Station(R, new Vector3(0, 0, 4.2f - 2.4f), 3.2f, "상인에게 광석 팔기 · 물건 사기", () => OpenPanel(PanelType.Merchant));
+            Station(R, new Vector3(0, 0, 4.2f - 2.4f), 3.2f, L.T("상인에게 광석 팔기 · 물건 사기"), () => OpenPanel(PanelType.Merchant));
             // 연구소: 뽑기 기계 앞
-            var c2 = MakeRoom(2, "연구소", Sites[2], labDoor, RoomDecor.Style.Lab, DB.Hex(0x6ff0ff), out R);
+            var c2 = MakeRoom(2, L.T("연구소"), Sites[2], labDoor, RoomDecor.Style.Lab, DB.Hex(0x6ff0ff), out R);
             RoomDecor.Lab(c2); FinishRoom(R, c2);
-            Station(R, new Vector3(0, 0, 4f - 3.4f), 2.8f, "연구원 뽑기 · 운빨 강화", () => OpenPanel(PanelType.Gacha));
+            Station(R, new Vector3(0, 0, 4f - 3.4f), 2.8f, L.T("연구원 뽑기 · 운빨 강화"), () => OpenPanel(PanelType.Gacha));
             // 발사 관제실: 원형 콘솔 앞
-            var c3 = MakeRoom(3, "발사 관제실", Sites[3], padDoor, RoomDecor.Style.Launch, DB.Hex(0xff5a4a), out R);
+            var c3 = MakeRoom(3, L.T("발사 관제실"), Sites[3], padDoor, RoomDecor.Style.Launch, DB.Hex(0xff5a4a), out R);
             RoomDecor.Launch(c3); FinishRoom(R, c3);
-            Station(R, new Vector3(0, 0, 2.6f - 3.9f), 3f, "미사일 발사 (상인에게서 산 미사일)", () => OpenPanel(PanelType.Launch));
+            Station(R, new Vector3(0, 0, 2.6f - 3.9f), 3f, L.T("미사일 발사 (상인에게서 산 미사일)"), () => OpenPanel(PanelType.Launch));
             // 베팅 라운지
-            var c4 = MakeRoom(4, "베팅 라운지", Sites[4], loungeDoor, RoomDecor.Style.Lounge, DB.Hex(0xffc93c), out R);
+            var c4 = MakeRoom(4, L.T("베팅 라운지"), Sites[4], loungeDoor, RoomDecor.Style.Lounge, DB.Hex(0xffc93c), out R);
             RoomDecor.Lounge(c4); FinishRoom(R, c4);
-            Station(R, new Vector3(-1.5f, 0, -0.6f - 3f), 2.6f, "룰렛", () => { OpenPanel(PanelType.Lounge); loungeTab = 0; });
-            Station(R, new Vector3(7.8f, 0, 1.4f - 2.6f), 2.6f, "주사위", () => { OpenPanel(PanelType.Lounge); loungeTab = 1; });
-            Station(R, new Vector3(4f, 0, R.hd - 2.2f), 2.8f, "우승자 베팅", () => { OpenPanel(PanelType.Lounge); loungeTab = 2; });
+            Station(R, new Vector3(-1.5f, 0, -0.6f - 3f), 2.6f, L.T("룰렛"), () => { OpenPanel(PanelType.Lounge); loungeTab = 0; });
+            Station(R, new Vector3(7.8f, 0, 1.4f - 2.6f), 2.6f, L.T("주사위"), () => { OpenPanel(PanelType.Lounge); loungeTab = 1; });
+            Station(R, new Vector3(4f, 0, R.hd - 2.2f), 2.8f, L.T("우승자 베팅"), () => { OpenPanel(PanelType.Lounge); loungeTab = 2; });
         }
 
         public void EnterRoom(Room R)

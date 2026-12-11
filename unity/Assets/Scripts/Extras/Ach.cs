@@ -25,68 +25,68 @@ namespace Dopamin
         public static readonly AchDef[] Defs =
         {
             // 슬롯 드릴
-            new AchDef("ACH_FIRST_JACKPOT", "슬롯", "첫 잭팟", "슬롯 드릴에서 3개를 맞추기"),
-            new AchDef("ACH_JACKPOT_10", "슬롯", "잭팟 중독", "잭팟 누적 10번", 10),
-            new AchDef("ACH_DIAMOND_JACKPOT", "슬롯", "다이아 비가 내려요", "다이아몬드 3개로 잭팟"),
-            new AchDef("ACH_BAD_LUCK_5", "슬롯", "오늘은 운이 없네", "꽝 5번 연속", 1, true),
-            new AchDef("ACH_SPINS_500", "슬롯", "손목이 남아나질 않아", "슬롯 누적 500번 돌리기", 500),
+            new AchDef("ACH_FIRST_JACKPOT", L.T("슬롯"), L.T("첫 잭팟"), L.T("슬롯 드릴에서 3개를 맞추기")),
+            new AchDef("ACH_JACKPOT_10", L.T("슬롯"), L.T("잭팟 중독"), L.T("잭팟 누적 10번"), 10),
+            new AchDef("ACH_DIAMOND_JACKPOT", L.T("슬롯"), L.T("다이아 비가 내려요"), L.T("다이아몬드 3개로 잭팟")),
+            new AchDef("ACH_BAD_LUCK_5", L.T("슬롯"), L.T("오늘은 운이 없네"), L.T("꽝 5번 연속"), 1, true),
+            new AchDef("ACH_SPINS_500", L.T("슬롯"), L.T("손목이 남아나질 않아"), L.T("슬롯 누적 500번 돌리기"), 500),
             // 장사
-            new AchDef("ACH_SELL_10K", "장사", "광물 재벌", "광석을 팔아 누적 10,000코인 벌기", 10000),
-            new AchDef("ACH_BIG_SALE", "장사", "한 방에 팔아치우기", "한 번에 2,000코인어치 팔기"),
-            new AchDef("ACH_RICH_5000", "장사", "주머니가 두둑", "코인 5,000개를 한꺼번에 들고 있기"),
-            new AchDef("ACH_METEOR", "장사", "별똥별 사냥꾼", "떨어진 운석 줍기"),
-            new AchDef("ACH_METEOR_30", "장사", "운석 수집가", "운석 누적 30개 줍기", 30),
+            new AchDef("ACH_SELL_10K", L.T("장사"), L.T("광물 재벌"), L.T("광석을 팔아 누적 10,000코인 벌기"), 10000),
+            new AchDef("ACH_BIG_SALE", L.T("장사"), L.T("한 방에 팔아치우기"), L.T("한 번에 2,000코인어치 팔기")),
+            new AchDef("ACH_RICH_5000", L.T("장사"), L.T("주머니가 두둑"), L.T("코인 5,000개를 한꺼번에 들고 있기")),
+            new AchDef("ACH_METEOR", L.T("장사"), L.T("별똥별 사냥꾼"), L.T("떨어진 운석 줍기")),
+            new AchDef("ACH_METEOR_30", L.T("장사"), L.T("운석 수집가"), L.T("운석 누적 30개 줍기"), 30),
             // 베팅 라운지
-            new AchDef("ACH_ROULETTE_GREEN", "베팅", "초록 0의 기적", "룰렛에서 초록(0)을 맞히기 (×20)"),
-            new AchDef("ACH_DICE_SEVEN", "베팅", "럭키 세븐", "주사위에서 합 7을 맞히기"),
-            new AchDef("ACH_ORACLE", "베팅", "예언자", "탈락한 뒤 우승자 베팅 맞히기"),
-            new AchDef("ACH_BROKE", "베팅", "탕진잼", "라운지에서 코인을 0개까지 날리기", 1, true),
+            new AchDef("ACH_ROULETTE_GREEN", L.T("베팅"), L.T("초록 0의 기적"), L.T("룰렛에서 초록(0)을 맞히기 (×20)")),
+            new AchDef("ACH_DICE_SEVEN", L.T("베팅"), L.T("럭키 세븐"), L.T("주사위에서 합 7을 맞히기")),
+            new AchDef("ACH_ORACLE", L.T("베팅"), L.T("예언자"), L.T("탈락한 뒤 우승자 베팅 맞히기")),
+            new AchDef("ACH_BROKE", L.T("베팅"), L.T("탕진잼"), L.T("라운지에서 코인을 0개까지 날리기"), 1, true),
             // 연구소
-            new AchDef("ACH_LEGEND", "연구소", "전설의 등장", "전설 등급 연구원 뽑기 또는 탈것 전설 업그레이드"),
-            new AchDef("ACH_RESEARCHER_MAX", "연구소", "만렙 연구원", "연구원 하나를 최대 레벨까지 강화"),
-            new AchDef("ACH_ALL_VEHICLES", "연구소", "차고가 꽉 찼어요", "한 판에 탈것 4종 모두 모으기"),
+            new AchDef("ACH_LEGEND", L.T("연구소"), L.T("전설의 등장"), L.T("전설 등급 연구원 뽑기 또는 탈것 전설 업그레이드")),
+            new AchDef("ACH_RESEARCHER_MAX", L.T("연구소"), L.T("만렙 연구원"), L.T("연구원 하나를 최대 레벨까지 강화")),
+            new AchDef("ACH_ALL_VEHICLES", L.T("연구소"), L.T("차고가 꽉 찼어요"), L.T("한 판에 탈것 4종 모두 모으기")),
             // 미사일
-            new AchDef("ACH_FIRST_MISSILE", "전투", "발사!", "미사일 처음 쏘기"),
-            new AchDef("ACH_FIRST_KO", "전투", "첫 격파", "내 미사일로 상대 기지 부수기"),
-            new AchDef("ACH_TRIPLE_KO", "전투", "철거 전문가", "한 판에 기지 3개 부수기"),
-            new AchDef("ACH_BARRAGE_10", "전투", "속사포", "한 판에 미사일 10번 쏘기"), // 기지 수리를 없애서 "수리 5번" 대신 (2026-12-07)
-            new AchDef("ACH_HITS_30", "전투", "명사수", "미사일 명중 누적 30번", 30),
+            new AchDef("ACH_FIRST_MISSILE", L.T("전투"), L.T("발사!"), L.T("미사일 처음 쏘기")),
+            new AchDef("ACH_FIRST_KO", L.T("전투"), L.T("첫 격파"), L.T("내 미사일로 상대 기지 부수기")),
+            new AchDef("ACH_TRIPLE_KO", L.T("전투"), L.T("철거 전문가"), L.T("한 판에 기지 3개 부수기")),
+            new AchDef("ACH_BARRAGE_10", L.T("전투"), L.T("속사포"), L.T("한 판에 미사일 10번 쏘기")), // 기지 수리를 없애서 "수리 5번" 대신 (2026-12-07)
+            new AchDef("ACH_HITS_30", L.T("전투"), L.T("명사수"), L.T("미사일 명중 누적 30번"), 30),
             // 생존 / 승리
-            new AchDef("ACH_FIRST_WIN", "승리", "마지막 생존자", "판에서 이기기"),
-            new AchDef("ACH_FLAWLESS", "승리", "흠집 하나 없이", "기지 체력이 가득 찬 채로 이기기"),
-            new AchDef("ACH_CLUTCH", "승리", "구사일생", "기지 체력 20 이하로 버텨서 이기기"),
-            new AchDef("ACH_PACIFIST", "승리", "평화주의자?", "미사일을 한 발도 안 쏘고 이기기", 1, true),
-            new AchDef("ACH_WIN_6P", "승리", "대혼전의 왕", "6명 판에서 이기기"),
-            new AchDef("ACH_WINS_10", "승리", "광산의 전설", "누적 10번 이기기", 10),
-            new AchDef("ACH_OUT_OF_AIR", "생존", "숨 참기 실패", "산소가 바닥나 기지로 끌려가기", 1, true),
+            new AchDef("ACH_FIRST_WIN", L.T("승리"), L.T("마지막 생존자"), L.T("판에서 이기기")),
+            new AchDef("ACH_FLAWLESS", L.T("승리"), L.T("흠집 하나 없이"), L.T("기지 체력이 가득 찬 채로 이기기")),
+            new AchDef("ACH_CLUTCH", L.T("승리"), L.T("구사일생"), L.T("기지 체력 20 이하로 버텨서 이기기")),
+            new AchDef("ACH_PACIFIST", L.T("승리"), L.T("평화주의자?"), L.T("미사일을 한 발도 안 쏘고 이기기"), 1, true),
+            new AchDef("ACH_WIN_6P", L.T("승리"), L.T("대혼전의 왕"), L.T("6명 판에서 이기기")),
+            new AchDef("ACH_WINS_10", L.T("승리"), L.T("광산의 전설"), L.T("누적 10번 이기기"), 10),
+            new AchDef("ACH_OUT_OF_AIR", L.T("생존"), L.T("숨 참기 실패"), L.T("산소가 바닥나 기지로 끌려가기"), 1, true),
             // 종족
-            new AchDef("ACH_ALL_RACES_PLAYED", "종족", "12종족 체험단", "12종족으로 모두 한 판씩 하기", 12),
-            new AchDef("ACH_ALL_RACES_WON", "종족", "종족 마스터", "12종족으로 모두 이기기", 12),
+            new AchDef("ACH_ALL_RACES_PLAYED", L.T("종족"), L.T("12종족 체험단"), L.T("12종족으로 모두 한 판씩 하기"), 12),
+            new AchDef("ACH_ALL_RACES_WON", L.T("종족"), L.T("종족 마스터"), L.T("12종족으로 모두 이기기"), 12),
             // 말빨 / 같이 하기
-            new AchDef("ACH_RADIO", "소통", "여기는 광부, 오버", "무전으로 한 명에게 말 걸기"),
-            new AchDef("ACH_BROADCAST", "소통", "전체 방송", "전체 방송으로 모두에게 말하기"),
-            new AchDef("ACH_ONLINE_WIN", "소통", "친구를 이겼다", "온라인 판에서 이기기"),
-            new AchDef("ACH_INVITE", "소통", "같이 하자", "스팀 친구 초대 창 열기"),
+            new AchDef("ACH_RADIO", L.T("소통"), L.T("여기는 광부, 오버"), L.T("무전으로 한 명에게 말 걸기")),
+            new AchDef("ACH_BROADCAST", L.T("소통"), L.T("전체 방송"), L.T("전체 방송으로 모두에게 말하기")),
+            new AchDef("ACH_ONLINE_WIN", L.T("소통"), L.T("친구를 이겼다"), L.T("온라인 판에서 이기기")),
+            new AchDef("ACH_INVITE", L.T("소통"), L.T("같이 하자"), L.T("스팀 친구 초대 창 열기")),
             // 거래 (Trade.cs)
-            new AchDef("ACH_FIRST_TRADE", "거래", "첫 거래", "다른 광부와 거래 성사시키기"),
-            new AchDef("ACH_TRADES_20", "거래", "단골 거래처", "거래 누적 20번", 20),
-            new AchDef("ACH_BIG_TRADE", "거래", "큰손", "한 번 거래로 시세 3,000코인어치 이상 받기"),
-            new AchDef("ACH_SHARP_DEAL", "거래", "말빨의 달인", "준 것의 두 배 이상 값어치를 받아 내기 (300코인어치 이상 줬을 때)"),
-            new AchDef("ACH_GIFT", "거래", "산타 광부", "아무것도 안 받고 선물만 주기", 1, true),
+            new AchDef("ACH_FIRST_TRADE", L.T("거래"), L.T("첫 거래"), L.T("다른 광부와 거래 성사시키기")),
+            new AchDef("ACH_TRADES_20", L.T("거래"), L.T("단골 거래처"), L.T("거래 누적 20번"), 20),
+            new AchDef("ACH_BIG_TRADE", L.T("거래"), L.T("큰손"), L.T("한 번 거래로 시세 3,000코인어치 이상 받기")),
+            new AchDef("ACH_SHARP_DEAL", L.T("거래"), L.T("말빨의 달인"), L.T("준 것의 두 배 이상 값어치를 받아 내기 (300코인어치 이상 줬을 때)")),
+            new AchDef("ACH_GIFT", L.T("거래"), L.T("산타 광부"), L.T("아무것도 안 받고 선물만 주기"), 1, true),
         };
 
         public static AchDef Def(string id) { foreach (var d in Defs) if (d.id == id) return d; return null; }
 
         // ---------- 저장 ----------
-        public static bool Has(string id) { return PlayerPrefs.GetInt("ach_" + id, 0) == 1; }
-        public static int Prog(string id) { return PlayerPrefs.GetInt("achp_" + id, 0); }
+        public static bool Has(string id) { return Prefs.GetInt("ach_" + id, 0) == 1; }
+        public static int Prog(string id) { return Prefs.GetInt("achp_" + id, 0); }
         public static int UnlockedCount() { int n = 0; foreach (var d in Defs) if (Has(d.id)) n++; return n; }
 
         public static void Unlock(string id)
         {
             if (Has(id) || Def(id) == null) return;
-            PlayerPrefs.SetInt("ach_" + id, 1);
-            PlayerPrefs.Save();
+            Prefs.SetInt("ach_" + id, 1);
+            Prefs.Save();
             SteamHub.Unlock(id);
             string reward = AchRewards.Give(id); // 별조각 + 꾸미기 아이템
             if (I != null) I.Show(Def(id), reward);
@@ -97,7 +97,7 @@ namespace Dopamin
             var d = Def(id);
             if (d == null || Has(id) || n <= 0) return;
             int before = Prog(id), now = Mathf.Min(d.goal, before + n);
-            PlayerPrefs.SetInt("achp_" + id, now);
+            Prefs.SetInt("achp_" + id, now);
             // 스팀 진행 알림은 25% 단위로만 (너무 자주 뜨지 않게)
             if (now < d.goal && (now * 4 / d.goal) > (before * 4 / d.goal)) SteamHub.Progress(id, now, d.goal);
             if (now >= d.goal) Unlock(id);
@@ -107,11 +107,11 @@ namespace Dopamin
         static void AddToSet(string id, string item)
         {
             string key = "achs_" + id;
-            string cur = PlayerPrefs.GetString(key, "");
+            string cur = Prefs.GetString(key, "");
             var parts = new List<string>(cur.Split(new[] { ',' }, System.StringSplitOptions.RemoveEmptyEntries));
             if (parts.Contains(item)) return;
             parts.Add(item);
-            PlayerPrefs.SetString(key, string.Join(",", parts.ToArray()));
+            Prefs.SetString(key, string.Join(",", parts.ToArray()));
             AddProg(id, 1);
         }
 
@@ -325,7 +325,7 @@ namespace Dopamin
             // 홈 화면 / 일시정지 메뉴 오른쪽 위: 업적 버튼
             if (g.HomeMenuVisible || g.PauseMenuVisible)
             {
-                if (GUI.Button(new Rect(VW - 170, 16, 150, 44), "업적 " + UnlockedCount() + "/" + Defs.Length, g.UiBtn)) { Sfx.Tick(); listOpen = !listOpen; if (listOpen && Gfx.I != null) Gfx.I.open = false; }
+                if (GUI.Button(new Rect(VW - 170, 16, 150, 44), L.T("업적 ") + UnlockedCount() + "/" + Defs.Length, g.UiBtn)) { Sfx.Tick(); listOpen = !listOpen; if (listOpen && Gfx.I != null) Gfx.I.open = false; }
             }
             else listOpen = false;
             if (listOpen) DrawList(g, VW, VH);
@@ -340,10 +340,10 @@ namespace Dopamin
             Game.UiBox(r);
             Game.UiFill(new Rect(r.x + 12, r.y + 12, 50, 50), Game.UiAccent, 25f);
             GUI.Label(new Rect(r.x + 12, r.y + 12, 50, 50), "<b>★</b>", new GUIStyle(g.UiBig) { alignment = TextAnchor.MiddleCenter, fontSize = 26 });
-            GUI.Label(new Rect(r.x + 74, r.y + 10, w - 86, 26), "<color=#" + ColorUtility.ToHtmlStringRGB(Game.UiDim) + ">업적 달성!</color>", g.UiSmall);
+            GUI.Label(new Rect(r.x + 74, r.y + 10, w - 86, 26), "<color=#" + ColorUtility.ToHtmlStringRGB(Game.UiDim) + L.T(">업적 달성!</color>"), g.UiSmall);
             GUI.Label(new Rect(r.x + 74, r.y + 28, w - 86, 26), "<b>" + p.d.name + "</b>", g.UiBig);
             GUI.Label(new Rect(r.x + 74, r.y + 52, w - 86, 20), p.d.desc, g.UiSmall);
-            if (!string.IsNullOrEmpty(p.reward)) GUI.Label(new Rect(r.x + 74, r.y + 72, w - 86, 20), "<color=#fff38a>보상: " + p.reward + "</color>", g.UiSmall);
+            if (!string.IsNullOrEmpty(p.reward)) GUI.Label(new Rect(r.x + 74, r.y + 72, w - 86, 20), L.T("<color=#fff38a>보상: ") + p.reward + "</color>", g.UiSmall);
         }
 
         void DrawList(Game g, float VW, float VH)
@@ -351,7 +351,7 @@ namespace Dopamin
             float w = Mathf.Min(560f, VW - 40f), h = Mathf.Min(560f, VH - 100f);
             Rect r = new Rect(VW - w - 20, 70, w, h);
             Game.UiBox(r);
-            GUI.Label(new Rect(r.x + 20, r.y + 12, w - 40, 30), "<b>업적</b>  " + UnlockedCount() + " / " + Defs.Length + (SteamHub.Ready ? "  <color=#7dffa8>· 스팀 연결됨</color>" : ""), g.UiBig);
+            GUI.Label(new Rect(r.x + 20, r.y + 12, w - 40, 30), L.T("<b>업적</b>  ") + UnlockedCount() + " / " + Defs.Length + (SteamHub.Ready ? L.T("  <color=#7dffa8>· 스팀 연결됨</color>") : ""), g.UiBig);
             GUILayout.BeginArea(new Rect(r.x + 16, r.y + 50, w - 32, h - 62));
             scroll = GUILayout.BeginScrollView(scroll);
             string grp = null;
@@ -359,7 +359,7 @@ namespace Dopamin
             {
                 if (d.group != grp) { grp = d.group; GUILayout.Label("<color=#" + ColorUtility.ToHtmlStringRGB(Game.UiAccent) + "><b>" + grp + "</b></color>", g.UiLabel); }
                 bool has = Has(d.id);
-                string desc = d.hidden && !has ? "??? (숨은 업적)" : d.desc;
+                string desc = d.hidden && !has ? L.T("??? (숨은 업적)") : d.desc;
                 string prog = d.goal > 1 && !has ? "  (" + Prog(d.id) + "/" + d.goal + ")" : "";
                 string mark = has ? "<color=#7dffa8>✔</color> " : "<color=#666080>○</color> ";
                 GUILayout.Label(mark + (has ? "<b>" + d.name + "</b>" : d.name) + " — <color=#" + ColorUtility.ToHtmlStringRGB(Game.UiDim) + ">" + desc + prog + "</color>", g.UiSmall);

@@ -55,6 +55,70 @@ namespace Dopamin
 
         Font font; GUIStyle sL, sS, sTag;
 
+        // ---------- 플레이어별 음소거 / 신고 (Esc 메뉴 → "플레이어" 창, VoicePlayers.cs) ----------
+        // 음소거: 그 사람 목소리를 내 쪽에서만 끔 (근접 + 무전 둘 다). 스팀 ID 가 있으면 기억해서 다음 판에도 계속 음소거 (Prefs "voice_muted")
+        // 스팀에서 차단한 사람은 처음부터 음소거
+        // 신고: 스팀 오버레이로 그 사람 프로필을 열어 줌 → 프로필의 "…" 메뉴에서 신고/차단 (스팀 공식 신고). 신고하면 자동 음소거
+        readonly HashSet<int> mutedSlots = new HashSet<int>();
+        static HashSet<ulong> mutedIds;
+        readonly Dictionary<int, bool> appliedMute = new Dictionary<int, bool>();
+        float muteCheckT;
+
+        static HashSet<ulong> MutedIds
+        {
+            get
+            {
+                if (mutedIds == null)
+                {
+                    mutedIds = new HashSet<ulong>();
+                    foreach (var t in Prefs.GetString("voice_muted", "").Split(',')) { ulong v; if (ulong.TryParse(t, out v) && v != 0) mutedIds.Add(v); }
+                }
+                return mutedIds;
+            }
+        }
+        static void SaveMutedIds()
+        {
+            var l = new List<string>(); foreach (var v in MutedIds) l.Add(v.ToString());
+            Prefs.SetString("voice_muted", string.Join(",", l.ToArray())); Prefs.Save();
+        }
+
+        static ulong SteamOf(int s) { var g = Game.I; return g != null && s >= 0 && s < g.players.Count ? g.players[s].steamId : 0; }
+
+        public bool IsMuted(int s)
+        {
+            if (mutedSlots.Contains(s)) return true;
+            ulong id = SteamOf(s);
+            return id != 0 && (MutedIds.Contains(id) || SteamHub.IsIgnored(id));
+        }
+        public bool BlockedOnSteam(int s) { return SteamHub.IsIgnored(SteamOf(s)); }
+
+        public void SetMuted(int s, bool on)
+        {
+            ulong id = SteamOf(s);
+            if (on) { mutedSlots.Add(s); if (id != 0 && MutedIds.Add(id)) SaveMutedIds(); }
+            else { mutedSlots.Remove(s); if (id != 0 && MutedIds.Remove(id)) SaveMutedIds(); }
+            RefreshMute(s);
+        }
+
+        // 신고: 스팀 프로필 열기 + 음소거. 스팀 ID 를 모르면 false
+        public bool Report(int s)
+        {
+            ulong id = SteamOf(s);
+            SetMuted(s, true);
+            if (id == 0 || !SteamHub.Ready) return false;
+            SteamHub.OpenProfile(id);
+            return true;
+        }
+
+        // 지금 말하는 중인지 (플레이어 창에 표시)
+        public bool Talking(int s)
+        {
+            VivoxParticipant p;
+            try { return (nearP.TryGetValue(s, out p) && p.SpeechDetected) || (radioP.TryGetValue(s, out p) && p.SpeechDetected); } catch { return false; }
+        }
+        public bool InVoice(int s) { return st == St.On && (nearP.ContainsKey(s) || radioP.ContainsKey(s)); }
+        public bool Running { get { return st == St.On; } }
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
         {
@@ -128,6 +192,16 @@ namespace Dopamin
                 catch (System.Exception e) { Debug.LogWarning("[음성] 위치 갱신 실패: " + e.Message); posT = 2f; }
             }
 
+            // 음소거 상태가 바뀌었으면 다시 적용 (스팀 ID 가 늦게 도착하거나 스팀에서 차단했을 때)
+            muteCheckT -= Time.unscaledDeltaTime;
+            if (muteCheckT <= 0f)
+            {
+                muteCheckT = 1f;
+                var slots = new List<int>(nearP.Keys);
+                foreach (var k in radioP.Keys) if (!slots.Contains(k)) slots.Add(k);
+                foreach (var k in slots) { bool m = IsMuted(k), was; if (!appliedMute.TryGetValue(k, out was) || was != m) RefreshMute(k); }
+            }
+
             // 무전 신호 만료
             var gone = new List<int>();
             foreach (var kv in incoming) if (Time.unscaledTime - kv.Value.t > SignalTimeout) gone.Add(kv.Key);
@@ -140,7 +214,7 @@ namespace Dopamin
             near = "dop_" + Net.I.code + "_near";
             radio = "dop_" + Net.I.code + "_radio";
             nearJoined = radioJoined = false;
-            nearP.Clear(); radioP.Clear(); incoming.Clear(); selfNear = null;
+            nearP.Clear(); radioP.Clear(); incoming.Clear(); selfNear = null; appliedMute.Clear(); mutedSlots.Clear(); // 판마다 자리 번호가 바뀜 (스팀 ID 로 기억한 음소거는 남음)
             sentMode = sentTarget = -99; haveTx = -2; wantTx = -1; target = -1;
             try
             {
@@ -159,7 +233,7 @@ namespace Dopamin
             {
                 Debug.LogException(e);
                 st = St.Failed;
-                error = "음성 연결 실패 — Unity 대시보드에서 Vivox를 켰는지 확인해 주세요 (README '음성 준비')";
+                error = L.T("음성 연결 실패 — Unity 대시보드에서 Vivox를 켰는지 확인해 주세요 (README '음성 준비')");
             }
         }
 
@@ -285,11 +359,13 @@ namespace Dopamin
         void RefreshMute(int s)
         {
             bool viaRadio = incoming.ContainsKey(s);
+            bool muted = IsMuted(s); // 내가 음소거한 사람은 어느 채널로도 안 들림
+            appliedMute[s] = muted;
             VivoxParticipant p;
             try
             {
-                if (radioP.TryGetValue(s, out p)) { if (viaRadio) p.UnmutePlayerLocally(); else p.MutePlayerLocally(); }
-                if (nearP.TryGetValue(s, out p)) { if (viaRadio) p.MutePlayerLocally(); else p.UnmutePlayerLocally(); }
+                if (radioP.TryGetValue(s, out p)) { if (viaRadio && !muted) p.UnmutePlayerLocally(); else p.MutePlayerLocally(); }
+                if (nearP.TryGetValue(s, out p)) { if (viaRadio || muted) p.MutePlayerLocally(); else p.UnmutePlayerLocally(); }
             }
             catch (System.Exception e) { Debug.LogWarning("[음성] 음소거 변경 실패: " + e.Message); }
         }
@@ -377,7 +453,7 @@ namespace Dopamin
                     if (s >= g.players.Count) continue;
                     var p = g.players[s];
                     bool talking = false;
-                    try { talking = kv.Value.SpeechDetected && !incoming.ContainsKey(s); } catch { }
+                    try { talking = kv.Value.SpeechDetected && !incoming.ContainsKey(s) && !IsMuted(s); } catch { }
                     if (!talking || p.dead || (p.pos - (dead ? cam.transform.position : g.me.pos)).sqrMagnitude > AudibleDist * AudibleDist) continue;
                     var sp = cam.WorldToScreenPoint(p.pos + Vector3.up * 3.6f);
                     if (sp.z < 0f) continue;
@@ -391,28 +467,29 @@ namespace Dopamin
             Rect r = new Rect(14, VH - h - 14, w, h);
             Pill(r, "");
             float y0 = r.y + 8;
-            if (st == St.Starting) { GUI.Label(new Rect(r.x + 12, y0, w - 24, 22), "음성 연결 중…", sL); return; }
+            if (st == St.Starting) { GUI.Label(new Rect(r.x + 12, y0, w - 24, 22), L.T("음성 연결 중…"), sL); return; }
             if (st == St.Failed) { GUI.Label(new Rect(r.x + 12, y0, w - 24, h - 16), "<color=#ff8a8a>" + error + "</color>", new GUIStyle(sS) { wordWrap = true }); return; }
 
             bool meTalking = false;
             try { meTalking = selfNear != null && selfNear.SpeechDetected; } catch { }
-            string mic = dead ? "<color=#9aa0c0>탈락 — 살아 있는 사람에겐 안 들려요</color>"
-                : nearMic ? (meTalking && haveTx >= 1 ? "<color=#7dffa8>● 근접 마이크 켜짐</color>" : "<color=#c8f5d6>○ 근접 마이크 켜짐</color>")
-                : "<color=#ff8a8a>× 근접 마이크 꺼짐</color>";
+            string mic = dead ? L.T("<color=#9aa0c0>탈락 — 살아 있는 사람에겐 안 들려요</color>")
+                : nearMic ? (meTalking && haveTx >= 1 ? L.T("<color=#7dffa8>● 근접 마이크 켜짐</color>") : L.T("<color=#c8f5d6>○ 근접 마이크 켜짐</color>"))
+                : L.T("<color=#ff8a8a>× 근접 마이크 꺼짐</color>");
             GUI.Label(new Rect(r.x + 12, y0, w - 24, 20), mic + (dead ? "" : "  <color=#9aa0c0>[" + Keys.Name("nearMic") + "]</color>"), sS); y0 += 22;
 
-            string tgt = dead ? "탈락한 사람끼리" : target >= 0 ? NameOf(target) : "<color=#9aa0c0>없음</color>";
-            GUI.Label(new Rect(r.x + 12, y0, w - 24, 20), "무전 상대: <b>" + tgt + "</b>" + (dead ? "" : "  <color=#9aa0c0>[" + Keys.Name("radioTarget") + "] 바꾸기</color>"), sS); y0 += 20;
-            GUI.Label(new Rect(r.x + 12, y0, w - 24, 20), "<color=#9aa0c0>[" + Keys.Name("radio") + "] 누르고 무전 · [" + Keys.Name("broadcast") + "] 누르고 전체 방송</color>", sS); y0 += 22;
+            string tgt = dead ? L.T("탈락한 사람끼리") : target >= 0 ? NameOf(target) : L.T("<color=#9aa0c0>없음</color>");
+            GUI.Label(new Rect(r.x + 12, y0, w - 24, 20), L.T("무전 상대: <b>") + tgt + "</b>" + (dead ? "" : "  <color=#9aa0c0>[" + Keys.Name("radioTarget") + L.T("] 바꾸기</color>")), sS); y0 += 20;
+            GUI.Label(new Rect(r.x + 12, y0, w - 24, 20), "<color=#9aa0c0>[" + Keys.Name("radio") + L.T("] 누르고 무전 · [") + Keys.Name("broadcast") + L.T("] 누르고 전체 방송</color>"), sS); y0 += 22;
 
             string now = "";
-            if (talkMode == 2) now = "<color=#ffd166>📢 전체 방송 중… (주변에도 들림)</color>";
-            else if (talkMode == 1) now = "<color=#ffd166>📻 " + (dead ? "탈락자 무전" : NameOf(target) + "에게 무전") + " 중… (주변에도 들림)</color>";
+            if (talkMode == 2) now = L.T("<color=#ffd166>📢 전체 방송 중… (주변에도 들림)</color>");
+            else if (talkMode == 1) now = "<color=#ffd166>📻 " + (dead ? L.T("탈락자 무전") : NameOf(target) + L.T("에게 무전")) + L.T(" 중… (주변에도 들림)</color>");
             else if (incoming.Count > 0)
             {
+                // (음소거한 사람 무전은 목록에서도 뺌)
                 var names = new List<string>();
-                foreach (var kv in incoming) names.Add(NameOf(kv.Key) + (kv.Value.mode == 2 ? "(방송)" : ""));
-                now = "<color=#8fd3ff>📻 " + string.Join(", ", names) + " 무전 들어옴</color>";
+                foreach (var kv in incoming) if (!IsMuted(kv.Key)) names.Add(NameOf(kv.Key) + (kv.Value.mode == 2 ? L.T("(방송)") : ""));
+                if (names.Count > 0) now = "<color=#8fd3ff>📻 " + string.Join(", ", names) + L.T(" 무전 들어옴</color>");
             }
             if (now.Length > 0) GUI.Label(new Rect(r.x + 12, y0, w - 24, 22), now, sS);
         }

@@ -16,12 +16,12 @@ namespace Dopamin
         {
             switch (id)
             {
-                case "wreck": return "코인, 가끔 지정 미사일";
-                case "ice": return "사파이어 · 입구 안에선 산소 충전";
-                case "ruin": return "희귀 광석 + 다음 유성 위치 예언";
-                case "geyser": return "은 · 분출 때 올라서면 산소 가득";
-                case "vein": return "금/에메랄드 · 주변 광석은 그냥 주움";
-                default: return "광석/산소 포자 · 작은 버섯은 트램펄린";
+                case "wreck": return L.T("코인, 가끔 지정 미사일");
+                case "ice": return L.T("사파이어 · 입구 안에선 산소 충전");
+                case "ruin": return L.T("희귀 광석 + 다음 유성 위치 예언");
+                case "geyser": return L.T("은 · 분출 때 올라서면 산소 가득");
+                case "vein": return L.T("금/에메랄드 · 주변 광석은 그냥 주움");
+                default: return L.T("광석/산소 포자 · 작은 버섯은 트램펄린");
             }
         }
 
@@ -43,7 +43,7 @@ namespace Dopamin
 
         static string Dir8(float x, float z)
         {
-            string[] n = { "동쪽", "북동쪽", "북쪽", "북서쪽", "서쪽", "남서쪽", "남쪽", "남동쪽" };
+            string[] n = { L.T("동쪽"), L.T("북동쪽"), L.T("북쪽"), L.T("북서쪽"), L.T("서쪽"), L.T("남서쪽"), L.T("남쪽"), L.T("남동쪽") };
             int i = Mathf.RoundToInt(Mathf.Repeat(Mathf.Atan2(z, x), Mathf.PI * 2f) / (Mathf.PI / 4f)) % 8;
             return n[i];
         }
@@ -101,11 +101,11 @@ namespace Dopamin
                 }
                 var spot = sp;
                 System.Func<string> label = () => spot.name;
-                if (sp.id == "geyser") label = () => Erupting ? "간헐천 · 분출 중!" : "간헐천 · 분출까지 " + Mathf.CeilToInt(GeyserIn) + "초";
-                if (sp.id == "ice") label = () => "얼음 동굴 · 산소 충전";
+                if (sp.id == "geyser") label = () => Erupting ? L.T("간헐천 · 분출 중!") : L.T("간헐천 · 분출까지 ") + Mathf.CeilToInt(GeyserIn) + L.T("초");
+                if (sp.id == "ice") label = () => L.T("얼음 동굴 · 산소 충전");
                 labels.Add(new Label { pos = () => U.OnGround(spot.x, spot.z, 11f), text = label, maxD = 400f });
                 string hint = SpotHint(sp.id);
-                AddInter(new Vector3(sp.x, 0, sp.z), 9f, () => spot.cd > 0f ? spot.name + " — 다시 탐사 가능까지 " + Mathf.CeilToInt(spot.cd) + "초" : spot.name + " 탐사하기  (" + hint + ")", () => StartExplore(spot)); // 시간이 걸림, 탐사 삽을 들면 빠름
+                AddInter(new Vector3(sp.x, 0, sp.z), 9f, () => spot.cd > 0f ? spot.name + L.T(" — 다시 탐사 가능까지 ") + Mathf.CeilToInt(spot.cd) + L.T("초") : spot.name + L.T(" 탐사하기  (") + hint + ")", () => StartExplore(spot)); // 시간이 걸림, 탐사 삽을 들면 빠름
             }
         }
 
@@ -357,7 +357,7 @@ namespace Dopamin
                         if (U.DistXZ(p.pos, new Vector3(geyserSpot.x, 0, geyserSpot.z)) < 3.6f && p.onGround)
                         {
                             p.vy = 26f; p.onGround = false; p.o2 = 100f;
-                            if (p == me) { Sfx.Jump(); if (!meLaunched) Toast("간헐천 분출! 산소 가득", 2); meLaunched = true; }
+                            if (p == me) { Sfx.Jump(); if (!meLaunched) Toast(L.T("간헐천 분출! 산소 가득"), 2); meLaunched = true; }
                         }
                     }
             }
@@ -423,7 +423,7 @@ namespace Dopamin
         // ---------- 탐사 (E) ----------
         public void Explore(Miner p, Spot sp)
         {
-            if (sp.cd > 0f) { if (p == me) Toast(sp.name + ": 누가 이미 뒤졌어요. " + Mathf.CeilToInt(sp.cd) + "초 뒤 다시", 1); return; }
+            if (sp.cd > 0f) { if (p == me) Toast(sp.name + L.T(": 누가 이미 뒤졌어요. ") + Mathf.CeilToInt(sp.cd) + L.T("초 뒤 다시"), 1); return; }
             sp.cd = Cfg.SpotCooldown;
             if (p == me && Net.IsClientOnly) Net.I.SendExplore(spots.IndexOf(sp)); // 방장 쪽 쿨타임도 걸기
             var got = new List<string>();
@@ -433,8 +433,8 @@ namespace Dopamin
             {
                 case "wreck":
                     {
-                        int c = U.RI(15, 35) * 10; p.coins += c; p.roundEarn += c; got.Add(c + "코인");
-                        if (U.Chance(0.12f) && p.tMissiles < ShopCfg.HoldMax) { p.tMissiles++; got.Add("지정 미사일"); }
+                        int c = U.RI(15, 35) * 10; p.coins += c; p.roundEarn += c; got.Add(c + L.T("코인"));
+                        if (U.Chance(0.12f) && p.tMissiles < ShopCfg.HoldMax) { p.tMissiles++; got.Add(L.T("지정 미사일")); }
                         break;
                     }
                 case "ice": give("sap", U.RI(1, 3)); give("ag", U.RI(1, 2)); break;
@@ -446,21 +446,21 @@ namespace Dopamin
                     {
                         meteorIntel = true;
                         Vector2 m = PeekMeteor();
-                        extra = "예언: 다음 유성은 마을에서 " + Dir8(m.x, m.y) + " 약 " + Mathf.RoundToInt(m.magnitude) + "m (지도에 표시, 나만 보임)";
+                        extra = L.T("예언: 다음 유성은 마을에서 ") + Dir8(m.x, m.y) + L.T(" 약 ") + Mathf.RoundToInt(m.magnitude) + L.T("m (지도에 표시, 나만 보임)");
                     }
                     break;
                 case "geyser": give("ag", U.RI(1, 3)); if (U.Chance(0.25f)) give("sap", 1); break;
                 case "vein": give("au", U.RI(2, 4)); give("eme", U.RI(0, 2)); break;
                 default:
                     give(U.Pick(new[] { "cu", "ag", "au", "sap" }), U.RI(2, 4));
-                    if (U.Chance(0.4f)) { p.o2 = Mathf.Min(100f, p.o2 + 40f); got.Add("산소 +40"); }
+                    if (U.Chance(0.4f)) { p.o2 = Mathf.Min(100f, p.o2 + 40f); got.Add(L.T("산소 +40")); }
                     break;
             }
             ExploreBonus(p, got);
             if (p == me)
             {
                 Sfx.Win();
-                Toast(sp.name + " 탐사: " + (got.Count > 0 ? string.Join(", ", got) : "가방이 꽉 차서 못 담음"), 2);
+                Toast(sp.name + L.T(" 탐사: ") + (got.Count > 0 ? string.Join(", ", got) : L.T("가방이 꽉 차서 못 담음")), 2);
                 if (extra != null) Toast(extra, 2);
             }
             for (int i = 0; i < 10; i++) fx.Puff(U.OnGround(sp.x, sp.z, 2f), DB.Hex(0xffe066), 0.4f, 1f, new Vector3(U.R(-4, 4), U.R(3, 8), U.R(-4, 4)));

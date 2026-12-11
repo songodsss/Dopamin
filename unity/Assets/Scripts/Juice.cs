@@ -345,7 +345,7 @@ namespace Dopamin
                 float th = 26f;
                 Fill(new Rect(0, 0, VW, th), rc); Fill(new Rect(0, VH - th, VW, th), rc);
                 Fill(new Rect(0, 0, th, VH), rc); Fill(new Rect(VW - th, 0, th, VH), rc);
-                string w = "⚠ 내 기지로 미사일 접근!" + (incomingToMe > 1 ? " ×" + incomingToMe : "") + (me.GuardChance > 0f ? "  (방어 연구원 요격 " + Mathf.RoundToInt(me.GuardChance * 100) + "%)" : "");
+                string w = L.T("⚠ 내 기지로 미사일 접근!") + (incomingToMe > 1 ? " ×" + incomingToMe : "") + (me.GuardChance > 0f ? L.T("  (방어 연구원 요격 ") + Mathf.RoundToInt(me.GuardChance * 100) + "%)" : "");
                 var st = St(sCenter, size: 22);
                 Vector2 sz = st.CalcSize(Tmp(w));
                 Rect r = new Rect(VW / 2 - sz.x / 2 - 18, 128, sz.x + 36, 40);
@@ -383,7 +383,7 @@ namespace Dopamin
             Color c = DB.Ore(ore).col;
             Snd.Jackpot();
             Flash(DB.Hex(0xffe066), 0.7f);
-            Banner("잭팟!", DB.Hex(0xffc93c), 2.2f);
+            Banner(L.T("잭팟!"), DB.Hex(0xffc93c), 2.2f);
             CoinRain(70, DB.Hex(0xffc93c));
             shake = Mathf.Max(shake, 0.45f);
             // 내 캐릭터 주위로 광석 분수
@@ -409,8 +409,8 @@ namespace Dopamin
             for (int i = 0; i < 18; i++) fx.Puff(p, U.Pick(new[] { DB.Hex(0x6fd6ff), DB.Hex(0xe6fbff), DB.Hex(0xffc04d) }), U.R(0.5f, 1.2f), U.R(0.5f, 1f), Random.insideUnitSphere * 9f, 2f);
             LightFlash(p, DB.Hex(0x6fd6ff), 6f, 30f);
             Shards(p, 10, new[] { DB.Hex(0xf4f0ff), DB.Hex(0xe8505b) }, 7f, 0.3f);
-            Toast((target == me ? "내" : target.name) + " 방어 연구원이 미사일 요격!", target == me ? 2 : 0);
-            if (target == me) Banner("요격 성공!", DB.Hex(0x6fd6ff), 1.4f);
+            Toast((target == me ? L.T("내") : target.name) + L.T(" 방어 연구원이 미사일 요격!"), target == me ? 2 : 0);
+            if (target == me) Banner(L.T("요격 성공!"), DB.Hex(0x6fd6ff), 1.4f);
         }
 
         // ---------- 기지 파괴 ----------
@@ -466,7 +466,7 @@ namespace Dopamin
         void WinFX()
         {
             Snd.Fanfare();
-            Banner(winner == me ? "적응 성공!" : winner.name + " 적응 성공", winner == me ? DB.Hex(0xffc93c) : winner.race.col, 3f);
+            Banner(winner == me ? L.T("적응 성공!") : winner.name + L.T(" 적응 성공"), winner == me ? DB.Hex(0xffc93c) : winner.race.col, 3f);
             if (winner == me) CoinRain(120, DB.Hex(0xffc93c));
             StartCoroutine(Fireworks(winner.site.pos));
         }

@@ -43,12 +43,12 @@ namespace Dopamin
 
         public readonly List<Spot> spots = new List<Spot>
         {
-            new Spot("wreck", "우주선 잔해", 0.4f, 110),
-            new Spot("ice", "얼음 동굴", 1.5f, 150),
-            new Spot("ruin", "고대 유적", 2.6f, 120),
-            new Spot("geyser", "간헐천", 3.6f, 95),
-            new Spot("vein", "노천 광맥", 4.6f, 140),
-            new Spot("shroomf", "버섯 숲", 5.6f, 115),
+            new Spot("wreck", L.T("우주선 잔해"), 0.4f, 110),
+            new Spot("ice", L.T("얼음 동굴"), 1.5f, 150),
+            new Spot("ruin", L.T("고대 유적"), 2.6f, 120),
+            new Spot("geyser", L.T("간헐천"), 3.6f, 95),
+            new Spot("vein", L.T("노천 광맥"), 4.6f, 140),
+            new Spot("shroomf", L.T("버섯 숲"), 5.6f, 115),
         };
 
         static float FaceCenter(float x, float z) { return Mathf.Atan2(-x, -z) * Mathf.Rad2Deg; }
@@ -252,7 +252,7 @@ namespace Dopamin
                 Place(g, s.x, s.z, 0);
                 colls.Add(new Vector3(s.x, s.z, 11.5f)); AddOccluder(g);
                 doors[0] = new Vector3(s.x, 0, s.z + 13f);
-                AddLabel("광산", U.OnGround(s.x, s.z, 12f));
+                AddLabel(L.T("광산"), U.OnGround(s.x, s.z, 12f));
             }
             // 상인
             {
@@ -266,7 +266,7 @@ namespace Dopamin
                 Place(g, s.x, s.z, rot);
                 colls.Add(new Vector3(s.x, s.z, 4f)); AddOccluder(g);
                 doors[1] = Front(s, rot, 5f);
-                AddLabel("상인 · 모선 보급관", U.OnGround(s.x, s.z, 12.5f));
+                AddLabel(L.T("상인 · 모선 보급관"), U.OnGround(s.x, s.z, 12.5f));
             }
             // 연구소 (가챠)
             {
@@ -279,7 +279,7 @@ namespace Dopamin
                 Place(g, s.x, s.z, rot);
                 colls.Add(new Vector3(s.x, s.z, 6.2f)); AddOccluder(g);
                 doors[2] = Front(s, rot, 8.5f);
-                AddLabel("연구소 · 모선 과학팀", U.OnGround(s.x, s.z, 14f));
+                AddLabel(L.T("연구소 · 모선 과학팀"), U.OnGround(s.x, s.z, 14f));
             }
             // 발사대
             {
@@ -293,7 +293,7 @@ namespace Dopamin
                 padPos = U.OnGround(s.x, s.z, 2f);
                 colls.Add(new Vector3(s.x, s.z, 5.6f)); AddOccluder(g);
                 doors[3] = Front(s, rot, 8.5f);
-                AddLabel("발사대", U.OnGround(s.x, s.z, 14.5f));
+                AddLabel(L.T("발사대"), U.OnGround(s.x, s.z, 14.5f));
             }
             // 베팅 라운지
             {
@@ -306,7 +306,7 @@ namespace Dopamin
                 Place(g, s.x, s.z, rot);
                 colls.Add(new Vector3(s.x, s.z, 5.8f)); AddOccluder(g);
                 doors[4] = Front(s, rot, 6.5f);
-                AddLabel("베팅 라운지", U.OnGround(s.x, s.z, 12f));
+                AddLabel(L.T("베팅 라운지"), U.OnGround(s.x, s.z, 12f));
             }
             // 장식: 광장, 통신탑
             var plaza = ModelLib.Spawn("spawn_plaza");
@@ -404,7 +404,7 @@ namespace Dopamin
         Miner MakePlayer(string raceId, bool isBot, int baseIdx)
         {
             var race = DB.Race(raceId);
-            var p = new Miner { race = race, isBot = isBot, name = isBot ? race.name : "나" };
+            var p = new Miner { race = race, isBot = isBot, name = isBot ? race.name : L.T("나") };
             p.cap = Cfg.BagCap;
             if (raceId == "jelly") p.cap = Mathf.RoundToInt(p.cap * Abil.JellyBag);
             if (raceId == "ghost") p.cap = Mathf.RoundToInt(p.cap * Abil.GhostBag);
@@ -414,7 +414,7 @@ namespace Dopamin
             p.pos = HomeSpot(p, 16f);
             var pp = p;
             labels.Add(new Label { pos = () => pp.pos + Vector3.up * 2.6f, text = () => pp.dead ? null : CosName(pp), maxD = 160f, me = !isBot });
-            labels.Add(new Label { pos = () => pp.site.pos + Vector3.up * 6f, text = () => (pp == me ? "내 기지" : pp.name + " 기지") + (pp.dead ? " (파괴됨)" : " " + pp.baseHP), maxD = 140f, hp = () => pp.baseHP * 100f / Cfg.BaseHP });
+            labels.Add(new Label { pos = () => pp.site.pos + Vector3.up * 6f, text = () => (pp == me ? L.T("내 기지") : pp.name + L.T(" 기지")) + (pp.dead ? L.T(" (파괴됨)") : " " + pp.baseHP), maxD = 140f, hp = () => pp.baseHP * 100f / Cfg.BaseHP });
             players.Add(p);
             return p;
         }
@@ -438,10 +438,10 @@ namespace Dopamin
             started = true; paused = false;
             meteorAt = U.R(30f, 60f);
             CosSetupMatch(); // 꾸미기: 모자/얼굴/스킨/기지 색/깃발
-            Toast("적응 테스트 시작! 상대 기지를 전부 부수고 끝까지 버티면 정착권 획득", 2);
+            Toast(L.T("적응 테스트 시작! 상대 기지를 전부 부수고 끝까지 버티면 정착권 획득"), 2);
             Sfx.Win();
-            Toast(me.race.name + "으로 변신 완료! 능력: " + me.race.abil, 2);
-            Toast("광산에서 슬롯을 돌려 광석을 캐 보세요 (E)");
+            Toast(me.race.name + L.T("으로 변신 완료! 능력: ") + me.race.abil, 2);
+            Toast(L.T("광산에서 슬롯을 돌려 광석을 캐 보세요 (E)"));
             HtBegin(); // 하프타임 (Halftime.cs)
             LuckBegin(); // 운빨 이벤트 (Luck.cs). 방장만 쓰는 Random 이 있어서 맨 끝에
         }

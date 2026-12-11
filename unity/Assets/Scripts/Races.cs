@@ -45,7 +45,7 @@ namespace Dopamin
             if (pickLeft > 0f) return;
             pickLeft = -1f;
             string id = myPickId ?? (soloOffer != null ? U.Pick(soloOffer) : U.Pick(DB.Races).id);
-            if (myPickId == null) Toast("시간 끝! 자동으로 " + DB.Race(id).name + "으로 변신했어요", 2);
+            if (myPickId == null) Toast(L.T("시간 끝! 자동으로 ") + DB.Race(id).name + L.T("으로 변신했어요"), 2);
             StartGame(id);
         }
 
@@ -181,7 +181,7 @@ namespace Dopamin
             float tt = Time.unscaledTime;
 
             // 제목 띠 (그림처럼 보라 알약 + 금색 글씨 + 반짝이)
-            const string title = "이번 판 변신 DNA 고르기";
+            string title = L.T("이번 판 변신 DNA 고르기");
             var ts = St(sTitle, 30, TextAnchor.MiddleCenter, false);
             float tw = ts.CalcSize(Tmp(title)).x + 90f;
             Rect tr = new Rect((VW - tw) / 2f, y, tw, 54);
@@ -202,8 +202,8 @@ namespace Dopamin
             int sec = Mathf.Max(0, Mathf.CeilToInt(left));
             bool hurry = left < 5f;
             string sub = mine != null
-                ? "<b>" + DB.Race(mine).name + "</b> DNA 선택! " + (solo ? "곧 변신해요 (다른 카드를 누르면 바꿀 수 있음)" : "다른 이주민을 기다리는 중… 아직 바꿀 수 있어요")
-                : "DNA 카드 2장 중 1장! <b>" + sec + "초</b> 안에 안 고르면 둘 중 하나로 자동 변신";
+                ? "<b>" + DB.Race(mine).name + L.T("</b> DNA 선택! ") + (solo ? L.T("곧 변신해요 (다른 카드를 누르면 바꿀 수 있음)") : L.T("다른 이주민을 기다리는 중… 아직 바꿀 수 있어요"))
+                : L.T("DNA 카드 2장 중 1장! <b>") + sec + L.T("초</b> 안에 안 고르면 둘 중 하나로 자동 변신");
             GUI.Label(new Rect(0, y, VW, 24), "<color=" + Hx(hurry && mine == null ? CBad : CDim) + ">" + sub + "</color>", St(sLabel, 0, TextAnchor.MiddleCenter, false, true)); y += 28;
             Rect bar = new Rect(VW / 2f - W * 0.25f, y, W * 0.5f, 12);
             Bar(bar, left / Abil.PickTime, hurry ? CBad : DB.Hex(0x5fe0d0));
@@ -223,13 +223,13 @@ namespace Dopamin
                     DrawDnaCard(i, offer[i], c, cw, ch, mine, onPick);
                 }
             }
-            else GUI.Label(new Rect(0, cy - 20, VW, 40), "<color=" + Hx(CDim) + ">카드를 나눠 주는 중…</color>", St(sBig, 0, TextAnchor.MiddleCenter, false, true));
+            else GUI.Label(new Rect(0, cy - 20, VW, 40), "<color=" + Hx(CDim) + ">" + L.T("카드를 나눠 주는 중…") + "</color>", St(sBig, 0, TextAnchor.MiddleCenter, false, true));
             y = cy + ch / 2f + 34f;
 
             // 아래 버튼
             GUILayout.BeginArea(new Rect(x0, y, W, VH - y));
             GUILayout.BeginHorizontal(); GUILayout.FlexibleSpace();
-            if (Btn("✦ 운에 맡기기", offer != null, true, GUILayout.Width(220), GUILayout.Height(44)))
+            if (Btn(L.T("✦ 운에 맡기기"), offer != null, true, GUILayout.Width(220), GUILayout.Height(44)))
             {
                 var free = new List<string>();
                 foreach (var id in offer) if (id != mine) free.Add(id);
@@ -239,13 +239,13 @@ namespace Dopamin
             if (solo && !fromLobby)
             {
                 GUILayout.Space(30);
-                GUILayout.Label("봇 수", sLabel, GUILayout.Width(46), GUILayout.Height(44));
+                GUILayout.Label(L.T("봇 수"), sLabel, GUILayout.Width(46), GUILayout.Height(44));
                 for (int n = 1; n <= 5; n++) if (Btn(n.ToString(), true, botCount == n, GUILayout.Width(44), GUILayout.Height(44))) botCount = n;
             }
             if (solo)
             {
                 GUILayout.Space(30);
-                if (Btn(fromLobby ? "← 대기실로" : "← 홈으로", true, false, GUILayout.Width(140), GUILayout.Height(44))) { atHome = true; pickLeft = -1f; myPickId = null; }
+                if (Btn(fromLobby ? L.T("← 대기실로") : L.T("← 홈으로"), true, false, GUILayout.Width(140), GUILayout.Height(44))) { atHome = true; pickLeft = -1f; myPickId = null; }
             }
             GUILayout.FlexibleSpace(); GUILayout.EndHorizontal();
             if (solo && !fromLobby)
@@ -258,7 +258,7 @@ namespace Dopamin
                 GUILayout.Label("<color=" + Hx(CDim) + ">" + BotCfg.Descs[BotLv] + "</color>", St(sSmall, 0, null, false), GUILayout.Height(32));
                 GUILayout.FlexibleSpace(); GUILayout.EndHorizontal();
             }
-            GUILayout.Label("<color=" + Hx(CDim) + ">DNA는 종족마다 한 개뿐이라 모두 서로 다른 카드를 받아요. " + (solo ? "봇은 남은 DNA로 변신해요." : "봇은 남은 DNA를 가져가요.") + " 꾸미기와 기지 우주선은 변신해도 그대로!</color>", St(sSmall, 0, TextAnchor.MiddleCenter));
+            GUILayout.Label("<color=" + Hx(CDim) + ">" + L.T("DNA는 종족마다 한 개뿐이라 모두 서로 다른 카드를 받아요. ") + (solo ? L.T("봇은 남은 DNA로 변신해요.") : L.T("봇은 남은 DNA를 가져가요.")) + L.T(" 꾸미기와 기지 우주선은 변신해도 그대로!") + "</color>", St(sSmall, 0, TextAnchor.MiddleCenter));
             GUILayout.EndArea();
         }
 
@@ -348,7 +348,7 @@ namespace Dopamin
             var ids = new[] { "cu", "ag", "au", "sap", "eme", "dia", "rare", "met" };
             Rect r = new Rect(14, top, 250, 30 + 4 * 20);
             Box(r);
-            GUI.Label(new Rect(r.x + 14, r.y + 6, 220, 20), "시세 예보 <color=" + Hx(CDim) + ">(기계족)</color>", sSmall);
+            GUI.Label(new Rect(r.x + 14, r.y + 6, 220, 20), L.T("시세 예보 <color=") + Hx(CDim) + L.T(">(기계족)</color>"), sSmall);
             for (int i = 0; i < ids.Length; i++)
             {
                 var o = DB.Ore(ids[i]);

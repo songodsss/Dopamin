@@ -11,12 +11,12 @@ namespace Dopamin
     // 숫자는 BotCfg 에서만 바꾸면 됨
     public static class BotCfg
     {
-        public static readonly string[] Names = { "쉬움", "보통", "어려움" };
+        public static readonly string[] Names = { L.T("쉬움"), L.T("보통"), L.T("어려움") };
         public static readonly string[] Descs =
         {
-            "천천히 생각하고 미사일을 늦게·가끔 쏴요. 처음 하는 사람에게 추천",
-            "적당히 잘해요. 맞으면 복수하고 종족 능력도 써요",
-            "빠르고 계산적이에요. 약한 기지를 마무리하고 1등을 견제해요",
+            L.T("천천히 생각하고 미사일을 늦게·가끔 쏴요. 처음 하는 사람에게 추천"),
+            L.T("적당히 잘해요. 맞으면 복수하고 종족 능력도 써요"),
+            L.T("빠르고 계산적이에요. 약한 기지를 마무리하고 1등을 견제해요"),
         };
         public static readonly float[] NapMin = { 1.6f, 0.3f, 0f };     // 일 하나 끝내고 멍때리는 시간(초)
         public static readonly float[] NapMax = { 4.0f, 1.0f, 0.25f };
@@ -44,14 +44,14 @@ namespace Dopamin
         // 0 쉬움, 1 보통, 2 어려움. 혼자 하기는 종족 선택 화면, 온라인은 방장 로비에서 고름
         public static int BotLv
         {
-            get { return NetBotLv >= 0 ? NetBotLv : Mathf.Clamp(PlayerPrefs.GetInt("bot_lv", 1), 0, 2); }
-            set { PlayerPrefs.SetInt("bot_lv", Mathf.Clamp(value, 0, 2)); PlayerPrefs.Save(); }
+            get { return NetBotLv >= 0 ? NetBotLv : Mathf.Clamp(Prefs.GetInt("bot_lv", 1), 0, 2); }
+            set { Prefs.SetInt("bot_lv", Mathf.Clamp(value, 0, 2)); Prefs.Save(); }
         }
 
         // 난이도 고르기 버튼 줄 (종족 선택 화면 / 온라인 로비에서 같이 씀)
         void BotLvButtons(float h)
         {
-            GUILayout.Label("봇 난이도", sLabel, GUILayout.Width(76), GUILayout.Height(h));
+            GUILayout.Label(L.T("봇 난이도"), sLabel, GUILayout.Width(76), GUILayout.Height(h));
             for (int i = 0; i < 3; i++)
                 if (Btn(BotCfg.Names[i], true, BotLv == i, GUILayout.Width(74), GUILayout.Height(h))) { BotLv = i; Sfx.Tick(); }
         }

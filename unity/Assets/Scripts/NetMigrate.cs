@@ -55,7 +55,7 @@ namespace Dopamin
             for (int i = 0; i < g.players.Count; i++) if (i != hostSlot && !g.players[i].dead) aliveOthers++;
             if (aliveOthers <= 1)
             {
-                string hn = hostSlot >= 0 ? roster[hostSlot].name : "방장";
+                string hn = hostSlot >= 0 ? roster[hostSlot].name : L.T("방장");
                 var s0 = session; session = null;
                 if (s0 != null) LeaveQuiet(s0);
                 if (hostSlot >= 0) g.NetPlayerLeft(hostSlot, hn);
@@ -83,8 +83,8 @@ namespace Dopamin
             oldHostSlot = hostSlot;
             migGen++;
             string id = baseId + "-m" + migGen;
-            string hostName = hostSlot >= 0 ? roster[hostSlot].name : "방장";
-            migStatus = hostName + " 님(방장)이 나갔어요. 새 방장으로 이어가는 중…";
+            string hostName = hostSlot >= 0 ? roster[hostSlot].name : L.T("방장");
+            migStatus = hostName + L.T(" 님(방장)이 나갔어요. 새 방장으로 이어가는 중…");
             members.Clear();
             var old = session; session = null;
             if (Game.I != null) Game.I.NetMigrationBegin(hostSlot, hostName);
@@ -117,7 +117,7 @@ namespace Dopamin
                     {
                         rejoinPending = true;
                         migJoinDeadline = Time.realtimeSinceStartup + 20f;
-                        migStatus = "새 방장 컴퓨터에 연결 중…";
+                        migStatus = L.T("새 방장 컴퓨터에 연결 중…");
                     }
                     return;
                 }
@@ -163,7 +163,7 @@ namespace Dopamin
             var w = W();
             try { w.WriteByteSafe(C_REJOIN); w.WriteValueSafe(mySlot); w.WriteValueSafe(startSeed); w.WriteValueSafe(myName, false); ToHost(ref w, NetworkDelivery.ReliableSequenced); }
             finally { w.Dispose(); }
-            if (Game.I != null) Game.I.Toast("새 방장에게 다시 연결됐어요. 게임 계속!", 2);
+            if (Game.I != null) Game.I.Toast(L.T("새 방장에게 다시 연결됐어요. 게임 계속!"), 2);
         }
 
         // ---------- 매 프레임 (Net.Update 에서) ----------
@@ -237,7 +237,7 @@ namespace Dopamin
             if (!ok)
             {
                 var w = W();
-                try { w.WriteByteSafe(H_REJECT); w.WriteValueSafe("이어서 할 자리를 못 찾았어요", false); ToClients(ref w, NetworkDelivery.ReliableSequenced, sender); }
+                try { w.WriteByteSafe(H_REJECT); w.WriteValueSafe("이어서 할 자리를 못 찾았어요" /* 받는 쪽이 번역 */, false); ToClients(ref w, NetworkDelivery.ReliableSequenced, sender); }
                 finally { w.Dispose(); }
                 return;
             }
@@ -272,7 +272,7 @@ namespace Dopamin
             Game.UiFill(r, new Color(0.08f, 0.05f, 0.16f, 0.88f), 12f);
             string dots = new string('.', 1 + (int)(Time.unscaledTime * 2f) % 3);
             GUI.Label(new Rect(r.x + 18, r.y + 8, r.width - 36, r.height - 16),
-                "<b>" + migStatus + dots + "</b>\n<size=15>게임은 계속 돌아가요. 잠깐만 기다려 주세요</size>", g.UiLabel);
+                "<b>" + migStatus + dots + L.T("</b>\n<size=15>게임은 계속 돌아가요. 잠깐만 기다려 주세요</size>"), g.UiLabel);
         }
     }
 }

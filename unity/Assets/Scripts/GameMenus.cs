@@ -37,23 +37,23 @@ namespace Dopamin
             var title = new GUIStyle(sHuge) { fontSize = 92 };
             Color old = GUI.color;
             GUI.color = new Color(0.16f, 0.09f, 0.0f, 0.75f);
-            GUI.Label(new Rect(4, VH * 0.12f + 5 + bob, VW, 120), "잭팟 서바이벌", title);
+            GUI.Label(new Rect(4, VH * 0.12f + 5 + bob, VW, 120), L.Title, title);
             GUI.color = CAccent;
-            GUI.Label(new Rect(0, VH * 0.12f + bob, VW, 120), "잭팟 서바이벌", title);
+            GUI.Label(new Rect(0, VH * 0.12f + bob, VW, 120), L.Title, title);
             GUI.color = old;
-            GUI.Label(new Rect(0, VH * 0.12f + 112, VW, 30), "<color=" + Hx(CDim) + ">변신 이주민들의 새 행성 적응 테스트 · 슬롯은 운, 승부는 말빨</color>", new GUIStyle(sLabel) { alignment = TextAnchor.MiddleCenter, fontSize = 20 });
+            GUI.Label(new Rect(0, VH * 0.12f + 112, VW, 30), "<color=" + Hx(CDim) + L.T(">변신 이주민들의 새 행성 적응 테스트 · 슬롯은 운, 승부는 말빨</color>"), new GUIStyle(sLabel) { alignment = TextAnchor.MiddleCenter, fontSize = 20 });
 
             // 버튼 배치 (유저 2026-12-09): 같은 결인 "게임 시작"/"친구와 플레이"는 가운데 아래에 세로로 크게,
             // 나머지 메뉴는 오른쪽 아래 구석에 작게 세로로. 종족들이 서 있는 가운데는 가리지 않음
             var big = new GUIStyle(sBtnPri) { fontSize = 26, padding = new RectOffset(14, 14, 12, 12) };
             var big2 = new GUIStyle(sBtnPri) { fontSize = 23, padding = new RectOffset(14, 14, 10, 10) };
             float bw = 340f, by = VH - 190f;
-            if (GUI.Button(new Rect(VW / 2 - bw / 2, by, bw, 66), "게임 시작", big)) { Sfx.Tick(); tutForce = false; soloLobby = true; homeHelp = false; } // 혼자 하기도 모선 대기실부터 (MothershipLobby.cs)
-            if (GUI.Button(new Rect(VW / 2 - bw / 2, by + 78, bw, 58), "친구와 플레이", big2)) { Sfx.Tick(); netLobby = true; soloLobby = false; homeHelp = false; }
-            GUI.Label(new Rect(VW / 2 - bw / 2, by + 140, bw, 22), "<color=" + Hx(CDim) + ">혼자 컴퓨터와 · 친구 방 만들기/코드로 참가</color>", new GUIStyle(sSmall) { alignment = TextAnchor.MiddleCenter, wordWrap = false, fontSize = 13 });
+            if (GUI.Button(new Rect(VW / 2 - bw / 2, by, bw, 66), L.T("게임 시작"), big)) { Sfx.Tick(); tutForce = false; soloLobby = true; homeHelp = false; } // 혼자 하기도 모선 대기실부터 (MothershipLobby.cs)
+            if (GUI.Button(new Rect(VW / 2 - bw / 2, by + 78, bw, 58), L.T("친구와 플레이"), big2)) { Sfx.Tick(); netLobby = true; soloLobby = false; homeHelp = false; }
+            GUI.Label(new Rect(VW / 2 - bw / 2, by + 140, bw, 22), "<color=" + Hx(CDim) + L.T(">혼자 컴퓨터와 · 친구 방 만들기/코드로 참가</color>"), new GUIStyle(sSmall) { alignment = TextAnchor.MiddleCenter, wordWrap = false, fontSize = 13 });
 
             var nrm = new GUIStyle(sBtn) { fontSize = 16, padding = new RectOffset(10, 10, 6, 6), richText = true };
-            string[] labels = { "꾸미기  <color=#fff38a>★ " + Cos.Shards + "</color>", homeHelp ? "게임 방법 닫기" : "게임 방법", "튜토리얼" + (TutDone ? "" : "  <color=#fff38a>NEW</color>"), "설정", "나가기" };
+            string[] labels = { L.T("꾸미기  <color=#fff38a>★ ") + Cos.Shards + "</color>", homeHelp ? L.T("게임 방법 닫기") : L.T("게임 방법"), L.T("튜토리얼") + (TutDone ? "" : "  <color=#fff38a>NEW</color>"), L.T("설정"), L.T("나가기") };
             float sw = 190f, sh = 40f, gap = 8f, sx = VW - sw - 22f, sy = VH - 22f - labels.Length * (sh + gap) + gap;
             for (int i = 0; i < labels.Length; i++)
             {
@@ -75,17 +75,17 @@ namespace Dopamin
                 Rect r = new Rect(VW / 2 - w / 2, VH * 0.24f + 60, w, 300);
                 Box(r);
                 GUI.Label(new Rect(r.x + 22, r.y + 16, r.width - 44, r.height - 30),
-                    "<b>이주 적응 테스트</b>: 고향 별을 잃은 우리는 변신 이주민! 판마다 다른 종족으로 변신해 새 행성에서 살아 봐요\n" +
-                    "<b>목표</b>: 정착권은 한정! 미사일로 상대 기지를 전부 부수고 끝까지 버티기. 시간제한 없음\n" +
-                    "기지 체력 " + Cfg.BaseHP + ", 0이 되면 탈락 (모선에서 관전하면서 베팅 가능)\n\n" +
-                    "1. <b>광산</b>에 들어가 슬롯 드릴로 광석 캐기\n" +
-                    "2. <b>상인 가게</b>(모선 보급관)에서 팔기 (많이 팔리면 시세가 내려가요)\n" +
-                    "3. 코인으로 <b>발사 관제실</b> 미사일, <b>연구소</b> 연구원 뽑기(채굴 연구원은 기지에서 자동 채굴)·운빨 강화, <b>베팅 라운지</b> 도박\n" +
-                    "4. 산소는 계속 닳아요. <b>내 기지</b>에서 충전\n" +
-                    "5. 유성이 떨어지면 드릴(" + Keys.Name("drill") + " 꾹)로 먼저 캐는 사람이 임자\n\n" +
+                    L.T("<b>이주 적응 테스트</b>: 고향 별을 잃은 우리는 변신 이주민! 판마다 다른 종족으로 변신해 새 행성에서 살아 봐요\n") +
+                    L.T("<b>목표</b>: 정착권은 한정! 미사일로 상대 기지를 전부 부수고 끝까지 버티기. 시간제한 없음\n") +
+                    L.T("기지 체력 ") + Cfg.BaseHP + L.T(", 0이 되면 탈락 (모선에서 관전하면서 베팅 가능)\n\n") +
+                    L.T("1. <b>광산</b>에 들어가 슬롯 드릴로 광석 캐기\n") +
+                    L.T("2. <b>상인 가게</b>(모선 보급관)에서 팔기 (많이 팔리면 시세가 내려가요)\n") +
+                    L.T("3. 코인으로 <b>발사 관제실</b> 미사일, <b>연구소</b> 연구원 뽑기(채굴 연구원은 기지에서 자동 채굴)·운빨 강화, <b>베팅 라운지</b> 도박\n") +
+                    L.T("4. 산소는 계속 닳아요. <b>내 기지</b>에서 충전\n") +
+                    L.T("5. 유성이 떨어지면 드릴(") + Keys.Name("drill") + L.T(" 꾹)로 먼저 캐는 사람이 임자\n\n") +
                     "<color=" + Hx(CDim) + ">" + Controls + "</color>", sLabel);
             }
-            GUI.Label(new Rect(14, VH - 28, 400, 22), "프로토타입", sSmall);
+            GUI.Label(new Rect(14, VH - 28, 400, 22), L.T("프로토타입"), sSmall);
         }
 
         // ---------- 큰 지도 ----------
@@ -100,7 +100,7 @@ namespace Dopamin
             bool inset = Si >= 240f;
             float total = S + (inset ? 30f + Si : 0f);
             Rect r = new Rect(VW / 2 - total / 2, 60, S, S);
-            GUI.Label(new Rect(0, 16, VW, 36), "지도  <size=14><color=" + Hx(CDim) + ">M 또는 Esc 로 닫기</color></size>", new GUIStyle(sBig) { alignment = TextAnchor.MiddleCenter, richText = true });
+            GUI.Label(new Rect(0, 16, VW, 36), L.T("지도  <size=14><color=") + Hx(CDim) + L.T(">M 또는 Esc 로 닫기</color></size>"), new GUIStyle(sBig) { alignment = TextAnchor.MiddleCenter, richText = true });
             Fill(r, CEdge, S / 2);
             Fill(new Rect(r.x + 3, r.y + 3, S - 6, S - 6), DB.Hex(0x5a3040), S / 2 - 3);
             float c = S / 2, sc = (S / 2 - 14) / Cfg.WorldR;
@@ -129,7 +129,7 @@ namespace Dopamin
             }
             // 마을
             Fill(new Rect(r.x + c - vr, r.y + c - vr, vr * 2, vr * 2), DB.Hex(0x8a5a5a), vr);
-            GUI.Label(new Rect(r.x, r.y + 30, S, 20), "<color=" + Hx(CDim) + ">황무지 (산소 빨리 닳음)</color>", new GUIStyle(sSmall) { alignment = TextAnchor.MiddleCenter });
+            GUI.Label(new Rect(r.x, r.y + 30, S, 20), "<color=" + Hx(CDim) + L.T(">황무지 (산소 빨리 닳음)</color>"), new GUIStyle(sSmall) { alignment = TextAnchor.MiddleCenter });
 
             // 탐사지점: 아이콘 + 이름 + 얻는 것
             foreach (var s in spots)
@@ -137,7 +137,7 @@ namespace Dopamin
                 var p = P(s.x, s.z);
                 bool cd = s.cd > 0f;
                 MapIconAt(p, s.id, 34f, RegionCol(s.id), cd);
-                Tag(p, s.name + (cd ? " (" + Mathf.CeilToInt(s.cd) + "초)" : ""), cd ? CDim : Color.white, 19f);
+                Tag(p, s.name + (cd ? " (" + Mathf.CeilToInt(s.cd) + L.T("초)") : ""), cd ? CDim : Color.white, 19f);
                 GUI.Label(new Rect(p.x - 110, p.y + 40, 220, 18), "<color=" + Hx(CDim) + ">" + SpotHint(s.id) + "</color>", hintSt);
             }
             // 탐사지점이 없는 지역(용암/사구)도 가운데에 아이콘
@@ -148,7 +148,7 @@ namespace Dopamin
                 if (hasSpot) continue;
                 var p = P(g.x, g.z);
                 MapIconAt(p, g.id, 34f, RegionCol(g.id));
-                GUI.Label(new Rect(p.x - 110, p.y + 20, 220, 18), "<color=" + Hx(CDim) + ">" + (g.id == "lava" ? "흑요석(금·에메랄드·다이아) · 산소 조심" : "보물 상자 · 유사 조심") + "</color>", hintSt);
+                GUI.Label(new Rect(p.x - 110, p.y + 20, 220, 18), "<color=" + Hx(CDim) + ">" + (g.id == "lava" ? L.T("흑요석(금·에메랄드·다이아) · 산소 조심") : L.T("보물 상자 · 유사 조심")) + "</color>", hintSt);
             }
 
             // 마을 건물: 확대 창이 있으면 큰 지도엔 작은 아이콘만, 없으면 이름까지
@@ -158,18 +158,18 @@ namespace Dopamin
                 MapIconAt(p, SiteIconIds[i], inset ? 20f : 28f, DB.Hex(0xffe0a8));
                 if (!inset) Tag(p, SiteNames[i], DB.Hex(0xffe0a8), 15f);
             }
-            if (inset) GUI.Label(new Rect(r.x + c - 60, r.y + c - vr - 20, 120, 18), "<color=" + Hx(DB.Hex(0xffe0a8)) + "><b>마을</b> (오른쪽 확대 →)</color>", regTag);
-            else GUI.Label(new Rect(r.x, r.y + c - vr + 6, S, 20), "<color=" + Hx(CDim) + ">마을</color>", new GUIStyle(sSmall) { alignment = TextAnchor.MiddleCenter });
+            if (inset) GUI.Label(new Rect(r.x + c - 60, r.y + c - vr - 20, 120, 18), "<color=" + Hx(DB.Hex(0xffe0a8)) + L.T("><b>마을</b> (오른쪽 확대 →)</color>"), regTag);
+            else GUI.Label(new Rect(r.x, r.y + c - vr + 6, S, 20), "<color=" + Hx(CDim) + L.T(">마을</color>"), new GUIStyle(sSmall) { alignment = TextAnchor.MiddleCenter });
 
             if (me.SeesMeteor) foreach (var ck in chunks) Dot(P(ck.t.position.x, ck.t.position.z), ck.big ? 6f : 4f, DB.Hex(0xff5a2a));
-            if (meteorIntel) { Vector2 mi = PeekMeteor(); var mp_ = P(mi.x, mi.y); Dot(mp_, 9f, DB.Hex(0xff8cf0)); Dot(mp_, 5f, DB.Hex(0x2a0a2a)); Tag(mp_, "예언된 유성", DB.Hex(0xff8cf0), 7f); }
+            if (meteorIntel) { Vector2 mi = PeekMeteor(); var mp_ = P(mi.x, mi.y); Dot(mp_, 9f, DB.Hex(0xff8cf0)); Dot(mp_, 5f, DB.Hex(0x2a0a2a)); Tag(mp_, L.T("예언된 유성"), DB.Hex(0xff8cf0), 7f); }
             RaceMapMarks((x, z) => P(x, z), (pt, rad, col) => Dot(pt, rad, col), 1.6f);
             LuckMapMarks((x, z) => P(x, z), (pt, rad, col) => Dot(pt, rad, col), 1.6f); // 황금 유성 / 정체불명 원석
             foreach (var p in players)
             {
                 Vector2 bp = P(p.site.pos.x, p.site.pos.z);
                 Fill(new Rect(bp.x - 6, bp.y - 6, 12, 12), p.dead ? new Color(0.3f, 0.3f, 0.3f) : p.race.col, 2f);
-                if (!inset) Tag(bp, p == me ? "내 기지" : p.name + " 기지", p.race.col, 7f);
+                if (!inset) Tag(bp, p == me ? L.T("내 기지") : p.name + L.T(" 기지"), p.race.col, 7f);
             }
             foreach (var p in players)
             {
@@ -183,7 +183,7 @@ namespace Dopamin
             Dot(mp, 7.5f, CAccent);
             float yr = me.room != null ? 0f : me.yaw * Mathf.Deg2Rad;
             Dot(mp + new Vector2(Mathf.Sin(yr), -Mathf.Cos(yr)) * 13f, 3f, Color.white);
-            GUI.Label(new Rect(mp.x - 40, mp.y - 30, 80, 20), "<b>나</b>", new GUIStyle(sLabel) { alignment = TextAnchor.MiddleCenter, fontSize = 14 });
+            GUI.Label(new Rect(mp.x - 40, mp.y - 30, 80, 20), L.T("<b>나</b>"), new GUIStyle(sLabel) { alignment = TextAnchor.MiddleCenter, fontSize = 14 });
 
             if (inset) DrawVillageInset(new Rect(r.xMax + 30, r.y + (S - Si) / 2, Si, Si), Tag, Dot);
         }
@@ -193,7 +193,7 @@ namespace Dopamin
         {
             float S = r.width, c = S / 2;
             float R = Cfg.VillageR + 6f, sc = (S / 2 - 10) / R;
-            GUI.Label(new Rect(r.x, r.y - 26, S, 22), "<b>마을 확대</b>", new GUIStyle(sLabel) { alignment = TextAnchor.MiddleCenter, richText = true, fontSize = 16 });
+            GUI.Label(new Rect(r.x, r.y - 26, S, 22), L.T("<b>마을 확대</b>"), new GUIStyle(sLabel) { alignment = TextAnchor.MiddleCenter, richText = true, fontSize = 16 });
             Fill(r, CEdge, S / 2);
             Fill(new Rect(r.x + 3, r.y + 3, S - 6, S - 6), DB.Hex(0x5a3040), S / 2 - 3);
             float vr = Cfg.VillageR * sc;
@@ -212,7 +212,7 @@ namespace Dopamin
                 Vector2 bp = P(p.site.pos.x, p.site.pos.z);
                 if (!In(bp)) continue;
                 Fill(new Rect(bp.x - 8, bp.y - 8, 16, 16), p.dead ? new Color(0.3f, 0.3f, 0.3f) : p.race.col, 3f);
-                Tag(bp, p == me ? "내 기지" : p.name + " 기지", p.race.col, 9f);
+                Tag(bp, p == me ? L.T("내 기지") : p.name + L.T(" 기지"), p.race.col, 9f);
             }
             foreach (var p in players)
             {
@@ -238,12 +238,12 @@ namespace Dopamin
             Box(r);
             GUILayout.BeginArea(new Rect(r.x + 12, r.y + 10, r.width - 24, r.height - 16));
             GUILayout.BeginHorizontal();
-            GUILayout.Label("<color=" + Hx(CBad) + "><b>탈락</b></color> · 관전: <b>" + (t == me ? "-" : t.name) + "</b>", sLabel, GUILayout.Width(200));
+            GUILayout.Label("<color=" + Hx(CBad) + L.T("><b>탈락</b></color> · 관전: <b>") + (t == me ? "-" : t.name) + "</b>", sLabel, GUILayout.Width(200));
             if (Btn("◀", true, false, GUILayout.Width(44))) specIdx--;
             if (Btn("▶", true, false, GUILayout.Width(44))) specIdx++;
-            if (Btn("베팅하기", true, true, GUILayout.Width(110))) { OpenPanel(PanelType.Lounge, true); loungeTab = me.betOn == null ? 2 : 0; }
-            if (!Net.Online && Btn(Time.timeScale > 1f ? "보통 속도" : "빨리 감기 ×3", true, false, GUILayout.Width(130))) Time.timeScale = Time.timeScale > 1f ? 1f : 3f;
-            if (Btn("홈으로", true, false, GUILayout.Width(90))) Restart();
+            if (Btn(L.T("베팅하기"), true, true, GUILayout.Width(110))) { OpenPanel(PanelType.Lounge, true); loungeTab = me.betOn == null ? 2 : 0; }
+            if (!Net.Online && Btn(Time.timeScale > 1f ? L.T("보통 속도") : L.T("빨리 감기 ×3"), true, false, GUILayout.Width(130))) Time.timeScale = Time.timeScale > 1f ? 1f : 3f;
+            if (Btn(L.T("홈으로"), true, false, GUILayout.Width(90))) Restart();
             GUILayout.EndHorizontal();
             GUILayout.EndArea();
         }
@@ -251,16 +251,25 @@ namespace Dopamin
         // ---------- 일시정지 메뉴 ----------
         void DrawPauseMenu()
         {
+            if (playersView && Net.Online) { DrawPlayersMenu(); return; } // 음성 음소거/신고 (VoicePlayers.cs)
+            playersView = false;
             Fill(new Rect(0, 0, VW, VH), new Color(0.04f, 0.03f, 0.1f, 0.7f));
             float w = 320f;
-            Rect r = new Rect(VW / 2 - w / 2, VH / 2 - 182, w, 364);
+            bool on = Net.Online;
+            float h = on ? 428f : 364f;
+            Rect r = new Rect(VW / 2 - w / 2, VH / 2 - h / 2, w, h);
             Box(r);
-            GUI.Label(new Rect(r.x, r.y + 18, w, 40), Net.Online ? "메뉴 (게임은 계속돼요)" : "일시정지", new GUIStyle(sTitle) { alignment = TextAnchor.MiddleCenter, fontSize = Net.Online ? 22 : 30 });
+            GUI.Label(new Rect(r.x, r.y + 18, w, 40), Net.Online ? L.T("메뉴 (게임은 계속돼요)") : L.T("일시정지"), new GUIStyle(sTitle) { alignment = TextAnchor.MiddleCenter, fontSize = Net.Online ? 22 : 30 });
             var nrm = new GUIStyle(sBtn) { fontSize = 19, padding = new RectOffset(14, 14, 10, 10) };
-            if (GUI.Button(new Rect(r.x + 30, r.y + 80, w - 60, 52), "계속하기", sBtnPri)) { Sfx.Tick(); menuOpen = false; }
-            if (GUI.Button(new Rect(r.x + 30, r.y + 144, w - 60, 52), "설정", nrm)) { Sfx.Tick(); OpenSettings(); }
-            if (GUI.Button(new Rect(r.x + 30, r.y + 208, w - 60, 52), "홈 화면으로", nrm)) { Sfx.Tick(); Restart(); }
-            if (GUI.Button(new Rect(r.x + 30, r.y + 272, w - 60, 52), "게임 끄기", nrm)) QuitGame();
+            float by = r.y + 80;
+            if (GUI.Button(new Rect(r.x + 30, by, w - 60, 52), L.T("계속하기"), sBtnPri)) { Sfx.Tick(); menuOpen = false; }
+            by += 64;
+            if (on) { if (GUI.Button(new Rect(r.x + 30, by, w - 60, 52), L.T("플레이어 (음소거·신고)"), nrm)) { Sfx.Tick(); playersView = true; playersNote = ""; } by += 64; }
+            if (GUI.Button(new Rect(r.x + 30, by, w - 60, 52), L.T("설정"), nrm)) { Sfx.Tick(); OpenSettings(); }
+            by += 64;
+            if (GUI.Button(new Rect(r.x + 30, by, w - 60, 52), L.T("홈 화면으로"), nrm)) { Sfx.Tick(); Restart(); }
+            by += 64;
+            if (GUI.Button(new Rect(r.x + 30, by, w - 60, 52), L.T("게임 끄기"), nrm)) QuitGame();
         }
     }
 }

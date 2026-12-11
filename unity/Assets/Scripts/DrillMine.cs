@@ -48,19 +48,19 @@ namespace Dopamin
     {
         public static readonly Dictionary<string, DrillFxDef> Defs = new Dictionary<string, DrillFxDef>
         {
-            { "drill_base",    new DrillFxDef("spark",   170f, 2, "주황 불티 + 돌 조각 + 먼지", 0xffc04d, 0xff8a2a, 0xfff2c0) },
-            { "drill_candy",   new DrillFxDef("candy",   300f, 3, "사탕 가루와 하트",           0xff4d6d, 0xffffff, 0x7fe8c8, 0xff9ac0) },
-            { "drill_neon",    new DrillFxDef("neon",    260f, 1, "빛줄기 불티 (하늘·분홍)",    0x5cfff0, 0xff5af0, 0xffffff) },
-            { "drill_ice",     new DrillFxDef("frost",   340f, 3, "눈송이와 서리 김",           0xe8fbff, 0x9fd8ff, 0xffffff) },
-            { "drill_rainbow", new DrillFxDef("rainbow", 280f, 0, "무지개 반짝이",              0xff5a5a, 0xffb84d, 0xffe45c, 0x6ae86a, 0x5ab0ff, 0xb89aff) },
-            { "drill_bee",     new DrillFxDef("bee",     220f, 1, "꽃가루 + 꿀방울 + 윙윙",     0xffd23c, 0xffb03a, 0x2a2438, 0xfff6c0) },
-            { "drill_gold",    new DrillFxDef("gold",    240f, 0, "금가루 + 튀는 동전",         0xffc93c, 0xfff2a0, 0xff3a5a) },
-            { "drill_shark",   new DrillFxDef("bubble",  150f, 0, "물보라 거품",                0x5ab8ff, 0xe6fbff, 0x6a8ab8, 0xffffff) },
-            { "drill_steam",   new DrillFxDef("steam",   120f, 2, "칙칙 증기 + 황동 불티",      0xf0f0f0, 0xc8c0d8, 0xe0b870, 0xff6a3a) },
-            { "drill_plasma",  new DrillFxDef("zap",     200f, 2, "하늘색 번개 줄기 + 전기 고리", 0x5cfff0, 0x9ffcff, 0xc06aff, 0xffffff) },
-            { "drill_crystal", new DrillFxDef("prism",   420f, 3, "보석 조각 + 무지개빛",       0xff9ae8, 0x9ff4ff, 0xffffff, 0xffd0f4) },
-            { "drill_dragon",  new DrillFxDef("fire",    110f, 2, "불길 + 불티 회오리",         0xff5a1a, 0xffb03a, 0xffe45c, 0xc02a3a) },
-            { "drill_galaxy",  new DrillFxDef("star",    330f, 0, "소용돌이 성운 + 도는 행성",  0xfff38a, 0xff8ad8, 0x8a7ad0, 0xffffff) },
+            { "drill_base",    new DrillFxDef("spark",   170f, 2, L.T("주황 불티 + 돌 조각 + 먼지"), 0xffc04d, 0xff8a2a, 0xfff2c0) },
+            { "drill_candy",   new DrillFxDef("candy",   300f, 3, L.T("사탕 가루와 하트"),           0xff4d6d, 0xffffff, 0x7fe8c8, 0xff9ac0) },
+            { "drill_neon",    new DrillFxDef("neon",    260f, 1, L.T("빛줄기 불티 (하늘·분홍)"),    0x5cfff0, 0xff5af0, 0xffffff) },
+            { "drill_ice",     new DrillFxDef("frost",   340f, 3, L.T("눈송이와 서리 김"),           0xe8fbff, 0x9fd8ff, 0xffffff) },
+            { "drill_rainbow", new DrillFxDef("rainbow", 280f, 0, L.T("무지개 반짝이"),              0xff5a5a, 0xffb84d, 0xffe45c, 0x6ae86a, 0x5ab0ff, 0xb89aff) },
+            { "drill_bee",     new DrillFxDef("bee",     220f, 1, L.T("꽃가루 + 꿀방울 + 윙윙"),     0xffd23c, 0xffb03a, 0x2a2438, 0xfff6c0) },
+            { "drill_gold",    new DrillFxDef("gold",    240f, 0, L.T("금가루 + 튀는 동전"),         0xffc93c, 0xfff2a0, 0xff3a5a) },
+            { "drill_shark",   new DrillFxDef("bubble",  150f, 0, L.T("물보라 거품"),                0x5ab8ff, 0xe6fbff, 0x6a8ab8, 0xffffff) },
+            { "drill_steam",   new DrillFxDef("steam",   120f, 2, L.T("칙칙 증기 + 황동 불티"),      0xf0f0f0, 0xc8c0d8, 0xe0b870, 0xff6a3a) },
+            { "drill_plasma",  new DrillFxDef("zap",     200f, 2, L.T("하늘색 번개 줄기 + 전기 고리"), 0x5cfff0, 0x9ffcff, 0xc06aff, 0xffffff) },
+            { "drill_crystal", new DrillFxDef("prism",   420f, 3, L.T("보석 조각 + 무지개빛"),       0xff9ae8, 0x9ff4ff, 0xffffff, 0xffd0f4) },
+            { "drill_dragon",  new DrillFxDef("fire",    110f, 2, L.T("불길 + 불티 회오리"),         0xff5a1a, 0xffb03a, 0xffe45c, 0xc02a3a) },
+            { "drill_galaxy",  new DrillFxDef("star",    330f, 0, L.T("소용돌이 성운 + 도는 행성"),  0xfff38a, 0xff8ad8, 0x8a7ad0, 0xffffff) },
         };
         public static DrillFxDef Of(string id) { DrillFxDef d; return id != null && Defs.TryGetValue(id, out d) ? d : Defs["drill_base"]; }
         public static int TierOf(string id) { var it = Cos.Item(id); return it == null ? 0 : it.Tier; }
@@ -158,7 +158,7 @@ namespace Dopamin
                         int di = me.hotbar.IndexOf("drill");
                         if (di >= 0 && me.hotSel != di) { me.hotSel = di; Sfx.Tick(); } // 누르면 드릴을 손에 듦
                     }
-                    if (want && me.riding) { if (Keys.Down("drill")) Toast("탈것에서 내려야 드릴을 쓸 수 있어요 (" + Keys.Name("use") + ")", 1); want = false; }
+                    if (want && me.riding) { if (Keys.Down("drill")) Toast(L.T("탈것에서 내려야 드릴을 쓸 수 있어요 (") + Keys.Name("use") + ")", 1); want = false; }
                 }
                 else want = p.isBot && p.ai != null && (p.ai.s == "node" || p.ai.s == "meteor" || p.ai.s == "meteorWait" || p.ai.s == "odd");
                 DrillStep(p, want, dt);
@@ -183,7 +183,7 @@ namespace Dopamin
             if (tg == null)
             {
                 // 허공에 드릴: 살짝 먼지만. 처음 한 번 안내
-                if (p == me && Keys.Down("drill") && !NearDrillable(me, 7f)) Toast("근처에 캘 게 없어요. 황무지 광석 · 노천 광맥 · 유성 덩이 · 정체불명 원석 옆에서 꾹!");
+                if (p == me && Keys.Down("drill") && !NearDrillable(me, 7f)) Toast(L.T("근처에 캘 게 없어요. 황무지 광석 · 노천 광맥 · 유성 덩이 · 정체불명 원석 옆에서 꾹!"));
                 DrillFxStep(p, p.pos + p.tr.forward * 1.5f + Vector3.up * 0.7f, false, DB.Hex(0x8a7a6a), dt);
                 return;
             }
@@ -195,7 +195,7 @@ namespace Dopamin
             if (p.BagCount() >= p.cap && !(tg is OddRock) && !(tg is Chunk && ((Chunk)tg).gold)) // 원석/황금 덩이는 가방 상관없음
             {
                 p.drillT = 0f;
-                if (p == me && drillWarn <= 0f) { drillWarn = 3f; Toast("가방이 꽉 찼어요. 상인에게 팔고 오세요", 1); }
+                if (p == me && drillWarn <= 0f) { drillWarn = 3f; Toast(L.T("가방이 꽉 찼어요. 상인에게 팔고 오세요"), 1); }
                 DrillFxStep(p, tip, false, oc, dt);
                 return;
             }
@@ -249,7 +249,7 @@ namespace Dopamin
                 {
                     n.alive = false; n.respawn = 60f; n.t.gameObject.SetActive(false);
                     NetPickSync(0, idx);
-                    if (p == me) { Sfx.Pick(); Toast("+" + got + " " + DB.Ore(n.k).name + (got > 1 ? " (부엉이족)" : "")); }
+                    if (p == me) { Sfx.Pick(); Toast("+" + got + " " + DB.Ore(n.k).name + (got > 1 ? L.T(" (부엉이족)") : "")); }
                 }
                 return;
             }
@@ -262,7 +262,7 @@ namespace Dopamin
                 {
                     g.alive = false; g.respawn = 50f; g.t.gameObject.SetActive(false);
                     NetPickSync(1, idx);
-                    if (p == me) { Sfx.Pick(); Toast("+1 " + DB.Ore(g.k).name + " (노천 광맥)"); }
+                    if (p == me) { Sfx.Pick(); Toast("+1 " + DB.Ore(g.k).name + L.T(" (노천 광맥)")); }
                 }
                 return;
             }
@@ -276,8 +276,8 @@ namespace Dopamin
                 int got = p.AddOre("met", 1); // 드릴 한 번에 1개 (큰 덩이는 4번)
                 if (got <= 0) return;
                 ck.n -= got;
-                if (p == me) { Sfx.Coin(); Toast("운석 +1" + (ck.n > 0 ? " (덩이에 " + ck.n + "개 남음)" : "!"), 2); }
-                else if (U.DistXZ(me.pos, p.pos) < 60f) Toast(p.name + "이(가) 운석을 캤어요");
+                if (p == me) { Sfx.Coin(); Toast(L.T("운석 +1") + (ck.n > 0 ? L.T(" (덩이에 ") + ck.n + L.T("개 남음)") : "!"), 2); }
+                else if (U.DistXZ(me.pos, p.pos) < 60f) Toast(p.name + L.T("이(가) 운석을 캤어요"));
                 if (ck.n <= 0) { Destroy(ck.t.gameObject); chunks.Remove(ck); }
                 else if (ck.big) ck.t.localScale = Vector3.one * (0.9f + 0.9f * ck.n / 4f); // 캘수록 작아짐
             }
@@ -727,7 +727,7 @@ namespace Dopamin
             if (tier >= 3) { Vfx("ringV", at, Vector3.zero, Color.Lerp(A, Color.white, 0.4f), 2.5f * big, 0.4f); for (int i = 0; i < 4; i++) Vfx("star", at + Random.insideUnitSphere * 1.5f + Vector3.up, Vector3.zero, Color.white, U.R(1f, 1.6f), 0.45f, U.R(0, 360)); }
             if (tier >= 4) { FxPillar(at - Vector3.up * 0.5f, 1f, A, 4.5f, 0.45f, 0.7f); Vfx("glow", at + Vector3.up * 2f, Vector3.up * 2f, A, 3f, 0.6f); }
             // 떠오르는 글자: 콤보
-            if (combo >= 2) { var pt = PopText("콤보 x" + combo, at + Vector3.up * 1.4f, Color.Lerp(Color.white, A, 0.5f), 0.9f + combo * 0.08f); AddProp(pt, 0.9f, true, Vector3.up * 1.6f, false); }
+            if (combo >= 2) { var pt = PopText(L.T("콤보 x") + combo, at + Vector3.up * 1.4f, Color.Lerp(Color.white, A, 0.5f), 0.9f + combo * 0.08f); AddProp(pt, 0.9f, true, Vector3.up * 1.6f, false); }
         }
 
         // ---------- 화면 안내 ----------
@@ -744,13 +744,13 @@ namespace Dopamin
                 var it = Cos.Item(me.look != null ? me.look.drill : "drill_base");
                 Fill(pr, new Color(0.08f, 0.07f, 0.16f, 0.9f), 13f);
                 Bar(new Rect(pr.x + 8, pr.y + 17, pr.width - 16, 5), k, DB.Ore(ore).col);
-                GUI.Label(new Rect(pr.x, pr.y - 1, pr.width, 20), DB.Ore(ore).name + " 캐는 중…" + (it != null && it.id != "drill_base" ? "  <color=" + Hx(CDim) + ">" + it.name + "</color>" : ""), St(sLabel, size: 13, align: TextAnchor.UpperCenter));
+                GUI.Label(new Rect(pr.x, pr.y - 1, pr.width, 20), DB.Ore(ore).name + L.T(" 캐는 중…") + (it != null && it.id != "drill_base" ? "  <color=" + Hx(CDim) + ">" + it.name + "</color>" : ""), St(sLabel, size: 13, align: TextAnchor.UpperCenter));
                 return;
             }
             if (!me.drilling && !panelOpen && DrillTargetFor(me) != null)
             {
                 Fill(pr, new Color(0.08f, 0.07f, 0.16f, 0.8f), 13f);
-                GUI.Label(pr, "<b>" + Keys.Name("drill") + "</b> 꾹: 드릴로 캐기", St(sLabel, size: 13, align: TextAnchor.MiddleCenter));
+                GUI.Label(pr, "<b>" + Keys.Name("drill") + L.T("</b> 꾹: 드릴로 캐기"), St(sLabel, size: 13, align: TextAnchor.MiddleCenter));
             }
         }
     }

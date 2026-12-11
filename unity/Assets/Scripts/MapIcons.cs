@@ -10,7 +10,7 @@ namespace Dopamin
     public partial class Game
     {
         public static readonly string[] SiteIconIds = { "mine", "shop", "lab", "launch", "lounge" };
-        public static readonly string[] SiteNames = { "광산", "상인 가게", "연구소", "발사 관제실", "베팅 라운지" };
+        public static readonly string[] SiteNames = { L.T("광산"), L.T("상인 가게"), L.T("연구소"), L.T("발사 관제실"), L.T("베팅 라운지") };
 
         Texture MapIcon(string id) { return Thumb(IconPre + "map:" + id); }
 

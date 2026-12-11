@@ -99,8 +99,8 @@ namespace Dopamin.EditorTools
         static void ResetAch()
         {
             if (!EditorUtility.DisplayDialog("도파민", "이 컴퓨터에 저장된 게임 안 업적 기록을 전부 지울까요? (스팀 쪽 업적은 그대로)", "지우기", "취소")) return;
-            foreach (var d in Ach.Defs) { PlayerPrefs.DeleteKey("ach_" + d.id); PlayerPrefs.DeleteKey("achp_" + d.id); PlayerPrefs.DeleteKey("achs_" + d.id); }
-            PlayerPrefs.Save();
+            foreach (var d in Ach.Defs) { Prefs.DeleteKey("ach_" + d.id); Prefs.DeleteKey("achp_" + d.id); Prefs.DeleteKey("achs_" + d.id); }
+            Prefs.Save(); Prefs.Flush();
         }
     }
 }

@@ -55,7 +55,7 @@ namespace Dopamin
 
             if (panelOpen && Time.frameCount != panelOpenedFrame)
             {
-                if ((Input.GetKeyDown(KeyCode.Escape) && !Keys.Capturing) || (Keys.Down("interact") && panel != PanelType.Lounge)) ClosePanel();
+                if ((Keys.EscDown(true) && !Keys.Capturing) || (Keys.Down("interact") && panel != PanelType.Lounge)) ClosePanel();
                 else if (panel == PanelType.Slot && Keys.Down("spin")) DoSpin();
             }
 
@@ -98,7 +98,7 @@ namespace Dopamin
         void DoSpin()
         {
             if (slotSpinning) return;
-            if (me.charges < 1) { slotMsg = "드릴 충전 중… " + Mathf.CeilToInt(me.ChargeTime - me.chAcc) + "초"; Sfx.Bad(); return; }
+            if (me.charges < 1) { slotMsg = L.T("드릴 충전 중… ") + Mathf.CeilToInt(me.ChargeTime - me.chAcc) + L.T("초"); Sfx.Bad(); return; }
             me.charges--;
             slotSpinning = true; slotT = 0f; reelsStopped = 0; slotMsg = ""; reelWin = new bool[3];
             slotRes = RollSlot(me); // 운빨 강화 "슬롯 행운"이면 가끔 무조건 잭팟 (Enhance.cs)
@@ -123,12 +123,12 @@ namespace Dopamin
                 for (int j = 0; j < 3; j++) { int c = 0; foreach (var r in slotRes) if (r == slotRes[j]) c++; reelWin[j] = c == max; }
             }
             string joined = string.Join(", ", parts);
-            if (me.fluffLuck) joined = "<color=#ffd76a>솜털 행운! 꽝이 날아가고 한 번 더</color> → " + joined;
-            if (max == 3) { me.cosJack++; JackpotFX(slotRes[0]); slotMsg = "잭팟! " + joined; }
-            else if (max == 2) { string pk = slotRes[0] == slotRes[1] || slotRes[0] == slotRes[2] ? slotRes[0] : slotRes[1]; PairFX(pk); slotMsg = "두 개 일치! " + joined; }
-            else { Sfx.Bad(); slotMsg = "꽝… " + (joined.Length > 0 ? joined : "돌멩이"); }
-            if (win.ContainsKey("rare")) slotMsg += " · 광맥 감각: 별빛석!";
-            if (lost > 0) slotMsg += " (가방 꽉 차서 " + lost + "개 버림)";
+            if (me.fluffLuck) joined = L.T("<color=#ffd76a>솜털 행운! 꽝이 날아가고 한 번 더</color> → ") + joined;
+            if (max == 3) { me.cosJack++; JackpotFX(slotRes[0]); slotMsg = L.T("잭팟! ") + joined; }
+            else if (max == 2) { string pk = slotRes[0] == slotRes[1] || slotRes[0] == slotRes[2] ? slotRes[0] : slotRes[1]; PairFX(pk); slotMsg = L.T("두 개 일치! ") + joined; }
+            else { Sfx.Bad(); slotMsg = L.T("꽝… ") + (joined.Length > 0 ? joined : L.T("돌멩이")); }
+            if (win.ContainsKey("rare")) slotMsg += L.T(" · 광맥 감각: 별빛석!");
+            if (lost > 0) slotMsg += L.T(" (가방 꽉 차서 ") + lost + L.T("개 버림)");
             Ach.Slot(max, slotRes[0]);
         }
 
@@ -147,12 +147,12 @@ namespace Dopamin
             loungeBusy = false;
             int n = U.RI(0, 24); rouN = n;
             string col = n == 0 ? "green" : (IsRed(n) ? "red" : "black");
-            string nm = col == "green" ? "초록" : (col == "red" ? "빨강" : "검정");
+            string nm = col == "green" ? L.T("초록") : (col == "red" ? L.T("빨강") : L.T("검정"));
             if (col == rouPick)
             {
                 int w = pendingBet * (rouPick == "green" ? 20 : 2);
                 me.coins += w; me.roundEarn += w - pendingBet; Sfx.Win();
-                loungeMsg = n + " " + nm + "! +" + w + " 코인";
+                loungeMsg = n + " " + nm + "! +" + w + L.T(" 코인");
             }
             else { Sfx.Bad(); loungeMsg = n + " " + nm + "… -" + pendingBet; }
             Ach.Roulette(col == rouPick, rouPick);
@@ -173,9 +173,9 @@ namespace Dopamin
             {
                 int w = Mathf.RoundToInt(pendingBet * (dicePick == "seven" ? 5f : 2.2f));
                 me.coins += w; me.roundEarn += w - pendingBet; Sfx.Win();
-                loungeMsg = "합 " + s + "! +" + w + " 코인";
+                loungeMsg = L.T("합 ") + s + "! +" + w + L.T(" 코인");
             }
-            else { Sfx.Bad(); loungeMsg = "합 " + s + "… -" + pendingBet; }
+            else { Sfx.Bad(); loungeMsg = L.T("합 ") + s + "… -" + pendingBet; }
             Ach.Dice(ok, dicePick);
         }
 
@@ -295,36 +295,36 @@ namespace Dopamin
             Rect r = new Rect(14, 14, 250, 200);
             Box(r);
             float y = r.y + 10;
-            GUI.Label(new Rect(r.x + 14, y, 200, 30), me.coins + " 코인", sBig);
+            GUI.Label(new Rect(r.x + 14, y, 200, 30), me.coins + L.T(" 코인"), sBig);
             GUI.Label(new Rect(r.x + 140, y + 4, 100, 24), "<color=" + Hx(me.race.col) + ">" + me.race.name + "</color>", St(sLabel, align: TextAnchor.UpperRight)); y += 34;
-            string o2t = me.stun > 0f && gameT < me.luckStunUntil ? "기절 " + Mathf.CeilToInt(me.stun) + "초" : me.stun > 0f && me.stun < 50f ? "패널티 " + Mathf.CeilToInt(me.stun) + "초" : Mathf.RoundToInt(me.o2).ToString();
-            GUI.Label(new Rect(r.x + 14, y, 100, 20), "산소", sSmall);
+            string o2t = me.stun > 0f && gameT < me.luckStunUntil ? L.T("기절 ") + Mathf.CeilToInt(me.stun) + L.T("초") : me.stun > 0f && me.stun < 50f ? L.T("패널티 ") + Mathf.CeilToInt(me.stun) + L.T("초") : Mathf.RoundToInt(me.o2).ToString();
+            GUI.Label(new Rect(r.x + 14, y, 100, 20), L.T("산소"), sSmall);
             GUI.Label(new Rect(r.x + 100, y, 136, 20), o2t, St(sSmall, align: TextAnchor.UpperRight)); y += 18;
             bool low = me.o2 < 25f && Mathf.Repeat(T, 0.8f) < 0.4f;
             Bar(new Rect(r.x + 14, y, 222, 10), me.o2 / 100f, me.o2 < 25f ? (low ? CBad : CBad * 0.6f) : CO2); y += 16;
-            GUI.Label(new Rect(r.x + 14, y, 100, 20), "가방", sSmall);
+            GUI.Label(new Rect(r.x + 14, y, 100, 20), L.T("가방"), sSmall);
             GUI.Label(new Rect(r.x + 100, y, 136, 20), me.BagCount() + "/" + me.cap, St(sSmall, align: TextAnchor.UpperRight)); y += 18;
             var parts = new List<string>();
             foreach (var o in DB.Ores) if (me.Get(o.id) > 0) parts.Add("<color=" + Hx(o.col) + ">◆</color>" + o.name + " " + me.Get(o.id));
-            GUI.Label(new Rect(r.x + 14, y, 222, 44), parts.Count > 0 ? string.Join(" · ", parts) : "비어 있음", St(sSmall, rich: true)); y += 44;
-            GUI.Label(new Rect(r.x + 14, y, 100, 20), "드릴 충전", sSmall);
-            GUI.Label(new Rect(r.x + 100, y, 136, 20), me.charges + "/" + me.maxCh + (me.charges < me.maxCh ? " (" + Mathf.CeilToInt(me.ChargeTime - me.chAcc) + "초)" : ""), St(sSmall, align: TextAnchor.UpperRight)); y += 18;
+            GUI.Label(new Rect(r.x + 14, y, 222, 44), parts.Count > 0 ? string.Join(" · ", parts) : L.T("비어 있음"), St(sSmall, rich: true)); y += 44;
+            GUI.Label(new Rect(r.x + 14, y, 100, 20), L.T("드릴 충전"), sSmall);
+            GUI.Label(new Rect(r.x + 100, y, 136, 20), me.charges + "/" + me.maxCh + (me.charges < me.maxCh ? " (" + Mathf.CeilToInt(me.ChargeTime - me.chAcc) + L.T("초)") : ""), St(sSmall, align: TextAnchor.UpperRight)); y += 18;
             var items = new List<string>();
-            if (me.scanner) items.Add("스캐너");
-            if (me.tMissiles > 0) items.Add("지정 미사일 ×" + me.tMissiles);
-            if (me.shield) items.Add("방어막");
-            if (me.o2packs > 0) items.Add("산소팩 ×" + me.o2packs);
-            if (me.missiles > 0) items.Add("미사일 ×" + me.missiles);
-            if (me.bigMissiles > 0) items.Add("큰 미사일 ×" + me.bigMissiles);
+            if (me.scanner) items.Add(L.T("스캐너"));
+            if (me.tMissiles > 0) items.Add(L.T("지정 미사일 ×") + me.tMissiles);
+            if (me.shield) items.Add(L.T("방어막"));
+            if (me.o2packs > 0) items.Add(L.T("산소팩 ×") + me.o2packs);
+            if (me.missiles > 0) items.Add(L.T("미사일 ×") + me.missiles);
+            if (me.bigMissiles > 0) items.Add(L.T("큰 미사일 ×") + me.bigMissiles);
             GUI.Label(new Rect(r.x + 14, y, 222, 20), "<color=" + Hx(CAccent) + ">" + string.Join(" · ", items) + "</color>", sSmall);
 
             // 남은 기지 + 지난 시간 (시간제한 없음)
             Rect rr = new Rect(VW / 2 - 90, 14, 180, 64);
             Box(rr);
-            GUI.Label(new Rect(rr.x, rr.y + 6, rr.width, 20), "남은 기지 " + Alive().Count + "/" + players.Count, St(sLabel, align: TextAnchor.UpperCenter));
+            GUI.Label(new Rect(rr.x, rr.y + 6, rr.width, 20), L.T("남은 기지 ") + Alive().Count + "/" + players.Count, St(sLabel, align: TextAnchor.UpperCenter));
             GUI.Label(new Rect(rr.x, rr.y + 26, rr.width, 34), Mathf.FloorToInt(gameT / 60) + ":" + Mathf.FloorToInt(gameT % 60).ToString("00"), St(sBig, align: TextAnchor.UpperCenter, size: 26));
             int mul = Cfg.Dmg(gameT) / Cfg.MissileDmg;
-            string heat = mul > 1 ? "<color=" + Hx(CBad) + "><b>미사일 피해 ×" + mul + "</b></color>" + (mul == 2 ? " · 25분부터 ×3" : "") : "15분부터 미사일 피해 ×2";
+            string heat = mul > 1 ? "<color=" + Hx(CBad) + L.T("><b>미사일 피해 ×") + mul + "</b></color>" + (mul == 2 ? L.T(" · 25분부터 ×3") : "") : L.T("15분부터 미사일 피해 ×2");
             GUI.Label(new Rect(VW / 2 - 200, rr.yMax + 4, 400, 20), heat, St(sSmall, align: TextAnchor.UpperCenter, rich: true));
 
             // 기지 체력판
@@ -339,18 +339,18 @@ namespace Dopamin
             {
                 Fill(new Rect(br.x + 14, by + 4, 12, 12), p.race.col, 6f);
                 GUI.Label(new Rect(br.x + 34, by, 170, 22), p.name + (p.isBot ? "" : " ★") + " <size=12><color=" + Hx(CDim) + ">" + p.race.abil + "</color></size>", sLabel);
-                GUI.Label(new Rect(br.x + 150, by, 106, 22), p.dead ? "<color=" + Hx(CBad) + ">탈락</color>" : "<b>" + p.baseHP + "</b>", St(sLabel, align: TextAnchor.UpperRight));
+                GUI.Label(new Rect(br.x + 150, by, 106, 22), p.dead ? "<color=" + Hx(CBad) + L.T(">탈락</color>") : "<b>" + p.baseHP + "</b>", St(sLabel, align: TextAnchor.UpperRight));
                 Bar(new Rect(br.x + 34, by + 25, 222, 4), p.baseHP / (float)Cfg.BaseHP, p.baseHP < Cfg.BaseHP * 0.4f ? CBad : CGood);
                 if (intel && p != me && !p.dead)
-                    GUI.Label(new Rect(br.x + 34, by + 30, 222, 18), "<color=" + Hx(CAccent) + ">" + p.coins + " 코인</color>" + (p.MissileStock > 0 ? "  <color=" + Hx(CBad) + ">미사일 " + p.MissileStock + "개 보유</color>" : p.coins >= p.MissileCost ? "  <color=" + Hx(CBad) + ">미사일 살 돈 있음</color>" : ""), sSmall);
+                    GUI.Label(new Rect(br.x + 34, by + 30, 222, 18), "<color=" + Hx(CAccent) + ">" + p.coins + L.T(" 코인</color>") + (p.MissileStock > 0 ? "  <color=" + Hx(CBad) + L.T(">미사일 ") + p.MissileStock + L.T("개 보유</color>") : p.coins >= p.MissileCost ? "  <color=" + Hx(CBad) + L.T(">미사일 살 돈 있음</color>") : ""), sSmall);
                 by += rowH;
             }
-            GUI.Label(new Rect(br.x + 14, by - 4, 250, 20), "숫자·막대 = 기지 체력 (0이면 탈락)", sSmall);
+            GUI.Label(new Rect(br.x + 14, by - 4, 250, 20), L.T("숫자·막대 = 기지 체력 (0이면 탈락)"), sSmall);
 
             // 상호작용 안내
             string prompt = null;
-            if (me.stun > 0f && gameT < me.luckStunUntil) prompt = "쾅! 원석 폭발로 기절… " + Mathf.CeilToInt(me.stun) + "초";
-            else if (me.stun > 0f && me.stun < 50f) prompt = "산소 바닥 패널티… " + Mathf.CeilToInt(me.stun) + "초";
+            if (me.stun > 0f && gameT < me.luckStunUntil) prompt = L.T("쾅! 원석 폭발로 기절… ") + Mathf.CeilToInt(me.stun) + L.T("초");
+            else if (me.stun > 0f && me.stun < 50f) prompt = L.T("산소 바닥 패널티… ") + Mathf.CeilToInt(me.stun) + L.T("초");
             else if (nearInter != null && !panelOpen) prompt = "<color=" + Hx(CAccent) + "><b>[E]</b></color> " + nearInter.text();
             if (prompt != null)
             {
@@ -413,7 +413,7 @@ namespace Dopamin
             float S = 180f;
             Rect r = new Rect(VW - S - 14, VH - S - 14, S, S);
             if (bigMap) return;
-            GUI.Label(new Rect(r.x, r.y - 22, S, 20), "M 큰 지도", St(sSmall, align: TextAnchor.LowerCenter));
+            GUI.Label(new Rect(r.x, r.y - 22, S, 20), L.T("M 큰 지도"), St(sSmall, align: TextAnchor.LowerCenter));
             Fill(r, CEdge, S / 2);
             Fill(new Rect(r.x + 2, r.y + 2, S - 4, S - 4), DB.Hex(0x5a3040), S / 2 - 2);
             float c = S / 2, sc = (S / 2 - 8) / Cfg.WorldR;
@@ -444,15 +444,15 @@ namespace Dopamin
 
         void DrawEdgeMarkers()
         {
-            if (ShroomSeesFall) EdgeMarker(meteorTo + Vector3.up * 2f, "포자 감지: 유성 착지 " + Mathf.RoundToInt(U.DistXZ(meteorTo, me.pos)) + "m", DB.Hex(0xe8505b), Color.white);
+            if (ShroomSeesFall) EdgeMarker(meteorTo + Vector3.up * 2f, L.T("포자 감지: 유성 착지 ") + Mathf.RoundToInt(U.DistXZ(meteorTo, me.pos)) + "m", DB.Hex(0xe8505b), Color.white);
             if (me.SeesMeteor && chunks.Count > 0)
             {
                 Chunk best = null; float bd = 1e9f;
                 foreach (var c in chunks) { float d = Vector3.Distance(c.t.position, me.pos); if (d < bd) { bd = d; best = c; } }
-                EdgeMarker(best.t.position, "운석 " + Mathf.RoundToInt(bd) + "m", DB.Hex(0xff6a3a), Color.white);
+                EdgeMarker(best.t.position, L.T("운석 ") + Mathf.RoundToInt(bd) + "m", DB.Hex(0xff6a3a), Color.white);
             }
             if (me.o2 < 30f && me.stun <= 0f)
-                EdgeMarker(me.site.pos + Vector3.up * 4f, "산소! 기지 " + Mathf.RoundToInt(Vector3.Distance(me.pos, me.site.pos)) + "m", CO2, DB.Hex(0x05202c));
+                EdgeMarker(me.site.pos + Vector3.up * 4f, L.T("산소! 기지 ") + Mathf.RoundToInt(Vector3.Distance(me.pos, me.site.pos)) + "m", CO2, DB.Hex(0x05202c));
         }
 
         void EdgeMarker(Vector3 wp, string text, Color bg, Color fg)
@@ -490,7 +490,7 @@ namespace Dopamin
             if (panel != PanelType.RoundEnd && GUI.Button(new Rect(r.xMax - 44, r.y + 10, 32, 32), "×", St(sBig, align: TextAnchor.MiddleCenter))) ClosePanel();
         }
 
-        string CoinsLine() { return "<color=" + Hx(CAccent) + "><b>" + me.coins + " 코인</b></color>"; }
+        string CoinsLine() { return "<color=" + Hx(CAccent) + "><b>" + me.coins + L.T(" 코인</b></color>"); }
 
         void Header(string title, string sub)
         {
@@ -501,7 +501,7 @@ namespace Dopamin
 
         void DrawSlot()
         {
-            Header("광산 슬롯", "3개 같으면 대박(그 광석 9개), 2개 같으면 그 광석 2개, 다 다르면 꽝(돌멩이 2개). 드릴 충전 1개 소모." + (me.Is("rock") ? " <color=" + Hx(CAccent) + ">바위족: 가끔 별빛석 덤!</color>" : ""));
+            Header(L.T("광산 슬롯"), L.T("3개 같으면 대박(그 광석 9개), 2개 같으면 그 광석 2개, 다 다르면 꽝(돌멩이 2개). 드릴 충전 1개 소모.") + (me.Is("rock") ? " <color=" + Hx(CAccent) + L.T(">바위족: 가끔 별빛석 덤!</color>") : ""));
             Rect row = GUILayoutUtility.GetRect(10, 130);
             float rw = 120f, gap = 14f, sx = row.x + (row.width - (rw * 3 + gap * 2)) / 2f;
             for (int i = 0; i < 3; i++)
@@ -523,14 +523,14 @@ namespace Dopamin
             GUILayout.Space(6);
             GUILayout.Label(slotMsg, sCenter, GUILayout.Height(34));
             GUILayout.BeginHorizontal(); GUILayout.FlexibleSpace();
-            if (Btn("돌리기 (" + Keys.Name("spin") + ")", !slotSpinning, true, GUILayout.Width(170))) DoSpin();
-            GUILayout.Label("  드릴 충전 <b>" + me.charges + "/" + me.maxCh + "</b>   가방 <b>" + me.BagCount() + "/" + me.cap + "</b>", sLabel, GUILayout.Width(260));
+            if (Btn(L.T("돌리기 (") + Keys.Name("spin") + ")", !slotSpinning, true, GUILayout.Width(170))) DoSpin();
+            GUILayout.Label(L.T("  드릴 충전 <b>") + me.charges + "/" + me.maxCh + L.T("</b>   가방 <b>") + me.BagCount() + "/" + me.cap + "</b>", sLabel, GUILayout.Width(260));
             GUILayout.FlexibleSpace(); GUILayout.EndHorizontal();
             GUILayout.Space(10);
             float tot = 0; foreach (var kv in me.slotW) tot += kv.Value;
             var ps = new List<string>();
             foreach (var k in DB.SlotSyms) ps.Add(DB.Ore(k).name + " " + Mathf.RoundToInt(me.slotW[k] / tot * 100f) + "%");
-            GUILayout.Label("내 슬롯 확률: " + string.Join(" · ", ps) + (me.E("slot") > 0 ? " · <color=" + Hx(CAccent) + ">슬롯 행운 +" + me.E("slot") + ": 잭팟 +" + (EnhCfg.SlotJack(me.E("slot")) * 100f).ToString("0.#") + "%</color>" : " (연구소 운빨 강화 '슬롯 행운'으로 잭팟 확률 UP)"), sSmall);
+            GUILayout.Label(L.T("내 슬롯 확률: ") + string.Join(" · ", ps) + (me.E("slot") > 0 ? " · <color=" + Hx(CAccent) + L.T(">슬롯 행운 +") + me.E("slot") + L.T(": 잭팟 +") + (EnhCfg.SlotJack(me.E("slot")) * 100f).ToString("0.#") + "%</color>" : L.T(" (연구소 운빨 강화 '슬롯 행운'으로 잭팟 확률 UP)")), sSmall);
         }
 
         void DrawGacha()
@@ -542,13 +542,13 @@ namespace Dopamin
 
         void DrawLounge()
         {
-            Header("베팅 라운지", "대기 이주민들의 내기판 · 누가 끝까지 버틸까?   " + CoinsLine());
+            Header(L.T("베팅 라운지"), L.T("대기 이주민들의 내기판 · 누가 끝까지 버틸까?   ") + CoinsLine());
             GUILayout.BeginHorizontal();
-            string[] tabs = { "룰렛", "주사위", "우승자 베팅" };
+            string[] tabs = { L.T("룰렛"), L.T("주사위"), L.T("우승자 베팅") };
             for (int i = 0; i < 3; i++) if (Btn(tabs[i], !loungeBusy, loungeTab == i)) { loungeTab = i; loungeMsg = ""; }
             GUILayout.EndHorizontal();
             GUILayout.BeginHorizontal();
-            GUILayout.Label("건 금액", sLabel, GUILayout.Width(70));
+            GUILayout.Label(L.T("건 금액"), sLabel, GUILayout.Width(70));
             foreach (var v in new[] { 100, 250, 500, 1000 }) if (Btn(v.ToString(), !loungeBusy, betAmt == v, GUILayout.Width(80))) betAmt = v;
             GUILayout.EndHorizontal();
             GUILayout.Space(8);
@@ -562,38 +562,38 @@ namespace Dopamin
                 GUI.Label(new Rect(c.x - 58, c.y - 58, 116, 116), rouN < 0 ? "?" : rouN.ToString(), sHuge);
                 GUILayout.Label(loungeMsg, sCenter, GUILayout.Height(34));
                 GUILayout.BeginHorizontal(); GUILayout.FlexibleSpace();
-                if (Btn("빨강 ×2", !loungeBusy)) DoRoulette("red");
-                if (Btn("검정 ×2", !loungeBusy)) DoRoulette("black");
-                if (Btn("초록(0) ×20", !loungeBusy)) DoRoulette("green");
+                if (Btn(L.T("빨강 ×2"), !loungeBusy)) DoRoulette("red");
+                if (Btn(L.T("검정 ×2"), !loungeBusy)) DoRoulette("black");
+                if (Btn(L.T("초록(0) ×20"), !loungeBusy)) DoRoulette("green");
                 GUILayout.FlexibleSpace(); GUILayout.EndHorizontal();
-                GUILayout.Label("0~24 중 하나. 홀수 빨강, 짝수 검정, 0은 초록", sSmall);
+                GUILayout.Label(L.T("0~24 중 하나. 홀수 빨강, 짝수 검정, 0은 초록"), sSmall);
             }
             else if (loungeTab == 1)
             {
-                GUILayout.Label("주사위 " + dice[0] + "  +  " + dice[1] + "  =  " + (dice[0] + dice[1]), St(sHuge, size: 44), GUILayout.Height(90));
+                GUILayout.Label(L.T("주사위 ") + dice[0] + "  +  " + dice[1] + "  =  " + (dice[0] + dice[1]), St(sHuge, size: 44), GUILayout.Height(90));
                 GUILayout.Label(loungeMsg, sCenter, GUILayout.Height(34));
                 GUILayout.BeginHorizontal(); GUILayout.FlexibleSpace();
-                if (Btn("낮음 2~6 ×2.2", !loungeBusy)) DoDice("low");
-                if (Btn("딱 7 ×5", !loungeBusy)) DoDice("seven");
-                if (Btn("높음 8~12 ×2.2", !loungeBusy)) DoDice("high");
+                if (Btn(L.T("낮음 2~6 ×2.2"), !loungeBusy)) DoDice("low");
+                if (Btn(L.T("딱 7 ×5"), !loungeBusy)) DoDice("seven");
+                if (Btn(L.T("높음 8~12 ×2.2"), !loungeBusy)) DoDice("high");
                 GUILayout.FlexibleSpace(); GUILayout.EndHorizontal();
             }
             else
             {
                 var alive = Alive();
                 int mul = Mathf.Max(2, alive.Count);
-                GUILayout.Label("<b>마지막까지 살아남을 사람</b>을 맞히면 건 돈 × <b>" + mul + "</b> (지금 남은 기지 수). 한 판에 한 번, 탈락해도 걸 수 있어요.", sLabel);
-                if (me.betOn != null) GUILayout.Label(me.betOn + "에게 " + me.betAmt + "코인 걸었어요 (맞히면 ×" + me.betMul + ")", sCenter);
+                GUILayout.Label(L.T("<b>마지막까지 살아남을 사람</b>을 맞히면 건 돈 × <b>") + mul + L.T("</b> (지금 남은 기지 수). 한 판에 한 번, 탈락해도 걸 수 있어요."), sLabel);
+                if (me.betOn != null) GUILayout.Label(me.betOn + L.T("에게 ") + me.betAmt + L.T("코인 걸었어요 (맞히면 ×") + me.betMul + ")", sCenter);
                 else
                 {
                     GUILayout.BeginHorizontal();
                     foreach (var q in alive)
-                        if (Btn((q == me ? "나" : q.name) + " (체력 " + q.baseHP + ")", me.coins > 0 && alive.Count >= 2))
+                        if (Btn((q == me ? L.T("나") : q.name) + L.T(" (체력 ") + q.baseHP + ")", me.coins > 0 && alive.Count >= 2))
                             PlaceBet(me, q, Mathf.Min(betAmt, me.coins));
                     GUILayout.EndHorizontal();
                 }
                 var others = players.FindAll(q => q != me && q.betOn != null);
-                if (others.Count > 0) GUILayout.Label("베팅한 사람: " + string.Join(", ", others.ConvertAll(q => q.name)) + " · 누구한테 걸었는지는 말로 떠보세요.", sSmall);
+                if (others.Count > 0) GUILayout.Label(L.T("베팅한 사람: ") + string.Join(", ", others.ConvertAll(q => q.name)) + L.T(" · 누구한테 걸었는지는 말로 떠보세요."), sSmall);
             }
         }
     }

@@ -13,11 +13,11 @@ namespace Dopamin
     {
         public static Gfx I;
 
-        public static bool CinemachineOn { get { return PlayerPrefs.GetInt("gfx_cm", 1) == 1; } set { PlayerPrefs.SetInt("gfx_cm", value ? 1 : 0); } }
-        public static bool UtsOn { get { return PlayerPrefs.GetInt("gfx_uts", 0) == 1; } set { PlayerPrefs.SetInt("gfx_uts", value ? 1 : 0); } }
-        public static bool KenneyOn { get { return PlayerPrefs.GetInt("sfx_kenney", 1) == 1; } set { PlayerPrefs.SetInt("sfx_kenney", value ? 1 : 0); } }
-        public static bool StepsOn { get { return PlayerPrefs.GetInt("sfx_steps", 1) == 1; } set { PlayerPrefs.SetInt("sfx_steps", value ? 1 : 0); } }
-        public static bool PropsOn { get { return PlayerPrefs.GetInt("gfx_props", 1) == 1; } set { PlayerPrefs.SetInt("gfx_props", value ? 1 : 0); } }
+        public static bool CinemachineOn { get { return Prefs.GetInt("gfx_cm", 1) == 1; } set { Prefs.SetInt("gfx_cm", value ? 1 : 0); } }
+        public static bool UtsOn { get { return Prefs.GetInt("gfx_uts", 0) == 1; } set { Prefs.SetInt("gfx_uts", value ? 1 : 0); } }
+        public static bool KenneyOn { get { return Prefs.GetInt("sfx_kenney", 1) == 1; } set { Prefs.SetInt("sfx_kenney", value ? 1 : 0); } }
+        public static bool StepsOn { get { return Prefs.GetInt("sfx_steps", 1) == 1; } set { Prefs.SetInt("sfx_steps", value ? 1 : 0); } }
+        public static bool PropsOn { get { return Prefs.GetInt("gfx_props", 1) == 1; } set { Prefs.SetInt("gfx_props", value ? 1 : 0); } }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Boot()

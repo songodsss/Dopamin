@@ -482,7 +482,7 @@ namespace Dopamin
         {
             if (!CeremonyOn) return;
             cerT += dt;
-            if (cerT > CerBtnAt && (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))) { EndCeremony(); return; }
+            if (cerT > CerBtnAt && (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) || Pad.Down(PadIn.A))) { EndCeremony(); return; }
 
             foreach (var c in cerChars)
             {
@@ -630,9 +630,9 @@ namespace Dopamin
             // 위: 어두운 띠 (아래로 갈수록 옅게) + 시상식 제목 + 우승자
             for (int k = 0; k < 14; k++) // 위에서 아래로 옅어지는 띠 (무대를 너무 가리지 않게)
                 Fill(new Rect(0, k * 10f, VW, 10f), new Color(0.06f, 0.03f, 0.12f, 0.62f * (1f - k / 14f)));
-            CerOutline(new Rect(0, 18, VW, 70), "<color=#ffd34d>★ 정착민 선정식 ★</color>", cerStT, 3f, 0.95f);
+            CerOutline(new Rect(0, 18, VW, 70), L.T("<color=#ffd34d>★ 정착민 선정식 ★</color>"), cerStT, 3f, 0.95f);
             if (winner != null)
-                CerOutline(new Rect(0, 88, VW, 38), "<color=" + Hx(Color.Lerp(winner.race.col, Color.white, 0.4f)) + ">" + winner.name + "</color> 정착 확정!" + (winner == me ? "  <color=#ffd34d>(나)</color>" : ""), cerStS, 2f, 0.95f);
+                CerOutline(new Rect(0, 88, VW, 38), "<color=" + Hx(Color.Lerp(winner.race.col, Color.white, 0.4f)) + ">" + winner.name + L.T("</color> 정착 확정!") + (winner == me ? L.T("  <color=#ffd34d>(나)</color>") : ""), cerStS, 2f, 0.95f);
 
             // (2026-12-09) 단상 숫자는 없앰: 단 높이로 등수가 보임
             // 이름표
@@ -646,7 +646,7 @@ namespace Dopamin
                 string nm = (c.p == me ? "<color=#ffd34d>" + c.p.name + "</color>" : "<color=" + Hx(Color.Lerp(c.p.race.col, Color.white, 0.55f)) + ">" + c.p.name + "</color>");
                 if (top)
                 {
-                    string head = c.rank == 0 ? "<color=#ffd34d>정착민</color>  " : "";
+                    string head = c.rank == 0 ? L.T("<color=#ffd34d>정착민</color>  ") : "";
                     CerTag(s, s.y - 32, head + nm, cerStName, 32f);
                 }
                 else CerTag(s, s.y, nm, cerStLose, 26f); // 유저(2026-12-09): 4·5·6등은 등수 없이 이름만
@@ -660,7 +660,7 @@ namespace Dopamin
                 GUI.color = new Color(1f, 1f, 1f, a);
                 // 오른쪽 아래 구석 (가운데는 누운 캐릭터들 자리)
                 Rect br = new Rect(VW - 300, VH - 104, 270, 58);
-                if (GUI.Button(br, "결과 보기  ▶", cerStBtn)) EndCeremony();
+                if (GUI.Button(br, L.T("결과 보기  ▶"), cerStBtn)) EndCeremony();
                 Fill(new Rect(br.x + 55, br.yMax + 8, 160, 24), new Color(0.07f, 0.04f, 0.14f, 0.72f), 12f);
                 GUI.Label(new Rect(br.x, br.yMax + 9, br.width, 22), "<color=#e6e0ff>Space / Enter</color>", cerStHint);
                 GUI.color = old;
