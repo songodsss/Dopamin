@@ -5,8 +5,8 @@
 보통	Normal
 어려움	Hard
 천천히 생각하고 미사일을 늦게·가끔 쏴요. 처음 하는 사람에게 추천	Thinks slowly and fires missiles late and rarely. Recommended for first-timers
-적당히 잘해요. 맞으면 복수하고 종족 능력도 써요	Plays reasonably well. Takes revenge when hit and uses race abilities
-빠르고 계산적이에요. 약한 기지를 마무리하고 1등을 견제해요	Fast and calculating. Finishes off weak bases and keeps the leader in check
+광산에서 꾸준히 벌고, 맞으면 복수해요. 종족 능력도 써요	Mines steadily and takes revenge when hit. Uses race abilities
+쉬지 않고 벌고 시세를 봐서 팔아요. 지정 미사일로 1등을 견제하고 약한 기지를 마무리해요	Earns nonstop and sells when prices are good. Uses aimed missiles on the leader and finishes off weak bases
 봇 난이도	Bot level
 <color=#ffd34d>★ 정착민 선정식 ★</color>	<color=#ffd34d>★ Settler Selection ★</color>
 </color> 정착 확정!	</color> settles in!
