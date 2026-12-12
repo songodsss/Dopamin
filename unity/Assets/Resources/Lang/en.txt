@@ -1642,3 +1642,7 @@ m · 비행 	m · flight
 </b>칸	</b> tiles
 다시 채굴 시작!	Back to mining!
 땅 	Tiles 
+잭팟 찬스!	JACKPOT CHANCE!
+아깝다!	So close!
+아깝다! 	So close! 
+빨리 멈추기 (	Quick stop (
