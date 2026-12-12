@@ -7,6 +7,7 @@ namespace Dopamin
     // 단축칸에서 광석을 들고 Q(키 "drop") → 1개 버림, Ctrl+Q → 그 광석 전부 버림.
     // 가방(B)에서는 광석 칸 왼쪽 클릭 = 1개, 오른쪽 클릭 = 그 종류 전부.
     // 버린 광석은 앞에 떨어져 반짝이며 둥둥 뜸 → 누구든(나, 봇, 다른 사람) 밟으면 가방에 들어감 (가방 빈칸만큼).
+    // 슬롯 결과가 가방에 다 안 들어가면 남는 건 슬롯 앞 바닥에 떨어짐 (SpillOre, GameUI.cs FinishSpin).
     // 버린 사람은 2초 동안 다시 못 주움(버리자마자 도로 줍지 않게). 5분 지나면 사라짐.
     // 온라인: 방장이 더미를 관리. Luck 채널 문자열 "lo…" (Net.cs 에서 LooseFromClient/LooseFromHost 먼저 봄)
     //   참가자 → 방장: "lodrop|k|n|x|y|z", "lopick|id|빈칸"
@@ -35,7 +36,7 @@ namespace Dopamin
         int SlotOfMiner(Miner p) { return players.IndexOf(p); }
 
         // ===== 버리기 =====
-        public void DropOre(Miner p, string k, int n)
+        public void DropOre(Miner p, string k, int n, bool spill = false)
         {
             if (p == null || p.dead || DB.Ore(k) == null) return;
             n = Mathf.Min(n, p.Get(k));
@@ -45,7 +46,8 @@ namespace Dopamin
             fwd.y = 0f; if (fwd.sqrMagnitude < 0.01f) fwd = Vector3.forward;
             Vector3 at = p.pos + fwd.normalized * 1.7f;
             if (p.room == null) at.y = Mathf.Max(p.pos.y, U.H(at.x, at.z)); else at.y = p.pos.y;
-            if (p == me)
+            if (p == me && spill) Toast(L.T("가방이 꽉 차서 ") + DB.Ore(k).name + " " + n + L.T("개가 바닥에 떨어졌어요! (아무나 주울 수 있어요)"), 1);
+            else if (p == me)
             {
                 Sfx.Tick(); Snd.Tone(420f, 0.08f, 1, 0.4f, -200f);
                 Toast(DB.Ore(k).name + " " + n + L.T("개를 버렸어요 (아무나 주울 수 있어요)"));
@@ -56,6 +58,14 @@ namespace Dopamin
                 return;
             }
             SpawnLoose(++looseSeq, k, n, at, SlotOfMiner(p));
+        }
+
+        // 가방에 못 들어간 광석을 발밑에 쏟음 (슬롯 잭팟인데 가방이 꽉 찼을 때 등)
+        public void SpillOre(Miner p, string k, int n)
+        {
+            if (p == null || n <= 0 || DB.Ore(k) == null) return;
+            p.bag[k] = p.Get(k) + n; // DropOre 가 가방에서 빼니까 잠깐 넣었다가
+            DropOre(p, k, n, true);
         }
 
         // 방장/혼자: 더미 만들기 (방장이면 모두에게 알림)
@@ -119,8 +129,7 @@ namespace Dopamin
             }
             if (got < take) // 그 사이 가방이 찼으면 남은 건 다시 바닥에
             {
-                p.bag[lo.k] = p.Get(lo.k) + (take - got);
-                DropOre(p, lo.k, take - got);
+                SpillOre(p, lo.k, take - got);
             }
         }
 

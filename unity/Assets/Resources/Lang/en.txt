@@ -1651,3 +1651,5 @@ m · 비행 	m · flight
 >광석 칸 클릭: 1개 버리기 · 오른쪽 클릭: 그 광석 전부 버리기 (땅에 떨어져서 아무나 주울 수 있어요)</color>	>Click an ore: drop 1 · Right-click: drop all of that ore (it lands on the ground and anyone can pick it up)</color>
  · 클릭: 1개 버리기 · 오른쪽 클릭: 전부	 · Click: drop 1 · Right-click: drop all
 손에 든 광석 버리기 (Ctrl 같이 = 전부)	Drop held ore (with Ctrl = all)
+가방이 꽉 차서 	Bag full: 
+개가 바닥에 떨어졌어요! (아무나 주울 수 있어요)	 fell on the floor! (anyone can pick it up)

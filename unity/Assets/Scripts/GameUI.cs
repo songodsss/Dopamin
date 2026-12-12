@@ -116,6 +116,7 @@ namespace Dopamin
             {
                 int t = me.AddOre(kv.Key, kv.Value);
                 lost += kv.Value - t;
+                if (kv.Value > t) SpillOre(me, kv.Key, kv.Value - t); // 가방이 꽉 차면 슬롯 앞 바닥에 떨어짐, 아무나 주움 (OreDrop.cs)
                 if (t > 0) parts.Add(DB.Ore(kv.Key).name + " " + t);
             }
             if (max >= 2)
