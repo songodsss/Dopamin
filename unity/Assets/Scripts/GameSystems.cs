@@ -453,6 +453,7 @@ namespace Dopamin
             int mx;
             foreach (var kv in SlotPayout(res, out mx)) p.AddOre(kv.Key, kv.Value);
             if (p.Is("rock") && U.Chance(Abil.RockRare)) p.AddOre("rare", 1);
+            JpSpin(p, res, mx); // 봇도 누적 잭팟에 쌓고, 터지면 가져감 (SlotPot.cs)
         }
 
         void UpdateBot(Miner p, float dt)

@@ -56,9 +56,11 @@ namespace Dopamin
             {
                 if ((Keys.EscDown(true) && !Keys.Capturing) || (Keys.Down("interact") && panel != PanelType.Lounge)) ClosePanel();
                 else if (panel == PanelType.Slot && Keys.Down("spin")) DoSpin();
+                else if (panel == PanelType.Merchant && merchTab == 0 && Keys.Down("sellAll")) SellAllOres(); // 전부 팔기 단축키 (ShopWindow.cs)
             }
 
             UpdateSlotReels(dt); // 슬롯 릴 연출 (SlotFx.cs)
+            UpdateJpShown(dt);
             UpdateResearcherPanel(dt);
             UpdateEnhancePanel(dt);
             if (loungeBusy)
@@ -105,6 +107,7 @@ namespace Dopamin
             }
             string joined = string.Join(", ", parts);
             SlotResultFx(max);
+            JpSpin(me, slotRes, max); // 누적 잭팟 상금통 (SlotPot.cs)
             if (me.fluffLuck) joined = L.T("<color=#ffd76a>솜털 행운! 꽝이 날아가고 한 번 더</color> → ") + joined;
             if (max == 3) { me.cosJack++; JackpotFX(slotRes[0]); slotMsg = L.T("잭팟! ") + joined; }
             else if (max == 2) { string pk = slotRes[0] == slotRes[1] || slotRes[0] == slotRes[2] ? slotRes[0] : slotRes[1]; PairFX(pk); slotMsg = (slNear ? L.T("아깝다! ") : "") + L.T("두 개 일치! ") + joined; }
@@ -308,6 +311,7 @@ namespace Dopamin
             int mul = Cfg.Dmg(gameT) / Cfg.MissileDmg;
             string heat = mul > 1 ? "<color=" + Hx(CBad) + L.T("><b>미사일 피해 ×") + mul + "</b></color>" + (mul == 2 ? L.T(" · 25분부터 ×3") : "") : L.T("15분부터 미사일 피해 ×2");
             GUI.Label(new Rect(VW / 2 - 200, rr.yMax + 4, 400, 20), heat, St(sSmall, align: TextAnchor.UpperCenter, rich: true));
+            DrawJpHud(rr.yMax + 26); // 누적 잭팟 상금통 (SlotPot.cs)
 
             // 기지 체력판
             var list = new List<Miner>(players);
@@ -484,7 +488,8 @@ namespace Dopamin
 
         void DrawSlot()
         {
-            Header(L.T("광산 슬롯"), L.T("3개 같으면 대박(그 광석 9개), 2개 같으면 그 광석 2개, 다 다르면 꽝(돌멩이 2개). 드릴 충전 1개 소모.") + (me.Is("rock") ? " <color=" + Hx(CAccent) + L.T(">바위족: 가끔 별빛석 덤!</color>") : ""));
+            Header(L.T("광산 슬롯"), L.T("3개 같으면 대박(그 광석 9개 + 누적 잭팟 몫: 구리 5% · 은 10% · 금 25% · 사파이어 50% · 에메랄드 75% · 다이아 100%), 2개 같으면 그 광석 2개, 다 다르면 꽝(돌멩이 2개). 드릴 충전 1개 소모.") + (me.Is("rock") ? " <color=" + Hx(CAccent) + L.T(">바위족: 가끔 별빛석 덤!</color>") : ""));
+            { Rect jr = GUILayoutUtility.GetRect(10, 46); if (Event.current.type == EventType.Repaint) DrawJpBoard(new Rect(jr.center.x - 200, jr.y + 2, 400, 42)); } // 누적 잭팟 (SlotPot.cs)
             DrawSlotMachine(GUILayoutUtility.GetRect(10, 236)); // 릴·전구·리치 연출 (SlotFx.cs)
             GUILayout.Space(6);
             GUILayout.Label(slotMsg, slMax == 3 && !slotSpinning ? St(sCenter, size: 25, col: DB.Hex(0xffd23c)) : sCenter, GUILayout.Height(34));

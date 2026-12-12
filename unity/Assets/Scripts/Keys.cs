@@ -40,6 +40,7 @@ namespace Dopamin
             Def("drill", L.T("드릴로 캐기 (꾹 누르기)"), L.T("행동"), KeyCode.R, KeyCode.None, PadIn.RT),
             Def("use", L.T("손에 든 것 사용 / 설치 / 내리기"), L.T("행동"), KeyCode.F, KeyCode.None, PadIn.B),
             Def("spin", L.T("슬롯 돌리기 (광산 슬롯 창)"), L.T("행동"), KeyCode.Space, KeyCode.None, PadIn.A),
+            Def("sellAll", L.T("광석 전부 팔기 (상인 가게 창)"), L.T("행동"), KeyCode.Q, KeyCode.None, PadIn.None),
             Def("bag", L.T("가방"), L.T("화면"), KeyCode.B, KeyCode.None, PadIn.Y),
             Def("map", L.T("큰 지도"), L.T("화면"), KeyCode.M, KeyCode.None, PadIn.Back),
             Def("spectate", L.T("관전 대상 바꾸기 (탈락 후)"), L.T("화면"), KeyCode.Tab, KeyCode.None, PadIn.RB),

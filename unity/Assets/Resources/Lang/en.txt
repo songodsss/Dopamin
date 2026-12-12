@@ -1646,3 +1646,11 @@ m · 비행 	m · flight
 아깝다!	So close!
 아깝다! 	So close! 
 빨리 멈추기 (	Quick stop (
+광석 전부 팔기 (상인 가게 창)	Sell all ores (merchant window)
+누적 잭팟 	Progressive jackpot 
+누적 잭팟	Progressive jackpot
+누적 잭팟 몫 +	Jackpot pot share +
+ 코인!	 coins!
+이(가) 누적 잭팟을 터뜨렸어요! +	 hit the progressive jackpot! +
+대박 잭팟!	MEGA JACKPOT!
+3개 같으면 대박(그 광석 9개 + 누적 잭팟 몫: 구리 5% · 은 10% · 금 25% · 사파이어 50% · 에메랄드 75% · 다이아 100%), 2개 같으면 그 광석 2개, 다 다르면 꽝(돌멩이 2개). 드릴 충전 1개 소모.	3 of a kind = jackpot (9 of that ore + a share of the progressive pot: copper 5% · silver 10% · gold 25% · sapphire 50% · emerald 75% · diamond 100%), 2 of a kind = 2 of that ore, all different = miss (2 pebbles). Uses 1 drill charge.
