@@ -1662,3 +1662,5 @@ m · 비행 	m · flight
 내 슬롯 확률	My slot odds
 슬롯 행운 +	Slot luck +
 광석만	Ores only
+% · 보석 잭팟 +	% · gem jackpot +
+광산 슬롯에서 구리·은·금 잭팟이 더 잘 터지고, 보석 잭팟도 조금 더 잘 터져요	Copper/silver/gold jackpots hit more often at the mine slot, and gem jackpots a little more too
