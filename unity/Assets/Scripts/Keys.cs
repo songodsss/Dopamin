@@ -58,10 +58,11 @@ namespace Dopamin
             Def("nearMic", L.T("근접 마이크 켜기/끄기"), L.T("음성"), KeyCode.N),
             Def("trade", L.T("거래 신청 / 수락 (가까운 광부와)"), L.T("행동"), KeyCode.Y, KeyCode.None, PadIn.DRight),
             Def("emote", L.T("감정 표현 (꾸미기에서 고른 승리 춤)"), L.T("행동"), KeyCode.H, KeyCode.None, PadIn.RS),
+            Def("drop", L.T("손에 든 광석 버리기 (Ctrl 같이 = 전부)"), L.T("행동"), KeyCode.Q),
         };
 
         // 같은 키를 같이 써도 되는 짝 (창이 열렸을 때만 쓰는 키 등)
-        static readonly string[][] SharedOk = { new[] { "jump", "spin" } };
+        static readonly string[][] SharedOk = { new[] { "jump", "spin" }, new[] { "drop", "sellAll" } }; // drop 은 창 밖에서만, sellAll 은 상인 창에서만
 
         static Dictionary<string, Bind> map;
         public static List<Bind> All { get { Load(); return new List<Bind>(Defaults); } }

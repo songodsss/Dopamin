@@ -9,6 +9,8 @@ namespace Dopamin
     //  삽: 탐사가 3초 → 0.8초, 광석 +1
     //  탈것(뽑기): F 설치 → E 타기 → F 내리기 · 귀환 비콘: F 사용
     // B: 가방 열기
+    //  광석: 가방에 들어오면 빈 단축칸에도 종류별로 한 칸씩 자동으로 생김 (×개수). 다 팔거나 버리면 칸이 빠짐.
+    //        도구(탈것·산소팩)가 들어올 자리가 없으면 광석 칸을 밀어냄 (광석은 가방에 그대로). 버리기는 OreDrop.cs
     public partial class Miner
     {
         public readonly List<string> hotbar = new List<string> { "drill", "shovel" };
@@ -23,8 +25,36 @@ namespace Dopamin
 
         void AddHotbar(Miner p, string id)
         {
-            if (p.hotbar.Contains(id) || p.hotbar.Count >= HotbarSize) return;
+            if (p.hotbar.Contains(id)) return;
+            if (p.hotbar.Count >= HotbarSize && !id.StartsWith("ore:"))
+            {
+                int oi = p.hotbar.FindLastIndex(x => x.StartsWith("ore:")); // 도구가 먼저: 광석 칸 하나 비킴
+                if (oi >= 0) RemoveHotbarAt(p, oi);
+            }
+            if (p.hotbar.Count >= HotbarSize) return;
             p.hotbar.Add(id);
+        }
+
+        // 도구 칸이 꽉 찼나 (광석 칸은 비켜 줄 수 있으니 빈칸으로 침)
+        bool HotbarFull(Miner p) { return p.hotbar.FindAll(x => !x.StartsWith("ore:")).Count >= HotbarSize; }
+
+        void RemoveHotbarAt(Miner p, int i)
+        {
+            p.hotbar.RemoveAt(i);
+            if (p.hotSel == i) p.hotSel = -1; // 들고 있던 게 없어지면 빈 손
+            else if (p.hotSel > i) p.hotSel--;
+        }
+
+        // 가방 광석 ↔ 단축칸 광석 칸 맞추기 (매 프레임, 나만)
+        void SyncOreHotbar(Miner p)
+        {
+            for (int i = p.hotbar.Count - 1; i >= 0; i--)
+                if (p.hotbar[i].StartsWith("ore:") && p.Get(p.hotbar[i].Substring(4)) <= 0) RemoveHotbarAt(p, i);
+            foreach (var o in DB.Ores)
+            {
+                if (p.hotbar.Count >= HotbarSize) break;
+                if (p.Get(o.id) > 0 && !p.hotbar.Contains("ore:" + o.id)) p.hotbar.Add("ore:" + o.id);
+            }
         }
 
         static int ItemStack(Miner p, string id)
@@ -36,6 +66,7 @@ namespace Dopamin
                 case "bigmissile": return p.bigMissiles;
                 case "o2pack": return p.o2packs;
             }
+            if (id.StartsWith("ore:")) return p.Get(id.Substring(4));
             return 0;
         }
 
@@ -53,6 +84,7 @@ namespace Dopamin
                 case "o2pack": return L.T("산소팩");
             }
             if (id.StartsWith("veh:")) { var v = p.V(id.Substring(4)); return v != null ? v.def.name : id; }
+            if (id.StartsWith("ore:")) { var o = DB.Ore(id.Substring(4)); return o != null ? o.name : id; }
             return id;
         }
         static string BatHint(Miner p, string vid)
@@ -76,6 +108,7 @@ namespace Dopamin
                 case "o2pack": return Keys.Name("use") + L.T(": 산소 가득 (") + p.o2packs + L.T("개)");
                 case "veh:jet": return Keys.Name("use") + L.T(": 착용/벗기 · 착용 중 ") + Keys.Name("jump") + L.T(" 꾹 = 비행") + BatHint(p, "jet");
             }
+            if (id.StartsWith("ore:")) return "×" + p.Get(id.Substring(4)) + L.T(" · 상인에게 팔기 · ") + Keys.Name("drop") + L.T(": 1개 버리기 · Ctrl+") + Keys.Name("drop") + L.T(": 전부 버리기");
             if (id.StartsWith("veh:")) return Keys.Name("use") + L.T(": 설치 (멀리 있으면 불러오기) → ") + Keys.Name("interact") + L.T(" 타기 → ") + Keys.Name("use") + L.T(" 내리기") + BatHint(p, id.Substring(4));
             return "";
         }
@@ -89,6 +122,7 @@ namespace Dopamin
                 case "missile": case "tmissile": case "bigmissile": return DB.Hex(0xe8505b);
             }
             if (id.StartsWith("veh:")) { Color c; return VehCol.TryGetValue(id.Substring(4), out c) ? c : Color.white; }
+            if (id.StartsWith("ore:")) { var o = DB.Ore(id.Substring(4)); return o != null ? o.col : Color.white; }
             return Color.white;
         }
         static string ItemGlyph(string id)
@@ -102,6 +136,7 @@ namespace Dopamin
                 case "missile": case "tmissile": case "bigmissile": return "▲";
             }
             if (id.StartsWith("veh:")) { string g; return VehIcon.TryGetValue(id.Substring(4), out g) ? g : "?"; }
+            if (id.StartsWith("ore:")) return "◆";
             return "?";
         }
 
@@ -114,11 +149,12 @@ namespace Dopamin
             heldId = id;
             if (heldObj != null) Destroy(heldObj.gameObject);
             heldObj = null;
-            if (id != "drill" && id != "shovel") return;
+            if (id != "drill" && id != "shovel" && (id == null || !id.StartsWith("ore:"))) return;
             var t = new GameObject("held_" + id).transform;
             t.SetParent(me.tr, false);
             t.localPosition = new Vector3(0.95f, 1.0f, 0.35f);
-            if (id == "drill")
+            if (id.StartsWith("ore:")) LooseModel(id.Substring(4), t, 0.45f); // 광석: 손 옆에 둥둥
+            else if (id == "drill")
             {
                 CosBuild.Drill(me.look.drill, t); // 꾸미기: 드릴 스킨 (날 이름은 "bit")
             }
@@ -172,6 +208,8 @@ namespace Dopamin
         {
             if (me == null) return;
             UpdateThumbs(); // 가방·단축칸 아이템 그림 찍기 (ItemIcons.cs)
+            SyncOreHotbar(me); // 광석도 단축칸에
+            UpdateLoose(dt); // 땅에 떨어진 광석 (OreDrop.cs)
             if (!me.dead && !menuOpen && !keyMenuOpen)
             {
                 for (int i = 0; i < HotbarSize; i++)
@@ -183,6 +221,12 @@ namespace Dopamin
                 int hn = me.hotbar.Count;
                 if (ps != 0 && !panelOpen && hn > 0) { int cur = me.hotSel >= 0 && me.hotSel < hn ? me.hotSel : (ps > 0 ? -1 : 0); me.hotSel = (cur + ps + hn) % hn; Sfx.Tick(); }
                 if (!panelOpen && Keys.Down("bag")) { bagOpen = !bagOpen; Sfx.Tick(); }
+                if (!panelOpen && htPhase == 0 && Keys.Down("drop") && me.Held != null && me.Held.StartsWith("ore:")) // 광석 버리기 (OreDrop.cs)
+                {
+                    string k = me.Held.Substring(4);
+                    bool all = Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl);
+                    DropOre(me, k, all ? me.Get(k) : 1);
+                }
                 if (!panelOpen && me.stun <= 0f && Keys.Down("use"))
                 {
                     string h = me.Held;
@@ -210,6 +254,7 @@ namespace Dopamin
         // ---------- 그리기 ----------
         void DrawHotbar()
         {
+            DrawLooseLabels(); // 땅에 떨어진 광석 이름표 (OreDrop.cs)
             int n = HotbarSize;
             float s = 54f, gap = 6f, w = n * s + (n - 1) * gap;
             float x0 = VW / 2 - w / 2, y0 = VH - s - 40f;
@@ -269,7 +314,7 @@ namespace Dopamin
             int rows = Mathf.CeilToInt(cap / (float)cols);
             float s = 46f, gap = 5f;
             // 도구 줄: 단축칸 물건(드릴·삽·탈것) + 유성 스캐너 + 지정 공격 표식
-            var tools = new List<string>(me.hotbar);
+            var tools = me.hotbar.FindAll(x => !x.StartsWith("ore:")); // 광석은 아래 광석 칸에
             if (me.scanner) tools.Add("scanner");
             if (me.missiles > 0) tools.Add("missile");
             if (me.tMissiles > 0) tools.Add("tmissile");
@@ -277,7 +322,7 @@ namespace Dopamin
             if (me.shield) tools.Add("shield");
             float ts = 54f, tg = 12f;
             float w = Mathf.Max(cols * s + (cols - 1) * gap, tools.Count * (ts + tg) - tg) + 36f;
-            float h = rows * (s + gap) + 150f + ts + 58f;
+            float h = rows * (s + gap) + 172f + ts + 58f;
             Rect r = new Rect(VW / 2 - w / 2, VH / 2 - h / 2 - 40f, w, h);
             Box(r);
             GUI.Label(new Rect(r.x + 18, r.y + 12, w - 36, 30), L.T("가방 ") + me.BagCount() + "/" + cap, sBig);
@@ -327,7 +372,17 @@ namespace Dopamin
                         Fill(new Rect(c.center.x - 13, c.center.y - 13, 26, 26), o.col, 7f);
                         Fill(new Rect(c.center.x - 9, c.center.y - 10, 8, 5), new Color(1, 1, 1, 0.55f), 2.5f);
                     }
-                    if (c.Contains(Event.current.mousePosition)) hover = "ore:" + o.id;
+                    if (c.Contains(Event.current.mousePosition))
+                    {
+                        hover = "ore:" + o.id;
+                        Fill(c, new Color(1f, 1f, 1f, 0.12f), 9f);
+                        var ev = Event.current;
+                        if (ev.type == EventType.MouseDown && (ev.button == 0 || ev.button == 1) && htPhase == 0) // 왼쪽 = 1개, 오른쪽 = 그 종류 전부 버리기
+                        {
+                            DropOre(me, o.id, ev.button == 1 ? me.Get(o.id) : 1);
+                            ev.Use();
+                        }
+                    }
                 }
             }
             // 요약: 종류별 개수와 지금 팔면 얼마
@@ -340,13 +395,14 @@ namespace Dopamin
             }
             float yy = gy + rows * (s + gap) + 4;
             GUI.Label(new Rect(r.x + 18, yy, w - 36, 40), parts.Count > 0 ? string.Join("  ", parts) : L.T("비어 있음"), St(sLabel, size: 13));
+            GUI.Label(new Rect(r.x + 18, yy + 58, w - 36, 22), "<color=" + Hx(CDim) + L.T(">광석 칸 클릭: 1개 버리기 · 오른쪽 클릭: 그 광석 전부 버리기 (땅에 떨어져서 아무나 주울 수 있어요)</color>"), sSmall);
             GUI.Label(new Rect(r.x + 18, yy + 40, w - 36, 22), L.T("지금 다 팔면 약 <b>") + Mathf.RoundToInt(value) + L.T("</b> 코인") + (me.StoreCount() > 0 ? L.T(" · 기지 창고 ") + me.StoreCount() + L.T("개") : ""), sSmall);
 
             // 마우스 올린 칸 이름 (Alt 로 커서를 띄웠을 때)
             if (hover != null)
             {
                 string nm, ds;
-                if (hover.StartsWith("ore:")) { var o = DB.Ore(hover.Substring(4)); nm = o.name; ds = L.T("지금 시세 ") + Mathf.RoundToInt(market.m[o.id].price) + L.T("코인"); }
+                if (hover.StartsWith("ore:")) { var o = DB.Ore(hover.Substring(4)); nm = o.name; ds = L.T("지금 시세 ") + Mathf.RoundToInt(market.m[o.id].price) + L.T("코인") + L.T(" · 클릭: 1개 버리기 · 오른쪽 클릭: 전부"); }
                 else { nm = ItemName(me, hover); ds = ItemHint(me, hover); }
                 Vector2 mp = Event.current.mousePosition;
                 var st = St(sSmall, wrap: false, rich: true);

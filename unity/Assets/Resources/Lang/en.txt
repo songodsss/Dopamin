@@ -1642,3 +1642,12 @@ m · 비행 	m · flight
 </b>칸	</b> tiles
 다시 채굴 시작!	Back to mining!
 땅 	Tiles 
+# 광석 버리기 / 줍기 (OreDrop.cs, Hotbar.cs)
+개를 버렸어요 (아무나 주울 수 있어요)	 dropped (anyone can pick it up)
+주웠어요: 	Picked up: 
+ · 상인에게 팔기 · 	 · Sell at the merchant · 
+: 1개 버리기 · Ctrl+	: drop 1 · Ctrl+
+: 전부 버리기	: drop all
+>광석 칸 클릭: 1개 버리기 · 오른쪽 클릭: 그 광석 전부 버리기 (땅에 떨어져서 아무나 주울 수 있어요)</color>	>Click an ore: drop 1 · Right-click: drop all of that ore (it lands on the ground and anyone can pick it up)</color>
+ · 클릭: 1개 버리기 · 오른쪽 클릭: 전부	 · Click: drop 1 · Right-click: drop all
+손에 든 광석 버리기 (Ctrl 같이 = 전부)	Drop held ore (with Ctrl = all)
