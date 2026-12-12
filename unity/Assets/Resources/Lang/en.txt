@@ -988,7 +988,7 @@ m, 달리면 절반)	m, half when running)
 발사 관제실에서 상대를 골라 발사 (	Pick a rival and fire from Launch Control (
 발사 관제실에서 랜덤 상대에게 발사, 피해 	Fire at a random rival from Launch Control, damage ×
 배 (	 (
-켜져 있음: 다음에 맞는 미사일 피해 절반 (요격은 안 통함)	Active: halves the damage of the next missile that hits (doesn't work on interceptions)
+켜져 있음: 요격 안 된 미사일이 맞으면 피해 절반	Active: halves the damage of a missile that gets through interception
 : 산소 가득 (	: oxygen full (
 : 착용/벗기 · 착용 중 	: wear/remove · while wearing, 
  꾹 = 비행	 hold = fly
@@ -1376,7 +1376,7 @@ Unity 온라인 서비스에 연결 못 했어요. 프로젝트를 Unity Cloud�
  · 맞힐 상대를 골라서 쏴요	 · pick who to hit and fire
  (보통의 	 (normal ×
 배) · 랜덤 상대. 쿨타임은 같이 써요	) · random rival. Shares the cooldown
-다음에 맞는 미사일 한 발 피해 절반. 켜져 있는 동안은 방어 연구원 요격이 안 통해요	Halves the damage of the next missile that hits. While it's on, defense researcher interceptions don't work
+요격 안 된 미사일이 맞으면 한 발 피해 절반. 요격되면 방어막은 그대로 남아요	Halves the damage of one missile that gets through. If a missile is intercepted, the shield stays
 단축칸에서 들고 	Hold it from the hotbar and 
  → 산소 가득. 먼 황무지 탐사용	 → oxygen full. For long wasteland trips
 버섯족은 원래 유성이 보여요	Shroom can already see meteors

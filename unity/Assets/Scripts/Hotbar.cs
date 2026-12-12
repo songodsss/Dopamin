@@ -72,7 +72,7 @@ namespace Dopamin
                 case "missile": return L.T("발사 관제실에서 랜덤 상대에게 발사 (") + p.missiles + L.T("개)");
                 case "tmissile": return L.T("발사 관제실에서 상대를 골라 발사 (") + p.tMissiles + L.T("개)");
                 case "bigmissile": return L.T("발사 관제실에서 랜덤 상대에게 발사, 피해 ") + Cfg.BigMissileMul + L.T("배 (") + p.bigMissiles + L.T("개)");
-                case "shield": return L.T("켜져 있음: 다음에 맞는 미사일 피해 절반 (요격은 안 통함)");
+                case "shield": return L.T("켜져 있음: 요격 안 된 미사일이 맞으면 피해 절반");
                 case "o2pack": return Keys.Name("use") + L.T(": 산소 가득 (") + p.o2packs + L.T("개)");
                 case "veh:jet": return Keys.Name("use") + L.T(": 착용/벗기 · 착용 중 ") + Keys.Name("jump") + L.T(" 꾹 = 비행") + BatHint(p, "jet");
             }
