@@ -32,7 +32,8 @@ namespace Dopamin
         public const int PrizeMissile = 1;   // 1등 덤: 보통 미사일
 
         // 유성 받기
-        public const float MeteorDur = 45f, MeteorAreaR = 18f, MeteorFall = 1.5f, MeteorLife = 6f;
+        public const float MeteorDur = 45f, MeteorAreaR = 17.5f, MeteorFall = 1.5f, MeteorLife = 6f;
+        public const float MeteorWallR = 20f; // 울타리 반지름 (유저 2026-12-12: 범위가 눈에 보이게, 밖으로는 안 떨어지게). 광석은 MeteorAreaR 안에만 떨어짐
         public const float MeteorEveryMin = 0.25f, MeteorEveryMax = 0.45f;
         public const float RockChance = 0.2f, RockStun = 1.2f, RockR = 2.4f, PickR = 1.8f;
 
@@ -75,7 +76,7 @@ namespace Dopamin
         {
             switch (g)
             {
-                case "meteor": return new[] { L.T("하늘에서 광석이 쏟아져요. 떨어진 광석 위로 지나가면 주워요"), L.T("좋은 광석일수록 점수가 커요 (구리 1 ~ 다이아 10점)"), L.T("회색 돌덩이는 피하세요! 맞으면 잠깐 기절"), L.T("주운 광석은 그대로 내 가방에 들어가요"), (int)MeteorDur + L.T("초 동안 점수가 제일 높은 사람이 1등") };
+                case "meteor": return new[] { L.T("하늘에서 광석이 쏟아져요. 떨어진 광석 위로 지나가면 주워요"), L.T("노란 울타리 안에서만 움직여요. 광석도 전부 울타리 안에 떨어져요"), L.T("좋은 광석일수록 점수가 커요 (구리 1 ~ 다이아 10점)"), L.T("회색 돌덩이는 피하세요! 맞으면 잠깐 기절"), L.T("주운 광석은 그대로 내 가방에 들어가요"), (int)MeteorDur + L.T("초 동안 점수가 제일 높은 사람이 1등") };
                 case "slot": return new[] { L.T("다 같이 동시에 슬롯을 ") + SlotRounds + L.T("번 돌려요"), Keys.Name("interact") + L.T(" 키로 레버를 당겨요 (안 당기면 알아서 돌아가요)"), L.T("3개 같으면 대박 30점+, 2개 같으면 10점+, 비싼 광석일수록 더 큼"), L.T("나온 광석은 보통 슬롯처럼 그대로 가방에! 합계 점수가 제일 높은 사람이 1등") };
                 case "ice": return new[] { L.T("미끄러운 얼음판 위에서 서로 밀어 떨어뜨려요"), Keys.Name("run") + L.T(" 키로 몸통 박치기 (잠깐 쉬었다 다시 쓸 수 있음)"), L.T("얼음판은 고리 3개! ") + (int)IceDrop1 + L.T("초에 바깥 고리, ") + (int)IceDrop2 + L.T("초에 가운데 고리가 깨져서 떨어져요"), L.T("목숨 ") + IceLives + L.T("개! 떨어지면 한 번은 다시 올라와요. 마지막까지 남은 사람이 1등") };
                 case "race": return new[] { L.T("광장에서 출발! 마을 건물과 황무지 탐사지점 ") + (RaceTown + RaceWaste) + L.T("곳을 번갈아 찍고 광장으로 돌아와요"), L.T("찍을 곳은 판마다 달라요. 다음 장소 이름이 화면 위에 나와요 (길을 알면 유리!)"), L.T("모두 똑같은 경주용 호버보드를 타요. ") + Keys.Name("run") + L.T(" 부스트는 ") + RaceBoost + L.T("초, 쓰고 나면 ") + RaceBoostCd + L.T("초 쉬어야 해요"), L.T("장소 앞 깃발 문을 지나면 찍혀요. 종족 능력은 써도 돼요. 먼저 광장에 돌아온 사람이 1등") };
@@ -111,6 +112,7 @@ namespace Dopamin
         readonly int[] htScore = new int[HtMax];
         readonly List<int> htRank = new List<int>();
         Vector3 htCenter;
+        float htWallToastAt;
         // 원래 자리 (내가 움직이는 사람만)
         readonly Vector3[] htSavePos = new Vector3[HtMax];
         readonly Room[] htSaveRoom = new Room[HtMax];
@@ -196,17 +198,65 @@ namespace Dopamin
             return left[Random.Range(0, left.Count)];
         }
 
+        // 황무지 랜덤 지점. 후보 여러 곳 중 땅이 제일 평평한 곳 (언덕에 가려 울타리가 안 보이는 일 줄이기, 2026-12-12)
         Vector3 HtMeteorSpot()
         {
-            for (int tries = 0; tries < 30; tries++)
+            Vector3 best = new Vector3(0f, 0f, Cfg.VillageR + 60f); float bestBump = float.MaxValue; int found = 0;
+            for (int tries = 0; tries < 60 && found < 8; tries++)
             {
                 float a = U.R(0f, Mathf.PI * 2f), d = U.R(Cfg.VillageR + 35f, Cfg.WorldR - 35f);
                 float x = Mathf.Cos(a) * d, z = Mathf.Sin(a) * d;
                 bool ok = true;
                 foreach (var sp in spots) if (new Vector2(sp.x - x, sp.z - z).magnitude < 32f) ok = false;
-                if (ok) return new Vector3(x, 0f, z);
+                if (!ok) continue;
+                found++;
+                float h0 = U.H(x, z), bump = 0f;
+                for (int k = 0; k < 12; k++)
+                {
+                    float b = k / 12f * Mathf.PI * 2f;
+                    bump += Mathf.Abs(U.H(x + Mathf.Cos(b) * HtCfg.MeteorWallR, z + Mathf.Sin(b) * HtCfg.MeteorWallR) - h0);
+                    bump += Mathf.Abs(U.H(x + Mathf.Cos(b) * HtCfg.MeteorWallR * 0.5f, z + Mathf.Sin(b) * HtCfg.MeteorWallR * 0.5f) - h0);
+                }
+                if (bump < bestBump) { bestBump = bump; best = new Vector3(x, 0f, z); }
             }
-            return new Vector3(0f, 0f, Cfg.VillageR + 60f);
+            return best;
+        }
+
+        // 유성 받기 울타리: 땅에 빛나는 노란 선 + 말뚝 + 줄 (htMore 묶음에 넣어서 끝나면 HtMoreClear 가 지움)
+        Vector3 FenceAt(int i, int n, float r, float up) { float a = i / (float)n * Mathf.PI * 2f; return U.OnGround(htCenter.x + Mathf.Sin(a) * r, htCenter.z + Mathf.Cos(a) * r, up); }
+
+        void BuildMeteorFence()
+        {
+            if (htMore != null) Destroy(htMore.gameObject);
+            htMore = NewGroup("Ht_MeteorFence");
+            float R = HtCfg.MeteorWallR;
+            const int N = 64, PostEvery = 4;
+            Color line = DB.Hex(0xffd23c), dark = DB.Hex(0x2a2a3a), post = DB.Hex(0xe8ecf5), lamp = DB.Hex(0xff9a2a);
+            for (int i = 0; i < N; i++)
+            {
+                // 땅 위 빛나는 선 (조각조각, 땅을 따라감)
+                Vector3 a = FenceAt(i, N, R, 0.06f), b = FenceAt(i + 1, N, R, 0.06f);
+                var g = Toon.Prim(PrimitiveType.Cube, htMore, (a + b) * 0.5f, new Vector3(0.6f, 0.1f, (b - a).magnitude + 0.15f), line, 0f, line * 0.6f);
+                g.transform.rotation = Quaternion.LookRotation(b - a);
+                g.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                if (i % PostEvery != 0) continue;
+                // 말뚝 + 꼭대기 불빛
+                Toon.Prim(PrimitiveType.Cylinder, htMore, FenceAt(i, N, R, 0.8f), new Vector3(0.28f, 0.8f, 0.28f), post, 0.03f);
+                var l = Toon.Prim(PrimitiveType.Sphere, htMore, FenceAt(i, N, R, 1.75f), Vector3.one * 0.42f, lamp, 0.02f, lamp);
+                l.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                // 말뚝 사이 줄 (노랑/검정 줄무늬)
+                for (int k = 0; k < PostEvery; k++)
+                {
+                    Vector3 c = FenceAt(i + k, N, R, 1.1f), e = FenceAt(i + k + 1, N, R, 1.1f);
+                    Color col = k % 2 == 0 ? line : dark;
+                    var r = Toon.Prim(PrimitiveType.Cube, htMore, (c + e) * 0.5f, new Vector3(0.12f, 0.12f, (e - c).magnitude + 0.05f), col, 0f, k % 2 == 0 ? (Color?)(line * 0.4f) : null);
+                    r.transform.rotation = Quaternion.LookRotation(e - c);
+                    r.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                }
+            }
+            // 가운데 바닥 표시 (은은한 원)
+            var mid = Toon.Prim(PrimitiveType.Cylinder, htMore, U.OnGround(htCenter.x, htCenter.z, 0.03f), new Vector3(3f, 0.02f, 3f), line, 0f, line * 0.3f);
+            mid.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
 
         // 모두: 하프타임 시작
@@ -230,6 +280,7 @@ namespace Dopamin
             try { if (g == "race") BuildRaceCourse(); } catch (System.Exception e) { Debug.LogException(e); }
             try { if (g == "race") foreach (var p in players) if (HtIn(Slot(p)) && !p.dead) HtGiveHover(p); } catch (System.Exception e) { Debug.LogException(e); } // 모두 같은 호버 (화면에 보이는 건 모든 컴퓨터가 각자 붙임)
             try { if (HtIsMore(g)) HtMoreStart(g); else HtMoreClear(); } catch (System.Exception e) { Debug.LogException(e); }
+            try { if (g == "meteor") BuildMeteorFence(); } catch (System.Exception e) { Debug.LogException(e); }
             for (int i = 0; i < 3; i++) if (iceRings[i] != null) { iceRings[i].gameObject.SetActive(true); iceRings[i].localPosition = Vector3.zero; iceRings[i].localRotation = Quaternion.identity; }
             for (int s = 0; s < players.Count; s++)
             {
@@ -587,8 +638,12 @@ namespace Dopamin
             {
                 if (p.remote || !HtIn(p)) continue;
                 Vector3 off = p.pos - htCenter; off.y = 0f;
-                float lim = HtCfg.MeteorAreaR + 4f;
-                if (off.magnitude > lim) { off = off.normalized * lim; p.pos = U.OnGround(htCenter.x + off.x, htCenter.z + off.z); }
+                float lim = HtCfg.MeteorWallR - 0.8f; // 울타리 바로 안쪽까지
+                if (off.magnitude > lim)
+                {
+                    off = off.normalized * lim; p.pos = U.OnGround(htCenter.x + off.x, htCenter.z + off.z);
+                    if (p == me && T > htWallToastAt) { htWallToastAt = T + 4f; Toast(L.T("울타리 밖으로는 못 나가요"), 1); }
+                }
             }
         }
 

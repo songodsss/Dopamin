@@ -1642,3 +1642,5 @@ m · 비행 	m · flight
 </b>칸	</b> tiles
 다시 채굴 시작!	Back to mining!
 땅 	Tiles 
+노란 울타리 안에서만 움직여요. 광석도 전부 울타리 안에 떨어져요	Stay inside the yellow fence. All ore lands inside it too
+울타리 밖으로는 못 나가요	You can't leave the fence
