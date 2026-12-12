@@ -72,7 +72,7 @@ namespace Dopamin
                 int c = Mathf.RoundToInt(slPos[i]);
                 for (int k = 3; k < SlotCfg.StripN - 3; k++) SlSet(i, c + k, U.Pick(DB.SlotSyms)); // 지금 보이는 칸 말고 새로 섞음
             }
-            Snd.Lever();
+            Snd.Lever(); slLeverT = T;
         }
 
         // 창이 강제로 닫힘 (판 끝 등): 릴 상태만 정리

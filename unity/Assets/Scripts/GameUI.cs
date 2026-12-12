@@ -459,6 +459,7 @@ namespace Dopamin
         {
             if (panel == PanelType.RoundEnd) { DrawResultScreen(); return; } // 판 끝 결과 창 (ResultScreen.cs)
             if (panel == PanelType.Merchant) { DrawMerchantWindow(); return; } // 상인 가게 창 (ShopWindow.cs)
+            if (panel == PanelType.Slot && SlotArtReady()) { DrawSlotWindow(); return; } // 광산 슬롯 전체 화면 (SlotWindow.cs)
             Fill(new Rect(0, 0, VW, VH), new Color(0, 0, 0, SlotDim ? 0.62f : 0.35f)); // 리치 때 더 어둡게 (SlotFx.cs)
             float w = Mathf.Min(panel == PanelType.Trade ? 780f : 660f, VW - 32f), h = Mathf.Min(panel == PanelType.Merchant ? 680f : panel == PanelType.Gacha ? 640f : 560f, VH - 40f);
             Rect r = new Rect((VW - w) / 2f, (VH - h) / 2f, w, h);
