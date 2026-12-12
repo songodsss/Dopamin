@@ -41,7 +41,7 @@ namespace Dopamin
                 for (int n = 0; n < 20 && res[2] == res[0]; n++) res[2] = U.WPick(p.slotW);
                 if (res[2] == res[0]) res[2] = res[0] == "cu" ? "ag" : "cu";
             }
-            else if (pair && res[2] != res[0] && System.Array.IndexOf(JpGems, res[0]) >= 0 && U.Chance(JpCfg.GemBoost + EnhCfg.SlotGem(p.E("slot")))) res[2] = res[0];
+            else if (pair && res[2] != res[0] && System.Array.IndexOf(JpGems, res[0]) >= 0 && U.Chance(JpCfg.GemBoost)) res[2] = res[0];
         }
 
         void JpBegin() { jpPot = JpCfg.Seed; jpShown = jpPot; jpWinT = -9f; }
