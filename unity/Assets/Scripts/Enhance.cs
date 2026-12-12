@@ -172,6 +172,7 @@ namespace Dopamin
                 for (int i = 0; i < 3; i++) res[i] = U.WPick(p.slotW);
                 p.fluffLuck = true;
             }
+            JpTune(p, res); // 싼 잭팟은 덜, 보석 잭팟은 살짝 더 (SlotPot.cs, 유저 2026-12-12)
             if (p.E("slot") > 0 && U.Chance(EnhCfg.SlotJack(p.E("slot")))) { res[1] = res[0]; res[2] = res[0]; }
             return res;
         }

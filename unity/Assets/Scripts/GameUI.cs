@@ -489,7 +489,7 @@ namespace Dopamin
 
         void DrawSlot()
         {
-            Header(L.T("광산 슬롯"), L.T("3개 같으면 대박(그 광석 9개 + 누적 잭팟 몫: 구리 5% · 은 10% · 금 25% · 사파이어 50% · 에메랄드 75% · 다이아 100%), 2개 같으면 그 광석 2개, 다 다르면 꽝(돌멩이 2개). 드릴 충전 1개 소모.") + (me.Is("rock") ? " <color=" + Hx(CAccent) + L.T(">바위족: 가끔 별빛석 덤!</color>") : ""));
+            Header(L.T("광산 슬롯"), L.T("3개 같으면 대박(그 광석 9개 + 보석이면 누적 잭팟 몫: 사파이어 30% · 에메랄드 60% · 다이아 100%), 2개 같으면 그 광석 2개, 다 다르면 꽝(돌멩이 2개). 드릴 충전 1개 소모.") + (me.Is("rock") ? " <color=" + Hx(CAccent) + L.T(">바위족: 가끔 별빛석 덤!</color>") : ""));
             { Rect jr = GUILayoutUtility.GetRect(10, 46); if (Event.current.type == EventType.Repaint) DrawJpBoard(new Rect(jr.center.x - 200, jr.y + 2, 400, 42)); } // 누적 잭팟 (SlotPot.cs)
             DrawSlotMachine(GUILayoutUtility.GetRect(10, 236)); // 릴·전구·리치 연출 (SlotFx.cs)
             GUILayout.Space(6);

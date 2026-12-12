@@ -1653,7 +1653,7 @@ m · 비행 	m · flight
  코인!	 coins!
 이(가) 누적 잭팟을 터뜨렸어요! +	 hit the progressive jackpot! +
 대박 잭팟!	MEGA JACKPOT!
-3개 같으면 대박(그 광석 9개 + 누적 잭팟 몫: 구리 5% · 은 10% · 금 25% · 사파이어 50% · 에메랄드 75% · 다이아 100%), 2개 같으면 그 광석 2개, 다 다르면 꽝(돌멩이 2개). 드릴 충전 1개 소모.	3 of a kind = jackpot (9 of that ore + a share of the progressive pot: copper 5% · silver 10% · gold 25% · sapphire 50% · emerald 75% · diamond 100%), 2 of a kind = 2 of that ore, all different = miss (2 pebbles). Uses 1 drill charge.
+3개 같으면 대박(그 광석 9개 + 보석이면 누적 잭팟 몫: 사파이어 30% · 에메랄드 60% · 다이아 100%), 2개 같으면 그 광석 2개, 다 다르면 꽝(돌멩이 2개). 드릴 충전 1개 소모.	3 of a kind = jackpot (9 of that ore + for gems, a share of the progressive pot: sapphire 30% · emerald 60% · diamond 100%), 2 of a kind = 2 of that ore, all different = miss (2 pebbles). Uses 1 drill charge.
 ) 또는 레버를 당겨요	) or pull the lever
 잭팟 몫	Jackpot share
 3개 같으면 광석 9개 + 누적 잭팟의	3 of a kind: 9 ores + this much of the pot
