@@ -816,7 +816,7 @@ namespace Dopamin
                     case C_EXPLORE: { int idx; r.ReadValueSafe(out idx); g.NetExplored(idx); break; }
                     case C_PROFILE: { string s; r.ReadValueSafe(out s, false); knownProfile[slot] = s; g.NetApplyProfile(slot, s); SendProfile(slot, s, sender); break; }
                     case C_TRADE: { string s; r.ReadValueSafe(out s, false); g.TradeHandle(slot, s); break; } // 거래 (Trade.cs)
-                    case C_LUCK: { string s; r.ReadValueSafe(out s, false); g.LuckFromClient(slot, s); break; } // 운빨 이벤트 (Luck.cs)
+                    case C_LUCK: { string s; r.ReadValueSafe(out s, false); if (!g.LooseFromClient(slot, s)) g.LuckFromClient(slot, s); break; } // 버린 광석 (OreDrop.cs) // 운빨 이벤트 (Luck.cs)
                 }
                 return;
             }
@@ -907,7 +907,7 @@ namespace Dopamin
                 case H_METEOR: { Vector3 a, b; bool gold; r.ReadValueSafe(out a); r.ReadValueSafe(out b); r.ReadValueSafe(out gold); if (g != null && g.started) g.StartMeteorAt(a, b, gold); break; }
                 case H_GRANT: { int got; r.ReadValueSafe(out got); if (g != null && g.started) g.NetGranted(got); break; }
                 case H_TRADE: { string s; r.ReadValueSafe(out s, false); if (g != null && g.started) g.TradeOnEvent(s); break; }
-                case H_LUCK: { string s; r.ReadValueSafe(out s, false); if (g != null && g.started) g.LuckFromHost(s); break; }
+                case H_LUCK: { string s; r.ReadValueSafe(out s, false); if (g != null && g.started && !g.LooseFromHost(s)) g.LuckFromHost(s); break; } // 버린 광석 (OreDrop.cs)
             }
         }
     }
