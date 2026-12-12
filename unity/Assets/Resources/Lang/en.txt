@@ -1642,3 +1642,27 @@ m · 비행 	m · flight
 </b>칸	</b> tiles
 다시 채굴 시작!	Back to mining!
 땅 	Tiles 
+잭팟 찬스!	JACKPOT CHANCE!
+아깝다!	So close!
+아깝다! 	So close! 
+빨리 멈추기 (	Quick stop (
+광석 전부 팔기 (상인 가게 창)	Sell all ores (merchant window)
+누적 잭팟 	Progressive jackpot 
+누적 잭팟	Progressive jackpot
+누적 잭팟 몫 +	Jackpot pot share +
+ 코인!	 coins!
+이(가) 누적 잭팟을 터뜨렸어요! +	 hit the progressive jackpot! +
+대박 잭팟!	MEGA JACKPOT!
+3개 같으면 대박(그 광석 9개 + 보석이면 누적 잭팟 몫: 사파이어 30% · 에메랄드 60% · 다이아 100%), 2개 같으면 그 광석 2개, 다 다르면 꽝(돌멩이 2개). 드릴 충전 1개 소모.	3 of a kind = jackpot (9 of that ore + for gems, a share of the progressive pot: sapphire 30% · emerald 60% · diamond 100%), 2 of a kind = 2 of that ore, all different = miss (2 pebbles). Uses 1 drill charge.
+) 또는 레버를 당겨요	) or pull the lever
+잭팟 몫	Jackpot share
+3개 같으면 광석 9개 + 누적 잭팟의	3 of a kind: 9 ores + this much of the pot
+누가 돌리든 한 번에 +	Every spin by anyone adds +
+ 코인씩 쌓여요	 coins
+내 슬롯 확률	My slot odds
+슬롯 행운 +	Slot luck +
+광석만	Ores only
+% · 보석 잭팟 +	% · gem jackpot +
+광산 슬롯에서 구리·은·금 잭팟이 더 잘 터지고, 보석 잭팟도 조금 더 잘 터져요	Copper/silver/gold jackpots hit more often at the mine slot, and gem jackpots a little more too
+% · 보석 잭팟 	% · gem jackpot 1 in 
+번에 1번	 spins

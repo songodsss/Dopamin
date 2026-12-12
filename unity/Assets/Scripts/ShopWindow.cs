@@ -167,12 +167,7 @@ namespace Dopamin
             GUI.EndScrollView();
 
             Rect all = new Rect(win.center.x - 125, win.yMax - 82, 250, 52);
-            if (PillBtn(all, L.T("전부 팔기"), SYellow, me.BagCount() > 0, "#2a1a08", 24))
-            {
-                int t = 0;
-                foreach (var o in DB.Ores) t += market.Sell(me, o.id, me.Get(o.id));
-                if (t > 0) { Sfx.Coin(); Toast("+" + t + L.T(" 코인"), 2); }
-            }
+            if (PillBtn(all, L.T("전부 팔기") + " (" + Keys.Name("sellAll") + ")", SYellow, me.BagCount() > 0, "#2a1a08", 24)) SellAllOres();
             GUI.Label(new Rect(win.x + 20, win.yMax - 28, win.width - 40, 22),
                 "<color=#c8c4e8>" + (isBot ? L.T("기계족: '예측'은 다음 시세 움직임 · ") : "") + L.T("팔면 그만큼 시세가 서서히 떨어지고, 안 팔리면 천천히 회복돼요</color>"),
                 St(sSmall, align: TextAnchor.MiddleCenter, wrap: false));
@@ -319,6 +314,15 @@ namespace Dopamin
             Toon.Prim(PrimitiveType.Cylinder, t, new Vector3(0, 0.66f, 0), new Vector3(0.62f, 0.14f, 0.62f), cap, 0.025f);
             Toon.Prim(PrimitiveType.Cube, t, new Vector3(0, 0.58f, -0.36f), new Vector3(0.5f, 0.04f, 0.22f), cap, 0.02f);
             Toon.Prim(PrimitiveType.Sphere, t, new Vector3(0, 0.68f, -0.3f), new Vector3(0.14f, 0.1f, 0.05f), DB.Hex(0xffc83c), 0.01f, DB.Hex(0x806010));
+        }
+
+        // 전부 팔기 (버튼, 또는 상인 가게 창에서 sellAll 키 — 유저 요청 2026-12-12)
+        void SellAllOres()
+        {
+            if (me == null || me.BagCount() <= 0) return;
+            int t = 0;
+            foreach (var o in DB.Ores) t += market.Sell(me, o.id, me.Get(o.id));
+            if (t > 0) { Sfx.Coin(); Toast("+" + t + L.T(" 코인"), 2); }
         }
     }
 }

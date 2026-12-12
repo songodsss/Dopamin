@@ -66,7 +66,11 @@ namespace Dopamin
         public static float ShovelDouble(int lv) { return 0.12f * lv; }              // 삽 보너스 광석이 2개 나올 확률
         public static float DrillSpeed(int lv) { return 1f + 0.15f * lv; }           // 직접 캐기 속도
         public static float DrillCharge(int lv) { return 1f - 0.06f * lv; }          // 슬롯 드릴 충전 시간 배수
-        public static float SlotJack(int lv) { return 0.025f * lv; }                 // 슬롯을 돌릴 때 이 확률로 무조건 잭팟
+        public static float SlotJack(int lv) { return 0.025f * lv; }                 // 슬롯을 돌릴 때 이 확률로 무조건 잭팟 (구리·은·금만, 상금통 안 깨지게)
+        // 슬롯 행운 단계별 '보석 잭팟 확정' 확률 (원래 보석 잭팟 약 0.1%에 더해짐). +4 ≈ 200번에 1번, +5 ≈ 100번에 1번 (2026-12-12)
+        public static readonly float[] SlotGemTbl = { 0f, 0.0005f, 0.0012f, 0.0025f, 0.004f, 0.009f };
+        public static float SlotGem(int lv) { return SlotGemTbl[Mathf.Clamp(lv, 0, SlotGemTbl.Length - 1)]; }
+        public static float SlotGemTotal(int lv) { return 0.00103f + SlotGem(lv); }
         public static int ResBonus(int lv) { return (lv + 1) / 2; }                  // 연구원 효과 Lv +0/1/1/2/2/3
         public static float Armor(int lv) { return 0.04f * lv; }                     // 미사일 피해 -4%씩 (최대 -20%). 수리가 없어서 적당히
         public static float VehRange(int lv) { return 1f + 0.2f * lv; }              // 탈것 배터리 거리 배수 (+5면 2배)
@@ -77,7 +81,7 @@ namespace Dopamin
             {
                 case "shovel": return L.T("탐사 ") + ShovelTime(lv).ToString("0.00") + L.T("초 · 보너스 광석 2개 ") + Mathf.RoundToInt(ShovelDouble(lv) * 100) + "%";
                 case "drill": return L.T("캐기 속도 ×") + DrillSpeed(lv).ToString("0.00") + L.T(" · 슬롯 충전 -") + Mathf.RoundToInt((1f - DrillCharge(lv)) * 100) + "%";
-                case "slot": return L.T("잭팟 확률 +") + (SlotJack(lv) * 100f).ToString("0.#") + "%";
+                case "slot": return L.T("잭팟 확률 +") + (SlotJack(lv) * 100f).ToString("0.#") + L.T("% · 보석 잭팟 ") + Mathf.RoundToInt(1f / SlotGemTotal(lv)) + L.T("번에 1번");
                 case "res": return L.T("모든 연구원 효과 Lv +") + ResBonus(lv);
                 case "armor": return L.T("미사일 피해 -") + Mathf.RoundToInt(Armor(lv) * 100) + "%";
                 case "veh": return L.T("탈것 이동 거리 ×") + VehRange(lv).ToString("0.0");
@@ -90,7 +94,7 @@ namespace Dopamin
             {
                 case "shovel": return L.T("탐사 삽을 들고 탐사할 때 더 빨리 파고, 보너스 광석이 2개 나올 때가 있어요");
                 case "drill": return L.T("R 꾹 직접 캐기가 빨라지고, 광산 슬롯 드릴 충전도 빨라져요");
-                case "slot": return L.T("광산 슬롯에서 잭팟(3개 같음)이 더 잘 터져요");
+                case "slot": return L.T("광산 슬롯에서 구리·은·금 잭팟이 더 잘 터지고, 보석 잭팟도 조금 더 잘 터져요");
                 case "res": return L.T("내 연구원 전부 레벨이 오른 것처럼 효과가 세져요");
                 case "armor": return L.T("내 기지가 미사일에 덜 깎여요 (수리가 없으니 조금만)");
                 case "veh": return L.T("탈것 배터리로 더 멀리 갈 수 있어요");
@@ -172,7 +176,20 @@ namespace Dopamin
                 for (int i = 0; i < 3; i++) res[i] = U.WPick(p.slotW);
                 p.fluffLuck = true;
             }
-            if (p.E("slot") > 0 && U.Chance(EnhCfg.SlotJack(p.E("slot")))) { res[1] = res[0]; res[2] = res[0]; }
+            JpTune(p, res); // 싼 잭팟은 덜, 보석 잭팟은 살짝 더 (SlotPot.cs, 유저 2026-12-12)
+            if (p.E("slot") > 0 && U.Chance(EnhCfg.SlotJack(p.E("slot"))))
+            { // 강화 잭팟은 구리·은·금 중에서 (보석이면 상금통이 너무 쉽게 터짐, 2026-12-12)
+                string k = res[0];
+                for (int n = 0; n < 20 && k != "cu" && k != "ag" && k != "au"; n++) k = U.WPick(p.slotW);
+                if (k != "cu" && k != "ag" && k != "au") k = "cu";
+                res[0] = res[1] = res[2] = k;
+            }
+            else if (p.E("slot") > 0 && U.Chance(EnhCfg.SlotGem(p.E("slot"))))
+            { // 보석 잭팟 확정: 사파이어 72% · 에메랄드 22% · 다이아 6%
+                float g = Random.value;
+                string k = g < 0.72f ? "sap" : g < 0.94f ? "eme" : "dia";
+                res[0] = res[1] = res[2] = k;
+            }
             return res;
         }
 
