@@ -242,7 +242,7 @@ namespace Dopamin
             Vector3 c = (a + b) / 2f + Vector3.up * 70f;
             g.position = a;
             if (big) g.localScale = Vector3.one * 1.9f; // 큰 미사일: 같은 스킨을 크게
-            missiles.Add(new Missile { t = g, a = a, b = b, c = c, from = from, target = target, big = big, guard = forceGuard >= 0 ? forceGuard == 1 : (!target.shield && U.Chance(target.GuardChance)) }); // 방어막 켜져 있으면 요격 안 통함 // 방어 연구원 요격 여부는 발사 때 정해짐
+            missiles.Add(new Missile { t = g, a = a, b = b, c = c, from = from, target = target, big = big, guard = forceGuard >= 0 ? forceGuard == 1 : U.Chance(target.GuardChance) }); // 방어 연구원 요격 여부는 발사 때 정해짐. 방어막과 상관없이 먼저 굴림 (요격되면 방어막은 안 닳음)
             LuckRollCrit(missiles[missiles.Count - 1]); // 가끔 대박 (맞을 때 공개)
             SpyTrace(from, target); // 정보 연구원
             for (int i = 0; i < 20; i++) fx.Puff(a, DB.Hex(0xd8d0e0), U.R(1, 2), U.R(1, 2), new Vector3(U.R(-5, 5), U.R(0, 3), U.R(-5, 5)), 2.5f);
@@ -292,7 +292,7 @@ namespace Dopamin
                 ms.from.cosHits++; // 판 끝 별조각
                 int dmg = MissileDmgFor(ms);
                 if (ms.crit) { LuckCritFx(ms); Toast(L.T("대박 미사일! 피해 ") + Luck.CritMul + L.T("배"), 2); }
-                dmg = ShieldHit(ms.target, dmg); // 방어막: 피해 절반 (MissileShop.cs)
+                dmg = ShieldHit(ms.target, dmg); // 방어막: 요격 안 된 미사일만 여기까지 옴 → 피해 절반 + 방어막 닳음 (MissileShop.cs)
                 dmg = ms.target.ArmorDmg(dmg); // 운빨 강화 "기지 장갑" (Enhance.cs)
                 if (ms.target.Is("jelly")) // 젤리족 말랑 기지: 피해 감소 + 초록 젤리 튕김
                 {
