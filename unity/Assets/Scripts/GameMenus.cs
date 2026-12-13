@@ -77,7 +77,7 @@ namespace Dopamin
                 GUI.Label(new Rect(r.x + 22, r.y + 16, r.width - 44, r.height - 30),
                     L.T("<b>이주 적응 테스트</b>: 고향 별을 잃은 우리는 변신 이주민! 판마다 다른 종족으로 변신해 새 행성에서 살아 봐요\n") +
                     L.T("<b>목표</b>: 정착권은 한정! 미사일로 상대 기지를 전부 부수고 끝까지 버티기. 시간제한 없음\n") +
-                    L.T("기지 체력 ") + Cfg.BaseHP + L.T(", 0이 되면 탈락 (모선에서 관전하면서 베팅 가능)\n\n") +
+                    L.T("기지 체력 ") + Cfg.BaseHP + L.T(", 0이 되면 탈락 (그 뒤엔 관전)\n\n") +
                     L.T("1. <b>광산</b>에 들어가 슬롯 드릴로 광석 캐기\n") +
                     L.T("2. <b>상인 가게</b>(모선 보급관)에서 팔기 (많이 팔리면 시세가 내려가요)\n") +
                     L.T("3. 코인으로 <b>발사 관제실</b> 미사일, <b>연구소</b> 연구원 뽑기(채굴 연구원은 기지에서 자동 채굴)·운빨 강화, <b>베팅 라운지</b> 도박\n") +
@@ -242,7 +242,6 @@ namespace Dopamin
             GUILayout.Label("<color=" + Hx(CBad) + L.T("><b>탈락</b></color> · 관전: <b>") + (t == me ? "-" : t.name) + "</b>", sLabel, GUILayout.Width(200));
             if (Btn("◀", true, false, GUILayout.Width(44))) specIdx--;
             if (Btn("▶", true, false, GUILayout.Width(44))) specIdx++;
-            if (Btn(L.T("베팅하기"), true, true, GUILayout.Width(110))) { OpenPanel(PanelType.Lounge, true); loungeTab = me.betOn == null ? 2 : 0; }
             if (!Net.Online && Btn(Time.timeScale > 1f ? L.T("보통 속도") : L.T("빨리 감기 ×3"), true, false, GUILayout.Width(130))) Time.timeScale = Time.timeScale > 1f ? 1f : 3f;
             if (Btn(L.T("홈으로"), true, false, GUILayout.Width(90))) Restart();
             GUILayout.EndHorizontal();

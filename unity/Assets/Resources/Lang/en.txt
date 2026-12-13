@@ -1754,3 +1754,9 @@ WASD 이동 · 마우스 시점 · Space/Ctrl 위아래 · Shift 빠르게 · �
 운석 8개 줍기	Pick up 8 meteor ores
 일일 미션 완료! 	Daily mission complete! 
 판 2번 끝까지 하기	Finish 2 games
+# 우승자 베팅 없앰 (2026-12-13)
+, 0이 되면 탈락 (그 뒤엔 관전)\n\n	, eliminated at 0 (then you spectate)\n\n
+대기 이주민들의 내기판   	Waiting migrants' betting den   
+명예의 전당	Hall of Fame
+탈락하면 끝날 때까지 관전해요 (Tab으로 사람 바꾸기).\n\n	Once eliminated, you spectate until the end (Tab to switch players).\n\n
+협상할 때 표정 숨기기	Hide your face while negotiating

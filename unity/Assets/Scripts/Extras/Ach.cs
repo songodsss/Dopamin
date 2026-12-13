@@ -39,7 +39,6 @@ namespace Dopamin
             // 베팅 라운지
             new AchDef("ACH_ROULETTE_GREEN", L.T("베팅"), L.T("초록 0의 기적"), L.T("룰렛에서 초록(0)을 맞히기 (×20)")),
             new AchDef("ACH_DICE_SEVEN", L.T("베팅"), L.T("럭키 세븐"), L.T("주사위에서 합 7을 맞히기")),
-            new AchDef("ACH_ORACLE", L.T("베팅"), L.T("예언자"), L.T("탈락한 뒤 우승자 베팅 맞히기")),
             new AchDef("ACH_BROKE", L.T("베팅"), L.T("탕진잼"), L.T("라운지에서 코인을 0개까지 날리기"), 1, true),
             // 연구소
             new AchDef("ACH_LEGEND", L.T("연구소"), L.T("전설의 등장"), L.T("전설 등급 연구원 뽑기 또는 탈것 전설 업그레이드")),
@@ -276,7 +275,6 @@ namespace Dopamin
                     if (Net.Online) Unlock("ACH_ONLINE_WIN");
                     AddToSet("ACH_ALL_RACES_WON", me.race.id);
                 }
-                else if (me.dead && me.betOn == g.winner.name) Unlock("ACH_ORACLE");
             }
         }
 

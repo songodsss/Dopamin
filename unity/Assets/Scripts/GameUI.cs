@@ -520,10 +520,11 @@ namespace Dopamin
 
         void DrawLounge()
         {
-            Header(L.T("베팅 라운지"), L.T("대기 이주민들의 내기판 · 누가 끝까지 버틸까?   ") + CoinsLine());
+            Header(L.T("베팅 라운지"), L.T("대기 이주민들의 내기판   ") + CoinsLine());
             GUILayout.BeginHorizontal();
-            string[] tabs = { L.T("룰렛"), L.T("주사위"), L.T("우승자 베팅") };
-            for (int i = 0; i < 3; i++) if (Btn(tabs[i], !loungeBusy, loungeTab == i)) { loungeTab = i; loungeMsg = ""; }
+            string[] tabs = { L.T("룰렛"), L.T("주사위") }; // 우승자 베팅은 없앰 (유저 2026-12-13)
+            if (loungeTab > 1) loungeTab = 0;
+            for (int i = 0; i < 2; i++) if (Btn(tabs[i], !loungeBusy, loungeTab == i)) { loungeTab = i; loungeMsg = ""; }
             GUILayout.EndHorizontal();
             GUILayout.BeginHorizontal();
             GUILayout.Label(L.T("건 금액"), sLabel, GUILayout.Width(70));
@@ -555,23 +556,6 @@ namespace Dopamin
                 if (Btn(L.T("딱 7 ×5"), !loungeBusy)) DoDice("seven");
                 if (Btn(L.T("높음 8~12 ×2.2"), !loungeBusy)) DoDice("high");
                 GUILayout.FlexibleSpace(); GUILayout.EndHorizontal();
-            }
-            else
-            {
-                var alive = Alive();
-                int mul = Mathf.Max(2, alive.Count);
-                GUILayout.Label(L.T("<b>마지막까지 살아남을 사람</b>을 맞히면 건 돈 × <b>") + mul + L.T("</b> (지금 남은 기지 수). 한 판에 한 번, 탈락해도 걸 수 있어요."), sLabel);
-                if (me.betOn != null) GUILayout.Label(me.betOn + L.T("에게 ") + me.betAmt + L.T("코인 걸었어요 (맞히면 ×") + me.betMul + ")", sCenter);
-                else
-                {
-                    GUILayout.BeginHorizontal();
-                    foreach (var q in alive)
-                        if (Btn((q == me ? L.T("나") : q.name) + L.T(" (체력 ") + q.baseHP + ")", me.coins > 0 && alive.Count >= 2))
-                            PlaceBet(me, q, Mathf.Min(betAmt, me.coins));
-                    GUILayout.EndHorizontal();
-                }
-                var others = players.FindAll(q => q != me && q.betOn != null);
-                if (others.Count > 0) GUILayout.Label(L.T("베팅한 사람: ") + string.Join(", ", others.ConvertAll(q => q.name)) + L.T(" · 누구한테 걸었는지는 말로 떠보세요."), sSmall);
             }
         }
     }
