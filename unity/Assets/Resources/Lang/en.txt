@@ -1734,3 +1734,23 @@ WASD 이동 · 마우스 시점 · Space/Ctrl 위아래 · Shift 빠르게 · �
 짧게 한 판 하고 싶으면 기지 체력 100 + 시작 코인 2000 추천. 온라인은 방장 규칙을 모두 같이 써요.	For a quick game try Base HP 100 + starting coins 2000. Online, everyone uses the host's rules.
 찰칵! 저장: 	Click! Saved: 
 폴더 열기	Open folder
+# 일일 미션 (Daily.cs) / 방 코드 가리기 (MothershipLobby.cs)
+ · 별조각 +	 · Star shards +
+가리기	Hide
+광산 슬롯 25번 돌리기	Spin the mine slot 25 times
+광산 슬롯 잭팟 1번 터뜨리기	Hit 1 jackpot on the mine slot
+광석 3,000코인어치 팔기	Sell 3,000 coins' worth of ore
+다른 광부와 거래 1번	Trade with another miner once
+미사일 2번 맞히기	Land 2 missile hits
+미사일 3번 쏘기	Fire 3 missiles
+보기	Show
+분	m
+빠른 채팅 5번 하기	Use quick chat 5 times
+상대 기지 1개 부수기	Destroy 1 enemy base
+새 미션까지 	New missions in 
+시간 	h 
+오늘 미션 전부 완료! 보너스 별조각 +	All of today's missions done! Bonus star shards +
+오늘의 미션	Today's missions
+운석 8개 줍기	Pick up 8 meteor ores
+일일 미션 완료! 	Daily mission complete! 
+판 2번 끝까지 하기	Finish 2 games

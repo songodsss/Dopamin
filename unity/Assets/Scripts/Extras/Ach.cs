@@ -122,6 +122,7 @@ namespace Dopamin
         public static void Slot(int max, string sym)
         {
             AddProg("ACH_SPINS_500", 1);
+            Daily.Add("spin"); if (max == 3) Daily.Add("jackpot"); // 일일 미션 (Daily.cs)
             if (max == 3)
             {
                 Unlock("ACH_FIRST_JACKPOT");
@@ -140,6 +141,7 @@ namespace Dopamin
             var g = Game.I;
             if (g == null || p != g.me || got <= 0) return;
             AddProg("ACH_SELL_10K", got);
+            Daily.Add("sell", got);
             if (saleFrame != Time.frameCount) { saleFrame = Time.frameCount; saleAcc = 0; }
             saleAcc += got;
             if (saleAcc >= 2000) Unlock("ACH_BIG_SALE");
@@ -170,6 +172,7 @@ namespace Dopamin
         {
             Unlock("ACH_FIRST_TRADE");
             AddProg("ACH_TRADES_20", 1);
+            Daily.Add("trade");
             if (got >= 3000) Unlock("ACH_BIG_TRADE");
             if (gave >= 300 && got >= gave * 2) Unlock("ACH_SHARP_DEAL");
             if (gave > 0 && got == 0) Unlock("ACH_GIFT");
@@ -215,13 +218,13 @@ namespace Dopamin
             }
 
             // 미사일 (마지막으로 한 시각이 바뀌면 = 했음)
-            if (me.lastMissile != lastMissile) { lastMissile = me.lastMissile; fired++; Unlock("ACH_FIRST_MISSILE"); if (fired >= 10) Unlock("ACH_BARRAGE_10"); }
+            if (me.lastMissile != lastMissile) { lastMissile = me.lastMissile; fired++; Daily.Add("fire"); Unlock("ACH_FIRST_MISSILE"); if (fired >= 10) Unlock("ACH_BARRAGE_10"); }
 
             // 내가 부순 기지
             foreach (var p in g.players)
             {
                 if (p == me || !p.dead || p.killer != me || koCounted.Contains(p)) continue;
-                koCounted.Add(p); kos++;
+                koCounted.Add(p); kos++; Daily.Add("ko");
                 Unlock("ACH_FIRST_KO");
                 if (kos >= 3) Unlock("ACH_TRIPLE_KO");
             }
@@ -233,12 +236,12 @@ namespace Dopamin
             if (me.coins >= 5000) Unlock("ACH_RICH_5000");
 
             // 미사일 명중 (꾸미기 쪽이 세는 이번 판 명중 수가 늘어난 만큼)
-            if (me.cosHits > hitsPrev) { AddProg("ACH_HITS_30", me.cosHits - hitsPrev); }
+            if (me.cosHits > hitsPrev) { AddProg("ACH_HITS_30", me.cosHits - hitsPrev); Daily.Add("hit", me.cosHits - hitsPrev); }
             hitsPrev = me.cosHits;
 
             // 운석: 가방의 운석 수가 늘어난 만큼
             int met = me.Get("met");
-            if (met > metPrev) { Unlock("ACH_METEOR"); AddProg("ACH_METEOR_30", met - metPrev); }
+            if (met > metPrev) { Unlock("ACH_METEOR"); AddProg("ACH_METEOR_30", met - metPrev); Daily.Add("meteor", met - metPrev); }
             metPrev = met;
 
             // 연구원 / 탈것
@@ -261,6 +264,7 @@ namespace Dopamin
             if (g.gameOver && !overDone && g.winner != null)
             {
                 overDone = true;
+                Daily.Add("games");
                 if (g.winner == me)
                 {
                     Unlock("ACH_FIRST_WIN");

@@ -85,6 +85,7 @@ namespace Dopamin
                     L.T("5. 유성이 떨어지면 드릴(") + Keys.Name("drill") + L.T(" 꾹)로 먼저 캐는 사람이 임자\n\n") +
                     "<color=" + Hx(CDim) + ">" + Controls + "</color>", sLabel);
             }
+            if (!homeHelp) DrawDailyBox(); // 오늘의 미션 (Daily.cs)
             GUI.Label(new Rect(14, VH - 28, 400, 22), L.T("프로토타입"), sSmall);
         }
 

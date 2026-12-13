@@ -499,9 +499,13 @@ namespace Dopamin
             Rect cr = new Rect(VW - 330, 16, 310, 92);
             Box(cr);
             GUI.Label(new Rect(cr.x + 16, cr.y + 8, 200, 20), L.T("방 코드"), sSmall);
-            GUI.Label(new Rect(cr.x + 16, cr.y + 26, 200, 44), "<b><color=" + Hx(CAccent) + ">" + (net.code.Length > 0 ? net.code : "…") + "</color></b>", new GUIStyle(sTitle) { fontSize = 32 });
+            // 방송에 방 코드가 나가지 않게 기본은 가림 (유저 2026-12-13). 보기 = 잠깐 보기, 복사는 가린 채로도 됨
+            bool showCode = Prefs.GetInt("show_code", 0) == 1;
+            string codeTxt = net.code.Length == 0 ? "…" : showCode ? net.code : new string('●', net.code.Length);
+            GUI.Label(new Rect(cr.x + 16, cr.y + 26, 150, 44), "<b><color=" + Hx(CAccent) + ">" + codeTxt + "</color></b>", new GUIStyle(sTitle) { fontSize = showCode ? 32 : 20 });
             GUI.enabled = net.code.Length > 0;
-            if (GUI.Button(new Rect(cr.xMax - 92, cr.y + 30, 76, 36), L.T("복사"), sBtn)) { Sfx.Tick(); GUIUtility.systemCopyBuffer = net.code; Toast(L.T("방 코드를 복사했어요")); }
+            if (GUI.Button(new Rect(cr.xMax - 168, cr.y + 30, 72, 36), showCode ? L.T("가리기") : L.T("보기"), sBtn)) { Sfx.Tick(); Prefs.SetInt("show_code", showCode ? 0 : 1); Prefs.Save(); }
+            if (GUI.Button(new Rect(cr.xMax - 90, cr.y + 30, 74, 36), L.T("복사"), sBtn)) { Sfx.Tick(); GUIUtility.systemCopyBuffer = net.code; Toast(L.T("방 코드를 복사했어요")); }
             GUI.enabled = true;
             GUI.Label(new Rect(cr.x + 16, cr.y + 68, cr.width - 30, 20), L.T("친구에게 보내면 '코드로 참가'로 들어와요"), new GUIStyle(sSmall) { fontSize = 12 });
 

@@ -69,6 +69,7 @@ namespace Dopamin
         {
             int slot = players.IndexOf(me);
             QcShow(slot, line);
+            Daily.Add("chat"); // 일일 미션 (Daily.cs)
             if (!Net.Online) return;
             if (Net.IsHost) Net.I.SendLuck("qc|" + slot + "|" + line);
             else Net.I.SendLuckReq("qc|" + line);
