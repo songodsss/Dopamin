@@ -135,6 +135,8 @@ namespace Dopamin
             bool wasCapturing = Keys.Capturing;
             Keys.CaptureUpdate(); // 키 설정에서 새 키를 기다리는 중이면 여기서 받음
             UpdatePhoto(); // 사진 모드 (PhotoMode.cs)
+            UpdateBugReport(); // 버그 신고 화면 찍기 (BugReport.cs)
+            if (bugOpen && Input.GetKeyDown(KeyCode.Escape)) { bugOpen = false; phEscFrame = Time.frameCount; } // 신고 창만 닫고 메뉴는 그대로
             if (keyMenuOpen && !wasCapturing && Keys.EscDown(true)) keyMenuOpen = false;
             else if (settingsOpen && !wasCapturing && Keys.EscDown(true)) settingsOpen = false; // 설정 창 (GameSettings.cs)
             else if (started && !LaunchOn && !panelOpen && !keyMenuOpen && !wasCapturing && !photoOn && !PhotoAteEsc && Keys.EscDown(menuOpen || bigMap)) // 패드: Menu, 메뉴/지도가 열려 있으면 B 로도 닫기

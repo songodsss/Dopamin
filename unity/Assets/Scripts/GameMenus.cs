@@ -256,7 +256,7 @@ namespace Dopamin
             Fill(new Rect(0, 0, VW, VH), new Color(0.04f, 0.03f, 0.1f, 0.7f));
             float w = 320f;
             bool on = Net.Online;
-            float h = on ? 428f : 364f;
+            float h = on ? 492f : 428f;
             Rect r = new Rect(VW / 2 - w / 2, VH / 2 - h / 2, w, h);
             Box(r);
             GUI.Label(new Rect(r.x, r.y + 18, w, 40), Net.Online ? L.T("메뉴 (게임은 계속돼요)") : L.T("일시정지"), new GUIStyle(sTitle) { alignment = TextAnchor.MiddleCenter, fontSize = Net.Online ? 22 : 30 });
@@ -266,6 +266,10 @@ namespace Dopamin
             by += 64;
             if (on) { if (GUI.Button(new Rect(r.x + 30, by, w - 60, 52), L.T("플레이어 (음소거·신고)"), nrm)) { Sfx.Tick(); playersView = true; playersNote = ""; } by += 64; }
             if (GUI.Button(new Rect(r.x + 30, by, w - 60, 52), L.T("설정"), nrm)) { Sfx.Tick(); OpenSettings(); }
+            by += 64;
+            float hw = (w - 72) / 2f;
+            if (GUI.Button(new Rect(r.x + 30, by, hw, 52), L.T("사진 모드"), nrm)) { Sfx.Tick(); menuOpen = false; PhotoEnter(); } // PhotoMode.cs
+            if (GUI.Button(new Rect(r.x + 42 + hw, by, hw, 52), L.T("버그 신고"), nrm)) { Sfx.Tick(); BugStart(); } // BugReport.cs
             by += 64;
             if (GUI.Button(new Rect(r.x + 30, by, w - 60, 52), L.T("홈 화면으로"), nrm)) { Sfx.Tick(); Restart(); }
             by += 64;

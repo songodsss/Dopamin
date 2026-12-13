@@ -238,6 +238,7 @@ namespace Dopamin
             uiScale = Mathf.Clamp(Screen.height / 900f, 0.7f, 2.2f) * Opt.UiSize; // 설정: UI 크기
             GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(uiScale, uiScale, 1f));
             if (!started) { if (rulesOpen) { DrawRules(); return; } if (OnlinePicking) DrawOnlinePick(); else if (atHome) { if (!settingsOpen || cosOpen) DrawHome(); } else DrawSoloPick(); if (keyMenuOpen) DrawKeySettings(); else if (settingsOpen) DrawSettings(); return; }
+            if (bugShotFrames > 0) return; // 버그 신고: 메뉴 빼고 화면 찍는 중 (BugReport.cs)
             if (photoOn) { DrawPhoto(); return; } // 사진 모드: 글씨 전부 숨김 (PhotoMode.cs)
             if (LaunchOn) { DrawLaunchSeq(); return; } // 출발 장면 (LaunchSeq.cs)
             if (CeremonyOn && !keyMenuOpen && !settingsOpen) { DrawCeremony(); return; } // 판 끝 시상식 (Ceremony.cs)
@@ -265,7 +266,8 @@ namespace Dopamin
             DrawTradeHUD(); // 거래 안내/신청 알림 (Trade.cs)
             DrawTutorial(); // 첫 판 튜토리얼 (Tutorial.cs)
             if (me.dead && !panelOpen && !gameOver) DrawSpectate();
-            if (menuOpen && !panelOpen && !keyMenuOpen && !settingsOpen) DrawPauseMenu();
+            if (menuOpen && !panelOpen && !keyMenuOpen && !settingsOpen && !bugOpen) DrawPauseMenu();
+            if (bugOpen && !keyMenuOpen && !settingsOpen) DrawBug(); // 버그 신고 (BugReport.cs)
             DrawJuiceOverlay();
             if (keyMenuOpen) DrawKeySettings();
             else if (settingsOpen) DrawSettings(); // 설정 창 (GameSettings.cs)
