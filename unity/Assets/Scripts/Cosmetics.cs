@@ -103,7 +103,7 @@ namespace Dopamin
             // 얼굴
             new CosItem("face", "face_none", L.T("없음"), 0, "free", L.T("맨얼굴")),
             new CosItem("face", "face_round", L.T("동그란 안경"), 100, "", L.T("똑똑해 보이는 안경"), 0x6a5a4a, 0xdff6ff),
-            new CosItem("face", "face_sun", L.T("선글라스"), 180, "", L.T("베팅할 때 표정 숨기기"), 0x9a9ea8, 0x22222a),
+            new CosItem("face", "face_sun", L.T("선글라스"), 180, "", L.T("협상할 때 표정 숨기기"), 0x9a9ea8, 0x22222a),
             new CosItem("face", "face_star", L.T("별 안경"), 220, "", L.T("파티용 반짝 별 안경"), 0xf06ad2, 0xffd6f4),
             new CosItem("face", "face_goggle", L.T("광부 고글"), 160, "", L.T("이마에 올려 쓴 먼지 막는 고글"), 0x8a5a34, 0x8ff0f0),
             new CosItem("face", "face_mono", L.T("외눈 안경"), 260, "", L.T("시세를 꿰뚫어 보는 척"), 0xe0b048, 0xdff6ff),

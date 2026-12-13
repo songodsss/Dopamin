@@ -160,9 +160,9 @@ namespace Dopamin
             return sb.ToString();
         }
 
-        public void NetApplyProfile(int slot, string s)
+        public void NetApplyProfile(int slot, string s, bool self = false) // self: 다시 연결 때 방장이 가진 내 상태 받기 (NetAi.cs)
         {
-            if (slot < 0 || slot >= players.Count || slot == Net.I.mySlot) return;
+            if (slot < 0 || slot >= players.Count || (slot == Net.I.mySlot && !self)) return;
             var p = players[slot];
             var parts = s.Split('|');
             if (parts.Length < 5) return;
@@ -213,8 +213,8 @@ namespace Dopamin
                 p.betOn = players[iv].name;
                 int.TryParse(b[1], out p.betAmt); int.TryParse(b[2], out p.betMul);
             }
-            if (parts.Length > 5) CosNetApply(p, parts[5]); // 남의 꾸미기도 내 화면에 보이게
-            ulong sid; if (parts.Length > 7 && ulong.TryParse(parts[7], out sid)) p.steamId = sid;
+            if (parts.Length > 5 && !self) CosNetApply(p, parts[5]); // 남의 꾸미기도 내 화면에 보이게
+            ulong sid; if (!self && parts.Length > 7 && ulong.TryParse(parts[7], out sid)) p.steamId = sid;
             if (parts.Length > 6) p.EnhFromNet(parts[6]); // 운빨 강화 단계
         }
 
@@ -264,19 +264,12 @@ namespace Dopamin
             if (t > 0) { Sfx.Coin(); Toast(L.T("운석 ") + t + L.T("개 획득!"), 2); }
         }
 
-        // ---------- 나간 사람 ----------
-        public void NetPlayerLeft(int slot, string who)
-        {
-            if (slot < 0 || slot >= players.Count) return;
-            var p = players[slot];
-            Toast(who + L.T(" 님이 나갔어요"), 1);
-            if (!p.dead && !gameOver) Eliminate(p, p);
-        }
+        // ---------- 나간 사람: NetAi.cs (AI가 대신, 돌아오면 돌려줌) ----------
 
         // ---------- 방장 넘기기 (NetMigrate.cs) ----------
         public static int NetBotLv = -1; // 방장 넘기기로 내가 봇을 맡으면 원래 방장의 봇 난이도를 그대로 씀
 
-        // 모두: 방장이 끊겨서 새 방장 찾기 시작. 나간 방장 기지는 다른 사람이 나갔을 때처럼 탈락
+        // 모두: 방장이 진짜 나간 게 확인됨. 나간 방장 캐릭터는 다른 사람이 나갔을 때처럼 AI가 대신 (NetAi.cs)
         public void NetMigrationBegin(int hostSlot, string hostName)
         {
             if (hostSlot >= 0 && hostSlot < players.Count) NetPlayerLeft(hostSlot, hostName + L.T("(방장)"));

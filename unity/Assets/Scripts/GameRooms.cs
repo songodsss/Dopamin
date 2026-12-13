@@ -119,7 +119,6 @@ namespace Dopamin
             RoomDecor.Lounge(c4); FinishRoom(R, c4);
             Station(R, new Vector3(-1.5f, 0, -0.6f - 3f), 2.6f, L.T("룰렛"), () => { OpenPanel(PanelType.Lounge); loungeTab = 0; });
             Station(R, new Vector3(7.8f, 0, 1.4f - 2.6f), 2.6f, L.T("주사위"), () => { OpenPanel(PanelType.Lounge); loungeTab = 1; });
-            Station(R, new Vector3(4f, 0, R.hd - 2.2f), 2.8f, L.T("우승자 베팅"), () => { OpenPanel(PanelType.Lounge); loungeTab = 2; });
         }
 
         public void EnterRoom(Room R)

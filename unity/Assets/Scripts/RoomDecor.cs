@@ -1192,7 +1192,7 @@ namespace Dopamin
                 for (int k = 0; k < 3; k++) S(c.t, cp + new Vector3(-0.35f + k * 0.35f, -0.6f, -0.04f), new Vector3(0.18f, 0.18f, 0.04f), k == i % 3 ? H(0xff5a6a) : H(0x8a7aa8), k == i % 3 ? H(0x8a2030) : (Color?)null, 0f);
             }
             NoShadow(B(c, sp0 + new Vector3(-2.6f, 1.45f, -0.15f), new Vector3(0.9f, 0.18f, 0.03f), H(0x6aff8a), H(0x3aa04a), 0f));
-            c.labels.Add(new KeyValuePair<string, Vector3>(L.T("우승자 베팅"), sp0 + new Vector3(0, 2.3f, -0.4f)));
+            c.labels.Add(new KeyValuePair<string, Vector3>(L.T("명예의 전당"), sp0 + new Vector3(0, 2.3f, -0.4f)));
             c.labels.Add(new KeyValuePair<string, Vector3>(L.T("룰렛"), rt + new Vector3(0, 3.2f, 0)));
             c.labels.Add(new KeyValuePair<string, Vector3>(L.T("주사위"), dt + new Vector3(0, 3.2f, 0)));
             // 네온 별 (오른쪽 벽)

@@ -134,15 +134,19 @@ namespace Dopamin
             RoomCulling(T); // 카메라가 있는 건물 내부만 켬 (GameRooms.cs)
             bool wasCapturing = Keys.Capturing;
             Keys.CaptureUpdate(); // 키 설정에서 새 키를 기다리는 중이면 여기서 받음
+            UpdatePhoto(); // 사진 모드 (PhotoMode.cs)
+            UpdateBugReport(); // 버그 신고 화면 찍기 (BugReport.cs)
+            if (bugOpen && Input.GetKeyDown(KeyCode.Escape)) { bugOpen = false; phEscFrame = Time.frameCount; } // 신고 창만 닫고 메뉴는 그대로
             if (keyMenuOpen && !wasCapturing && Keys.EscDown(true)) keyMenuOpen = false;
             else if (settingsOpen && !wasCapturing && Keys.EscDown(true)) settingsOpen = false; // 설정 창 (GameSettings.cs)
-            else if (started && !LaunchOn && !panelOpen && !keyMenuOpen && !wasCapturing && Keys.EscDown(menuOpen || bigMap)) // 패드: Menu, 메뉴/지도가 열려 있으면 B 로도 닫기
+            else if (started && !LaunchOn && !panelOpen && !keyMenuOpen && !wasCapturing && !photoOn && !PhotoAteEsc && Keys.EscDown(menuOpen || bigMap)) // 패드: Menu, 메뉴/지도가 열려 있으면 B 로도 닫기
             {
                 if (bigMap) bigMap = false; else menuOpen = !menuOpen;
             }
             if (started && !LaunchOn && !menuOpen && Keys.Down("map")) bigMap = !bigMap;
             if (started && me != null && me.dead && Keys.Down("spectate")) specIdx++;
             for (int i = 0; i < homeChars.Count; i++) homeChars[i].Animate(T + i * 0.37f, Mathf.Repeat(T * 0.25f + i * 0.21f, 1f) < 0.35f ? 1f : 0f, false);
+            UpdateQuickChat(); // 빠른 채팅 휠 (QuickChat.cs)
             HandleCameraInput();
             UpdateRacePick(Time.unscaledDeltaTime);
             UpdateLobby(dt); // 모선 대기실 (MothershipLobby.cs)
@@ -176,6 +180,7 @@ namespace Dopamin
             else if (CeremonyCamera()) { } // 판 끝 시상식 무대 (Ceremony.cs)
             else if (WinCamCamera()) { } // 마지막 폭발 뒤 우승자 기지 비추기 (KillCam.cs)
             else if (KillCamCamera()) { } // 기지 파괴 연출 중: 모두의 카메라가 그 기지를 봄 (KillCam.cs)
+            else if (PhotoCamera()) { } // 사진 모드 (PhotoMode.cs)
             else
             {
                 var ct = CamTarget();
@@ -238,7 +243,7 @@ namespace Dopamin
         void HandleCameraInput()
         {
             bool look = UpdateCursorLock(); // 마우스 시점 중이면 커서 숨김 (GameControls.cs)
-            if (!started || panelOpen || menuOpen || keyMenuOpen || settingsOpen) { dragging = false; return; }
+            if (!started || panelOpen || menuOpen || keyMenuOpen || settingsOpen || qcOpen || photoOn) { dragging = false; return; } // 빠른 채팅 휠 여는 동안은 마우스로 고름
             float ms = Opt.MouseSens; // 설정: 마우스 감도 / 위아래 반전
             float inv = Opt.InvertY ? -1f : 1f;
             if (look)
@@ -285,7 +290,7 @@ namespace Dopamin
 
             // 내 이동 (카메라 기준)
             float dx = 0f, dz = 0f;
-            bool canMove = !panelOpen && !menuOpen && !keyMenuOpen && me.stun <= 0f && !me.dead && !KillCamOn && !HtFrozen(me);
+            bool canMove = !panelOpen && !menuOpen && !keyMenuOpen && me.stun <= 0f && !me.dead && !KillCamOn && !HtFrozen(me) && !NetReconnecting; // 다시 연결 중엔 AI가 방장 컴퓨터에서 움직임 (NetAi.cs)
             if (canMove)
             {
                 float f, r; Keys.Move(out f, out r); // 키보드 + 패드 왼스틱 (Keys.cs)
@@ -306,7 +311,7 @@ namespace Dopamin
                 if (p.charges < p.maxCh) { p.chAcc += dt; if (p.chAcc >= p.ChargeTime) { p.chAcc = 0f; p.charges++; } } else p.chAcc = 0f;
                 if (p.isBot && !p.remote) { if (HtBot(p, dt)) { } else if (BotTrading(p)) MovePlayer(p, 0f, 0f, false, false, dt); else UpdateBot(p, dt); if (htPhase == 0) UpdateO2(p, dt, p.ai != null && p.ai.s == "meteor"); }
             }
-            bool atBase = !me.dead && htPhase == 0 && UpdateO2(me, dt, running);
+            bool atBase = !me.dead && htPhase == 0 && !NetReconnecting && UpdateO2(me, dt, running);
             if (atBase && me.o2 < 100f && !me.chargeMsg) { me.chargeMsg = true; Toast(L.T("기지에서 산소 충전 중")); }
             if (!atBase) me.chargeMsg = false;
 

@@ -77,7 +77,7 @@ namespace Dopamin
                 GUI.Label(new Rect(r.x + 22, r.y + 16, r.width - 44, r.height - 30),
                     L.T("<b>이주 적응 테스트</b>: 고향 별을 잃은 우리는 변신 이주민! 판마다 다른 종족으로 변신해 새 행성에서 살아 봐요\n") +
                     L.T("<b>목표</b>: 정착권은 한정! 미사일로 상대 기지를 전부 부수고 끝까지 버티기. 시간제한 없음\n") +
-                    L.T("기지 체력 ") + Cfg.BaseHP + L.T(", 0이 되면 탈락 (모선에서 관전하면서 베팅 가능)\n\n") +
+                    L.T("기지 체력 ") + Cfg.BaseHP + L.T(", 0이 되면 탈락 (그 뒤엔 관전)\n\n") +
                     L.T("1. <b>광산</b>에 들어가 슬롯 드릴로 광석 캐기\n") +
                     L.T("2. <b>상인 가게</b>(모선 보급관)에서 팔기 (많이 팔리면 시세가 내려가요)\n") +
                     L.T("3. 코인으로 <b>발사 관제실</b> 미사일, <b>연구소</b> 연구원 뽑기(채굴 연구원은 기지에서 자동 채굴)·운빨 강화, <b>베팅 라운지</b> 도박\n") +
@@ -85,6 +85,7 @@ namespace Dopamin
                     L.T("5. 유성이 떨어지면 드릴(") + Keys.Name("drill") + L.T(" 꾹)로 먼저 캐는 사람이 임자\n\n") +
                     "<color=" + Hx(CDim) + ">" + Controls + "</color>", sLabel);
             }
+            if (!homeHelp) DrawDailyBox(); // 오늘의 미션 (Daily.cs)
             GUI.Label(new Rect(14, VH - 28, 400, 22), L.T("프로토타입"), sSmall);
         }
 
@@ -241,7 +242,6 @@ namespace Dopamin
             GUILayout.Label("<color=" + Hx(CBad) + L.T("><b>탈락</b></color> · 관전: <b>") + (t == me ? "-" : t.name) + "</b>", sLabel, GUILayout.Width(200));
             if (Btn("◀", true, false, GUILayout.Width(44))) specIdx--;
             if (Btn("▶", true, false, GUILayout.Width(44))) specIdx++;
-            if (Btn(L.T("베팅하기"), true, true, GUILayout.Width(110))) { OpenPanel(PanelType.Lounge, true); loungeTab = me.betOn == null ? 2 : 0; }
             if (!Net.Online && Btn(Time.timeScale > 1f ? L.T("보통 속도") : L.T("빨리 감기 ×3"), true, false, GUILayout.Width(130))) Time.timeScale = Time.timeScale > 1f ? 1f : 3f;
             if (Btn(L.T("홈으로"), true, false, GUILayout.Width(90))) Restart();
             GUILayout.EndHorizontal();
@@ -256,7 +256,7 @@ namespace Dopamin
             Fill(new Rect(0, 0, VW, VH), new Color(0.04f, 0.03f, 0.1f, 0.7f));
             float w = 320f;
             bool on = Net.Online;
-            float h = on ? 428f : 364f;
+            float h = on ? 492f : 428f;
             Rect r = new Rect(VW / 2 - w / 2, VH / 2 - h / 2, w, h);
             Box(r);
             GUI.Label(new Rect(r.x, r.y + 18, w, 40), Net.Online ? L.T("메뉴 (게임은 계속돼요)") : L.T("일시정지"), new GUIStyle(sTitle) { alignment = TextAnchor.MiddleCenter, fontSize = Net.Online ? 22 : 30 });
@@ -266,6 +266,10 @@ namespace Dopamin
             by += 64;
             if (on) { if (GUI.Button(new Rect(r.x + 30, by, w - 60, 52), L.T("플레이어 (음소거·신고)"), nrm)) { Sfx.Tick(); playersView = true; playersNote = ""; } by += 64; }
             if (GUI.Button(new Rect(r.x + 30, by, w - 60, 52), L.T("설정"), nrm)) { Sfx.Tick(); OpenSettings(); }
+            by += 64;
+            float hw = (w - 72) / 2f;
+            if (GUI.Button(new Rect(r.x + 30, by, hw, 52), L.T("사진 모드"), nrm)) { Sfx.Tick(); menuOpen = false; PhotoEnter(); } // PhotoMode.cs
+            if (GUI.Button(new Rect(r.x + 42 + hw, by, hw, 52), L.T("버그 신고"), nrm)) { Sfx.Tick(); BugStart(); } // BugReport.cs
             by += 64;
             if (GUI.Button(new Rect(r.x + 30, by, w - 60, 52), L.T("홈 화면으로"), nrm)) { Sfx.Tick(); Restart(); }
             by += 64;

@@ -422,7 +422,7 @@ namespace Dopamin
             bool canFire = p.MissileStock > 0 || canBuy;
             if (BotCfg.Scanner[lv] && !p.scanner && !p.SeesMeteor && p.coins >= p.ScannerCost + 500) return BotRoomTask("buy", 1); // 상인에서 스캐너 삼
             if (p.coins >= ResCfg.Cost + 300 && (lv == 0 || p.gachas < 3 || p.coins >= p.MissileCost + ResCfg.Cost) && (p.gachas < BotGachaMax(p) || (p.enhTries < 6 && p.coins >= 1500)) && U.Chance(BotCfg.GachaChance[lv])) return BotRoomTask("gacha", 2);
-            if (p.coins > 1500 && (p.betOn == null || U.Chance(0.08f)) && U.Chance(BotCfg.BetChance[lv])) return BotRoomTask("bet", 4);
+            if (p.coins > 1500 && U.Chance(0.08f) && U.Chance(BotCfg.BetChance[lv])) return BotRoomTask("bet", 4); // 가끔 룰렛 (우승자 베팅은 없앰)
             // 너무 많이 쌓였으면 뭐라도 씀 (예전엔 기지 수리용으로 아끼던 버릇 때문에 쌓이기만 했음)
             if (p.coins > BotCfg.Rich[lv])
             {
@@ -592,8 +592,6 @@ namespace Dopamin
                     break;
                 case "bet":
                     {
-                        // 우승자 베팅: 지금 기지 체력이 제일 높은 사람에게
-                        if (p.betOn == null) BotBet(p);
                         // 가끔 룰렛 한 판 (사람처럼)
                         int stake = p.coins > BotCfg.Rich[BotLv] ? 300 : 100;
                         if (U.Chance(BotCfg.Roulette[BotLv]) && p.coins > 600) { if (U.Chance(0.48f)) { p.coins += stake; p.roundEarn += stake; } else p.coins -= stake; }
@@ -644,7 +642,6 @@ namespace Dopamin
                 Sfx.Bad();
                 specIdx = 0;
             }
-            else if (p.isBot && p.betOn == null) BotBet(p);
             CosOnEliminated(p); // 탈락하면 그 자리에서 별조각 정산
             if (Alive().Count <= 1) GameOver();
         }

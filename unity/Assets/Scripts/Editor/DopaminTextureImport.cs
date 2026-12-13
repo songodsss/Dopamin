@@ -13,9 +13,12 @@ namespace Dopamin.EditorTools
         // DNA 카드 앞/뒷면 그림 (Races.cs). 투명 테두리라 알파 유지 + 작게 그려지니 밉맵은 켬
         public static readonly string[] CardTex = { "Assets/Resources/UI/dna_card_front.png", "Assets/Resources/UI/dna_card_back.png" };
 
+        // 판 끝 자랑 카드 그림 (BragCard.cs): 카드 틀·순위 배지·기록 아이콘. 투명 + 원래 크기
+        public const string BragPrefix = "Assets/Resources/UI/brag_";
+
         void OnPreprocessTexture()
         {
-            if (System.Array.IndexOf(CardTex, assetPath) >= 0) { ApplyCard((TextureImporter)assetImporter); return; }
+            if (System.Array.IndexOf(CardTex, assetPath) >= 0 || assetPath.StartsWith(BragPrefix)) { ApplyCard((TextureImporter)assetImporter); return; }
             if (assetPath != HomeBg) return;
             Apply((TextureImporter)assetImporter);
         }

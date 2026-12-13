@@ -26,7 +26,7 @@ namespace Dopamin
 
         // 메시지 종류
         const byte C_HELLO = 1, C_STATE = 2, C_MISSILE = 3, C_REPAIR = 4, C_SELL = 5, C_CLAIM = 6, C_PICK = 7, C_EXPLORE = 8, C_PROFILE = 9, C_RACE = 10, C_REJOIN = 11, C_TRADE = 12, C_LOBBYME = 14, C_LOBBYPOS = 15; // 13 = C_LUCK (Luck.cs)
-        const byte H_LOBBY = 20, H_START = 21, H_SNAP = 22, H_MISSILE = 23, H_METEOR = 24, H_GRANT = 25, H_REJECT = 26, H_PICK = 27, H_GIVE = 28, H_PROFILE = 29, H_TOLOBBY = 30, H_PICKS = 31, H_MIGINFO = 32, H_TRADE = 33, H_LOBBYPOS = 35; // 34 = H_LUCK (Luck.cs)
+        const byte H_LOBBY = 20, H_START = 21, H_SNAP = 22, H_MISSILE = 23, H_METEOR = 24, H_GRANT = 25, H_REJECT = 26, H_PICK = 27, H_GIVE = 28, H_PROFILE = 29, H_TOLOBBY = 30, H_PICKS = 31, H_MIGINFO = 32, H_TRADE = 33, H_LOBBYPOS = 35, H_BACK = 36; // 34 = H_LUCK (Luck.cs), 36 = 끊겼다 돌아온 사람에게 AI가 하던 상태 (NetMigrate.cs)
 
         // 게임 안에서 쓰는 상태
         public static bool Online { get { return I != null && I.inGame; } }
@@ -237,6 +237,7 @@ namespace Dopamin
                     SendLobby(); return;
                 }
                 int slot = roster.FindIndex(r => !r.bot && r.owner == id);
+                if (slot >= 0) roster[slot].owner = ulong.MaxValue; // 끊긴 자리: AI가 대신 하다가 다시 들어오면(C_REJOIN) 돌려줌
                 if (slot >= 0 && Game.I != null) Game.I.NetPlayerLeft(slot, who);
             }
             else HostGone();
@@ -269,6 +270,7 @@ namespace Dopamin
 
             if (!nm.IsHost && nm.IsConnectedClient) wasConnected = true;
             if (!nm.IsHost && wasConnected && !nm.IsListening) { HostGone(); return; }
+            Keys.NetHold = Reconnecting && inGame; // 다시 연결하는 동안 게임 키 막기 (AI가 대신 하는 중)
 
             // 참가자: 연결되면 이름 보내기
             if (registered && !nm.IsHost && nm.IsConnectedClient && !helloSent)
@@ -307,7 +309,7 @@ namespace Dopamin
 
             // 프로필(연구원/탈것/베팅/코인): 바뀌면 보냄
             profileAcc += Time.unscaledDeltaTime;
-            if (profileAcc >= 0.5f)
+            if (profileAcc >= 0.5f && Time.realtimeSinceStartup >= profileHoldUntil) // 다시 연결 직후엔 방장 쪽 상태(H_BACK)를 먼저 받음
             {
                 profileAcc = 0f;
                 for (int i = 0; i < g.players.Count && i < MaxPlayers; i++)
@@ -574,9 +576,11 @@ namespace Dopamin
                 w.WriteValueSafe(seed);
                 w.WriteValueSafe(roster.Count);
                 foreach (var r in roster) { w.WriteValueSafe(r.name, false); w.WriteValueSafe(r.race, false); w.WriteValueSafe(r.bot); w.WriteValueSafe(r.owner); w.WriteValueSafe(r.look ?? "", false); }
+                w.WriteValueSafe(Rules.MyToNet(), false); // 방 규칙 (Rules.cs)
                 ToClients(ref w, NetworkDelivery.ReliableFragmentedSequenced);
             }
             finally { w.Dispose(); }
+            Rules.SetNet(Rules.MyToNet());
             BeginLocal(seed);
         }
 
@@ -665,7 +669,7 @@ namespace Dopamin
 
         public void SendGive(int slot, string k, int n, string note)
         {
-            if (slot < 0 || slot >= roster.Count) return;
+            if (slot < 0 || slot >= roster.Count || roster[slot].owner == ulong.MaxValue) return; // 끊겨서 AI가 하는 자리엔 안 보냄 (NetMigrate.cs)
             var w = W();
             try { w.WriteByteSafe(H_GIVE); w.WriteValueSafe(k, false); w.WriteValueSafe(n); w.WriteValueSafe(note, false); ToClients(ref w, NetworkDelivery.ReliableSequenced, roster[slot].owner); }
             finally { w.Dispose(); }
@@ -716,7 +720,7 @@ namespace Dopamin
 
         public void SendGrant(int slot, int got)
         {
-            if (slot < 0 || slot >= roster.Count) return;
+            if (slot < 0 || slot >= roster.Count || roster[slot].owner == ulong.MaxValue) return; // 끊겨서 AI가 하는 자리엔 안 보냄 (NetMigrate.cs)
             var w = W();
             try { w.WriteByteSafe(H_GRANT); w.WriteValueSafe(got); ToClients(ref w, NetworkDelivery.ReliableSequenced, roster[slot].owner); }
             finally { w.Dispose(); }
@@ -734,7 +738,7 @@ namespace Dopamin
         // 거래: 방장 → 한 참가자
         public void SendTradeTo(int slot, string msg)
         {
-            if (!CanSend || slot < 0 || slot >= roster.Count || roster[slot].bot) return;
+            if (!CanSend || slot < 0 || slot >= roster.Count || roster[slot].bot || roster[slot].owner == ulong.MaxValue) return;
             var w = W(512);
             try { w.WriteByteSafe(H_TRADE); w.WriteValueSafe(msg, false); ToClients(ref w, NetworkDelivery.ReliableSequenced, roster[slot].owner); }
             finally { w.Dispose(); }
@@ -816,7 +820,7 @@ namespace Dopamin
                     case C_EXPLORE: { int idx; r.ReadValueSafe(out idx); g.NetExplored(idx); break; }
                     case C_PROFILE: { string s; r.ReadValueSafe(out s, false); knownProfile[slot] = s; g.NetApplyProfile(slot, s); SendProfile(slot, s, sender); break; }
                     case C_TRADE: { string s; r.ReadValueSafe(out s, false); g.TradeHandle(slot, s); break; } // 거래 (Trade.cs)
-                    case C_LUCK: { string s; r.ReadValueSafe(out s, false); if (!g.LooseFromClient(slot, s)) g.LuckFromClient(slot, s); break; } // 버린 광석 (OreDrop.cs) // 운빨 이벤트 (Luck.cs)
+                    case C_LUCK: { string s; r.ReadValueSafe(out s, false); if (!g.QcFromClient(slot, s) && !g.LooseFromClient(slot, s)) g.LuckFromClient(slot, s); break; } // 버린 광석 (OreDrop.cs) // 운빨 이벤트 (Luck.cs)
                 }
                 return;
             }
@@ -879,6 +883,8 @@ namespace Dopamin
                             r.ReadValueSafe(out e.name, false); r.ReadValueSafe(out e.race, false); r.ReadValueSafe(out e.bot); r.ReadValueSafe(out e.owner); r.ReadValueSafe(out e.look, false);
                             roster.Add(e);
                         }
+                        string rs = ""; try { r.ReadValueSafe(out rs, false); } catch (System.Exception) { rs = ""; } // 방 규칙 (Rules.cs)
+                        Rules.SetNet(rs);
                         BeginLocal(seed);
                         break;
                     }
@@ -891,6 +897,7 @@ namespace Dopamin
                         if (wasIn && g != null) g.NetHostGone(); // 방장 넘기기 뒤 다시 못 들어감
                         break;
                     }
+                case H_BACK: { string bd; r.ReadValueSafe(out bd, false); if (g != null && g.started) g.NetTakeBack(bd); break; } // AI가 하던 내 캐릭터 돌려받기
                 case H_SNAP: if (inGame && g != null && g.started) g.NetReadSnap(ref r); break;
                 case H_MISSILE: { int f, t; bool gd, big, crit; r.ReadValueSafe(out f); r.ReadValueSafe(out t); r.ReadValueSafe(out gd); r.ReadValueSafe(out big); r.ReadValueSafe(out crit); if (g != null && g.started) g.NetMissile(f, t, gd, big, crit); break; }
                 case H_PICK:
@@ -907,7 +914,7 @@ namespace Dopamin
                 case H_METEOR: { Vector3 a, b; bool gold; r.ReadValueSafe(out a); r.ReadValueSafe(out b); r.ReadValueSafe(out gold); if (g != null && g.started) g.StartMeteorAt(a, b, gold); break; }
                 case H_GRANT: { int got; r.ReadValueSafe(out got); if (g != null && g.started) g.NetGranted(got); break; }
                 case H_TRADE: { string s; r.ReadValueSafe(out s, false); if (g != null && g.started) g.TradeOnEvent(s); break; }
-                case H_LUCK: { string s; r.ReadValueSafe(out s, false); if (g != null && g.started && !g.LooseFromHost(s)) g.LuckFromHost(s); break; } // 버린 광석 (OreDrop.cs)
+                case H_LUCK: { string s; r.ReadValueSafe(out s, false); if (g != null && g.started && !g.AiFromHost(s) && !g.QcFromHost(s) && !g.LooseFromHost(s)) g.LuckFromHost(s); break; } // 버린 광석 (OreDrop.cs)
             }
         }
     }

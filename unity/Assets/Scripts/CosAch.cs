@@ -30,12 +30,10 @@ namespace Dopamin
             A("jackpot3", 1, L.T("잭팟 3번"), L.T("잭팟"), 3, s => s.jackpots),
             A("played4", 1, L.T("종족 4개로 해보기"), L.T("종족"), 4, s => s.played.Count),
             A("kills1", 1, L.T("기지 처음 부수기"), L.T("기지"), 1, s => s.kills),
-            A("bets1", 1, L.T("우승자 베팅 맞히기"), L.T("적중"), 1, s => s.betsWon),
             // 은
             A("games25", 2, L.T("25판 하기"), L.T("판"), 25, s => s.games),
             A("wins5", 2, L.T("5번 우승"), L.T("승"), 5, s => s.wins),
             A("kills3", 2, L.T("기지 3개 부수기"), L.T("기지"), 3, s => s.kills),
-            A("bets3", 2, L.T("우승자 베팅 3번 맞히기"), L.T("적중"), 3, s => s.betsWon),
             A("jackpot10", 2, L.T("잭팟 10번"), L.T("잭팟"), 10, s => s.jackpots),
             A("hits30", 2, L.T("미사일 명중 30번"), L.T("명중"), 30, s => s.hits),
             A("allraces", 2, L.T("12종족 모두 해보기"), L.T("종족"), 12, s => s.played.Count),
@@ -46,7 +44,6 @@ namespace Dopamin
             A("comeback1", 3, L.T("기지 체력 30 이하에서 역전 우승"), L.T("번"), 1, s => s.comebacks),
             A("games100", 3, L.T("100판 하기"), L.T("판"), 100, s => s.games),
             A("jackpot30", 3, L.T("잭팟 30번"), L.T("잭팟"), 30, s => s.jackpots),
-            A("bets10", 3, L.T("우승자 베팅 10번 맞히기"), L.T("적중"), 10, s => s.betsWon),
             A("hits100", 3, L.T("미사일 명중 100번"), L.T("명중"), 100, s => s.hits),
             // 전설
             A("wonraces12", 4, L.T("12종족 모두로 1번씩 우승"), L.T("종족"), 12, s => s.wonRaces.Count),

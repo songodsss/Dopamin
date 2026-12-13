@@ -237,7 +237,9 @@ namespace Dopamin
             InitStyles();
             uiScale = Mathf.Clamp(Screen.height / 900f, 0.7f, 2.2f) * Opt.UiSize; // 설정: UI 크기
             GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(uiScale, uiScale, 1f));
-            if (!started) { if (OnlinePicking) DrawOnlinePick(); else if (atHome) { if (!settingsOpen || cosOpen) DrawHome(); } else DrawSoloPick(); if (keyMenuOpen) DrawKeySettings(); else if (settingsOpen) DrawSettings(); return; }
+            if (!started) { if (rulesOpen) { DrawRules(); return; } if (OnlinePicking) DrawOnlinePick(); else if (atHome) { if (!settingsOpen || cosOpen) DrawHome(); } else DrawSoloPick(); if (keyMenuOpen) DrawKeySettings(); else if (settingsOpen) DrawSettings(); return; }
+            if (bugShotFrames > 0) return; // 버그 신고: 메뉴 빼고 화면 찍는 중 (BugReport.cs)
+            if (photoOn) { DrawPhoto(); return; } // 사진 모드: 글씨 전부 숨김 (PhotoMode.cs)
             if (LaunchOn) { DrawLaunchSeq(); return; } // 출발 장면 (LaunchSeq.cs)
             if (CeremonyOn && !keyMenuOpen && !settingsOpen) { DrawCeremony(); return; } // 판 끝 시상식 (Ceremony.cs)
             if (WinCamOn && !menuOpen && !keyMenuOpen && !settingsOpen) { DrawJuiceOverlay(); DrawWinCam(); return; } // 우승자 기지 비추기 (KillCam.cs)
@@ -249,6 +251,7 @@ namespace Dopamin
                 return;
             }
             DrawLabels();
+            DrawQuickChat(); // 빠른 채팅 말풍선/목록/휠 (QuickChat.cs)
             DrawHUD();
             DrawResearcherHUD();
             DrawRaceHUD();
@@ -263,7 +266,8 @@ namespace Dopamin
             DrawTradeHUD(); // 거래 안내/신청 알림 (Trade.cs)
             DrawTutorial(); // 첫 판 튜토리얼 (Tutorial.cs)
             if (me.dead && !panelOpen && !gameOver) DrawSpectate();
-            if (menuOpen && !panelOpen && !keyMenuOpen && !settingsOpen) DrawPauseMenu();
+            if (menuOpen && !panelOpen && !keyMenuOpen && !settingsOpen && !bugOpen) DrawPauseMenu();
+            if (bugOpen && !keyMenuOpen && !settingsOpen) DrawBug(); // 버그 신고 (BugReport.cs)
             DrawJuiceOverlay();
             if (keyMenuOpen) DrawKeySettings();
             else if (settingsOpen) DrawSettings(); // 설정 창 (GameSettings.cs)
@@ -325,7 +329,7 @@ namespace Dopamin
             foreach (var p in list)
             {
                 Fill(new Rect(br.x + 14, by + 4, 12, 12), p.race.col, 6f);
-                GUI.Label(new Rect(br.x + 34, by, 170, 22), p.name + (p.isBot ? "" : " ★") + " <size=12><color=" + Hx(CDim) + ">" + p.race.abil + "</color></size>", sLabel);
+                GUI.Label(new Rect(br.x + 34, by, 170, 22), p.name + (p.netAi ? " <size=12>(AI)</size>" : p.isBot ? "" : " ★") + " <size=12><color=" + Hx(CDim) + ">" + p.race.abil + "</color></size>", sLabel);
                 GUI.Label(new Rect(br.x + 150, by, 106, 22), p.dead ? "<color=" + Hx(CBad) + L.T(">탈락</color>") : "<b>" + p.baseHP + "</b>", St(sLabel, align: TextAnchor.UpperRight));
                 Bar(new Rect(br.x + 34, by + 25, 222, 4), p.baseHP / (float)Cfg.BaseHP, p.baseHP < Cfg.BaseHP * 0.4f ? CBad : CGood);
                 if (intel && p != me && !p.dead)
@@ -458,6 +462,7 @@ namespace Dopamin
         // ---------- 패널 ----------
         void DrawPanel()
         {
+            if (panel != PanelType.RoundEnd && bragOpen) CloseBragCard(); // 자랑 카드 보던 중 방장이 다시 시작 등
             if (panel == PanelType.RoundEnd) { DrawResultScreen(); return; } // 판 끝 결과 창 (ResultScreen.cs)
             if (panel == PanelType.Merchant) { DrawMerchantWindow(); return; } // 상인 가게 창 (ShopWindow.cs)
             if (panel == PanelType.Slot && SlotArtReady()) { DrawSlotWindow(); return; } // 광산 슬롯 전체 화면 (SlotWindow.cs)
@@ -516,10 +521,11 @@ namespace Dopamin
 
         void DrawLounge()
         {
-            Header(L.T("베팅 라운지"), L.T("대기 이주민들의 내기판 · 누가 끝까지 버틸까?   ") + CoinsLine());
+            Header(L.T("베팅 라운지"), L.T("대기 이주민들의 내기판   ") + CoinsLine());
             GUILayout.BeginHorizontal();
-            string[] tabs = { L.T("룰렛"), L.T("주사위"), L.T("우승자 베팅") };
-            for (int i = 0; i < 3; i++) if (Btn(tabs[i], !loungeBusy, loungeTab == i)) { loungeTab = i; loungeMsg = ""; }
+            string[] tabs = { L.T("룰렛"), L.T("주사위") }; // 우승자 베팅은 없앰 (유저 2026-12-13)
+            if (loungeTab > 1) loungeTab = 0;
+            for (int i = 0; i < 2; i++) if (Btn(tabs[i], !loungeBusy, loungeTab == i)) { loungeTab = i; loungeMsg = ""; }
             GUILayout.EndHorizontal();
             GUILayout.BeginHorizontal();
             GUILayout.Label(L.T("건 금액"), sLabel, GUILayout.Width(70));
@@ -551,23 +557,6 @@ namespace Dopamin
                 if (Btn(L.T("딱 7 ×5"), !loungeBusy)) DoDice("seven");
                 if (Btn(L.T("높음 8~12 ×2.2"), !loungeBusy)) DoDice("high");
                 GUILayout.FlexibleSpace(); GUILayout.EndHorizontal();
-            }
-            else
-            {
-                var alive = Alive();
-                int mul = Mathf.Max(2, alive.Count);
-                GUILayout.Label(L.T("<b>마지막까지 살아남을 사람</b>을 맞히면 건 돈 × <b>") + mul + L.T("</b> (지금 남은 기지 수). 한 판에 한 번, 탈락해도 걸 수 있어요."), sLabel);
-                if (me.betOn != null) GUILayout.Label(me.betOn + L.T("에게 ") + me.betAmt + L.T("코인 걸었어요 (맞히면 ×") + me.betMul + ")", sCenter);
-                else
-                {
-                    GUILayout.BeginHorizontal();
-                    foreach (var q in alive)
-                        if (Btn((q == me ? L.T("나") : q.name) + L.T(" (체력 ") + q.baseHP + ")", me.coins > 0 && alive.Count >= 2))
-                            PlaceBet(me, q, Mathf.Min(betAmt, me.coins));
-                    GUILayout.EndHorizontal();
-                }
-                var others = players.FindAll(q => q != me && q.betOn != null);
-                if (others.Count > 0) GUILayout.Label(L.T("베팅한 사람: ") + string.Join(", ", others.ConvertAll(q => q.name)) + L.T(" · 누구한테 걸었는지는 말로 떠보세요."), sSmall);
             }
         }
     }

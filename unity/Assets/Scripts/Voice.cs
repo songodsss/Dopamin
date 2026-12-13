@@ -11,6 +11,7 @@ namespace Dopamin
     //   무전 상대의 목소리는 그 사람 귀에만 들리고, 상대 주변 사람에겐 안 들림
     // - 전체 방송(기본 G, 누르는 동안). 키는 Keys.cs "음성" 묶음에서 바꿀 수 있음: 모두에게 들림
     // - 탈락한 사람: 살아 있는 사람에겐 안 들림. 탈락한 사람끼리는 V/G로 대화 가능, 주변 소리는 카메라 위치에서 들음
+    //   살아 있는 사람 목소리는 들림: 관전 카메라 주변 근접 음성 + 모든 무전/방송 (남의 1:1 무전도 엿들을 수 있음)
     //
     // 원리: 채널 2개에 모두 들어감
     //   near  = 위치 채널(근접). 평소엔 여기로만 말함
@@ -344,7 +345,8 @@ namespace Dopamin
             if (a.Length != 4 || a[0] != "R" || !int.TryParse(a[1], out from) || !int.TryParse(a[2], out to) || !int.TryParse(a[3], out mode)) return;
             if (from == MySlot) return;
             bool imDead = Game.I != null && Game.I.me != null && Game.I.me.dead;
-            bool forMe = mode != 0 && (to == MySlot || (to == TO_ALL && !imDead) || (to == TO_DEAD && imDead));
+            // 탈락자는 살아 있는 사람의 무전/방송도 전부 들음 (유저 2026-12-13: 관전 재미). 탈락자 목소리는 여전히 살아 있는 사람에게 안 들림
+            bool forMe = mode != 0 && (imDead || to == MySlot || to == TO_ALL);
             if (forMe)
             {
                 Incoming inc;
@@ -434,7 +436,7 @@ namespace Dopamin
 
         void OnGUI()
         {
-            if (st == St.Off || Game.I == null || !Game.I.started || Game.I.me == null) return;
+            if (st == St.Off || Game.I == null || !Game.I.started || Game.I.me == null || Game.HideAllUI) return;
             Styles();
             GUI.depth = -5;
             float sc = Mathf.Clamp(Screen.height / 900f, 0.7f, 2.2f);

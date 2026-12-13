@@ -29,7 +29,7 @@ namespace Dopamin
         public int o2packs;     // 산소팩
         public Miner revenge;   // 정보 연구원: 나를 쏜 사람 (보통 미사일을 이 사람에게 지정해서 쏠 수 있음)
         public int MissileStock { get { return missiles + bigMissiles + tMissiles; } }
-        public int TMissileCost { get { return Mathf.RoundToInt(ShopCfg.TMissileCost * (MissileCost / (float)Cfg.MissileCost) / 10f) * 10; } } // 포병·소라 할인 같이
+        public int TMissileCost { get { return Mathf.RoundToInt(ShopCfg.TMissileCost * Rules.PriceMul * (MissileCost / (float)Cfg.MissileCost) / 10f) * 10; } } // 포병·소라 할인 같이
         // 소라족 단골 흥정: 상인 가게 물건 전부 할인 (Abil.ShellShop)
         public float ShopMul { get { return Is("shell") ? Abil.ShellShop : 1f; } }
         public int Disc(int baseCost) { return Mathf.RoundToInt(baseCost * ShopMul / 10f) * 10; }

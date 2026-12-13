@@ -1679,3 +1679,95 @@ m · 비행 	m · flight
 손에 든 광석 버리기 (Ctrl 같이 = 전부)	Drop held ore (with Ctrl = all)
 가방이 꽉 차서 	Bag full: 
 개가 바닥에 떨어졌어요! (아무나 주울 수 있어요)	 fell on the floor! (anyone can pick it up)
+
+# 방 규칙 (Rules.cs) / 빠른 채팅 (QuickChat.cs) / 사진 모드 (PhotoMode.cs) / 끊기면 AI (NetAi.cs, NetMigrate.cs) / 버그 신고 (BugReport.cs)
+  <color=#7dd8ff>(시간 멈춤)</color>	  <color=#7dd8ff>(time frozen)</color>
+ · 광석 +	 · Ore +
+ · 미니게임 없음	 · No minigames
+ · 미사일 	 · Missiles 
+ · 시작 코인 	 · Starting coins 
+ · 코인 	 · Coins 
+ 님 연결이 끊겼어요. 돌아올 때까지 AI가 대신 해요	 lost connection. AI plays for them until they return
+ 님이 돌아왔어요!	 is back!
+1등 같이 쏘자!	Let's all hit 1st place!
+</b>\n<size=15>게임은 계속 돌아가요. 연결되면 AI가 하던 걸 그대로 이어받아요</size>	</b>\n<size=15>The game keeps going. When you reconnect, you take over from the AI</size>
+WASD 이동 · 마우스 시점 · Space/Ctrl 위아래 · Shift 빠르게 · 휠 줌\n클릭/Enter 찍기 · F 시간 멈춤(혼자) · H 안내 숨기기 · P/Esc 끝	WASD move · Mouse look · Space/Ctrl up/down · Shift fast · Wheel zoom\nClick/Enter shoot · F freeze time (solo) · H hide help · P/Esc exit
+거래할래?	Wanna trade?
+고마워!	Thanks!
+기본으로	Reset
+기지 체력	Base HP
+길게 300	Long 300
+나 쏘지 마!	Don't shoot me!
+다시 연결됐어요! AI가 하던 걸 이어받아요	Reconnected! You take over from the AI
+다시 연결됐어요. 게임 계속!	Reconnected. Game on!
+마우스로\n고르고 떼기	Move mouse,\nthen release
+무슨 일이 있었는지 적어 주세요 (어디서, 뭘 하다가). 화면 사진과 로그는 자동으로 같이 저장돼요.	Tell us what happened (where, what you were doing). A screenshot and logs are saved automatically.
+미니게임	Minigames
+미사일 값	Missile price
+미안해…	Sorry…
+방 규칙	Room rules
+방 규칙 *	Room rules *
+방 규칙: 기지 체력 	Room rules: Base HP 
+버그 신고	Report a bug
+보내기	Send
+보내기 실패 (파일은 저장됐어요): 	Send failed (file was saved): 
+보내는 중…	Sending…
+보냈어요! 고마워요	Sent! Thank you
+보통 200	Normal 200
+비싸게	Expensive
+빠른 채팅 휠 (꾹 누르고 마우스로 고르기)	Quick chat wheel (hold, pick with mouse)
+사진 모드	Photo mode
+사진 모드 켜기/끄기	Photo mode on/off
+시작 코인	Starting coins
+싸게	Cheap
+연결이 끊겼어요. 다시 연결하는 중 (그동안 내 캐릭터는 AI가 대신 해요)	Connection lost. Reconnecting (AI plays your character meanwhile)
+온라인에서는 시간을 멈출 수 없어요	Can't freeze time online
+원래 방에 다시 연결 중	Reconnecting to your room
+유성 떨어진다!	Meteor incoming!
+잭팟 터졌다!	JACKPOT!
+저장 실패: 	Save failed: 
+저장하기	Save
+저장했어요! '폴더 열기'로 파일을 보내 주세요	Saved! Use 'Open folder' to send us the files
+조금 있다가 다시 말할 수 있어요	You can talk again in a moment
+좋아, 약속!	Deal, promise!
+짧게 100	Short 100
+짧게 한 판 하고 싶으면 기지 체력 100 + 시작 코인 2000 추천. 온라인은 방장 규칙을 모두 같이 써요.	For a quick game try Base HP 100 + starting coins 2000. Online, everyone uses the host's rules.
+찰칵! 저장: 	Click! Saved: 
+폴더 열기	Open folder
+# 일일 미션 (Daily.cs) / 방 코드 가리기 (MothershipLobby.cs)
+ · 별조각 +	 · Star shards +
+가리기	Hide
+광산 슬롯 25번 돌리기	Spin the mine slot 25 times
+광산 슬롯 잭팟 1번 터뜨리기	Hit 1 jackpot on the mine slot
+광석 3,000코인어치 팔기	Sell 3,000 coins' worth of ore
+다른 광부와 거래 1번	Trade with another miner once
+미사일 2번 맞히기	Land 2 missile hits
+미사일 3번 쏘기	Fire 3 missiles
+보기	Show
+분	m
+빠른 채팅 5번 하기	Use quick chat 5 times
+상대 기지 1개 부수기	Destroy 1 enemy base
+새 미션까지 	New missions in 
+시간 	h 
+오늘 미션 전부 완료! 보너스 별조각 +	All of today's missions done! Bonus star shards +
+오늘의 미션	Today's missions
+운석 8개 줍기	Pick up 8 meteor ores
+일일 미션 완료! 	Daily mission complete! 
+판 2번 끝까지 하기	Finish 2 games
+# 우승자 베팅 없앰 (2026-12-13)
+, 0이 되면 탈락 (그 뒤엔 관전)\n\n	, eliminated at 0 (then you spectate)\n\n
+대기 이주민들의 내기판   	Waiting migrants' betting den   
+명예의 전당	Hall of Fame
+탈락하면 끝날 때까지 관전해요 (Tab으로 사람 바꾸기).\n\n	Once eliminated, you spectate until the end (Tab to switch players).\n\n
+협상할 때 표정 숨기기	Hide your face while negotiating
+# 판 끝 자랑 카드 (BragCard.cs)
+적응 기록	Adaptation record
+잭팟 횟수	Jackpots
+미사일 명중	Missile hits
+부순 기지	Bases destroyed
+버틴 시간	Survived
+받은 별조각	Star shards
+저장했어요: 	Saved: 
+저장하지 못했어요	Couldn't save
+자랑 카드	Brag card
+정착권 획득!	Settlement won!
