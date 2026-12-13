@@ -15,8 +15,8 @@ namespace Dopamin
         public static readonly string[] Descs =
         {
             L.T("천천히 생각하고 미사일을 늦게·가끔 쏴요. 처음 하는 사람에게 추천"),
-            L.T("적당히 잘해요. 맞으면 복수하고 종족 능력도 써요"),
-            L.T("빠르고 계산적이에요. 약한 기지를 마무리하고 1등을 견제해요"),
+            L.T("광산에서 꾸준히 벌고, 맞으면 복수해요. 종족 능력도 써요"),
+            L.T("쉬지 않고 벌고 시세를 봐서 팔아요. 지정 미사일로 1등을 견제하고 약한 기지를 마무리해요"),
         };
         public static readonly float[] NapMin = { 1.6f, 0.3f, 0f };     // 일 하나 끝내고 멍때리는 시간(초)
         public static readonly float[] NapMax = { 4.0f, 1.0f, 0.25f };
@@ -24,11 +24,23 @@ namespace Dopamin
         public static readonly float[] FireChance = { 0.5f, 0.85f, 1f }; // 코인 모이면 미사일 쏠 확률
         public static readonly float[] MeteorChance = { 0.3f, 0.55f, 0.85f }; // 유성 떨어지면 주우러 갈 확률
         public static readonly float[] SellRatio = { 0.75f, 0.93f, 1.0f };  // 시세가 기본값의 이 배 이상이면 "팔 만함"
-        public static readonly float[] Revenge = { 0f, 0.4f, 0.5f };        // 나를 친 사람에게 되갚을 확률
+        public static readonly float[] Revenge = { 0f, 0.5f, 0.8f };        // 나를 친 사람에게 되갚을 확률
         public static readonly float[] DrillSpeed = { 0.7f, 0.9f, 1f };      // 봇 드릴 캐는 속도 (DrillMine.cs)
         public static readonly float[] GachaChance = { 0.35f, 0.6f, 0.75f }; // 코인 있으면 연구소 뽑기 갈 확률
         public static readonly int[] Rich = { 3500, 3000, 2600 };           // 이보다 많으면 뭐라도 씀 (미사일 > 뽑기 > 베팅). 미사일 1500·큰 미사일 5000 기준
         public static readonly bool[] Scanner = { false, true, true };      // 상인에서 유성 스캐너 살지
+        // ---- 2026-12-12 봇 강화 ("운빨 미사일 아니면 다 이기기 쉽고, 돈도 잘 못 범") ----
+        // 예전 봇: 드릴 충전(5칸)을 다 쓰면 광산을 나가서 황무지를 돌아다님 → 그동안 충전이 꽉 차서 놀고, 사람보다 수입이 훨씬 적었음
+        public static readonly bool[] CampMine = { false, true, true };     // 광산에 눌러앉아 충전되는 대로 계속 돌림
+        public static readonly float[] CampStay = { 0f, 18f, 30f };         // 충전 기다리며 광산에 머무는 최대 시간(초). 지나면 다시 생각
+        public static readonly float[] ExploreCamp = { 0.55f, 0.15f, 0.1f }; // 광산에 있다가 탐사 지점 갈 확률 (다시 생각할 때마다)
+        public static readonly bool[] SmartSell = { false, true, true };    // 시세 나쁜 광석은 들고 있다가 오르면 팔기 (가방 반은 비워 둠)
+        public static readonly float[] Roulette = { 0.35f, 0.15f, 0f };     // 라운지에서 룰렛 돌릴 확률 (코인만 새어 나감)
+        public static readonly float[] BetChance = { 0.3f, 0.12f, 0.08f };  // 라운지 갈 확률
+        public static readonly float[] Aimed = { 0f, 0.5f, 0.85f };         // 미사일 살 때 지정 미사일(상대 고름)을 고를 확률
+        public static readonly int[] O2Packs = { 0, 1, 2 };                 // 산소팩 들고 다니는 수 (멀리서 산소 떨어지면 바로 씀)
+        public static readonly int[] StoreGo = { 999, 14, 8 };              // 채굴 연구원 기지 창고가 이만큼 쌓이면 가지러 감
+        public static readonly float[] Threat = { 0f, 1.2f, 2.2f };         // 지정 미사일: 많이 번 사람(1등)을 노리는 정도
         public const float TutorialHold = 480f; // 튜토리얼 중엔 봇이 이 시간(초) 전엔 미사일 안 쏨
     }
 
@@ -107,24 +119,58 @@ namespace Dopamin
                     p.ai = new BotAI { s = "meteorWait", tx = to.x + U.R(-6, 6), tz = to.z + U.R(-6, 6) };
         }
 
-        // 미사일 대상 고르기
+        // 미사일 대상 고르기 (지정 미사일·정보 연구원 반격에 씀. 보통/큰 미사일은 규칙대로 랜덤)
+        // 쉬움: 아무나. 보통/어려움: 상대마다 점수를 매겨 뽑음
+        //  - 많이 번 사람(경제 1등)일수록 ↑ → 잘하는 사람이 견제받음 (사람이든 봇이든 똑같이)
+        //  - 한두 방이면 끝나는 기지 ↑ (마무리)
+        //  - 최근 2분 안에 나를 친 사람 ↑ (복수)
+        //  - 방어막 켜진 기지 ↓
         Miner BotTarget(Miner p, List<Miner> opp)
         {
             int lv = BotLv;
             if (lv == 0) return U.Pick(opp);
             int dmg = Cfg.Dmg(gameT);
-            // 복수: 최근 2분 안에 나를 친 사람
-            if (p.lastHitBy != null && !p.lastHitBy.dead && opp.Contains(p.lastHitBy) && gameT - p.lastHitAt < 120f && U.Chance(BotCfg.Revenge[lv])) return p.lastHitBy;
-            if (lv == 2)
+            float maxEarn = 1f; foreach (var q in opp) maxEarn = Mathf.Max(maxEarn, q.roundEarn + q.coins * 0.5f);
+            var w = new Dictionary<Miner, float>();
+            foreach (var q in opp)
             {
-                // 한두 방이면 끝나는 기지 마무리
-                Miner low = Weakest(opp);
-                if (low.baseHP <= dmg * 2) return low;
-                // 1등 견제 (코인+체력 점수)
-                if (U.Chance(0.45f)) { Miner lead = opp[0]; foreach (var q in opp) if (q.Score > lead.Score) lead = q; return lead; }
+                float v = 1f;
+                v += BotCfg.Threat[lv] * (q.roundEarn + q.coins * 0.5f) / maxEarn;            // 경제 1등 견제
+                if (q.baseHP <= dmg * 2) v += lv == 2 ? 3f : 1.2f;                         // 마무리
+                else v += (1f - q.baseHP / (float)Cfg.BaseHP) * (lv == 2 ? 1.2f : 0.6f);   // 많이 깎인 기지
+                if (q == p.lastHitBy && gameT - p.lastHitAt < 120f) v += BotCfg.Revenge[lv] * 3f; // 복수
+                if (q.shield) v *= 0.5f;
+                w[q] = v * v; // 차이를 더 뚜렷하게
             }
-            if (U.Chance(0.3f)) return Weakest(opp);
-            return U.Pick(opp);
+            float tot = 0f; foreach (var kv in w) tot += kv.Value;
+            float r = U.R(0f, tot);
+            foreach (var kv in w) { r -= kv.Value; if (r <= 0f) return kv.Key; }
+            return opp[opp.Count - 1];
+        }
+
+        // 봇 산소팩: 멀리서 산소가 모자라면 집에 가는 대신 씀 (보통·어려움)
+        bool BotUseO2Pack(Miner p)
+        {
+            if (p.o2packs <= 0 || BotLv == 0) return false;
+            if (DxzO(p, p.site.pos.x, p.site.pos.z) < 30f) return false; // 집 가까우면 그냥 집으로
+            UseO2Pack(p);
+            return true;
+        }
+
+        // 봇 똑똑하게 팔기: 시세 좋은 것부터 팔고, 나쁜 건 들고 있다가 오르면 팖. 단, 가방 반은 비워서 계속 캘 수 있게
+        int BotSmartSell(Miner p, bool all)
+        {
+            int tot = 0;
+            var ks = new List<string>();
+            foreach (var o in DB.Ores) if (p.Get(o.id) > 0) ks.Add(o.id);
+            ks.Sort((a, b) => (market.m[b].price / DB.Ore(b).basePrice).CompareTo(market.m[a].price / DB.Ore(a).basePrice));
+            foreach (var k in ks)
+            {
+                bool keep = !all && k != "stone" && !GoodPrice(p, k) && p.BagCount() <= p.cap * 0.5f;
+                if (keep) continue;
+                tot += market.Sell(p, k, p.Get(k));
+            }
+            return tot;
         }
 
         // 기지 맞았을 때 (방장/혼자 쪽에서 부름)
