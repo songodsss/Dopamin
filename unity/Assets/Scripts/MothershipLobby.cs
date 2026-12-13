@@ -542,6 +542,8 @@ namespace Dopamin
                 for (int b = 0; b <= maxB; b++) if (Btn(b.ToString(), true, net.botCount == b, GUILayout.Width(40), GUILayout.Height(32))) net.SetBots(b);
                 GUILayout.Space(16);
                 if (net.botCount > 0) BotLvButtons(32); // 봇 난이도 (방장 컴퓨터가 봇을 움직임, Bots.cs)
+                GUILayout.Space(12);
+                RulesButton(32); // 방 규칙 (Rules.cs)
                 GUILayout.FlexibleSpace();
                 GUILayout.EndHorizontal();
             }
@@ -660,6 +662,8 @@ namespace Dopamin
             for (int b = 1; b <= 5; b++) if (Btn(b.ToString(), true, botCount == b, GUILayout.Width(40), GUILayout.Height(32))) { botCount = b; Sfx.Tick(); }
             GUILayout.Space(16);
             BotLvButtons(32); // 봇 난이도 (Bots.cs)
+            GUILayout.Space(12);
+            RulesButton(32); // 방 규칙 (Rules.cs)
             GUILayout.FlexibleSpace();
             GUILayout.EndHorizontal();
             GUILayout.Label("<color=" + Hx(CDim) + L.T(">나 + 컴퓨터 ") + botCount + L.T("명 · ") + BotCfg.Descs[BotLv] + L.T(" · 출발하면 이번 판 변신 DNA를 골라요 (") + (int)Abil.PickTime + L.T("초)</color>"), new GUIStyle(sSmall) { wordWrap = false });

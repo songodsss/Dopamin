@@ -176,7 +176,7 @@ namespace Dopamin
         {
             string force = null;
             if (HtCfg.TestKey && !Net.Online && htPhase == 0 && !gameOver && Input.GetKeyDown(KeyCode.F8)) { force = HtCfg.Games[htTestIdx++ % HtCfg.Games.Length]; }
-            if (htPhase != 0 || Net.IsClientOnly || gameOver || KillCamOn || (gameT < HtCfg.NextAt(htLastAt) && force == null)) return;
+            if (htPhase != 0 || Net.IsClientOnly || gameOver || KillCamOn || (!Rules.Minigames && force == null) || (gameT < HtCfg.NextAt(htLastAt) && force == null)) return;
             var alive = Alive();
             if (alive.Count < 2) { htLastAt = gameT; return; }
             string g = force ?? HtPickGame();

@@ -255,6 +255,8 @@ namespace Dopamin
                 GUILayout.BeginHorizontal(); GUILayout.FlexibleSpace();
                 BotLvButtons(32);
                 GUILayout.Space(12);
+                RulesButton(32); // 방 규칙 (Rules.cs)
+                GUILayout.Space(12);
                 GUILayout.Label("<color=" + Hx(CDim) + ">" + BotCfg.Descs[BotLv] + "</color>", St(sSmall, 0, null, false), GUILayout.Height(32));
                 GUILayout.FlexibleSpace(); GUILayout.EndHorizontal();
             }

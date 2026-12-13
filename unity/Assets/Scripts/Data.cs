@@ -7,8 +7,8 @@ namespace Dopamin
     public static class Cfg
     {
         // 시간제한 없음: 기지 체력 0 = 탈락, 마지막까지 기지가 남은 사람이 승리
-        public const int BaseHP = 200;
-        public const int StartCoins = 500;
+        public static int BaseHP { get { return Rules.HP; } } // 방 규칙 (Rules.cs): 100/200/300, 기본 200
+        public static int StartCoins { get { return Rules.StartCoins; } } // 방 규칙: 500/2000/5000, 기본 500
         public const int BagCap = 32; // 가방 뽑기(큰 가방 +8)를 없애고 기본칸을 늘림 (유저 결정 2026-12-07)
 
         // 산소 (초당)
@@ -18,9 +18,9 @@ namespace Dopamin
         public const float O2Charge = 30f;
         public const float O2Penalty = 15f; // 바닥나면 기지로 텔레포트 + 이 시간(초) 동안 못 움직임
 
-        public const int MissileCost = 1500;   // 유저 결정 2026-12-07 (900 → 1500)
+        public static int MissileCost { get { return Rules.Price(1500); } } // 방 규칙 미사일 값 ×0.7/×1/×1.5.   // 유저 결정 2026-12-07 (900 → 1500)
         public const int MissileDmg = 10;      // 기지 체력 200 → 20방
-        public const int BigMissileCost = 5000; // 큰 미사일 (유저 결정 2026-12-07). 같은 쿨타임 공유
+        public static int BigMissileCost { get { return Rules.Price(5000); } } // 방 규칙 미사일 값 적용. // 큰 미사일 (유저 결정 2026-12-07). 같은 쿨타임 공유
         public const int BigMissileMul = 3;     // 큰 미사일 피해 = 보통 × 3 (-30)
         public const float MissileCool = 20f;  // 한 사람이 다시 쏘려면 기다리는 시간(초). 40초는 너무 길다고 해서 20초 (2026-12-07). 미사일값(1500)이 커서 보통은 돈이 먼저 막힘
         // 기지 수리는 없앰 (유저 결정 2026-12-07: 수리 때문에 판이 안 끝남). 깎인 체력은 돌아오지 않음

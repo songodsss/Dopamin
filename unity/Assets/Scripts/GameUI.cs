@@ -237,7 +237,7 @@ namespace Dopamin
             InitStyles();
             uiScale = Mathf.Clamp(Screen.height / 900f, 0.7f, 2.2f) * Opt.UiSize; // 설정: UI 크기
             GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(uiScale, uiScale, 1f));
-            if (!started) { if (OnlinePicking) DrawOnlinePick(); else if (atHome) { if (!settingsOpen || cosOpen) DrawHome(); } else DrawSoloPick(); if (keyMenuOpen) DrawKeySettings(); else if (settingsOpen) DrawSettings(); return; }
+            if (!started) { if (rulesOpen) { DrawRules(); return; } if (OnlinePicking) DrawOnlinePick(); else if (atHome) { if (!settingsOpen || cosOpen) DrawHome(); } else DrawSoloPick(); if (keyMenuOpen) DrawKeySettings(); else if (settingsOpen) DrawSettings(); return; }
             if (LaunchOn) { DrawLaunchSeq(); return; } // 출발 장면 (LaunchSeq.cs)
             if (CeremonyOn && !keyMenuOpen && !settingsOpen) { DrawCeremony(); return; } // 판 끝 시상식 (Ceremony.cs)
             if (WinCamOn && !menuOpen && !keyMenuOpen && !settingsOpen) { DrawJuiceOverlay(); DrawWinCam(); return; } // 우승자 기지 비추기 (KillCam.cs)

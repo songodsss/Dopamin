@@ -574,9 +574,11 @@ namespace Dopamin
                 w.WriteValueSafe(seed);
                 w.WriteValueSafe(roster.Count);
                 foreach (var r in roster) { w.WriteValueSafe(r.name, false); w.WriteValueSafe(r.race, false); w.WriteValueSafe(r.bot); w.WriteValueSafe(r.owner); w.WriteValueSafe(r.look ?? "", false); }
+                w.WriteValueSafe(Rules.MyToNet(), false); // 방 규칙 (Rules.cs)
                 ToClients(ref w, NetworkDelivery.ReliableFragmentedSequenced);
             }
             finally { w.Dispose(); }
+            Rules.SetNet(Rules.MyToNet());
             BeginLocal(seed);
         }
 
@@ -879,6 +881,8 @@ namespace Dopamin
                             r.ReadValueSafe(out e.name, false); r.ReadValueSafe(out e.race, false); r.ReadValueSafe(out e.bot); r.ReadValueSafe(out e.owner); r.ReadValueSafe(out e.look, false);
                             roster.Add(e);
                         }
+                        string rs = ""; try { r.ReadValueSafe(out rs, false); } catch (System.Exception) { rs = ""; } // 방 규칙 (Rules.cs)
+                        Rules.SetNet(rs);
                         BeginLocal(seed);
                         break;
                     }

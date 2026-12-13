@@ -442,6 +442,7 @@ namespace Dopamin
             meteorAt = U.R(30f, 60f);
             CosSetupMatch(); // 꾸미기: 모자/얼굴/스킨/기지 색/깃발
             Toast(L.T("적응 테스트 시작! 상대 기지를 전부 부수고 끝까지 버티면 정착권 획득"), 2);
+            var rsum = Rules.Summary(); if (rsum != null) Toast(rsum, 0); // 방 규칙이 기본이 아니면 알려 줌 (Rules.cs)
             Sfx.Win();
             Toast(me.race.name + L.T("으로 변신 완료! 능력: ") + me.race.abil, 2);
             Toast(L.T("광산에서 슬롯을 돌려 광석을 캐 보세요 (E)"));
