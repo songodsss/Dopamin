@@ -168,6 +168,22 @@ namespace Dopamin
         }
         public static void Pair() { Play(Notes("pair", new[] { 784f, 1175f }, 0.08f, 0.25f, 1, 0.16f), 0.8f); }
         public static void ReelStop(int i) { Tone(220f - i * 25f, 0.09f, 3, 0.9f, -120f); Tone(1400f, 0.015f, 1, 0.15f); }
+        // ---------- 슬롯 연출용 (SlotFx.cs) ----------
+        public static void Lever() { Tone(175f, 0.16f, 2, 0.55f, -70f); Tone(1200f, 0.02f, 1, 0.2f); }
+        public static void BigStop() { Tone(100f, 0.28f, 3, 1f, -40f); SmallBoom(0.35f); }
+        public static void Reach()
+        {
+            Play(Notes("reach", new[] { 523f, 659f, 784f, 1047f, 784f, 1047f, 1319f }, 0.06f, 0.5f, 2, 0.11f), 0.9f);
+            Play(Sparkle("reachs", 0.8f, 10), 0.6f);
+        }
+        public static void NearMiss() { Play(Notes("nearmiss", new[] { 392f, 370f, 349f, 311f }, 0.15f, 0.45f, 3, 0.28f), 0.85f); }
+        static float Thump(float t, float at)
+        {
+            float lt = t - at;
+            if (lt < 0f || lt > 0.18f) return 0f;
+            return Mathf.Sin(lt * Mathf.PI * 2f * (66f - lt * 110f)) * Mathf.Exp(-lt * 20f) * Mathf.Min(1f, lt * 400f) * 0.9f;
+        }
+        public static void Heartbeat(float vol = 1f) { Play(Gen("heart", 0.45f, (i, t) => Thump(t, 0f) + Thump(t, 0.17f) * 0.7f), vol); } // 두근
         public static void Collect() { Play(Notes("collect", new[] { 988f, 1175f, 1319f, 1568f }, 0.05f, 0.15f, 1, 0.12f), 0.7f); }
         public static void Reveal(int grade)
         {

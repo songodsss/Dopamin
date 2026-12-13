@@ -13,7 +13,6 @@ namespace Dopamin
         int panelOpenedFrame;
 
         // 슬롯
-        string[] reelShown = { "cu", "ag", "au" };
         string[] slotRes;
         bool slotSpinning;
         float slotT;
@@ -42,7 +41,7 @@ namespace Dopamin
         public void ClosePanel(bool force = false)
         {
             if (!force && (slotSpinning || enhSpin || loungeBusy || resSpin)) return;
-            if (force) { slotSpinning = false; enhSpin = false; loungeBusy = false; resSpin = false; }
+            if (force) { if (slotSpinning) SlotAbort(); slotSpinning = false; enhSpin = false; loungeBusy = false; resSpin = false; }
             if (!force && panel == PanelType.RoundEnd) return;
             panel = PanelType.None;
         }
@@ -57,28 +56,11 @@ namespace Dopamin
             {
                 if ((Keys.EscDown(true) && !Keys.Capturing) || (Keys.Down("interact") && panel != PanelType.Lounge)) ClosePanel();
                 else if (panel == PanelType.Slot && Keys.Down("spin")) DoSpin();
+                else if (panel == PanelType.Merchant && merchTab == 0 && Keys.Down("sellAll")) SellAllOres(); // 전부 팔기 단축키 (ShopWindow.cs)
             }
 
-            // 슬롯 애니메이션
-            if (slotSpinning)
-            {
-                slotT += dt; // 슬롯은 드릴과 상관없음 (슬롯은 운)
-                int tick = (int)(slotT / 0.07f);
-                for (int i = reelsStopped; i < 3; i++) reelShown[i] = DB.SlotSyms[(tick + i * 2) % DB.SlotSyms.Length];
-                if (Mathf.FloorToInt((slotT - dt) / 0.07f) != tick) Sfx.Tick();
-                // 앞의 두 개가 같으면 마지막 릴을 질질 끌어서 두근두근
-                bool tease = reelsStopped == 2 && slotRes[0] == slotRes[1];
-                float stopAt = 0.6f + reelsStopped * 0.35f + (tease ? 1.0f : 0f);
-                if (tease && Mathf.FloorToInt((slotT - dt) / 0.07f) != tick) Snd.Tone(600f + (slotT - 1.3f) * 700f, 0.04f, 1, 0.2f);
-                if (slotT >= stopAt)
-                {
-                    reelShown[reelsStopped] = slotRes[reelsStopped];
-                    reelPop[reelsStopped] = T;
-                    Snd.ReelStop(reelsStopped);
-                    reelsStopped++;
-                    if (reelsStopped == 3) FinishSpin();
-                }
-            }
+            UpdateSlotReels(dt); // 슬롯 릴 연출 (SlotFx.cs)
+            UpdateJpShown(dt);
             UpdateResearcherPanel(dt);
             UpdateEnhancePanel(dt);
             if (loungeBusy)
@@ -97,11 +79,12 @@ namespace Dopamin
         // ---------- 슬롯 ----------
         void DoSpin()
         {
-            if (slotSpinning) return;
+            if (slotSpinning) { SlotHurry(); return; } // 도는 중에 한 번 더 누르면 빨리 멈춤
             if (me.charges < 1) { slotMsg = L.T("드릴 충전 중… ") + Mathf.CeilToInt(me.ChargeTime - me.chAcc) + L.T("초"); Sfx.Bad(); return; }
             me.charges--;
             slotSpinning = true; slotT = 0f; reelsStopped = 0; slotMsg = ""; reelWin = new bool[3];
             slotRes = RollSlot(me); // 운빨 강화 "슬롯 행운"이면 가끔 무조건 잭팟 (Enhance.cs)
+            SlotStart();
         }
 
         void FinishSpin()
@@ -123,9 +106,11 @@ namespace Dopamin
                 for (int j = 0; j < 3; j++) { int c = 0; foreach (var r in slotRes) if (r == slotRes[j]) c++; reelWin[j] = c == max; }
             }
             string joined = string.Join(", ", parts);
+            SlotResultFx(max);
+            JpSpin(me, slotRes, max); // 누적 잭팟 상금통 (SlotPot.cs)
             if (me.fluffLuck) joined = L.T("<color=#ffd76a>솜털 행운! 꽝이 날아가고 한 번 더</color> → ") + joined;
             if (max == 3) { me.cosJack++; JackpotFX(slotRes[0]); slotMsg = L.T("잭팟! ") + joined; }
-            else if (max == 2) { string pk = slotRes[0] == slotRes[1] || slotRes[0] == slotRes[2] ? slotRes[0] : slotRes[1]; PairFX(pk); slotMsg = L.T("두 개 일치! ") + joined; }
+            else if (max == 2) { string pk = slotRes[0] == slotRes[1] || slotRes[0] == slotRes[2] ? slotRes[0] : slotRes[1]; PairFX(pk); slotMsg = (slNear ? L.T("아깝다! ") : "") + L.T("두 개 일치! ") + joined; }
             else { Sfx.Bad(); slotMsg = L.T("꽝… ") + (joined.Length > 0 ? joined : L.T("돌멩이")); }
             if (win.ContainsKey("rare")) slotMsg += L.T(" · 광맥 감각: 별빛석!");
             if (lost > 0) slotMsg += L.T(" (가방 꽉 차서 ") + lost + L.T("개 버림)");
@@ -326,6 +311,7 @@ namespace Dopamin
             int mul = Cfg.Dmg(gameT) / Cfg.MissileDmg;
             string heat = mul > 1 ? "<color=" + Hx(CBad) + L.T("><b>미사일 피해 ×") + mul + "</b></color>" + (mul == 2 ? L.T(" · 25분부터 ×3") : "") : L.T("15분부터 미사일 피해 ×2");
             GUI.Label(new Rect(VW / 2 - 200, rr.yMax + 4, 400, 20), heat, St(sSmall, align: TextAnchor.UpperCenter, rich: true));
+            DrawJpHud(rr.yMax + 26); // 누적 잭팟 상금통 (SlotPot.cs)
 
             // 기지 체력판
             var list = new List<Miner>(players);
@@ -473,9 +459,11 @@ namespace Dopamin
         {
             if (panel == PanelType.RoundEnd) { DrawResultScreen(); return; } // 판 끝 결과 창 (ResultScreen.cs)
             if (panel == PanelType.Merchant) { DrawMerchantWindow(); return; } // 상인 가게 창 (ShopWindow.cs)
-            Fill(new Rect(0, 0, VW, VH), new Color(0, 0, 0, 0.35f));
+            if (panel == PanelType.Slot && SlotArtReady()) { DrawSlotWindow(); return; } // 광산 슬롯 전체 화면 (SlotWindow.cs)
+            Fill(new Rect(0, 0, VW, VH), new Color(0, 0, 0, SlotDim ? 0.62f : 0.35f)); // 리치 때 더 어둡게 (SlotFx.cs)
             float w = Mathf.Min(panel == PanelType.Trade ? 780f : 660f, VW - 32f), h = Mathf.Min(panel == PanelType.Merchant ? 680f : panel == PanelType.Gacha ? 640f : 560f, VH - 40f);
             Rect r = new Rect((VW - w) / 2f, (VH - h) / 2f, w, h);
+            if (panel == PanelType.Slot) r.position += SlotShakeOfs(); // 잭팟·리치 때 창 흔들림
             Box(r);
             GUILayout.BeginArea(new Rect(r.x + 22, r.y + 16, r.width - 44, r.height - 28));
             switch (panel)
@@ -501,29 +489,14 @@ namespace Dopamin
 
         void DrawSlot()
         {
-            Header(L.T("광산 슬롯"), L.T("3개 같으면 대박(그 광석 9개), 2개 같으면 그 광석 2개, 다 다르면 꽝(돌멩이 2개). 드릴 충전 1개 소모.") + (me.Is("rock") ? " <color=" + Hx(CAccent) + L.T(">바위족: 가끔 별빛석 덤!</color>") : ""));
-            Rect row = GUILayoutUtility.GetRect(10, 130);
-            float rw = 120f, gap = 14f, sx = row.x + (row.width - (rw * 3 + gap * 2)) / 2f;
-            for (int i = 0; i < 3; i++)
-            {
-                Rect rr = new Rect(sx + i * (rw + gap), row.y, rw, 124);
-                Fill(rr, reelWin[i] ? CAccent : CEdge, 14f);
-                Fill(new Rect(rr.x + 3, rr.y + 3, rr.width - 6, rr.height - 6), DB.Hex(0x0b0918), 12f);
-                var o = DB.Ore(reelShown[i]);
-                float jit = slotSpinning && i >= reelsStopped ? Mathf.Sin(T * 60f) * 4f : 0f;
-                float pk = T - reelPop[i];
-                if (pk >= 0f && pk < 0.3f) jit -= Mathf.Sin(pk / 0.3f * Mathf.PI) * 10f;
-                if (reelWin[i] && !slotSpinning) jit += Mathf.Sin(T * 8f + i) * 3f;
-                Vector2 piv = new Vector2(rr.center.x, rr.y + 48 + jit);
-                Fill(new Rect(piv.x - 25, piv.y - 25, 50, 50), new Color(0, 0, 0, 0.5f), 16f);
-                Fill(new Rect(piv.x - 22, piv.y - 22, 44, 44), o.col, 14f);
-                Fill(new Rect(piv.x - 14, piv.y - 16, 12, 8), new Color(1, 1, 1, 0.55f), 4f);
-                GUI.Label(new Rect(rr.x, rr.y + 82, rr.width, 30), o.name, sCenter);
-            }
+            Header(L.T("광산 슬롯"), L.T("3개 같으면 대박(그 광석 9개 + 보석이면 누적 잭팟 몫: 사파이어 30% · 에메랄드 60% · 다이아 100%), 2개 같으면 그 광석 2개, 다 다르면 꽝(돌멩이 2개). 드릴 충전 1개 소모.") + (me.Is("rock") ? " <color=" + Hx(CAccent) + L.T(">바위족: 가끔 별빛석 덤!</color>") : ""));
+            { Rect jr = GUILayoutUtility.GetRect(10, 46); if (Event.current.type == EventType.Repaint) DrawJpBoard(new Rect(jr.center.x - 200, jr.y + 2, 400, 42)); } // 누적 잭팟 (SlotPot.cs)
+            DrawSlotMachine(GUILayoutUtility.GetRect(10, 236)); // 릴·전구·리치 연출 (SlotFx.cs)
             GUILayout.Space(6);
-            GUILayout.Label(slotMsg, sCenter, GUILayout.Height(34));
+            GUILayout.Label(slotMsg, slMax == 3 && !slotSpinning ? St(sCenter, size: 25, col: DB.Hex(0xffd23c)) : sCenter, GUILayout.Height(34));
             GUILayout.BeginHorizontal(); GUILayout.FlexibleSpace();
-            if (Btn(L.T("돌리기 (") + Keys.Name("spin") + ")", !slotSpinning, true, GUILayout.Width(170))) DoSpin();
+            if (slotSpinning) { if (Btn(L.T("빨리 멈추기 (") + Keys.Name("spin") + ")", !slHurry && !slReach, false, GUILayout.Width(170))) DoSpin(); }
+            else if (Btn(L.T("돌리기 (") + Keys.Name("spin") + ")", true, true, GUILayout.Width(170))) DoSpin();
             GUILayout.Label(L.T("  드릴 충전 <b>") + me.charges + "/" + me.maxCh + L.T("</b>   가방 <b>") + me.BagCount() + "/" + me.cap + "</b>", sLabel, GUILayout.Width(260));
             GUILayout.FlexibleSpace(); GUILayout.EndHorizontal();
             GUILayout.Space(10);
