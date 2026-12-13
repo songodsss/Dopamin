@@ -1760,3 +1760,14 @@ WASD 이동 · 마우스 시점 · Space/Ctrl 위아래 · Shift 빠르게 · �
 명예의 전당	Hall of Fame
 탈락하면 끝날 때까지 관전해요 (Tab으로 사람 바꾸기).\n\n	Once eliminated, you spectate until the end (Tab to switch players).\n\n
 협상할 때 표정 숨기기	Hide your face while negotiating
+# 판 끝 자랑 카드 (BragCard.cs)
+적응 기록	Adaptation record
+잭팟 횟수	Jackpots
+미사일 명중	Missile hits
+부순 기지	Bases destroyed
+버틴 시간	Survived
+받은 별조각	Star shards
+저장했어요: 	Saved: 
+저장하지 못했어요	Couldn't save
+자랑 카드	Brag card
+정착권 획득!	Settlement won!

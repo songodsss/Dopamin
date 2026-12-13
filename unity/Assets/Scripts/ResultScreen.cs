@@ -34,6 +34,7 @@ namespace Dopamin
         void DrawResultScreen()
         {
             InitResultStyles();
+            if (bragOpen) { DrawBragCard(); return; } // 자랑 카드 (BragCard.cs)
             Fill(new Rect(0, 0, VW, VH), new Color(0.03f, 0.02f, 0.07f, 0.84f)); // (2026-12-09) 뒤 화면이 밝아 글씨가 묻혀서 더 어둡게
 
             // ---- 1) 높이 계산 ----
@@ -62,6 +63,7 @@ namespace Dopamin
             string title = winner == me ? L.T("적응 성공! 마지막까지 기지를 지켜 정착권 획득") : winner.name + L.T(" 적응 성공! 정착권 획득");
             UiFonts.ShadowLabel(new Rect(x0, y, w, 56f), "<color=" + Hx(winner == me ? CAccent : Color.white) + ">" + title + "</color>", rsTitle);
             if (GUI.Button(new Rect(RW - 14 - 150, 12, 150, 34), L.T("선정식 다시 보기"), St(sBtn, size: 14))) StartCeremony(); // Ceremony.cs
+            if (BragArtReady() && GUI.Button(new Rect(14, 12, 130, 34), L.T("자랑 카드"), St(sBtnPri, size: 14))) OpenBragCard(); // BragCard.cs
             y += 56f;
             GUI.Label(new Rect(x0, y, w, 32f), L.T("걸린 시간 ") + Mathf.FloorToInt(gameT / 60) + L.T("분 ") + Mathf.FloorToInt(gameT % 60) + L.T("초"), rsSub);
             y += 32f + 18f;

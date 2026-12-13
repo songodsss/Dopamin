@@ -462,6 +462,7 @@ namespace Dopamin
         // ---------- 패널 ----------
         void DrawPanel()
         {
+            if (panel != PanelType.RoundEnd && bragOpen) CloseBragCard(); // 자랑 카드 보던 중 방장이 다시 시작 등
             if (panel == PanelType.RoundEnd) { DrawResultScreen(); return; } // 판 끝 결과 창 (ResultScreen.cs)
             if (panel == PanelType.Merchant) { DrawMerchantWindow(); return; } // 상인 가게 창 (ShopWindow.cs)
             if (panel == PanelType.Slot && SlotArtReady()) { DrawSlotWindow(); return; } // 광산 슬롯 전체 화면 (SlotWindow.cs)
