@@ -40,6 +40,8 @@ namespace Dopamin
         public Vector3 padPos;
 
         static readonly Vector2[] BasePos = { new Vector2(33, 26), new Vector2(-33, 26), new Vector2(-33, -22), new Vector2(33, -16), new Vector2(18, 40), new Vector2(-18, 40) };
+        // 판마다 기지 자리 섞기 (유저 2026-12-12: 혼자 하면 매번 같은 자리). BuildWorld 에서 섞음 → 온라인은 같은 씨앗이라 모두 똑같이 섞임
+        int[] baseSlot = { 0, 1, 2, 3, 4, 5 };
 
         public readonly List<Spot> spots = new List<Spot>
         {
@@ -83,6 +85,7 @@ namespace Dopamin
         void BuildWorld()
         {
             world = new GameObject("World").transform;
+            U.Shuffle(baseSlot); // 맨 먼저 (온라인: 씨앗 바로 다음이라 모든 컴퓨터가 같은 결과)
             Land.Setup(spots);
             BuildSky();
             BuildTerrain();
@@ -319,7 +322,7 @@ namespace Dopamin
 
         BaseSite BuildBase(int i, Color color)
         {
-            Vector2 bp = BasePos[i];
+            Vector2 bp = BasePos[baseSlot[i]];
             float rot = FaceCenter(bp.x, bp.y);
             var g = ModelOr("base_p" + (i + 1), t =>
             {

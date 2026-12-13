@@ -7,7 +7,7 @@ namespace Dopamin
     //  사고파는 건 전부 상인 가게: 광석 팔기 / 미사일·큰 미사일·지정 미사일·방어막·산소팩·유성 스캐너 사기
     //  산 미사일은 가방 '도구' 줄에 보관 → 발사 관제실 콘솔에서 발사 (쿨 20초 공유)
     //   미사일·큰 미사일 = 랜덤 상대, 지정 미사일 = 상대를 골라서 (보통 미사일 피해)
-    //  방어막: 다음에 맞는 미사일 한 발 피해 절반. 켜져 있는 동안은 방어 연구원 요격이 안 통함 (둘 중 하나만)
+    //  방어막: 방어 연구원 요격을 먼저 굴리고, 요격 안 된 미사일이 맞을 때만 피해 절반 + 방어막 닳음 (유저 2026-12-12)
     //  산소팩: 단축칸에 들어감, 손에 들고 F → 산소 가득
     //  옛 '타겟 심볼'은 없앰 → 지정 미사일. 정보 연구원은 '반격 표식'(나를 쏜 사람에게 보통 미사일 지정 발사)
     public static class ShopCfg
@@ -74,7 +74,7 @@ namespace Dopamin
         bool BuyO2Pack(Miner p)
         {
             if (p.o2packs >= ShopCfg.O2PackMax || p.coins < p.O2PackCost) return false;
-            if (p == me && !p.hotbar.Contains("o2pack") && p.hotbar.Count >= HotbarSize) { Toast(L.T("단축칸이 꽉 찼어요"), 1); return false; }
+            if (p == me && !p.hotbar.Contains("o2pack") && HotbarFull(p)) { Toast(L.T("단축칸이 꽉 찼어요"), 1); return false; }
             p.coins -= p.O2PackCost;
             p.o2packs++;
             if (p == me) AddHotbar(p, "o2pack");
@@ -89,7 +89,7 @@ namespace Dopamin
             if (p == me)
             {
                 Sfx.Win(); Toast(L.T("산소팩 사용! 산소 가득 (남은 ") + p.o2packs + L.T("개)"), 2);
-                if (p.o2packs <= 0) { int i = p.hotbar.IndexOf("o2pack"); if (i >= 0) p.hotbar.RemoveAt(i); }
+                if (p.o2packs <= 0) { int i = p.hotbar.IndexOf("o2pack"); if (i >= 0) RemoveHotbarAt(p, i); }
                 for (int k = 0; k < 10; k++) fx.Puff(p.pos + Vector3.up, DB.Hex(0x9fe8ff), 0.4f, 0.6f, new Vector3(U.R(-2, 2), U.R(1, 3), U.R(-2, 2)), 1f);
             }
         }

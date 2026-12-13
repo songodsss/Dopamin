@@ -40,6 +40,7 @@ namespace Dopamin
             Def("drill", L.T("드릴로 캐기 (꾹 누르기)"), L.T("행동"), KeyCode.R, KeyCode.None, PadIn.RT),
             Def("use", L.T("손에 든 것 사용 / 설치 / 내리기"), L.T("행동"), KeyCode.F, KeyCode.None, PadIn.B),
             Def("spin", L.T("슬롯 돌리기 (광산 슬롯 창)"), L.T("행동"), KeyCode.Space, KeyCode.None, PadIn.A),
+            Def("sellAll", L.T("광석 전부 팔기 (상인 가게 창)"), L.T("행동"), KeyCode.Q, KeyCode.None, PadIn.None),
             Def("bag", L.T("가방"), L.T("화면"), KeyCode.B, KeyCode.None, PadIn.Y),
             Def("map", L.T("큰 지도"), L.T("화면"), KeyCode.M, KeyCode.None, PadIn.Back),
             Def("spectate", L.T("관전 대상 바꾸기 (탈락 후)"), L.T("화면"), KeyCode.Tab, KeyCode.None, PadIn.RB),
@@ -58,10 +59,11 @@ namespace Dopamin
             Def("nearMic", L.T("근접 마이크 켜기/끄기"), L.T("음성"), KeyCode.N),
             Def("trade", L.T("거래 신청 / 수락 (가까운 광부와)"), L.T("행동"), KeyCode.Y, KeyCode.None, PadIn.DRight),
             Def("emote", L.T("감정 표현 (꾸미기에서 고른 승리 춤)"), L.T("행동"), KeyCode.H, KeyCode.None, PadIn.RS),
+            Def("drop", L.T("손에 든 광석 버리기 (Ctrl 같이 = 전부)"), L.T("행동"), KeyCode.Q),
         };
 
         // 같은 키를 같이 써도 되는 짝 (창이 열렸을 때만 쓰는 키 등)
-        static readonly string[][] SharedOk = { new[] { "jump", "spin" } };
+        static readonly string[][] SharedOk = { new[] { "jump", "spin" }, new[] { "drop", "sellAll" } }; // drop 은 창 밖에서만, sellAll 은 상인 창에서만
 
         static Dictionary<string, Bind> map;
         public static List<Bind> All { get { Load(); return new List<Bind>(Defaults); } }

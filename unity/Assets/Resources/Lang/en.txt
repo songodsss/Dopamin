@@ -5,8 +5,8 @@
 보통	Normal
 어려움	Hard
 천천히 생각하고 미사일을 늦게·가끔 쏴요. 처음 하는 사람에게 추천	Thinks slowly and fires missiles late and rarely. Recommended for first-timers
-적당히 잘해요. 맞으면 복수하고 종족 능력도 써요	Plays reasonably well. Takes revenge when hit and uses race abilities
-빠르고 계산적이에요. 약한 기지를 마무리하고 1등을 견제해요	Fast and calculating. Finishes off weak bases and keeps the leader in check
+광산에서 꾸준히 벌고, 맞으면 복수해요. 종족 능력도 써요	Mines steadily and takes revenge when hit. Uses race abilities
+쉬지 않고 벌고 시세를 봐서 팔아요. 지정 미사일로 1등을 견제하고 약한 기지를 마무리해요	Earns nonstop and sells when prices are good. Uses aimed missiles on the leader and finishes off weak bases
 봇 난이도	Bot level
 <color=#ffd34d>★ 정착민 선정식 ★</color>	<color=#ffd34d>★ Settler Selection ★</color>
 </color> 정착 확정!	</color> settles in!
@@ -988,7 +988,7 @@ m, 달리면 절반)	m, half when running)
 발사 관제실에서 상대를 골라 발사 (	Pick a rival and fire from Launch Control (
 발사 관제실에서 랜덤 상대에게 발사, 피해 	Fire at a random rival from Launch Control, damage ×
 배 (	 (
-켜져 있음: 다음에 맞는 미사일 피해 절반 (요격은 안 통함)	Active: halves the damage of the next missile that hits (doesn't work on interceptions)
+켜져 있음: 요격 안 된 미사일이 맞으면 피해 절반	Active: halves the damage of a missile that gets through interception
 : 산소 가득 (	: oxygen full (
 : 착용/벗기 · 착용 중 	: wear/remove · while wearing, 
  꾹 = 비행	 hold = fly
@@ -1376,7 +1376,7 @@ Unity 온라인 서비스에 연결 못 했어요. 프로젝트를 Unity Cloud�
  · 맞힐 상대를 골라서 쏴요	 · pick who to hit and fire
  (보통의 	 (normal ×
 배) · 랜덤 상대. 쿨타임은 같이 써요	) · random rival. Shares the cooldown
-다음에 맞는 미사일 한 발 피해 절반. 켜져 있는 동안은 방어 연구원 요격이 안 통해요	Halves the damage of the next missile that hits. While it's on, defense researcher interceptions don't work
+요격 안 된 미사일이 맞으면 한 발 피해 절반. 요격되면 방어막은 그대로 남아요	Halves the damage of one missile that gets through. If a missile is intercepted, the shield stays
 단축칸에서 들고 	Hold it from the hotbar and 
  → 산소 가득. 먼 황무지 탐사용	 → oxygen full. For long wasteland trips
 버섯족은 원래 유성이 보여요	Shroom can already see meteors
@@ -1642,3 +1642,40 @@ m · 비행 	m · flight
 </b>칸	</b> tiles
 다시 채굴 시작!	Back to mining!
 땅 	Tiles 
+노란 울타리 안에서만 움직여요. 광석도 전부 울타리 안에 떨어져요	Stay inside the yellow fence. All ore lands inside it too
+울타리 밖으로는 못 나가요	You can't leave the fence
+잭팟 찬스!	JACKPOT CHANCE!
+아깝다!	So close!
+아깝다! 	So close! 
+빨리 멈추기 (	Quick stop (
+광석 전부 팔기 (상인 가게 창)	Sell all ores (merchant window)
+누적 잭팟 	Progressive jackpot 
+누적 잭팟	Progressive jackpot
+누적 잭팟 몫 +	Jackpot pot share +
+ 코인!	 coins!
+이(가) 누적 잭팟을 터뜨렸어요! +	 hit the progressive jackpot! +
+대박 잭팟!	MEGA JACKPOT!
+3개 같으면 대박(그 광석 9개 + 보석이면 누적 잭팟 몫: 사파이어 30% · 에메랄드 60% · 다이아 100%), 2개 같으면 그 광석 2개, 다 다르면 꽝(돌멩이 2개). 드릴 충전 1개 소모.	3 of a kind = jackpot (9 of that ore + for gems, a share of the progressive pot: sapphire 30% · emerald 60% · diamond 100%), 2 of a kind = 2 of that ore, all different = miss (2 pebbles). Uses 1 drill charge.
+) 또는 레버를 당겨요	) or pull the lever
+잭팟 몫	Jackpot share
+3개 같으면 광석 9개 + 누적 잭팟의	3 of a kind: 9 ores + this much of the pot
+누가 돌리든 한 번에 +	Every spin by anyone adds +
+ 코인씩 쌓여요	 coins
+내 슬롯 확률	My slot odds
+슬롯 행운 +	Slot luck +
+광석만	Ores only
+% · 보석 잭팟 +	% · gem jackpot +
+광산 슬롯에서 구리·은·금 잭팟이 더 잘 터지고, 보석 잭팟도 조금 더 잘 터져요	Copper/silver/gold jackpots hit more often at the mine slot, and gem jackpots a little more too
+% · 보석 잭팟 	% · gem jackpot 1 in 
+번에 1번	 spins
+# 광석 버리기 / 줍기 (OreDrop.cs, Hotbar.cs)
+개를 버렸어요 (아무나 주울 수 있어요)	 dropped (anyone can pick it up)
+주웠어요: 	Picked up: 
+ · 상인에게 팔기 · 	 · Sell at the merchant · 
+: 1개 버리기 · Ctrl+	: drop 1 · Ctrl+
+: 전부 버리기	: drop all
+>광석 칸 클릭: 1개 버리기 · 오른쪽 클릭: 그 광석 전부 버리기 (땅에 떨어져서 아무나 주울 수 있어요)</color>	>Click an ore: drop 1 · Right-click: drop all of that ore (it lands on the ground and anyone can pick it up)</color>
+ · 클릭: 1개 버리기 · 오른쪽 클릭: 전부	 · Click: drop 1 · Right-click: drop all
+손에 든 광석 버리기 (Ctrl 같이 = 전부)	Drop held ore (with Ctrl = all)
+가방이 꽉 차서 	Bag full: 
+개가 바닥에 떨어졌어요! (아무나 주울 수 있어요)	 fell on the floor! (anyone can pick it up)

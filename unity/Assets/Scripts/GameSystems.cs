@@ -242,7 +242,7 @@ namespace Dopamin
             Vector3 c = (a + b) / 2f + Vector3.up * 70f;
             g.position = a;
             if (big) g.localScale = Vector3.one * 1.9f; // 큰 미사일: 같은 스킨을 크게
-            missiles.Add(new Missile { t = g, a = a, b = b, c = c, from = from, target = target, big = big, guard = forceGuard >= 0 ? forceGuard == 1 : (!target.shield && U.Chance(target.GuardChance)) }); // 방어막 켜져 있으면 요격 안 통함 // 방어 연구원 요격 여부는 발사 때 정해짐
+            missiles.Add(new Missile { t = g, a = a, b = b, c = c, from = from, target = target, big = big, guard = forceGuard >= 0 ? forceGuard == 1 : U.Chance(target.GuardChance) }); // 방어 연구원 요격 여부는 발사 때 정해짐. 방어막과 상관없이 먼저 굴림 (요격되면 방어막은 안 닳음)
             LuckRollCrit(missiles[missiles.Count - 1]); // 가끔 대박 (맞을 때 공개)
             SpyTrace(from, target); // 정보 연구원
             for (int i = 0; i < 20; i++) fx.Puff(a, DB.Hex(0xd8d0e0), U.R(1, 2), U.R(1, 2), new Vector3(U.R(-5, 5), U.R(0, 3), U.R(-5, 5)), 2.5f);
@@ -292,7 +292,7 @@ namespace Dopamin
                 ms.from.cosHits++; // 판 끝 별조각
                 int dmg = MissileDmgFor(ms);
                 if (ms.crit) { LuckCritFx(ms); Toast(L.T("대박 미사일! 피해 ") + Luck.CritMul + L.T("배"), 2); }
-                dmg = ShieldHit(ms.target, dmg); // 방어막: 피해 절반 (MissileShop.cs)
+                dmg = ShieldHit(ms.target, dmg); // 방어막: 요격 안 된 미사일만 여기까지 옴 → 피해 절반 + 방어막 닳음 (MissileShop.cs)
                 dmg = ms.target.ArmorDmg(dmg); // 운빨 강화 "기지 장갑" (Enhance.cs)
                 if (ms.target.Is("jelly")) // 젤리족 말랑 기지: 피해 감소 + 초록 젤리 튕김
                 {
@@ -315,16 +315,17 @@ namespace Dopamin
             if (Alive(p).Count > 0 && gameT >= BotCfg.Grace[lv] * 0.6f && !(tutOn && gameT < BotCfg.TutorialHold))
                 for (int n = 0; n < 2 && p.MissileStock < 2; n++)
                 {
-                    if (p.coins >= p.BigMissileCost + 300 && U.Chance(lv == 0 ? 0.3f : 0.6f)) BuyMissile(p, 1);
-                    else if (lv > 0 && p.coins >= p.TMissileCost + 300 && U.Chance(0.5f)) BuyMissile(p, 2);
+                    if (p.coins >= p.BigMissileCost + (lv == 2 ? 1500 : 300) && U.Chance(lv == 0 ? 0.3f : 0.6f)) BuyMissile(p, 1);
+                    else if (lv > 0 && p.coins >= p.TMissileCost + 300 && U.Chance(BotCfg.Aimed[lv])) BuyMissile(p, 2); // 지정 미사일: 1등 견제·마무리 (Bots.cs BotTarget)
                     else if (p.coins >= p.MissileCost + 100) BuyMissile(p, 0);
                     else break;
                     BotSay(p, L.T("미사일을 샀어요"));
                 }
-            if (lv > 0 && !p.shield && p.coins >= p.ShieldCost + 1500 && p.baseHP < Cfg.BaseHP * 0.7f) BuyShield(p);
+            if (lv > 0 && !p.shield && p.coins >= p.ShieldCost + 1500 && (p.baseHP < Cfg.BaseHP * 0.7f || (lv == 2 && gameT >= Cfg.Overheat1))) BuyShield(p); // 어려움: 미사일 세지는 15분부턴 미리
+            while (p.o2packs < BotCfg.O2Packs[lv] && p.coins >= p.O2PackCost + p.MissileCost) { if (!BuyO2Pack(p)) break; } // 산소팩 (Bots.cs BotUseO2Pack)
             if (BotCfg.Scanner[lv] && !p.SeesMeteor && p.coins >= p.ScannerCost + 300) { p.coins -= p.ScannerCost; p.scanner = true; }
-            // 탈것 (상점에서 삼): 하나 없으면 호버보드/로버, 돈 많으면 가끔 등급 업
-            if (p.veh.Count == 0 && p.coins >= 2200 && U.Chance(0.5f)) BuyVehicle(p, U.Chance(0.6f) ? "hover" : "rover");
+            // 탈것 (상점에서 삼): 하나 없으면 호버보드/로버, 돈 많으면 가끔 등급 업. 광산 붙박이 봇(보통·어려움)은 돈 넉넉할 때만
+            if (p.veh.Count == 0 && p.coins >= (BotCfg.CampMine[lv] ? BotCfg.Rich[lv] + 1500 : 2200) && U.Chance(0.5f)) BuyVehicle(p, U.Chance(0.6f) ? "hover" : "rover");
             else if (p.rideId != null && p.coins > BotCfg.Rich[lv] && U.Chance(0.25f)) BuyVehicle(p, p.rideId);
         }
 
@@ -388,6 +389,7 @@ namespace Dopamin
             int bc = p.BagCount();
             bool full = bc >= p.cap;
             // 1) 산소
+            if (p.o2 < O2Home(p) + 8f && BotUseO2Pack(p)) { } // 멀리 있으면 산소팩 (Bots.cs)
             if (p.o2 < O2Home(p) + 8f || (p.o2 < 45f && DxzO(p, p.site.pos.x, p.site.pos.z) < 25f)) return new BotAI { s = "home", tx = p.site.pos.x, tz = p.site.pos.z };
             // 1.5) 운빨 이벤트: 황금 덩이 / 폭등 광석 팔기 / 정체불명 원석 (Luck.cs)
             var lk = BotLuckThink(p);
@@ -419,8 +421,8 @@ namespace Dopamin
             if (canBuy && BotMayFire(p)) return BotRoomTask("buy", 1);
             bool canFire = p.MissileStock > 0 || canBuy;
             if (BotCfg.Scanner[lv] && !p.scanner && !p.SeesMeteor && p.coins >= p.ScannerCost + 500) return BotRoomTask("buy", 1); // 상인에서 스캐너 삼
-            if (p.coins >= ResCfg.Cost + 300 && (p.gachas < BotGachaMax(p) || (p.enhTries < 6 && p.coins >= 1500)) && U.Chance(BotCfg.GachaChance[lv])) return BotRoomTask("gacha", 2);
-            if (p.coins > 1500 && (p.betOn == null || U.Chance(0.08f)) && U.Chance(0.3f)) return BotRoomTask("bet", 4);
+            if (p.coins >= ResCfg.Cost + 300 && (lv == 0 || p.gachas < 3 || p.coins >= p.MissileCost + ResCfg.Cost) && (p.gachas < BotGachaMax(p) || (p.enhTries < 6 && p.coins >= 1500)) && U.Chance(BotCfg.GachaChance[lv])) return BotRoomTask("gacha", 2);
+            if (p.coins > 1500 && (p.betOn == null || U.Chance(0.08f)) && U.Chance(BotCfg.BetChance[lv])) return BotRoomTask("bet", 4);
             // 너무 많이 쌓였으면 뭐라도 씀 (예전엔 기지 수리용으로 아끼던 버릇 때문에 쌓이기만 했음)
             if (p.coins > BotCfg.Rich[lv])
             {
@@ -429,7 +431,10 @@ namespace Dopamin
                 if (U.Chance(0.7f)) return BotRoomTask("gacha", 2);
                 return BotRoomTask("bet", 4);
             }
-            // 5) 드릴 충전돼 있으면 광산
+            // 4.5) 채굴 연구원 기지 창고가 쌓였으면 가지러 감 (보통·어려움)
+            if (p.StoreCount() >= BotCfg.StoreGo[lv] && bc < p.cap * 0.6f) return new BotAI { s = "home", tx = p.site.pos.x, tz = p.site.pos.z };
+            // 5) 드릴 충전돼 있으면 광산. 보통·어려움은 광산에 눌러앉아 충전되는 대로 돌림 (가끔만 탐사)
+            if (BotCfg.CampMine[lv] && !U.Chance(BotCfg.ExploreCamp[lv])) return BotRoomTask("mine", 0);
             if (p.charges >= 2) return BotRoomTask("mine", 0);
             // 6) 충전 기다리는 동안 탐사 / 황무지 광석
             Spot bestSpot = null; float sd = 1e9f;
@@ -453,6 +458,7 @@ namespace Dopamin
             int mx;
             foreach (var kv in SlotPayout(res, out mx)) p.AddOre(kv.Key, kv.Value);
             if (p.Is("rock") && U.Chance(Abil.RockRare)) p.AddOre("rare", 1);
+            JpSpin(p, res, mx); // 봇도 누적 잭팟에 쌓고, 터지면 가져감 (SlotPot.cs)
         }
 
         void UpdateBot(Miner p, float dt)
@@ -466,7 +472,7 @@ namespace Dopamin
             }
             var ai = p.ai;
             // 가는 중에도 산소가 위험하면 바로 귀환
-            if (ai.s != "home" && p.o2 < O2Home(p) + 4f) ai = p.ai = new BotAI { s = "home", tx = p.site.pos.x, tz = p.site.pos.z };
+            if (ai.s != "home" && p.o2 < O2Home(p) + 4f && !BotUseO2Pack(p)) ai = p.ai = new BotAI { s = "home", tx = p.site.pos.x, tz = p.site.pos.z };
             // 유성 떨어지면 판단 다시 (팔기/귀환 중 제외)
             if (chunks.Count > 0 && ai.s != "meteor" && ai.s != "home" && ai.s != "sell" && !ai.metChecked)
             {
@@ -506,12 +512,16 @@ namespace Dopamin
             ai.wait += dt;
             switch (ai.s)
             {
-                case "home": if (p.o2 >= 95f) p.ai = null; return;
+                case "home": if (p.o2 >= 95f && (p.StoreCount() == 0 || p.BagCount() >= p.cap || ai.wait > 4f)) p.ai = null; return;
                 case "mine":
                     if (ai.wait < 1.3f) return;
                     ai.wait = 0f;
                     if (p.charges > 0 && p.BagCount() < p.cap) BotSlot(p);
-                    if (p.charges <= 0 || p.BagCount() >= p.cap * 0.8f) p.ai = null;
+                    ai.stuck += 1.3f; // 광산에 있은 시간
+                    if (p.BagCount() >= p.cap * 0.8f) { p.ai = null; return; }
+                    // 쉬움: 충전 다 쓰면 나감 / 보통·어려움: 광산에서 충전 기다리며 계속 (가끔 다시 생각: 코인 쓰기·운빨 이벤트)
+                    if (p.charges <= 0 && (!BotCfg.CampMine[BotLv] || ai.stuck >= BotCfg.CampStay[BotLv])) p.ai = null; // 오래 있었으면 다시 생각 (대개 또 광산)
+                    else if (BotCfg.CampMine[BotLv] && p.coins >= p.MissileCost + 100 && p.MissileStock == 0 && gameT >= BotCfg.Grace[BotLv]) p.ai = null; // 미사일 살 돈 모였음
                     return;
                 case "node": // 도착하면 드릴로 캘 때까지 서 있기 (DrillMine.cs 가 캠)
                     {
@@ -537,6 +547,8 @@ namespace Dopamin
                     {
                         bool nearFull = p.BagCount() >= p.cap * 0.95f;
                         int tot = 0;
+                        if (BotCfg.SmartSell[BotLv]) tot = BotSmartSell(p, false); // 좋은 시세부터, 가방 반은 비움 (Bots.cs)
+                        else
                         foreach (var o in DB.Ores)
                             if (p.Get(o.id) > 0 && (GoodPrice(p, o.id) || nearFull || o.id == "stone")) tot += market.Sell(p, o.id, p.Get(o.id));
                         if (tot > 0 && (U.DistXZ(me.pos, p.pos) < 50f || me.room == p.room)) Toast(p.name + L.T("이(가) 광석을 팔았어요 (+") + tot + ")");
@@ -584,7 +596,7 @@ namespace Dopamin
                         if (p.betOn == null) BotBet(p);
                         // 가끔 룰렛 한 판 (사람처럼)
                         int stake = p.coins > BotCfg.Rich[BotLv] ? 300 : 100;
-                        if (U.Chance(0.35f) && p.coins > 600) { if (U.Chance(0.48f)) { p.coins += stake; p.roundEarn += stake; } else p.coins -= stake; }
+                        if (U.Chance(BotCfg.Roulette[BotLv]) && p.coins > 600) { if (U.Chance(0.48f)) { p.coins += stake; p.roundEarn += stake; } else p.coins -= stake; }
                         break;
                     }
                 case "explore": Explore(p, ai.spot); break;

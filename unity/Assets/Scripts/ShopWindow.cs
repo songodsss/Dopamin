@@ -167,12 +167,7 @@ namespace Dopamin
             GUI.EndScrollView();
 
             Rect all = new Rect(win.center.x - 125, win.yMax - 82, 250, 52);
-            if (PillBtn(all, L.T("전부 팔기"), SYellow, me.BagCount() > 0, "#2a1a08", 24))
-            {
-                int t = 0;
-                foreach (var o in DB.Ores) t += market.Sell(me, o.id, me.Get(o.id));
-                if (t > 0) { Sfx.Coin(); Toast("+" + t + L.T(" 코인"), 2); }
-            }
+            if (PillBtn(all, L.T("전부 팔기") + " (" + Keys.Name("sellAll") + ")", SYellow, me.BagCount() > 0, "#2a1a08", 24)) SellAllOres();
             GUI.Label(new Rect(win.x + 20, win.yMax - 28, win.width - 40, 22),
                 "<color=#c8c4e8>" + (isBot ? L.T("기계족: '예측'은 다음 시세 움직임 · ") : "") + L.T("팔면 그만큼 시세가 서서히 떨어지고, 안 팔리면 천천히 회복돼요</color>"),
                 St(sSmall, align: TextAnchor.MiddleCenter, wrap: false));
@@ -233,7 +228,7 @@ namespace Dopamin
                 new ShopItem { id = "missile", name = L.T("미사일"), cost = me.MissileCost, have = me.missiles + "/" + M, more = me.missiles < M, desc = L.T("상대 기지 -") + MissileDmgOf(false) + L.T(" · 랜덤 상대에게 날아가요. 발사 관제실에서 쏴요"), buy = () => BuyMissile(me, 0) },
                 new ShopItem { id = "tmissile", name = L.T("지정 미사일"), cost = me.TMissileCost, have = me.tMissiles + "/" + M, more = me.tMissiles < M, desc = L.T("상대 기지 -") + MissileDmgOf(false) + L.T(" · 맞힐 상대를 골라서 쏴요"), buy = () => BuyMissile(me, 2) },
                 new ShopItem { id = "bigmissile", name = L.T("큰 미사일"), cost = me.BigMissileCost, have = me.bigMissiles + "/" + M, more = me.bigMissiles < M, desc = L.T("상대 기지 -") + MissileDmgOf(true) + L.T(" (보통의 ") + Cfg.BigMissileMul + L.T("배) · 랜덤 상대. 쿨타임은 같이 써요"), buy = () => BuyMissile(me, 1) },
-                new ShopItem { id = "shield", name = L.T("방어막"), cost = me.ShieldCost, have = me.shield ? L.T("켜짐") : "", more = !me.shield, desc = L.T("다음에 맞는 미사일 한 발 피해 절반. 켜져 있는 동안은 방어 연구원 요격이 안 통해요"), buy = () => BuyShield(me) },
+                new ShopItem { id = "shield", name = L.T("방어막"), cost = me.ShieldCost, have = me.shield ? L.T("켜짐") : "", more = !me.shield, desc = L.T("요격 안 된 미사일이 맞으면 한 발 피해 절반. 요격되면 방어막은 그대로 남아요"), buy = () => BuyShield(me) },
                 new ShopItem { id = "o2pack", name = L.T("산소팩"), cost = me.O2PackCost, have = me.o2packs + "/" + ShopCfg.O2PackMax, more = me.o2packs < ShopCfg.O2PackMax, desc = L.T("단축칸에서 들고 ") + Keys.Name("use") + L.T(" → 산소 가득. 먼 황무지 탐사용"), buy = () => BuyO2Pack(me) },
                 new ShopItem { id = "scanner", name = L.T("유성 스캐너"), cost = me.ScannerCost, have = me.scanner ? L.T("보유") : "", more = !me.scanner, desc = me.Is("shroom") ? L.T("버섯족은 원래 유성이 보여요") : L.T("떨어진 유성 위치가 보여요 (한 번 사면 끝)"), buy = () => { if (me.coins < me.ScannerCost || me.scanner) return false; me.coins -= me.ScannerCost; me.scanner = true; return true; } },
             };
@@ -319,6 +314,15 @@ namespace Dopamin
             Toon.Prim(PrimitiveType.Cylinder, t, new Vector3(0, 0.66f, 0), new Vector3(0.62f, 0.14f, 0.62f), cap, 0.025f);
             Toon.Prim(PrimitiveType.Cube, t, new Vector3(0, 0.58f, -0.36f), new Vector3(0.5f, 0.04f, 0.22f), cap, 0.02f);
             Toon.Prim(PrimitiveType.Sphere, t, new Vector3(0, 0.68f, -0.3f), new Vector3(0.14f, 0.1f, 0.05f), DB.Hex(0xffc83c), 0.01f, DB.Hex(0x806010));
+        }
+
+        // 전부 팔기 (버튼, 또는 상인 가게 창에서 sellAll 키 — 유저 요청 2026-12-12)
+        void SellAllOres()
+        {
+            if (me == null || me.BagCount() <= 0) return;
+            int t = 0;
+            foreach (var o in DB.Ores) t += market.Sell(me, o.id, me.Get(o.id));
+            if (t > 0) { Sfx.Coin(); Toast("+" + t + L.T(" 코인"), 2); }
         }
     }
 }

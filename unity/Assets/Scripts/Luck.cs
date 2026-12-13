@@ -63,6 +63,7 @@ namespace Dopamin
             foreach (var o in odds) if (o.t != null) Destroy(o.t.gameObject);
             odds.Clear();
             oddAt = U.R(25f, 40f);
+            JpBegin(); // 누적 잭팟 상금통 (SlotPot.cs)
             if (!Net.IsClientOnly) { spikeNext = U.Pick(Luck.SpikeOres); spikeAt = Luck.SpikeFirst + U.R(-20f, 20f); SpikeNextToast(); }
         }
 
@@ -414,6 +415,7 @@ namespace Dopamin
             var f = s.Split('|');
             if (f.Length < 2 || slot < 0 || slot >= players.Count) return;
             if (f[0] == "shd") { ShieldFromClient(slot, f); return; }
+            if (f[0] == "jp") { JpFromClient(slot, f); return; } // 누적 잭팟 (SlotPot.cs)
             if (f[0] == "ht") { HtFromClient(slot, f); return; } // 하프타임 (Halftime.cs) // 방어막 (MissileShop.cs)
             if (f[0] == "hit")
             {
@@ -431,6 +433,7 @@ namespace Dopamin
             switch (f[0])
             {
                 case "spk": ReadSpike(f); break;
+                case "jp": JpFromHost(f); break; // 누적 잭팟 (SlotPot.cs)
                 case "ht": HtFromHost(f); break; // 하프타임 (Halftime.cs)
                 case "shd": ShieldFromHost(f); break; // 방어막 (MissileShop.cs)
                 case "gold": if (f.Length >= 2) GoldWon(PI(f[1])); break;
