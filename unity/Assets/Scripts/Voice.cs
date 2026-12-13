@@ -434,7 +434,7 @@ namespace Dopamin
 
         void OnGUI()
         {
-            if (st == St.Off || Game.I == null || !Game.I.started || Game.I.me == null) return;
+            if (st == St.Off || Game.I == null || !Game.I.started || Game.I.me == null || Game.HideAllUI) return;
             Styles();
             GUI.depth = -5;
             float sc = Mathf.Clamp(Screen.height / 900f, 0.7f, 2.2f);

@@ -60,6 +60,8 @@ namespace Dopamin
             Def("trade", L.T("거래 신청 / 수락 (가까운 광부와)"), L.T("행동"), KeyCode.Y, KeyCode.None, PadIn.DRight),
             Def("emote", L.T("감정 표현 (꾸미기에서 고른 승리 춤)"), L.T("행동"), KeyCode.H, KeyCode.None, PadIn.RS),
             Def("drop", L.T("손에 든 광석 버리기 (Ctrl 같이 = 전부)"), L.T("행동"), KeyCode.Q),
+            Def("quickchat", L.T("빠른 채팅 휠 (꾹 누르고 마우스로 고르기)"), L.T("음성"), KeyCode.C),
+            Def("photo", L.T("사진 모드 켜기/끄기"), L.T("화면"), KeyCode.P),
         };
 
         // 같은 키를 같이 써도 되는 짝 (창이 열렸을 때만 쓰는 키 등)
@@ -91,15 +93,20 @@ namespace Dopamin
             return b;
         }
 
-        public static bool Held(string id) { var b = Get(id); return b != null && (On(b.key[0], 0) || On(b.key[1], 0) || (!Capturing && Pad.Held(b.pad))); }
-        public static bool Down(string id) { var b = Get(id); return b != null && (On(b.key[0], 1) || On(b.key[1], 1) || (!Capturing && Pad.Down(b.pad))); }
-        public static bool Up(string id) { var b = Get(id); return b != null && (On(b.key[0], 2) || On(b.key[1], 2) || (!Capturing && Pad.Up(b.pad))); }
+        // 사진 모드 동안 게임 키 막기 (PhotoMode.cs). Raw = true 인 동안만 사진 모드 자기 키를 읽음
+        public static bool Block, Raw, NetHold; // NetHold: 온라인에서 다시 연결하는 동안 (Net.cs)
+        static bool Blocked { get { return (Block || NetHold) && !Raw; } }
+
+        public static bool Held(string id) { var b = Get(id); return b != null && !Blocked && (On(b.key[0], 0) || On(b.key[1], 0) || (!Capturing && Pad.Held(b.pad))); }
+        public static bool Down(string id) { var b = Get(id); return b != null && !Blocked && (On(b.key[0], 1) || On(b.key[1], 1) || (!Capturing && Pad.Down(b.pad))); }
+        public static bool Up(string id) { var b = Get(id); return b != null && !Blocked && (On(b.key[0], 2) || On(b.key[1], 2) || (!Capturing && Pad.Up(b.pad))); }
 
         static bool KeyHeld(string id) { var b = Get(id); return b != null && (On(b.key[0], 0) || On(b.key[1], 0)); }
 
         // 이동 입력: 키보드(-1/0/1) + 패드 왼스틱(아날로그). f = 앞뒤, r = 옆
         public static void Move(out float f, out float r)
         {
+            if (Blocked) { f = 0f; r = 0f; return; }
             f = (KeyHeld("forward") ? 1f : 0f) - (KeyHeld("back") ? 1f : 0f);
             r = (KeyHeld("turnRight") ? 1f : 0f) - (KeyHeld("turnLeft") ? 1f : 0f);
             var m = Pad.Move;

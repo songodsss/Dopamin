@@ -314,7 +314,7 @@ namespace Dopamin
         void OnGUI()
         {
             var g = Game.I;
-            if (g == null || g.UiLabel == null) return;
+            if (g == null || g.UiLabel == null || Game.HideAllUI) return;
             GUI.depth = -10;
             float sc = g.UiScale;
             GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(sc, sc, 1f));

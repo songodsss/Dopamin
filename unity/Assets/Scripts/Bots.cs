@@ -178,6 +178,7 @@ namespace Dopamin
         {
             if (target == null || from == null || target == from) return;
             target.lastHitBy = from; target.lastHitAt = gameT;
+            if (U.Chance(QcCfg.BotHitChance)) QcBot(target, 4); // "나 쏘지 마!" (QuickChat.cs)
         }
 
         // ---------- 길 찾기: 건물 문으로 드나들기 + 막힘 풀기 ----------

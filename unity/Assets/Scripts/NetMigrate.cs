@@ -14,7 +14,14 @@ namespace Dopamin
     // 4) 다시 들어온 사람은 C_REJOIN 으로 "나 원래 몇 번 자리"를 알림 → 새 방장이 그 자리에 연결해 줌
     // 5) 공용 상태(기지 체력, 시세, 유성 파편, 탐사 쿨타임, 광석)는 모두가 스냅샷으로 이미 갖고 있어서 그대로 이어감.
     //    새 방장은 봇 조종, 유성 떨어뜨리기, 미사일 판정, 시세 계산을 이어받음.
-    // - 나간 방장의 기지는 다른 사람이 나갔을 때와 똑같이 탈락 처리
+    // - 나간 방장의 캐릭터는 다른 사람이 나갔을 때처럼 AI가 대신 함 (탈락 아님, 2026-12-13)
+    //
+    // ---------- 끊겼다 다시 들어오기 (유저 결정 2026-12-13) ----------
+    // 참가자는 "방장이 나간 건지, 내 인터넷이 끊긴 건지" 알 수 없음 → 늘 원래 방에 먼저 다시 들어가 봄.
+    //  - 들어가지면 방장이 그대로인 것 → C_REJOIN → 방장이 AI가 하던 내 캐릭터 상태를 H_BACK 으로 돌려줌
+    //  - 안 들어가지면 방장이 나간 것 → 위 방장 넘기기
+    // 방장 쪽: 누가 끊기면 그 자리는 owner = ulong.MaxValue + AI가 대신 함 (게임엔 영향 없음, 조금 덜 벌 수는 있음)
+    // 다시 연결하는 동안 내 캐릭터는 내 화면에서 멈춤(키 막힘). 돌아오면 방장이 가진 코인/연구원/위치/산소를 받고, AI가 캔 광석은 내 가방에 더함
     // - 음성 채팅은 처음 방 코드로 만든 채널을 그대로 써서 끊기지 않음
     public partial class Net
     {
@@ -32,11 +39,19 @@ namespace Dopamin
         readonly HashSet<int> awaiting = new HashSet<int>();
         readonly string[] knownProfile = new string[MaxPlayers]; // 다른 사람 프로필 (새 방장이 되면 다시 들어온 사람에게 전달)
 
-        const float MigTurn = 8f, MigTotal = 45f, RejoinWait = 30f;
+        const float MigTurn = 8f, MigTotal = 90f, RejoinWait = 30f, BackWait = 15f; // MigTotal: 내 인터넷이 잠깐 끊긴 경우도 기다리려고 길게
+        string oldSessionId;            // 끊기기 전 방 (방장이 그대로면 여기로 돌아감)
+        bool backTry;                   // 원래 방에 다시 들어가서 연결 기다리는 중
+        bool hostLeftShown;             // 방장이 진짜 나간 걸 알렸나 (NetMigrationBegin)
+        List<int> migCand; int migHostSlot = -1;
+        public bool Reconnecting { get { return migrating || rejoinPending; } }
+        float profileHoldUntil;         // 다시 연결 직후: 옛 내 프로필이 AI가 바꾼 상태를 덮지 않게 잠깐 안 보냄
+        public void ReleaseProfileHold() { profileHoldUntil = 0f; for (int i = 0; i < MaxPlayers; i++) lastProfile[i] = null; }
 
         void MigReset()
         {
             migrating = false; rejoinPending = false; migStatus = "";
+            oldSessionId = null; backTry = false; hostLeftShown = false; migCand = null; migHostSlot = -1;
             baseId = null; migGen = 0; oldHostSlot = -1; rejoinWaitUntil = 0f; hostBotLv = -1;
             awaiting.Clear();
             for (int i = 0; i < MaxPlayers; i++) { slotConnected[i] = false; knownProfile[i] = null; }
@@ -50,24 +65,13 @@ namespace Dopamin
             if (g == null || !g.started || g.gameOver || string.IsNullOrEmpty(baseId) || mySlot < 0 || mySlot >= roster.Count) return false;
             int hostSlot = roster.FindIndex(r => !r.bot && r.owner == NetworkManager.ServerClientId);
 
-            // 방장이 빠지면 살아남는 기지가 1개 이하 → 그냥 판 끝 (우승 화면 보여 주고 네트워크만 정리)
-            int aliveOthers = 0;
-            for (int i = 0; i < g.players.Count; i++) if (i != hostSlot && !g.players[i].dead) aliveOthers++;
-            if (aliveOthers <= 1)
-            {
-                string hn = hostSlot >= 0 ? roster[hostSlot].name : L.T("방장");
-                var s0 = session; session = null;
-                if (s0 != null) LeaveQuiet(s0);
-                if (hostSlot >= 0) g.NetPlayerLeft(hostSlot, hn);
-                inGame = false; wasConnected = false; helloSent = false;
-                return true;
-            }
+            // (예전: 남은 기지 1개 이하면 바로 판 끝 → 이제는 나간 사람도 AI가 대신 하니까 그냥 이어 감. 내 인터넷이 끊긴 거일 수도 있고)
 
             // 새 방장 후보: 붙어 있던 사람 (방장 빼고), 자리 번호 순
             var cand = new List<int>();
             for (int i = 0; i < roster.Count && i < MaxPlayers; i++)
                 if (!roster[i].bot && i != hostSlot && (slotConnected[i] || i == mySlot)) cand.Add(i);
-            Migrate(cand, hostSlot);
+            Migrate(cand, hostSlot, true);
             return true;
         }
 
@@ -76,19 +80,23 @@ namespace Dopamin
             try { await s.LeaveAsync(); } catch (System.Exception e) { Debug.Log("[도파민 방장 넘기기] 옛 방 나가기: " + e.Message); }
         }
 
-        async void Migrate(List<int> cand, int hostSlot)
+        async void Migrate(List<int> cand, int hostSlot, bool first)
         {
-            migrating = true; rejoinPending = false;
+            migrating = true; rejoinPending = false; backTry = false;
             wasConnected = false; helloSent = false;
-            oldHostSlot = hostSlot;
-            migGen++;
+            string hostName = hostSlot >= 0 && hostSlot < roster.Count ? roster[hostSlot].name : L.T("방장");
+            if (first)
+            {
+                oldHostSlot = hostSlot; migHostSlot = hostSlot; migCand = cand; hostLeftShown = false;
+                migGen++;
+                migStatus = L.T("연결이 끊겼어요. 다시 연결하는 중 (그동안 내 캐릭터는 AI가 대신 해요)");
+                members.Clear();
+                var old = session; session = null;
+                oldSessionId = old != null ? old.Id : null;
+                if (Game.I != null) Game.I.NetReconnectBegin();
+                if (old != null) { try { await old.LeaveAsync(); } catch (System.Exception e) { Debug.Log("[도파민 방장 넘기기] 옛 방 나가기: " + e.Message); } }
+            }
             string id = baseId + "-m" + migGen;
-            string hostName = hostSlot >= 0 ? roster[hostSlot].name : L.T("방장");
-            migStatus = hostName + L.T(" 님(방장)이 나갔어요. 새 방장으로 이어가는 중…");
-            members.Clear();
-            var old = session; session = null;
-            if (Game.I != null) Game.I.NetMigrationBegin(hostSlot, hostName);
-            if (old != null) { try { await old.LeaveAsync(); } catch (System.Exception e) { Debug.Log("[도파민 방장 넘기기] 옛 방 나가기: " + e.Message); } }
 
             // 네트워크가 완전히 꺼질 때까지 기다림 (켜진 채로는 새로 못 켬)
             float t0 = Time.realtimeSinceStartup;
@@ -102,6 +110,35 @@ namespace Dopamin
             float start = Time.realtimeSinceStartup;
             while (migrating && Time.realtimeSinceStartup - start < MigTotal)
             {
+                // 1) 원래 방에 다시 들어가 보기: 들어가지면 방장이 그대로 = 내 연결만 끊겼던 것
+                if (!string.IsNullOrEmpty(oldSessionId))
+                {
+                    try
+                    {
+                        var s0 = await MultiplayerService.Instance.JoinSessionByIdAsync(oldSessionId);
+                        if (!migrating) { LeaveQuiet(s0); return; }
+                        if (s0.IsHost) { LeaveQuiet(s0); oldSessionId = null; } // 남은 빈 방을 내가 받음 = 방장이 진짜 나감
+                        else
+                        {
+                            session = s0; code = s0.Code;
+                            migrating = false; backTry = true; rejoinPending = true;
+                            migJoinDeadline = Time.realtimeSinceStartup + BackWait;
+                            migStatus = L.T("원래 방에 다시 연결 중");
+                            return;
+                        }
+                    }
+                    catch (System.Exception e) { Debug.Log("[도파민 다시 연결] 원래 방에 아직 못 들어감: " + e.Message); }
+                    if (!migrating) return;
+                    // 아직 네트워크가 안 꺼졌으면 (반쯤 붙었다 실패) 끄고 다시
+                    float t1 = Time.realtimeSinceStartup;
+                    while (nm != null && (nm.ShutdownInProgress || nm.IsListening) && Time.realtimeSinceStartup - t1 < 6f)
+                    {
+                        if (nm.IsListening && !nm.ShutdownInProgress) nm.Shutdown();
+                        await Task.Delay(100);
+                    }
+                }
+
+                // 2) 방장이 나갔으면: 새 방장 정하기
                 float el = Time.realtimeSinceStartup - start;
                 bool myTurn = rank >= 0 && el >= rank * MigTurn; // 내 차례가 오면 "있으면 들어가고 없으면 만들기"
                 try
@@ -110,12 +147,13 @@ namespace Dopamin
                     if (myTurn) s = await MultiplayerService.Instance.CreateOrJoinSessionAsync(id, new SessionOptions { MaxPlayers = MaxPlayers }.WithRelayNetwork());
                     else s = await MultiplayerService.Instance.JoinSessionByIdAsync(id);
                     if (!migrating) { LeaveQuiet(s); return; } // 그사이 내가 나가기를 누름
+                    if (!hostLeftShown) { hostLeftShown = true; oldSessionId = null; if (Game.I != null) Game.I.NetMigrationBegin(hostSlot, hostName); } // 방장이 진짜 나감 → 그 캐릭터는 AI가
                     session = s;
                     code = s.Code;
                     if (s.IsHost) BecomeHost();
                     else
                     {
-                        rejoinPending = true;
+                        rejoinPending = true; backTry = false;
                         migJoinDeadline = Time.realtimeSinceStartup + 20f;
                         migStatus = L.T("새 방장 컴퓨터에 연결 중…");
                     }
@@ -158,19 +196,32 @@ namespace Dopamin
 
         void SendRejoin()
         {
-            rejoinPending = false; migrating = false; migStatus = "";
+            rejoinPending = false; migrating = false; migStatus = ""; backTry = false; oldSessionId = null;
+            profileHoldUntil = Time.realtimeSinceStartup + 3f;
             for (int i = 0; i < MaxPlayers; i++) lastProfile[i] = null; // 내 프로필 다시 보내기
             var w = W();
             try { w.WriteByteSafe(C_REJOIN); w.WriteValueSafe(mySlot); w.WriteValueSafe(startSeed); w.WriteValueSafe(myName, false); ToHost(ref w, NetworkDelivery.ReliableSequenced); }
             finally { w.Dispose(); }
-            if (Game.I != null) Game.I.Toast(L.T("새 방장에게 다시 연결됐어요. 게임 계속!"), 2);
+            if (Game.I != null) Game.I.Toast(L.T("다시 연결됐어요. 게임 계속!"), 2);
         }
 
         // ---------- 매 프레임 (Net.Update 에서) ----------
         void MigUpdate()
         {
             if (nm == null) return;
-            if (rejoinPending && Time.realtimeSinceStartup > migJoinDeadline) { MigFail(); return; }
+            if (rejoinPending && Time.realtimeSinceStartup > migJoinDeadline)
+            {
+                if (backTry)
+                {
+                    // 원래 방에 들어갔는데 방장 컴퓨터와 연결이 안 됨 → 방장이 나간 걸로 보고 새 방장 찾기
+                    backTry = false; rejoinPending = false; oldSessionId = null;
+                    var s0 = session; session = null;
+                    if (s0 != null) LeaveQuiet(s0);
+                    Migrate(migCand ?? new List<int> { mySlot }, migHostSlot, false);
+                }
+                else MigFail();
+                return;
+            }
             if (!inGame || !registered || !nm.IsHost) return;
             var g = Game.I;
             if (g == null || !g.started) return;
@@ -255,6 +306,15 @@ namespace Dopamin
                 try { w.WriteByteSafe(H_PROFILE); w.WriteValueSafe(i); w.WriteValueSafe(s, false); ToClients(ref w, NetworkDelivery.ReliableSequenced, sender); }
                 finally { w.Dispose(); }
             }
+            // 끊긴 동안 AI가 하던 캐릭터면 그 상태를 돌려줌 (코인/연구원/위치/산소/AI가 캔 광석)
+            if (g.players[slot].netAi)
+            {
+                var bw = W(2048);
+                try { bw.WriteByteSafe(H_BACK); bw.WriteValueSafe(g.NetBackData(slot), false); ToClients(ref bw, NetworkDelivery.ReliableFragmentedSequenced, sender); }
+                finally { bw.Dispose(); }
+                g.NetHandBack(slot);
+                if (slot < remote.Length && remote[slot] != null) { remote[slot].pos = g.players[slot].pos; remote[slot].yaw = g.players[slot].yaw; remote[slot].has = true; }
+            }
             SendMigInfo();
         }
 
@@ -272,7 +332,7 @@ namespace Dopamin
             Game.UiFill(r, new Color(0.08f, 0.05f, 0.16f, 0.88f), 12f);
             string dots = new string('.', 1 + (int)(Time.unscaledTime * 2f) % 3);
             GUI.Label(new Rect(r.x + 18, r.y + 8, r.width - 36, r.height - 16),
-                "<b>" + migStatus + dots + L.T("</b>\n<size=15>게임은 계속 돌아가요. 잠깐만 기다려 주세요</size>"), g.UiLabel);
+                "<b>" + migStatus + dots + L.T("</b>\n<size=15>게임은 계속 돌아가요. 연결되면 AI가 하던 걸 그대로 이어받아요</size>"), g.UiLabel);
         }
     }
 }

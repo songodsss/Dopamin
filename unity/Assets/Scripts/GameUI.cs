@@ -238,6 +238,7 @@ namespace Dopamin
             uiScale = Mathf.Clamp(Screen.height / 900f, 0.7f, 2.2f) * Opt.UiSize; // 설정: UI 크기
             GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(uiScale, uiScale, 1f));
             if (!started) { if (rulesOpen) { DrawRules(); return; } if (OnlinePicking) DrawOnlinePick(); else if (atHome) { if (!settingsOpen || cosOpen) DrawHome(); } else DrawSoloPick(); if (keyMenuOpen) DrawKeySettings(); else if (settingsOpen) DrawSettings(); return; }
+            if (photoOn) { DrawPhoto(); return; } // 사진 모드: 글씨 전부 숨김 (PhotoMode.cs)
             if (LaunchOn) { DrawLaunchSeq(); return; } // 출발 장면 (LaunchSeq.cs)
             if (CeremonyOn && !keyMenuOpen && !settingsOpen) { DrawCeremony(); return; } // 판 끝 시상식 (Ceremony.cs)
             if (WinCamOn && !menuOpen && !keyMenuOpen && !settingsOpen) { DrawJuiceOverlay(); DrawWinCam(); return; } // 우승자 기지 비추기 (KillCam.cs)
@@ -249,6 +250,7 @@ namespace Dopamin
                 return;
             }
             DrawLabels();
+            DrawQuickChat(); // 빠른 채팅 말풍선/목록/휠 (QuickChat.cs)
             DrawHUD();
             DrawResearcherHUD();
             DrawRaceHUD();
@@ -325,7 +327,7 @@ namespace Dopamin
             foreach (var p in list)
             {
                 Fill(new Rect(br.x + 14, by + 4, 12, 12), p.race.col, 6f);
-                GUI.Label(new Rect(br.x + 34, by, 170, 22), p.name + (p.isBot ? "" : " ★") + " <size=12><color=" + Hx(CDim) + ">" + p.race.abil + "</color></size>", sLabel);
+                GUI.Label(new Rect(br.x + 34, by, 170, 22), p.name + (p.netAi ? " <size=12>(AI)</size>" : p.isBot ? "" : " ★") + " <size=12><color=" + Hx(CDim) + ">" + p.race.abil + "</color></size>", sLabel);
                 GUI.Label(new Rect(br.x + 150, by, 106, 22), p.dead ? "<color=" + Hx(CBad) + L.T(">탈락</color>") : "<b>" + p.baseHP + "</b>", St(sLabel, align: TextAnchor.UpperRight));
                 Bar(new Rect(br.x + 34, by + 25, 222, 4), p.baseHP / (float)Cfg.BaseHP, p.baseHP < Cfg.BaseHP * 0.4f ? CBad : CGood);
                 if (intel && p != me && !p.dead)

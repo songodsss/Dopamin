@@ -144,7 +144,7 @@ namespace Dopamin
 
         void OnGUI()
         {
-            if (!Opt.ShowFps || fpsText.Length == 0 || Event.current.type != EventType.Repaint) return;
+            if (!Opt.ShowFps || fpsText.Length == 0 || Event.current.type != EventType.Repaint || Game.HideAllUI) return;
             if (fpsSt == null) fpsSt = new GUIStyle(GUI.skin.label) { font = UiFonts.Body, fontSize = 14, alignment = TextAnchor.MiddleLeft };
             GUI.depth = -100; // 다른 UI 위에
             float s = Mathf.Clamp(Screen.height / 900f, 0.7f, 2.2f) * Opt.UiSize; // 게임 UI 와 같은 크기
