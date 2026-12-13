@@ -74,7 +74,7 @@ namespace Dopamin
         bool BuyO2Pack(Miner p)
         {
             if (p.o2packs >= ShopCfg.O2PackMax || p.coins < p.O2PackCost) return false;
-            if (p == me && !p.hotbar.Contains("o2pack") && p.hotbar.Count >= HotbarSize) { Toast(L.T("단축칸이 꽉 찼어요"), 1); return false; }
+            if (p == me && !p.hotbar.Contains("o2pack") && HotbarFull(p)) { Toast(L.T("단축칸이 꽉 찼어요"), 1); return false; }
             p.coins -= p.O2PackCost;
             p.o2packs++;
             if (p == me) AddHotbar(p, "o2pack");
@@ -89,7 +89,7 @@ namespace Dopamin
             if (p == me)
             {
                 Sfx.Win(); Toast(L.T("산소팩 사용! 산소 가득 (남은 ") + p.o2packs + L.T("개)"), 2);
-                if (p.o2packs <= 0) { int i = p.hotbar.IndexOf("o2pack"); if (i >= 0) p.hotbar.RemoveAt(i); }
+                if (p.o2packs <= 0) { int i = p.hotbar.IndexOf("o2pack"); if (i >= 0) RemoveHotbarAt(p, i); }
                 for (int k = 0; k < 10; k++) fx.Puff(p.pos + Vector3.up, DB.Hex(0x9fe8ff), 0.4f, 0.6f, new Vector3(U.R(-2, 2), U.R(1, 3), U.R(-2, 2)), 1f);
             }
         }

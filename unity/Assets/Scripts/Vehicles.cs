@@ -123,7 +123,7 @@ namespace Dopamin
             int cost = VehCfg.NextCost(p, id);
             if (def == null || cost <= 0 || p.coins < cost) return false;
             var have = p.V(id);
-            if (have == null && !p.isBot && p.hotbar.Count >= HotbarSize) { if (p == me) Toast(L.T("단축칸이 꽉 찼어요"), 1); return false; }
+            if (have == null && !p.isBot && HotbarFull(p)) { if (p == me) Toast(L.T("단축칸이 꽉 찼어요"), 1); return false; }
             p.coins -= cost;
             if (have == null)
             {
