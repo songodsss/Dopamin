@@ -76,7 +76,10 @@ jobs:
 
       - name: 실패한 빌드 흔적 지우기
         if: steps.build1.outcome == 'failure' && steps.build1.outputs.engineExitCode == '137'
-        run: sudo rm -rf build
+        run: |
+          sudo rm -rf build
+          # 첫 시도가 만든 설정 폴더가 남아 있으면 '브랜치가 더럽다'며 다시 시도가 바로 멈춤 → 지우고 시작
+          sudo git clean -fd unity/ProjectSettings || true
 
       # 가끔 Unity 가 시작하자마자 이유 없이 Killed(exit 137) 돼서 그때만 한 번 더 시도 (비번 틀림 등 다른 실패는 다시 안 함 → 계정 잠김 방지)
       - name: Unity 로 빌드 (다시 시도)
@@ -93,6 +96,7 @@ jobs:
           buildName: JackpotSurvival
           buildMethod: Dopamin.EditorTools.DopaminCiBuild.BuildWindows
           customParameters: -dopaminCloudProjectId ${{ vars.UNITY_PROJECT_ID }}
+          allowDirtyBuild: true
 
       - name: 첫 빌드 실패 확인
         if: steps.build1.outcome == 'failure' && steps.build1.outputs.engineExitCode != '137'
