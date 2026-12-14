@@ -1163,7 +1163,7 @@ namespace Dopamin
         }
 
         // 외곽선 색 바꾸기 (네온 = 하늘색, 대리석 = 금색, 유리 = 연하늘). 재질마다 한 번만 만들어 둠
-        static readonly Dictionary<string, Material> olTint = new Dictionary<string, Material>();
+        static readonly Dictionary<Material, Dictionary<string, Material>> olTint = new Dictionary<Material, Dictionary<string, Material>>();
         static Material OutlineTint(string skin, Material m)
         {
             Color oc;
@@ -1172,12 +1172,13 @@ namespace Dopamin
             else if (skin == "skin_glass") oc = new Color(0.45f, 0.75f, 0.85f);
             else return m;
             if (m == null || !m.HasProperty("_OutlineColor")) return m;
-            string key = m.GetInstanceID() + skin;
+            Dictionary<string, Material> per;
+            if (!olTint.TryGetValue(m, out per)) { per = new Dictionary<string, Material>(); olTint[m] = per; }
             Material t;
-            if (olTint.TryGetValue(key, out t) && t != null) return t;
+            if (per.TryGetValue(skin, out t) && t != null) return t;
             t = new Material(m) { name = m.name + "_" + skin };
             t.SetColor("_OutlineColor", oc);
-            olTint[key] = t;
+            per[skin] = t;
             return t;
         }
 
