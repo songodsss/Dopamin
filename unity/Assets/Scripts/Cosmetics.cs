@@ -113,6 +113,18 @@ namespace Dopamin
             new CosItem("face", "face_visor", L.T("사이버 바이저"), 0, "ach:kills3", L.T("하늘색 빛줄기가 흐르는 바이저"), 0x2a2440, 0x5cfff0),
             new CosItem("face", "face_laser", L.T("레이저 고글"), 0, "ach:wins10", L.T("빨갛게 번쩍이는 고글, 눈빛이 깜빡여요"), 0x3a2a3a, 0xff3a4a),
             new CosItem("face", "face_diamond", L.T("다이아 안경"), 0, "ach:jackpot30", L.T("다이아몬드 테가 반짝반짝"), 0x9ff4ff, 0xffffff),
+            new CosItem("face", "face_clown", L.T("빨간 코"), 100, "", L.T("반질반질 광대 코"), 0xe8202a, 0xffffff),
+            new CosItem("face", "face_patch", L.T("해적 안대"), 150, "", L.T("한쪽 눈을 가린 검은 안대"), 0x2a2630, 0x6a6670),
+            new CosItem("face", "face_catmask", L.T("고양이 마스크"), 150, "", L.T("고양이 입이 그려진 하늘색 마스크"), 0xcfeaf6, 0x3a4a5a),
+            new CosItem("face", "face_swirl", L.T("뱅글이 안경"), 180, "", L.T("렌즈 속 나선이 빙글빙글"), 0x2a2a30, 0xf4f6fa),
+            new CosItem("face", "face_snorkel", L.T("스노클 물안경"), 250, "", L.T("물안경에 노란 끝 스노클"), 0x5aa8e0, 0xffc83a),
+            new CosItem("face", "face_ski", L.T("스키 고글"), 220, "", L.T("주황 거울 렌즈 고글"), 0xdfe3ec, 0xffa020),
+            new CosItem("face", "face_bandage", L.T("반창고"), 80, "", L.T("볼에 붙인 반창고, 광부의 훈장"), 0xf0c08a, 0xe0a46a),
+            new CosItem("face", "face_groucho", L.T("변장 안경"), 250, "", L.T("큰 코, 굵은 눈썹, 콧수염까지 한 번에"), 0x24222a, 0xf0a090),
+            new CosItem("face", "face_butterfly", L.T("나비 가면"), 300, "", L.T("금테 두른 파티 가면"), 0xf2b0e0, 0xf2c040),
+            new CosItem("face", "face_pixel", L.T("픽셀 선글라스"), 350, "", L.T("딜 윗 잇. 협상 끝"), 0x101014, 0xffffff),
+            new CosItem("face", "face_ninja", L.T("닌자 복면"), 300, "", L.T("코 아래를 가리는 남색 천, 매듭이 살랑"), 0x2a2e48, 0x1e2236),
+            new CosItem("face", "face_money", L.T("황금 $ 안경"), 0, "ach:bets10", L.T("눈에 돈이 보여요"), 0xf2c040, 0xfff38a),
             new CosItem("face", "face_cosmic", L.T("우주 고글"), 0, "ach:hits300", L.T("렌즈 속에서 은하가 소용돌이치고 별가루가 흩날려요"), 0x6a4ad6, 0xff8ad8),
 
             // 드릴 (손에 드는 채굴 드릴)
@@ -279,6 +291,12 @@ namespace Dopamin
             new CosItem("skin", "skin_base", L.T("기본 색"), 0, "free", L.T("원래 모습")),
             new CosItem("skin", "skin_pastel", L.T("파스텔 스킨"), 0, "lv:3", L.T("종족 레벨 3에서 열려요")),
             new CosItem("skin", "skin_gold", L.T("황금 스킨"), 0, "lv:5", L.T("종족 레벨 5에서 열려요")),
+            new CosItem("skin", "skin_glass", L.T("유리 젤리 스킨"), 300, "", L.T("속이 비칠 듯 맑은 하늘빛, 안에서 은은하게 빛나요"), 0x9fe6f2, 0xeaffea),
+            new CosItem("skin", "skin_candy", L.T("솜사탕 스킨"), 300, "", L.T("분홍과 하늘이 섞인 폭신한 솜사탕"), 0xffbce0, 0xa8ccff),
+            new CosItem("skin", "skin_chrome", L.T("크롬 스킨"), 400, "", L.T("번쩍이는 은빛 금속"), 0xb8c0cc, 0xffffff),
+            new CosItem("skin", "skin_neon", L.T("네온 스킨"), 450, "", L.T("어두운 몸에 하늘색 네온 테두리"), 0x1a1c26, 0x5cffff),
+            new CosItem("skin", "skin_marble", L.T("대리석 스킨"), 500, "", L.T("하얀 대리석에 금빛 결"), 0xf4f2ee, 0xe0a83a),
+            new CosItem("skin", "skin_galaxy", L.T("은하 스킨"), 0, "ach:wonraces12", L.T("짙은 보라 몸에 별이 반짝반짝"), 0x3a2470, 0xfff38a),
             new CosItem("skin", "aura", L.T("종족 반짝이"), 0, "lv:2", L.T("주변에 종족 색 반짝이가 맴돌아요. 종족 레벨 2에서 열려요")),
         };
 
@@ -753,7 +771,8 @@ namespace Dopamin
             {
                 if (f.eyes == 2) P(PrimitiveType.Cube, t, new Vector3(0, 0.02f, 0), new Vector3(f.eyeX * 2f - lr * 2f + 0.02f, 0.03f, 0.03f), col, null, 0f);
             };
-            if (CosRef.Face(id, t, a, b, eyesX, lr, f.eyes, f.eyeX, f.eyeZ - f.hz, new Vector3(0f, f.mouthY - f.eyeY, f.mouthZ - f.eyeZ), f.w)) { TierSparkle(t, it); return t; }
+            var mo = new Vector3(0f, f.mouthY - f.eyeY, f.mouthZ - f.eyeZ);
+            if (CosRef.Face(id, t, a, b, eyesX, lr, f.eyes, f.eyeX, f.eyeZ - f.hz, mo, f.w) || CosRef2.Face(id, t, a, b, eyesX, lr, f.eyes, f.eyeX, f.eyeZ - f.hz, mo, f.w)) { TierSparkle(t, it); return t; }
             switch (id)
             {
                 default: FaceX(id, t, a, b, eyesX, lr, f.eyes, f.eyeX); break;
@@ -1098,10 +1117,97 @@ namespace Dopamin
                         c = new Color(1f, 0.78f, 0.25f) * Mathf.Clamp(0.55f + lum * 0.7f, 0.5f, 1.15f);
                         e = new Color(0.25f, 0.17f, 0.02f);
                     }
+                    else if (SkinMat2(skin, ref c, ref e, ref ol)) { }
                     c.a = 1f;
-                    ms[k] = Toon.Mat(c, ol, e);
+                    ms[k] = OutlineTint(skin, Toon.Mat(c, ol, e));
                 }
                 r.sharedMaterials = ms;
+            }
+        }
+
+        // 2차 스킨 6종 (제미나이 그림 cosmetics/ref2/skins2_gemini_ref.png, 2026-12-14)
+        // 밝기(lum)를 살려서 원래 모양의 명암·무늬는 그대로 보이게 색만 바꿈
+        static bool SkinMat2(string skin, ref Color c, ref Color e, ref float ol)
+        {
+            float lum = Mathf.Clamp01(c.r * 0.3f + c.g * 0.59f + c.b * 0.11f);
+            switch (skin)
+            {
+                case "skin_glass": // 유리/젤리: 연하늘 + 안에서 은은한 빛
+                    c = Color.Lerp(new Color(0.62f, 0.9f, 0.95f), new Color(0.92f, 1f, 0.9f), lum);
+                    e = new Color(0.12f, 0.2f, 0.18f);
+                    return true;
+                case "skin_candy": // 솜사탕: 밝은 곳 분홍, 어두운 곳 하늘
+                    c = Color.Lerp(new Color(0.66f, 0.8f, 1f), new Color(1f, 0.74f, 0.88f), Mathf.Pow(lum, 0.8f));
+                    e = new Color(0.1f, 0.06f, 0.1f);
+                    ol *= 0.7f;
+                    return true;
+                case "skin_chrome": // 크롬 금속: 회색 + 살짝 푸른 반사
+                    c = new Color(0.72f, 0.75f, 0.8f) * Mathf.Clamp(0.65f + lum * 0.6f, 0.6f, 1.2f);
+                    e = new Color(0.08f, 0.09f, 0.11f);
+                    return true;
+                case "skin_neon": // 네온: 어두운 몸 + 하늘색 외곽선 (OutlineTint)
+                    c = new Color(0.1f, 0.11f, 0.15f) * Mathf.Clamp(0.8f + lum * 0.5f, 0.8f, 1.3f);
+                    e = new Color(0.01f, 0.04f, 0.05f);
+                    ol = Mathf.Max(ol, 0.02f) * 1.4f;
+                    return true;
+                case "skin_marble": // 하얀 대리석 + 금빛 외곽선 (OutlineTint)
+                    c = new Color(0.95f, 0.94f, 0.92f) * Mathf.Clamp(0.85f + lum * 0.2f, 0.85f, 1.05f);
+                    e = new Color(0.08f, 0.07f, 0.04f);
+                    return true;
+                case "skin_galaxy": // 은하: 짙은 보라 + 별 (SkinFx2)
+                    c = Color.Lerp(new Color(0.18f, 0.12f, 0.38f), new Color(0.42f, 0.28f, 0.7f), lum);
+                    e = new Color(0.06f, 0.03f, 0.12f);
+                    return true;
+            }
+            return false;
+        }
+
+        // 외곽선 색 바꾸기 (네온 = 하늘색, 대리석 = 금색, 유리 = 연하늘). 재질마다 한 번만 만들어 둠
+        static readonly Dictionary<string, Material> olTint = new Dictionary<string, Material>();
+        static Material OutlineTint(string skin, Material m)
+        {
+            Color oc;
+            if (skin == "skin_neon") oc = new Color(0.35f, 1f, 1f);
+            else if (skin == "skin_marble") oc = new Color(0.85f, 0.65f, 0.2f);
+            else if (skin == "skin_glass") oc = new Color(0.45f, 0.75f, 0.85f);
+            else return m;
+            if (m == null || !m.HasProperty("_OutlineColor")) return m;
+            string key = m.GetInstanceID() + skin;
+            Material t;
+            if (olTint.TryGetValue(key, out t) && t != null) return t;
+            t = new Material(m) { name = m.name + "_" + skin };
+            t.SetColor("_OutlineColor", oc);
+            olTint[key] = t;
+            return t;
+        }
+
+        // 은하 스킨: 몸 표면에 반짝이는 작은 별 (cos_ 이름이라 다시 입힐 때 지워짐)
+        static void SkinFx2(Transform body, string skin)
+        {
+            if (skin != "skin_galaxy") return;
+            var mem = body.GetComponent<Mem>();
+            if (mem == null || mem.rs.Length == 0) return;
+            Bounds b = new Bounds(); bool has = false;
+            foreach (var r in mem.rs)
+            {
+                if (r == null) continue;
+                var lb = new Bounds(body.InverseTransformPoint(r.bounds.min), Vector3.zero);
+                lb.Encapsulate(body.InverseTransformPoint(r.bounds.max));
+                if (!has) { b = lb; has = true; } else b.Encapsulate(lb);
+            }
+            if (!has) return;
+            var root = new GameObject("cos_skinfx").transform;
+            root.SetParent(body, false);
+            var rnd = new System.Random(7);
+            for (int i = 0; i < 16; i++)
+            {
+                // 타원체 표면에 흩뿌림 (아래 바닥 쪽은 뺌)
+                float th = (float)rnd.NextDouble() * Mathf.PI * 2f, ph = Mathf.Acos(Mathf.Lerp(-0.6f, 0.95f, (float)rnd.NextDouble()));
+                Vector3 d = new Vector3(Mathf.Sin(ph) * Mathf.Cos(th), Mathf.Cos(ph), Mathf.Sin(ph) * Mathf.Sin(th));
+                Vector3 p = b.center + Vector3.Scale(d, b.extents * 0.98f);
+                bool white = i % 3 == 0;
+                var s = Toon.Prim(PrimitiveType.Sphere, root, p, Vector3.one * (white ? 0.045f : 0.03f), white ? Color.white : new Color(1f, 0.92f, 0.55f), 0f, white ? Color.white * 0.9f : new Color(1f, 0.85f, 0.4f) * 0.8f);
+                var fx = CosFx.On(s.transform); fx.pulse = 3f + i % 4; fx.pulseAmp = 0.6f; fx.phase = i * 0.9f;
             }
         }
 
@@ -1121,6 +1227,7 @@ namespace Dopamin
                 if (c.name.StartsWith("cos_")) Object.Destroy(c.gameObject);
             }
             Skin(vis.body, L.skin);
+            SkinFx2(vis.body, L.skin);
             Hat(L.hat, vis.body, vis.race);
             Face(L.face, vis.body, vis.race);
         }
