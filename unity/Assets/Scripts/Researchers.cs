@@ -63,7 +63,7 @@ namespace Dopamin
         public static float GuardOf(int g, int lv) { return Mathf.Min(0.45f, new[] { 0.12f, 0.2f, 0.3f }[g] + 0.04f * (lv - 1)); }
         public static float TradeOf(int g, int lv) { return new[] { 0.05f, 0.08f, 0.12f }[g] + 0.02f * (lv - 1); }
         public static int ExploreOf(int g, int lv) { return g + 1 + (lv - 1) / 2; }
-        // 포병 연구원: 미사일 값 할인
+        // 포병 연구원: 전투 슬롯 충전 빨리 + 지정 미사일 값 할인 (보통·큰 미사일은 가게에서 안 팜, 2026-12-16)
         public static float GunOf(int g, int lv) { return Mathf.Min(0.25f, new[] { 0.08f, 0.12f, 0.16f }[g] + 0.02f * (lv - 1)); }
         // 정보 연구원: 나를 쏜 사람을 추적해 발사 관제실에서 반격 지정할 수 있게 될 확률
         public static float SpyOf(int g, int lv) { return Mathf.Min(0.7f, new[] { 0.25f, 0.35f, 0.5f }[g] + 0.05f * (lv - 1)); }
@@ -86,7 +86,7 @@ namespace Dopamin
             new ResDef("o2", L.T("산소 연구원"), 13, L.T("산소가 덜 닳음")),
             new ResDef("guard", L.T("방어 연구원"), 13, L.T("내 기지로 오는 미사일을 확률로 요격")),
             new ResDef("trade", L.T("상인 연구원"), 13, L.T("광석 팔 때 코인 더 받음")),
-            new ResDef("gun", L.T("포병 연구원"), 13, L.T("미사일을 더 싸게 쏨")),
+            new ResDef("gun", L.T("포병 연구원"), 13, L.T("전투 슬롯 충전이 빨라지고 지정 미사일이 쌈")),
             new ResDef("intel", L.T("정보 연구원"), 13, L.T("상대 코인이 보이고, 나를 쏜 사람을 추적해 발사 관제실에서 그 사람에게 보통 미사일로 반격 가능")),
         };
 
@@ -99,7 +99,7 @@ namespace Dopamin
                 case "o2": return L.T("산소 ") + Mathf.RoundToInt(Miner.O2CutOf(g, lv) * 100) + L.T("% 덜 닳음");
                 case "guard": return L.T("요격 확률 ") + Mathf.RoundToInt(Miner.GuardOf(g, lv) * 100) + "%";
                 case "trade": return L.T("판매가 +") + Mathf.RoundToInt(Miner.TradeOf(g, lv) * 100) + "%";
-                case "gun": return L.T("미사일 ") + Mathf.RoundToInt(Miner.GunOf(g, lv) * 100) + L.T("% 할인");
+                case "gun": return L.T("전투 충전 ") + Mathf.RoundToInt(Miner.GunOf(g, lv) * 100) + L.T("% 빨리 · 지정 미사일 할인");
                 case "intel": return L.T("상대 코인 보임 · 반격 추적 ") + Mathf.RoundToInt(Miner.SpyOf(g, lv) * 100) + "%";
             }
             return "";
