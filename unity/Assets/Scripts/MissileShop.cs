@@ -4,8 +4,9 @@ using UnityEngine;
 namespace Dopamin
 {
     // ---------- 상인 가게 물건 + 발사 관제실 (유저 결정 2026-12-07) ----------
-    //  사고파는 건 전부 상인 가게: 광석 팔기 / 미사일·큰 미사일·지정 미사일·방어막·산소팩·유성 스캐너 사기
-    //  산 미사일은 가방 '도구' 줄에 보관 → 발사 관제실 콘솔에서 발사 (쿨 20초 공유)
+    //  사고파는 건 전부 상인 가게: 광석 팔기 / 지정 미사일·방어막·산소팩·유성 스캐너 사기
+    //  보통·큰 미사일은 가게에서 안 팔고 발사 관제실 '전투 슬롯'에서 나옴 (유저 2026-12-16, WarSlot.cs)
+    //  미사일은 가방 '도구' 줄에 보관 → 발사 관제실 콘솔에서 발사 (쿨 20초 공유)
     //   미사일·큰 미사일 = 랜덤 상대, 지정 미사일 = 상대를 골라서 (보통 미사일 피해)
     //  방어막: 방어 연구원 요격을 먼저 굴리고, 요격 안 된 미사일이 맞을 때만 피해 절반 + 방어막 닳음 (유저 2026-12-12)
     //  산소팩: 단축칸에 들어감, 손에 들고 F → 산소 가득
@@ -170,12 +171,14 @@ namespace Dopamin
         // ---------- 발사 관제실 창 ----------
         void DrawLaunch()
         {
-            Header(L.T("발사 관제실"), L.T("가진 미사일: 보통 <b>") + me.missiles + L.T("</b> · 지정 <b>") + me.tMissiles + L.T("</b> · 큰 <b>") + me.bigMissiles + L.T("</b>.  미사일은 <b>상인 가게</b>에서 사요."));
+            Header(L.T("발사 관제실"), L.T("가진 미사일: 보통 <b>") + me.missiles + L.T("</b> · 지정 <b>") + me.tMissiles + L.T("</b> · 큰 <b>") + me.bigMissiles + L.T("</b>.  미사일은 아래 <b>전투 슬롯</b>에서 나와요 (지정 미사일은 상인 가게에서도 팔아요)."));
+            DrawWarSlot(); // 전투 슬롯 (WarSlot.cs)
+            GUILayout.Space(8);
             var opp = Alive(me);
             float cool = Cfg.MissileCool - (gameT - me.lastMissile);
             bool ready = cool <= 0f && opp.Count > 0;
             if (me.MissileStock == 0)
-                GUILayout.Label("<color=" + Hx(CBad) + L.T(">미사일이 없어요. 상인 가게에서 사 오세요</color>"), sLabel);
+                GUILayout.Label("<color=" + Hx(CBad) + L.T(">미사일이 없어요. 전투 슬롯을 돌려 보세요</color>"), sLabel);
             else if (!ready && opp.Count > 0) GUILayout.Label("<color=" + Hx(CBad) + L.T(">재장전 중… ") + Mathf.CeilToInt(cool) + L.T("초</color>"), sLabel);
             GUILayout.Space(4);
             GUILayout.BeginHorizontal();

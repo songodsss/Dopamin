@@ -120,7 +120,7 @@ namespace Dopamin
                     title = L.T("새 행성에 온 걸 환영해요!");
                     body = L.T("우리는 고향 별을 잃은 <b>변신 이주민</b>이에요. 모선이 찾은 이 행성에서 어떤 종족 몸이 살기 좋은지, 판마다 다른 종족으로 변신해 버텨 보는 <b>적응 테스트</b> 중이죠.\n\n") +
                            L.T("정착권은 한정! 목표는 <b>미사일로 상대 기지를 전부 부수고 마지막까지 버티기</b>예요. 시간제한은 없어요.\n\n") +
-                           L.T("캐기 → 팔기 → 코인으로 미사일. 이 순서만 알면 돼요. 하나씩 같이 해 봐요.\n") +
+                           L.T("캐기 → 팔기 → 코인 모으기, 그리고 전투 슬롯에서 미사일. 이 순서만 알면 돼요. 하나씩 같이 해 봐요.\n") +
                            L.T("<color=#9a92b8>(튜토리얼 동안 봇은 한동안 미사일을 안 쏴요)</color>");
                     return;
                 case 1:
@@ -160,13 +160,13 @@ namespace Dopamin
                     title = L.T("7. 내 기지 지키기");
                     body = L.T("오른쪽 위가 모두의 <b>기지 체력</b>이에요. ") + Cfg.BaseHP + L.T("에서 시작, 0이 되면 탈락.\n") +
                            L.T("탈락하면 끝날 때까지 관전해요 (Tab으로 사람 바꾸기).\n\n") +
-                           L.T("기지 <b>수리는 없어요</b>. 한 번 깎인 체력은 돌아오지 않으니, 먼저 코인을 모아 쏘는 게 이기는 길!");
+                           L.T("기지 <b>수리는 없어요</b>. 한 번 깎인 체력은 돌아오지 않으니, 먼저 쏘는 게 이기는 길!");
                     return;
                 case 8:
                     title = L.T("8. 미사일 쏘기");
-                    body = "<b>" + Cfg.MissileCost + L.T("코인</b>이 모이면 <b>상인 가게</b>(물건 사기)에서 미사일을 사고, <b>발사 관제실</b>에 가서 쏴요. 상대 기지 -") + Cfg.MissileDmg + ".\n" +
-                           L.T("한 번 쏘면 ") + (int)Cfg.MissileCool + L.T("초 기다려야 해요. 15분 뒤엔 피해 ×2, 25분 뒤엔 ×3.\n\n") +
-                           L.T("지금 코인: <b>") + me.coins + " / " + Cfg.MissileCost + "</b>" + (me.MissileStock > 0 ? L.T("  <color=#7dffa8>미사일 있음! 발사 관제실로</color>") : me.coins < Cfg.MissileCost ? L.T("  <color=#9a92b8>(더 캐서 팔고 와요)</color>") : L.T("  <color=#7dffa8>상인 가게에서 살 수 있어요!</color>"));
+                    body = L.T("<b>발사 관제실</b>의 <b>전투 슬롯</b>을 돌려요. 미사일 그림 3개가 맞으면 미사일을 받고, 그 자리에서 바로 쏴요. 상대 기지 -") + Cfg.MissileDmg + ".\n" +
+                           L.T("전투 슬롯 충전은 ") + (int)WarCfg.ChargeTime + L.T("초마다 1칸 (최대 ") + WarCfg.MaxCharges + L.T("칸), 광산 드릴 충전과 따로예요. 15분 뒤엔 피해 ×2, 25분 뒤엔 ×3.\n\n") +
+                           L.T("전투 충전: <b>") + me.warCh + " / " + WarCfg.MaxCharges + "</b>" + (me.MissileStock > 0 ? L.T("  <color=#7dffa8>미사일 있음! 발사 관제실로</color>") : me.warCh > 0 ? L.T("  <color=#7dffa8>발사 관제실에서 돌려 보세요!</color>") : "");
                     return;
                 default:
                     title = L.T("준비 끝!");
@@ -175,7 +175,7 @@ namespace Dopamin
                            L.T("· <b>시세 폭등</b>: 가끔 광석 하나가 잠깐 ") + (int)Luck.SpikeMul + L.T("배! 기계족은 다음 폭등을 미리 알아요\n") +
                            L.T("· <b>정체불명 원석</b>: 황무지의 보라색 바위. 드릴로 깨면 코인·보석·미사일… 가끔 독가스나 폭발\n") +
                            L.T("· <b>대박 미사일</b>: 쏠 때 가끔 피해 ") + Luck.CritMul + L.T("배\n") +
-                           L.T("· <b>상인 가게</b>(모선 보급관): 지정 미사일(상대 고르기)·큰 미사일·방어막·산소팩·탈것도 팔아요\n") +
+                           L.T("· <b>상인 가게</b>(모선 보급관): 지정 미사일(상대 고르기)·방어막·산소팩·탈것도 팔아요\n") +
                            L.T("· <b>연구소</b>(모선 과학팀): 연구원 뽑기 (채굴 연구원은 기지에서 자동 채굴) · 운빨 강화\n") +
                            L.T("· <b>베팅 라운지</b>: 대기 이주민들의 내기판. 룰렛·주사위·우승자 베팅\n") +
                            L.T("· 친구와 할 땐 <b>말로 협상</b>하는 게 핵심! 슬롯은 운, 승부는 말빨");
@@ -207,7 +207,7 @@ namespace Dopamin
                     case 7: TutRing(new Rect(VW - 284, 14, 270, 30 + players.Count * 40)); break;
                     case 8:
                         if (me.MissileStock > 0) TutPoint(L.T("발사 관제실"), L.T("미사일 발사"), L.T("발사 관제실"));
-                        else if (me.coins >= me.MissileCost) TutPoint(L.T("상인 가게"), L.T("상인에게"), L.T("상인 가게 (미사일 사기)"));
+                        else if (me.warCh > 0) TutPoint(L.T("발사 관제실"), L.T("전투 슬롯"), L.T("발사 관제실 (전투 슬롯)"));
                         break;
                 }
             }
@@ -215,7 +215,7 @@ namespace Dopamin
             // 창(슬롯/상인 등)이 열려 있으면 작게 한 줄만
             if (panelOpen)
             {
-                string tip = tutStep == 3 ? K("spin") + L.T(" 또는 버튼으로 돌려요!") : tutStep == 4 ? L.T("팔 광석을 골라 팔아 보세요") : tutStep == 8 ? (panel == PanelType.Merchant ? L.T("'물건 사기'에서 미사일을 사요") : L.T("골라서 발사!")) : title;
+                string tip = tutStep == 3 ? K("spin") + L.T(" 또는 버튼으로 돌려요!") : tutStep == 4 ? L.T("팔 광석을 골라 팔아 보세요") : tutStep == 8 ? (me.MissileStock == 0 ? L.T("전투 슬롯을 돌려요!") : L.T("골라서 발사!")) : title;
                 var st = St(sLabel, size: 15, align: TextAnchor.MiddleCenter, wrap: false, rich: true);
                 Vector2 sz = st.CalcSize(new GUIContent(L.T("튜토리얼 · ") + tip));
                 Rect tr = new Rect(VW - sz.x - 44, 10, sz.x + 30, 30);

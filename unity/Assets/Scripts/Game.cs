@@ -309,6 +309,7 @@ namespace Dopamin
                 if (p.stun > 0f) p.stun = Mathf.Max(0f, p.stun - dt);
                 p.boost = Mathf.Max(0f, p.boost - dt);
                 if (p.charges < p.maxCh) { p.chAcc += dt; if (p.chAcc >= p.ChargeTime) { p.chAcc = 0f; p.charges++; } } else p.chAcc = 0f;
+                p.TickWar(dt); // 전투 슬롯 충전 (WarSlot.cs)
                 if (p.isBot && !p.remote) { if (HtBot(p, dt)) { } else if (BotTrading(p)) MovePlayer(p, 0f, 0f, false, false, dt); else UpdateBot(p, dt); if (htPhase == 0) UpdateO2(p, dt, p.ai != null && p.ai.s == "meteor"); }
             }
             bool atBase = !me.dead && htPhase == 0 && !NetReconnecting && UpdateO2(me, dt, running);

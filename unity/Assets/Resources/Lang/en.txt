@@ -1771,3 +1771,46 @@ WASD 이동 · 마우스 시점 · Space/Ctrl 위아래 · Shift 빠르게 · �
 저장하지 못했어요	Couldn't save
 자랑 카드	Brag card
 정착권 획득!	Settlement won!
+# 전투 슬롯 (WarSlot.cs, 2026-12-16)
+상인 가게 물건 전부 20% 할인 (방어막 3000 → 2400) + 내가 판 뒤 시세가 절반만 떨어짐	20% off everything at the shop (Shield 3000 → 2400) + prices only drop half as much after you sell
+지정 미사일·방어막을 남보다 싸게, 같은 광석을 나눠 팔아도 값이 잘 안 떨어짐	Cheaper Targeted Missiles and Shields; selling the same ore in batches barely drops its price
+3. <b>발사 관제실</b> 전투 슬롯에서 미사일 뽑아 쏘기, 코인으로 <b>연구소</b> 연구원 뽑기(채굴 연구원은 기지에서 자동 채굴)·운빨 강화, <b>베팅 라운지</b> 도박\n	3. Spin the Battle Slot in <b>Launch Control</b> for missiles and fire them. Spend coins at the <b>Lab</b> (researcher pulls — Mining researchers auto-mine at your base — and lucky upgrades) or gamble in the <b>Betting Lounge</b>\n
+</b>.  미사일은 아래 <b>전투 슬롯</b>에서 나와요 (지정 미사일은 상인 가게에서도 팔아요).	</b>.  Missiles come from the <b>Battle Slot</b> below (Targeted Missiles are also sold at the shop).
+>미사일이 없어요. 전투 슬롯을 돌려 보세요</color>	>No missiles. Try spinning the Battle Slot</color>
+전투 슬롯 충전이 빨라지고 지정 미사일이 쌈	Battle Slot charges faster and Targeted Missiles cost less
+전투 충전 	Battle charge 
+% 빨리 · 지정 미사일 할인	% faster · Targeted Missile discount
+)에 들어가요 · 보통·큰 미사일은 <b>발사 관제실 전투 슬롯</b>에서 나와요	) · Missiles and Big Missiles come from the <b>Battle Slot in Launch Control</b>
+캐기 → 팔기 → 코인 모으기, 그리고 전투 슬롯에서 미사일. 이 순서만 알면 돼요. 하나씩 같이 해 봐요.\n	Mine → sell → earn coins, and get missiles from the Battle Slot. That's all you need. Let's try each step together.\n
+기지 <b>수리는 없어요</b>. 한 번 깎인 체력은 돌아오지 않으니, 먼저 쏘는 게 이기는 길!	There are <b>no base repairs</b>. Lost HP never comes back, so firing first is how you win!
+<b>발사 관제실</b>의 <b>전투 슬롯</b>을 돌려요. 미사일 그림 3개가 맞으면 미사일을 받고, 그 자리에서 바로 쏴요. 상대 기지 -	Spin the <b>Battle Slot</b> in <b>Launch Control</b>. Match 3 missiles to get one, then fire it right there. Enemy base -
+전투 슬롯 충전은 	The Battle Slot gains 1 charge every 
+초마다 1칸 (최대 	s (max 
+칸), 광산 드릴 충전과 따로예요. 15분 뒤엔 피해 ×2, 25분 뒤엔 ×3.\n\n	), separate from your mine drill charges. Damage ×2 after 15 min, ×3 after 25 min.\n\n
+전투 충전: <b>	Battle charges: <b>
+  <color=#7dffa8>발사 관제실에서 돌려 보세요!</color>	  <color=#7dffa8>Go spin it in Launch Control!</color>
+· <b>상인 가게</b>(모선 보급관): 지정 미사일(상대 고르기)·방어막·산소팩·탈것도 팔아요\n	· <b>Shop</b> (mothership quartermaster): also sells Targeted Missiles (pick your target), Shields, O₂ Packs and vehicles\n
+전투 슬롯	Battle Slot
+발사 관제실 (전투 슬롯)	Launch Control (Battle Slot)
+전투 슬롯을 돌려요!	Spin the Battle Slot!
+ · 방어막 	 · Shield 
+ · 지정 미사일 	 · Targeted Missile 
+ · 큰 미사일 	 · Big Missile 
+ 당첨! 그런데 더 못 들어요 (종류마다 	 won! But you can't carry more (max 
+ 당첨! 바로 쏠 수 있어요	 won! Ready to fire
+ 당첨!	 won!
+ 두 개…	 — only two…
+. 충전은 	. 1 charge every 
+같은 그림 3개면 받아요: 미사일 	Match 3 to win: Missile 
+돌리기 (충전 1)	Spin (1 charge)
+멈추기!	Stop!
+미니게임 동안은 못 돌려요	Can't spin during a minigame
+방어막 당첨! 내 기지 방어막이 켜졌어요	Shield won! Your base shield is now on
+방어막은 이미 켜져 있어서 미사일로 바꿔 줬어요	Your shield was already on, so you got a Missile instead
+불발	Dud
+불발… 꽝	Dud… no luck
+전투 충전 중… 	Battle Slot charging… 
+초마다 1칸 (광산 드릴 충전과 따로)	s (separate from mine drill charges)
+충전 	Charges 
+큰 미사일!	Big Missile!
+전투 슬롯 · 미사일 발사	Battle Slot · Fire missiles

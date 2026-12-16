@@ -61,6 +61,7 @@ namespace Dopamin
 
             UpdateSlotReels(dt); // 슬롯 릴 연출 (SlotFx.cs)
             UpdateJpShown(dt);
+            UpdateWarSlot(dt); // 발사 관제실 전투 슬롯 (WarSlot.cs)
             UpdateResearcherPanel(dt);
             UpdateEnhancePanel(dt);
             if (loungeBusy)
@@ -333,7 +334,7 @@ namespace Dopamin
                 GUI.Label(new Rect(br.x + 150, by, 106, 22), p.dead ? "<color=" + Hx(CBad) + L.T(">탈락</color>") : "<b>" + p.baseHP + "</b>", St(sLabel, align: TextAnchor.UpperRight));
                 Bar(new Rect(br.x + 34, by + 25, 222, 4), p.baseHP / (float)Cfg.BaseHP, p.baseHP < Cfg.BaseHP * 0.4f ? CBad : CGood);
                 if (intel && p != me && !p.dead)
-                    GUI.Label(new Rect(br.x + 34, by + 30, 222, 18), "<color=" + Hx(CAccent) + ">" + p.coins + L.T(" 코인</color>") + (p.MissileStock > 0 ? "  <color=" + Hx(CBad) + L.T(">미사일 ") + p.MissileStock + L.T("개 보유</color>") : p.coins >= p.MissileCost ? "  <color=" + Hx(CBad) + L.T(">미사일 살 돈 있음</color>") : ""), sSmall);
+                    GUI.Label(new Rect(br.x + 34, by + 30, 222, 18), "<color=" + Hx(CAccent) + ">" + p.coins + L.T(" 코인</color>") + (p.MissileStock > 0 ? "  <color=" + Hx(CBad) + L.T(">미사일 ") + p.MissileStock + L.T("개 보유</color>") : ""), sSmall);
                 by += rowH;
             }
             GUI.Label(new Rect(br.x + 14, by - 4, 250, 20), L.T("숫자·막대 = 기지 체력 (0이면 탈락)"), sSmall);
@@ -467,7 +468,7 @@ namespace Dopamin
             if (panel == PanelType.Merchant) { DrawMerchantWindow(); return; } // 상인 가게 창 (ShopWindow.cs)
             if (panel == PanelType.Slot && SlotArtReady()) { DrawSlotWindow(); return; } // 광산 슬롯 전체 화면 (SlotWindow.cs)
             Fill(new Rect(0, 0, VW, VH), new Color(0, 0, 0, SlotDim ? 0.62f : 0.35f)); // 리치 때 더 어둡게 (SlotFx.cs)
-            float w = Mathf.Min(panel == PanelType.Trade ? 780f : 660f, VW - 32f), h = Mathf.Min(panel == PanelType.Merchant ? 680f : panel == PanelType.Gacha ? 640f : 560f, VH - 40f);
+            float w = Mathf.Min(panel == PanelType.Trade ? 780f : 660f, VW - 32f), h = Mathf.Min(panel == PanelType.Merchant || panel == PanelType.Launch ? 680f : panel == PanelType.Gacha ? 640f : 560f, VH - 40f);
             Rect r = new Rect((VW - w) / 2f, (VH - h) / 2f, w, h);
             if (panel == PanelType.Slot) r.position += SlotShakeOfs(); // 잭팟·리치 때 창 흔들림
             Box(r);
