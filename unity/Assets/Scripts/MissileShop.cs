@@ -172,8 +172,15 @@ namespace Dopamin
         void DrawLaunch()
         {
             Header(L.T("발사 관제실"), L.T("가진 미사일: 보통 <b>") + me.missiles + L.T("</b> · 지정 <b>") + me.tMissiles + L.T("</b> · 큰 <b>") + me.bigMissiles + L.T("</b>.  미사일은 아래 <b>전투 슬롯</b>에서 나와요 (지정 미사일은 상인 가게에서도 팔아요)."));
-            DrawWarSlot(); // 전투 슬롯 (WarSlot.cs)
+            DrawWarSlot(); // 전투 슬롯 (WarSlot.cs). 그림이 있으면 이 창 대신 WarWindow.cs 전체 화면
             GUILayout.Space(8);
+            DrawLaunchFire(true);
+        }
+
+        // 가진 미사일 쏘기 버튼들 (옛 창 + 전투 슬롯 전체 화면 오른쪽 판에서 같이 씀)
+        void DrawLaunchFire(bool wide)
+        {
+            float bw = wide ? 250f : 170f;
             var opp = Alive(me);
             float cool = Cfg.MissileCool - (gameT - me.lastMissile);
             bool ready = cool <= 0f && opp.Count > 0;
@@ -182,12 +189,12 @@ namespace Dopamin
             else if (!ready && opp.Count > 0) GUILayout.Label("<color=" + Hx(CBad) + L.T(">재장전 중… ") + Mathf.CeilToInt(cool) + L.T("초</color>"), sLabel);
             GUILayout.Space(4);
             GUILayout.BeginHorizontal();
-            if (Btn(L.T("미사일 랜덤 발사 (") + me.missiles + ")", me.missiles > 0 && ready, true, GUILayout.Width(250)))
+            if (Btn(L.T("미사일 랜덤 발사 (") + me.missiles + ")", me.missiles > 0 && ready, true, GUILayout.Width(bw)))
             {
                 FireOwnedMissile(me, U.Pick(opp), 0); ClosePanel(); GUILayout.EndHorizontal(); return;
             }
-            GUILayout.Space(10);
-            if (Btn(L.T("큰 미사일 랜덤 발사 (") + me.bigMissiles + ")", me.bigMissiles > 0 && ready, true, GUILayout.Width(260)))
+            if (wide) GUILayout.Space(10); else { GUILayout.EndHorizontal(); GUILayout.BeginHorizontal(); }
+            if (Btn(L.T("큰 미사일 랜덤 발사 (") + me.bigMissiles + ")", me.bigMissiles > 0 && ready, true, GUILayout.Width(wide ? 260f : bw)))
             {
                 FireOwnedMissile(me, U.Pick(opp), 1); ClosePanel(); GUILayout.EndHorizontal(); return;
             }
@@ -195,8 +202,11 @@ namespace Dopamin
             GUILayout.Space(12);
             GUILayout.Label(L.T("지정 미사일 (") + me.tMissiles + L.T("개): 맞힐 상대 고르기"), sSmall);
             GUILayout.BeginHorizontal();
+            int col = 0;
             foreach (var q in opp)
             {
+                if (!wide && col > 0 && col % 2 == 0) { GUILayout.EndHorizontal(); GUILayout.BeginHorizontal(); }
+                col++;
                 if (Btn(q.name + L.T(" (체력 ") + q.baseHP + ")" + (q.shield ? L.T(" · 방어막") : ""), me.tMissiles > 0 && ready))
                 {
                     FireOwnedMissile(me, q, 2); ClosePanel(); GUILayout.EndHorizontal(); return;
@@ -207,13 +217,14 @@ namespace Dopamin
             if (me.revenge != null && !me.revenge.dead)
             {
                 GUILayout.Space(8);
-                if (Btn(L.T("반격! ") + me.revenge.name + L.T("에게 보통 미사일 (정보 연구원)"), me.missiles > 0 && ready, false, GUILayout.Width(380)))
+                if (Btn(L.T("반격! ") + me.revenge.name + L.T("에게 보통 미사일 (정보 연구원)"), me.missiles > 0 && ready, false, GUILayout.Width(wide ? 380f : 2f * bw)))
                 {
                     if (FireOwnedMissile(me, me.revenge, 0)) me.revenge = null;
                     ClosePanel(); return;
                 }
             }
             GUILayout.Space(10);
+            if (!wide) return;
             GUILayout.Label(L.T("기지 체력 ") + Cfg.BaseHP + L.T(" · 한 방 ") + MissileDmgOf(false) + L.T(", 큰 미사일 ") + MissileDmgOf(true) + L.T(" (15분부터 ×2, 25분부터 ×3) · 다시 쏘려면 ") + (int)Cfg.MissileCool + L.T("초(모두 같이). 기지 수리는 없어요"), sSmall);
             GUILayout.Label("<color=" + Hx(CAccent) + L.T(">운빨</color>: 쏠 때마다 ") + Mathf.RoundToInt(Luck.CritChance * 100f) + L.T("% 확률로 <b>대박 미사일</b> (피해 ") + Luck.CritMul + L.T("배). 방어막 켜진 기지는 피해 절반"), sSmall);
         }

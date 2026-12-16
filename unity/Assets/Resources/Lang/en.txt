@@ -1814,3 +1814,15 @@ WASD 이동 · 마우스 시점 · Space/Ctrl 위아래 · Shift 빠르게 · �
 충전 	Charges 
 큰 미사일!	Big Missile!
 전투 슬롯 · 미사일 발사	Battle Slot · Fire missiles
+찬스!	chance!
+다음 충전까지 	Next charge in 
+충전 가득! 돌려요	Fully charged! Spin it
+충전 중…	Charging…
+가진 미사일	Missiles held
+보통 	Normal 
+지정 	Targeted 
+큰 	Big 
+방어막 켜짐	Shield on
+3개 맞으면	Match 3
+나머지는 불발. 충전은 	Everything else is a dud. 1 charge every 
+초마다 1칸, 광산 드릴 충전과 따로예요	s, separate from mine drill charges

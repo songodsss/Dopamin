@@ -20,8 +20,8 @@ namespace Dopamin
         public const float PBig = 0.008f;     // 큰 미사일
         public const float PShield = 0.015f;  // 방어막. 이미 켜져 있으면 보통 미사일로 바꿔 줌
         public const float PNear = 0.22f;     // 꽝 중에서 앞 두 칸이 같은 '아깝다' 모양 비율 (그림만)
-        public const float SpinDur = 1.25f;   // 릴 3개가 다 서는 시간
-        public static readonly float[] Stop = { 0.55f, 0.85f, 1.25f };
+        public static readonly float[] Stop = { 1.0f, 1.45f, 1.9f }; // 릴마다 서는 시간
+        public const float ReachExtra = 1.2f; // 두 개 맞으면 마지막 릴이 이만큼 더 돎
         public static float Chance { get { return PMissile + PTarget + PBig + PShield; } }
     }
 
@@ -112,17 +112,42 @@ namespace Dopamin
         // ---------- 내 전투 슬롯 (발사 관제실 창 위쪽) ----------
         readonly string[] warRes = { "missile", "tmissile", "dud" };
         string warWin, warMsg = "";
-        bool warSpin; float warT, warDoneT = -9f;
+        bool warSpin; float warT, warDoneT = -9f, warLeverT = -9f;
         int warStopped;
+        float warShake;
+        // 릴 띠: 칸 12개를 돌림. 멈출 칸에 결과를 미리 끼워 두고 감속하며 거기 섬
+        const int WarStripN = 12;
+        string[][] warStrip;
+        readonly float[] warPos = new float[3], warFrom = new float[3], warStopT = { 0.55f, 0.85f, 1.25f };
+        readonly int[] warDist = new int[3];
+        bool WarReach { get { return warSpin && warStopped == 2 && warRes[0] == warRes[1] && warRes[0] != "dud"; } }
+        string WarSym(int i, int k) { return warStrip[i][((k % WarStripN) + WarStripN) % WarStripN]; }
+        void WarInit()
+        {
+            if (warStrip != null) return;
+            warStrip = new string[3][];
+            for (int i = 0; i < 3; i++) { warStrip[i] = new string[WarStripN]; for (int k = 0; k < WarStripN; k++) warStrip[i][k] = WarCfg.Syms[(k + i * 2) % WarCfg.Syms.Length]; warStrip[i][0] = warRes[i]; }
+        }
 
         void DoWarSpin()
         {
-            if (warSpin) { warT = Mathf.Max(warT, WarCfg.SpinDur - 0.05f); return; } // 한 번 더 누르면 빨리 멈춤
+            if (warSpin) { if (!WarReach) for (int i = 0; i < 3; i++) warStopT[i] = Mathf.Min(warStopT[i], warT + 0.12f + 0.1f * i); return; } // 한 번 더 누르면 빨리 멈춤
             if (htPhase > 0) { warMsg = L.T("미니게임 동안은 못 돌려요"); return; }
             if (me.warCh < 1) { warMsg = L.T("전투 충전 중… ") + Mathf.CeilToInt(me.WarChargeTime - me.warAcc) + L.T("초"); Sfx.Bad(); return; }
             me.warCh--;
+            WarInit();
             warWin = RollWar(me, warRes);
-            warSpin = true; warT = 0f; warStopped = 0; warMsg = "";
+            warSpin = true; warT = 0f; warStopped = 0; warMsg = ""; warLeverT = T;
+            for (int i = 0; i < 3; i++)
+            {
+                warStopT[i] = WarCfg.Stop[i];
+                warFrom[i] = Mathf.Round(warPos[i]);
+                warDist[i] = WarStripN * (2 + i) + U.RI(0, WarStripN - 1);
+                int land = Mathf.RoundToInt(warFrom[i]) + warDist[i];
+                for (int k = 2; k < WarStripN - 2; k++) warStrip[i][((land + k) % WarStripN + WarStripN) % WarStripN] = U.Pick(WarCfg.Syms); // 안 보이는 칸은 새로 섞음
+                warStrip[i][((land % WarStripN) + WarStripN) % WarStripN] = warRes[i];
+            }
+            if (warRes[0] == warRes[1] && warRes[0] != "dud") warStopT[2] += WarCfg.ReachExtra; // 두 개 맞으면 마지막 릴이 더 오래 돎
             Snd.Lever();
         }
 
@@ -130,14 +155,22 @@ namespace Dopamin
         {
             if (!warSpin) return;
             warT += dt;
-            int st = 0; foreach (var s in WarCfg.Stop) if (warT >= s) st++;
+            for (int i = 0; i < 3; i++)
+            {
+                float u = Mathf.Clamp01(warT / warStopT[i]);
+                float e = 1f - Mathf.Pow(1f - u, 3f); // 끝에서 감속
+                warPos[i] = warFrom[i] + warDist[i] * e;
+            }
+            int st = 0; foreach (var s in warStopT) if (warT >= s) st++;
             while (warStopped < st)
             {
                 warStopped++;
-                Sfx.Tick();
-                if (warStopped == 2 && warRes[0] == warRes[1] && warRes[0] != "dud") Snd.Reach();
+                Snd.BigStop(); warShake = Mathf.Max(warShake, 3f);
+                if (warStopped == 2 && warRes[0] == warRes[1] && warRes[0] != "dud") { Snd.Reach(); warShake = 6f; }
             }
-            if (warT >= WarCfg.SpinDur) FinishWarSpin();
+            warShake = Mathf.Max(0f, warShake - dt * 20f);
+            if (WarReach && Mathf.Repeat(warT, 0.45f) < dt) Snd.Heartbeat();
+            if (warT >= warStopT[2]) FinishWarSpin();
         }
 
         void FinishWarSpin()
@@ -152,7 +185,7 @@ namespace Dopamin
             else if (got == null) { Sfx.Bad(); warMsg = WarName(warWin) + L.T(" 당첨! 그런데 더 못 들어요 (종류마다 ") + ShopCfg.HoldMax + L.T("개)"); }
             else
             {
-                Sfx.Win(); Flash(WarCol(got), 0.35f);
+                Sfx.Win(); Flash(WarCol(got), 0.35f); warShake = 14f;
                 if (got == "bigmissile") { Snd.Jackpot(); Banner(L.T("큰 미사일!"), DB.Hex(0xffd23c), 1.8f); shake = Mathf.Max(shake, 0.35f); }
                 warMsg = got == "shield" ? L.T("방어막 당첨! 내 기지 방어막이 켜졌어요") : WarName(got) + L.T(" 당첨! 바로 쏠 수 있어요");
                 if (warWin == "shield" && got != "shield") warMsg = L.T("방어막은 이미 켜져 있어서 미사일로 바꿔 줬어요");
@@ -168,7 +201,7 @@ namespace Dopamin
             for (int i = 0; i < 3; i++)
             {
                 Rect c = new Rect(area.x + 10f + i * 106f, area.y + 8f, 98f, 80f);
-                bool stopped = !warSpin || warT >= WarCfg.Stop[i];
+                bool stopped = !warSpin || warT >= warStopT[i];
                 string k = stopped ? warRes[i] : WarCfg.Syms[(int)(warT * 18f + i * 2) % WarCfg.Syms.Length];
                 Color bg = lit ? Color.Lerp(DB.Hex(0x2a2350), WarCol(warRes[i]), 0.35f + 0.15f * Mathf.Sin(T * 10f)) : DB.Hex(0x2a2350);
                 Fill(c, bg, 8f);
