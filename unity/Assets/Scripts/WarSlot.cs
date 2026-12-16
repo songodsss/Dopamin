@@ -120,6 +120,7 @@ namespace Dopamin
         string[][] warStrip;
         readonly float[] warPos = new float[3], warFrom = new float[3], warStopT = { 0.55f, 0.85f, 1.25f };
         readonly int[] warDist = new int[3];
+        public bool WarSpinning { get { return warSpin; } } // 방 안 3D 슬롯머신이 따라 돎 (RoomWarSlot.cs)
         bool WarReach { get { return warSpin && warStopped == 2 && warRes[0] == warRes[1] && warRes[0] != "dud"; } }
         string WarSym(int i, int k) { return warStrip[i][((k % WarStripN) + WarStripN) % WarStripN]; }
         void WarInit()

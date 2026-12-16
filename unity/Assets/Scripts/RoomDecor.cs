@@ -8,9 +8,9 @@ namespace Dopamin
     //  상인 가게: 돌벽돌 + 나무 바닥 + 진열장(보석 병, 금괴) + 계산대(저울, 동전 자루, 종) + 보라 상인 + 네온 시세판
     //  연구소: 금속 패널 + 하늘색 조명 줄 + 큰 뽑기 기계(유리 공 속 무지개 캡슐) + 등급 포스터 + 실험대 + 소환 발판
     //  베팅 라운지: 보라 네온 + 술병 바 + 룰렛 테이블 + 주사위 테이블 + 우승자 화면 + 벨벳 소파
-    //  발사 관제실: 회색 패널 + 노랑검정 띠 + 원형 콘솔(큰 빨간 버튼) + 레이더 + 둥근 창 너머 로켓 + 미사일 진열대
+    //  발사 관제실: 회색 패널 + 노랑검정 띠 + 가운데 전투 슬롯머신(RoomWarSlot.cs) + 레이더 + 둥근 창 너머 로켓 + 미사일 진열대
     // 좌표: 방 바닥 가운데가 원점, 입구는 -z 벽, 안쪽 벽은 +z
-    public static class RoomDecor
+    public static partial class RoomDecor
     {
         public class Ctx
         {
@@ -1296,45 +1296,10 @@ namespace Dopamin
         {
             float hw = c.hw, hd = c.hd;
             Color grey = H(0x5a5e68), greyL = H(0x8a8e98), dark = H(0x2e3038);
-            // 원형 콘솔 + 큰 빨간 버튼
-            Vector3 cc = new Vector3(0, 0, 2.6f);
-            var con = new GameObject("console_round").transform; con.SetParent(c.t, false); con.localPosition = cc;
-            M(Geo.Lathe("con_round", new[] { new Vector2(2.6f, 0f), new Vector2(2.9f, 0.9f), new Vector2(3.0f, 1.0f), new Vector2(2.7f, 1.2f), new Vector2(1.3f, 1.45f), new Vector2(0f, 1.46f) }, 40), con, Vector3.zero, Vector3.zero, grey, 0.025f);
-            NoShadow(M(Geo.Lathe("con_ring", new[] { new Vector2(2.98f, 0.92f), new Vector2(3.0f, 0.98f) }, 40, null, false), con, Vector3.zero, Vector3.zero, H(0xf2c230), 0f, H(0x6a5010)));
-            Cy(con, new Vector3(0, 0.15f, 0), new Vector3(4.6f, 0.15f, 4.6f), dark, null, 0.015f);
-            // 콘솔 위 버튼, 작은 화면
-            for (int k = 0; k < 14; k++)
-            {
-                float a = (k / 14f) * Mathf.PI * 2f;
-                Vector3 dir = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
-                Vector3 p = dir * 2.1f + Vector3.up * 1.38f;
-                if (k % 3 == 0)
-                {
-                    var scr = B(con, p + Vector3.up * 0.05f, new Vector3(0.6f, 0.06f, 0.4f), H(0x1a2a2a), k % 2 == 0 ? H(0x1a6a4a) : H(0x1a4a7a), 0f);
-                    scr.transform.localRotation = Quaternion.LookRotation(dir) * Quaternion.Euler(-12f, 0, 0);
-                }
-                else
-                {
-                    Color bc = k % 4 == 1 ? H(0xff5a5a) : k % 4 == 2 ? H(0x6aff8a) : H(0xffd23c);
-                    for (int j = 0; j < 3; j++) S(con, p + Quaternion.LookRotation(dir) * new Vector3((j - 1) * 0.18f, 0.04f, 0), new Vector3(0.12f, 0.07f, 0.12f), j == 1 ? H(0x6ad8ff) : bc, (j == 1 ? H(0x6ad8ff) : bc) * 0.6f, 0f);
-                }
-            }
-            Cy(con, new Vector3(0, 1.65f, 0), new Vector3(1.6f, 0.2f, 1.6f), greyL, null, 0.015f);
-            B(con, new Vector3(0, 1.88f, 0), new Vector3(1.3f, 0.12f, 1.3f), H(0x6a6e78), null, 0.012f);
-            var btn = M(Geo.Lathe("big_btn", Geo.Dome(0.5f, 0.28f, 6), 24), con, new Vector3(0, 1.94f, 0), Vector3.zero, H(0xe8303a), 0.015f, H(0x6a1010));
-            var bt = btn.transform;
-            c.anim.Add(T => { if (bt != null) bt.localScale = new Vector3(1f, Mathf.Repeat(T, 1.2f) < 0.6f ? 1.1f : 0.9f, 1f); });
-            // 열린 유리 덮개
-            var lid = new GameObject("lid").transform; lid.SetParent(con, false); lid.localPosition = new Vector3(0, 1.94f, 0.65f); lid.localRotation = Quaternion.Euler(-70f, 0, 0);
-            var box = Geo.Boxes("lid_box", LidBox());
-            Glass(lid, "lid", box, new Vector3(0, 0, -0.65f), Vector3.one, new Color(0.85f, 0.95f, 1f, 0.2f));
-            M(Geo.Boxes("lid_edge", LidEdge()), lid, new Vector3(0, 0, -0.65f), Vector3.zero, H(0xd8e8f0), 0.006f);
-            PointLight(con, new Vector3(0, 2.6f, 0), H(0xff4040), 4f, 0.9f, c.anim, 0.5f);
-            Coll(c, cc.x, cc.z, 3.1f);
-            // 의자 3개
-            Chair(c, cc + new Vector3(-2.9f, 0, -2.3f), 50f, H(0xd87a3a));
-            Chair(c, cc + new Vector3(2.9f, 0, -2.3f), -50f, H(0xd87a3a));
-            Chair(c, cc + new Vector3(3.6f, 0, 1.2f), -110f, H(0xd87a3a));
+            // 가운데: 전투 슬롯머신 (옛 원형 콘솔 자리, RoomWarSlot.cs). 유저 2026-12-16 "슬롯머신 세워"
+            Vector3 cc = new Vector3(0, 0, 3.0f);
+            WarSlotMachine(c, cc);
+            Chair(c, cc + new Vector3(3.8f, 0, 0.6f), -110f, H(0xd87a3a));
             // 레이더 모니터 (안쪽 왼편, 받침대)
             Vector3 rp = new Vector3(-3.6f, 0, 7.8f);
             Cy(c.t, rp + new Vector3(0, 0.08f, 0), new Vector3(1.6f, 0.08f, 1.2f), dark, null, 0.012f);
