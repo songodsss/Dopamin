@@ -263,6 +263,7 @@ namespace Dopamin
             if (me.room == null) { DrawEdgeMarkers(); LuckEdgeMarkers(); }
             if (bigMap && !panelOpen) DrawBigMap();
             if (panelOpen) DrawPanel();
+            DrawToasts(); // 전체 공지는 창 위에 (2026-12-16)
             DrawTradeHUD(); // 거래 안내/신청 알림 (Trade.cs)
             DrawTutorial(); // 첫 판 튜토리얼 (Tutorial.cs)
             if (me.dead && !panelOpen && !gameOver) DrawSpectate();
@@ -351,7 +352,14 @@ namespace Dopamin
                 GUI.Label(pr, prompt, sCenter);
             }
 
-            // 토스트
+            GUI.Label(new Rect(14, VH - 30, 900, 22), Controls, sSmall);
+        }
+
+        // ---------- 토스트 (전체 공지: 유성 낙하 등) ----------
+        // 유저(2026-12-16): 광산 슬롯(룰렛) 돌리는 중엔 전체 화면 창이 HUD를 덮어서 공지가 안 보였음
+        // → HUD 안이 아니라 창(DrawPanel)보다 나중에 그려서 어떤 창 위에서도 보이게
+        void DrawToasts()
+        {
             float ty = 90;
             foreach (var t in toasts)
             {
@@ -368,7 +376,6 @@ namespace Dopamin
                 ty += 38;
             }
 
-            GUI.Label(new Rect(14, VH - 30, 900, 22), Controls, sSmall);
         }
 
         void DrawLabels()
