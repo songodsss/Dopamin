@@ -75,7 +75,8 @@ namespace Dopamin
         bool BuyO2Pack(Miner p)
         {
             if (p.o2packs >= ShopCfg.O2PackMax || p.coins < p.O2PackCost) return false;
-            if (p == me && !p.hotbar.Contains("o2pack") && HotbarFull(p)) { Toast(L.T("단축칸이 꽉 찼어요"), 1); return false; }
+            if (p == me && HotbarFull(p)) // 산소팩도 1개 = 1칸 (2026-12-16)
+                { Toast(L.T("단축칸이 꽉 찼어요"), 1); return false; }
             p.coins -= p.O2PackCost;
             p.o2packs++;
             if (p == me) AddHotbar(p, "o2pack");

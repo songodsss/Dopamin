@@ -46,14 +46,46 @@ namespace Dopamin
         }
 
         // 가방 광석 ↔ 단축칸 광석 칸 맞추기 (매 프레임, 나만)
+        // 유저(2026-12-16): 같은 물건이 한 칸에 합쳐지면(×5) 칸이 무의미 → 광석·산소팩은 1개 = 1칸
+        //  남는 칸이 없으면 단축칸엔 못 들어가고 가방에만 있음 (가방 광석 칸은 원래 1개 = 1칸)
         void SyncOreHotbar(Miner p)
         {
-            for (int i = p.hotbar.Count - 1; i >= 0; i--)
-                if (p.hotbar[i].StartsWith("ore:") && p.Get(p.hotbar[i].Substring(4)) <= 0) RemoveHotbarAt(p, i);
+            // 1) 개수보다 칸이 많으면 뒤에서부터 뺌 (들고 있는 칸은 마지막에 뺌: Q 연타로 계속 버릴 수 있게)
+            TrimHotbar(p, "o2pack", p.o2packs);
+            foreach (var o in DB.Ores) TrimHotbar(p, "ore:" + o.id, p.Get(o.id));
+            // 2) 산소팩(도구)은 광석 칸을 밀어내고서라도 들어감
+            int have = CountHot(p, "o2pack");
+            while (have < p.o2packs)
+            {
+                if (p.hotbar.Count >= HotbarSize)
+                {
+                    int oi = p.hotbar.FindLastIndex(x => x.StartsWith("ore:"));
+                    if (oi < 0) break;
+                    RemoveHotbarAt(p, oi);
+                }
+                p.hotbar.Add("o2pack"); have++;
+            }
+            // 3) 광석은 빈칸에만, 종류 순서대로 하나씩
             foreach (var o in DB.Ores)
             {
-                if (p.hotbar.Count >= HotbarSize) break;
-                if (p.Get(o.id) > 0 && !p.hotbar.Contains("ore:" + o.id)) p.hotbar.Add("ore:" + o.id);
+                string id = "ore:" + o.id;
+                int n = p.Get(o.id), h = CountHot(p, id);
+                while (h < n && p.hotbar.Count < HotbarSize) { p.hotbar.Add(id); h++; }
+            }
+        }
+
+        static int CountHot(Miner p, string id) { int n = 0; foreach (var x in p.hotbar) if (x == id) n++; return n; }
+
+        void TrimHotbar(Miner p, string id, int want)
+        {
+            int have = CountHot(p, id);
+            while (have > Mathf.Max(0, want))
+            {
+                int idx = -1;
+                for (int i = p.hotbar.Count - 1; i >= 0; i--) if (p.hotbar[i] == id && i != p.hotSel) { idx = i; break; }
+                if (idx < 0) idx = p.hotbar.IndexOf(id);
+                if (idx < 0) break;
+                RemoveHotbarAt(p, idx); have--;
             }
         }
 
@@ -64,10 +96,8 @@ namespace Dopamin
                 case "missile": return p.missiles;
                 case "tmissile": return p.tMissiles;
                 case "bigmissile": return p.bigMissiles;
-                case "o2pack": return p.o2packs;
             }
-            if (id.StartsWith("ore:")) return p.Get(id.Substring(4));
-            return 0;
+            return 0; // 광석·산소팩은 1개 = 1칸이라 ×개수 없음 (2026-12-16)
         }
 
         static string ItemName(Miner p, string id)
@@ -316,9 +346,9 @@ namespace Dopamin
             // 도구 줄: 단축칸 물건(드릴·삽·탈것) + 유성 스캐너 + 지정 공격 표식
             var tools = me.hotbar.FindAll(x => !x.StartsWith("ore:")); // 광석은 아래 광석 칸에
             if (me.scanner) tools.Add("scanner");
-            if (me.missiles > 0) tools.Add("missile");
-            if (me.tMissiles > 0) tools.Add("tmissile");
-            if (me.bigMissiles > 0) tools.Add("bigmissile");
+            for (int k = 0; k < me.missiles; k++) tools.Add("missile"); // 1개 = 1칸 (합치지 않음)
+            for (int k = 0; k < me.tMissiles; k++) tools.Add("tmissile");
+            for (int k = 0; k < me.bigMissiles; k++) tools.Add("bigmissile");
             if (me.shield) tools.Add("shield");
             float ts = 54f, tg = 12f;
             float w = Mathf.Max(cols * s + (cols - 1) * gap, tools.Count * (ts + tg) - tg) + 36f;
@@ -337,11 +367,13 @@ namespace Dopamin
             {
                 string id = tools[i];
                 Rect c = new Rect(gx + i * (ts + tg), gy, ts, ts);
-                bool held = me.Held == id;
+                int hi = -1, seen = 0; // 같은 물건이 여러 칸이면 몇 번째 칸인지로 단축칸 번호를 찾음
+                for (int q = 0; q < i; q++) if (tools[q] == id) seen++;
+                for (int q = 0; q < me.hotbar.Count; q++) if (me.hotbar[q] == id && seen-- == 0) { hi = q; break; }
+                bool held = hi >= 0 && me.hotSel == hi;
                 Fill(c, held ? CAccent : CEdge, 10f);
                 Fill(new Rect(c.x + 2, c.y + 2, c.width - 4, c.height - 4), DB.Hex(0x14112a), 9f);
                 DrawIcon(new Rect(c.x + 5, c.y + 5, c.width - 10, c.height - 10), ItemIcon(id), ItemCol(id), ItemGlyph(id));
-                int hi = me.hotbar.IndexOf(id);
                 if (hi >= 0) GUI.Label(new Rect(c.x + 4, c.y + 1, 20, 16), "<size=11>" + (hi + 1) + "</size>", sSmall);
                 int stack = ItemStack(me, id);
                 if (stack > 1) GUI.Label(new Rect(c.x, c.yMax - 17, c.width - 4, 16), "<size=11><b>×" + stack + "</b></size>", St(sSmall, align: TextAnchor.LowerRight));

@@ -568,8 +568,10 @@ namespace Dopamin
             // 처음엔 1등 가까이서 시작해 천천히 뒤로 물러나 전체 구도 (테일즈런너식 정면 시상대)
             float e = U.Sstep(0.3f, 2.6f, cerT);
             // 유저(2026-12-08): 시상대가 더 앞으로, 크게 → 가까이서 살짝 내려다보는 정면
-            Vector3 near = new Vector3(0f, 3.3f, 4.6f), far = new Vector3(0f, 3.6f, 9.6f);
-            Vector3 lkN = new Vector3(0f, 3.4f, 0f), lkF = new Vector3(0f, 2.25f, 0.6f); // 1등 단상이 높아져서(2026-12-09) 조금 위를 봄
+            // 유저(2026-12-16): 화면 밑이 잘림(앞줄에 누운 4~6등과 이름표가 화면 아래 끝에 걸림)
+            // → 마지막 구도를 조금 뒤·위로 빼고 시선을 낮춰, 누운 줄이 화면 아래에서 약 80% 높이에 오게 함
+            Vector3 near = new Vector3(0f, 3.3f, 4.6f), far = new Vector3(0f, 3.9f, 10.4f);
+            Vector3 lkN = new Vector3(0f, 3.4f, 0f), lkF = new Vector3(0f, 1.75f, 1.0f);
             Vector3 sway = new Vector3(Mathf.Sin(cerT * 0.35f) * 0.35f, Mathf.Sin(cerT * 0.5f) * 0.12f, 0f);
             cam.transform.position = CerPos + Vector3.Lerp(near, far, e) + sway * e;
             cam.transform.LookAt(CerPos + Vector3.Lerp(lkN, lkF, e));
