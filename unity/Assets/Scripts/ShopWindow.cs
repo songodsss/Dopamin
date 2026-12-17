@@ -54,7 +54,7 @@ namespace Dopamin
 
             Rect body = new Rect(r.x + 24, ty + 66, r.width - 48, r.yMax - (ty + 66) - 92);
             if (merchTab == 0) DrawSellList(body, r);
-            else if (merchTab == 1) DrawBuyGrid(body, r, ShopItems(), L.T("산 물건은 가방(") + Keys.Name("bag") + L.T(")에 들어가요 · 보통·큰 미사일은 <b>발사 관제실 전투 슬롯</b>에서 나와요") + (me.Is("shell") ? " · <color=" + Hx(CGood) + L.T(">소라족 단골 할인 ") + Mathf.RoundToInt((1f - Abil.ShellShop) * 100) + "%</color>" : "") + (me.R("gun") != null ? " · <color=" + Hx(CGood) + L.T(">포병 연구원 할인 중</color>") : ""));
+            else if (merchTab == 1) DrawBuyGrid(body, r, ShopItems(), L.T("산 물건은 가방(") + Keys.Name("bag") + L.T(")에 들어가요 · 보통 미사일은 <b>발사 관제실 전투 슬롯</b>에서 나와요") + (me.Is("shell") ? " · <color=" + Hx(CGood) + L.T(">소라족 단골 할인 ") + Mathf.RoundToInt((1f - Abil.ShellShop) * 100) + "%</color>" : "") + (me.R("gun") != null ? " · <color=" + Hx(CGood) + L.T(">포병 연구원 할인 중</color>") : ""));
             else DrawBuyGrid(body, r, VehShopItems(), L.T("탈것은 단축칸에 들어가요 · <b>배터리</b>만큼 달릴 수 있고(빠르게 달리면 2배로 닳음) 내 기지 근처에서 충전 · 또 사면 등급 업"));
         }
 
@@ -226,6 +226,7 @@ namespace Dopamin
             return new List<ShopItem>
             {
                 new ShopItem { id = "tmissile", name = L.T("지정 미사일"), cost = me.TMissileCost, have = me.tMissiles + "/" + M, more = me.tMissiles < M, desc = L.T("상대 기지 -") + MissileDmgOf(false) + L.T(" · 맞힐 상대를 골라서 쏴요"), buy = () => BuyMissile(me, 2) },
+                new ShopItem { id = "bigmissile", name = L.T("큰 미사일"), cost = me.BigMissileCost, have = me.bigMissiles + "/" + M, more = me.bigMissiles < M, desc = L.T("상대 기지 -") + MissileDmgOf(true) + L.T(" (보통의 ") + Cfg.BigMissileMul + L.T("배) · 랜덤 상대. 쿨타임은 같이 써요"), buy = () => BuyMissile(me, 1) }, // 유저(2026-12-17): 전투 슬롯에선 거의 못 봐서 다시 팖
                 new ShopItem { id = "shield", name = L.T("방어막"), cost = me.ShieldCost, have = me.shield ? L.T("켜짐") : "", more = !me.shield, desc = L.T("요격 안 된 미사일이 맞으면 한 발 피해 절반. 요격되면 방어막은 그대로 남아요"), buy = () => BuyShield(me) },
                 new ShopItem { id = "o2pack", name = L.T("산소팩"), cost = me.O2PackCost, have = me.o2packs + "/" + ShopCfg.O2PackMax, more = me.o2packs < ShopCfg.O2PackMax, desc = L.T("단축칸에서 들고 ") + Keys.Name("use") + L.T(" → 산소 가득. 먼 황무지 탐사용"), buy = () => BuyO2Pack(me) },
                 new ShopItem { id = "scanner", name = L.T("유성 스캐너"), cost = me.ScannerCost, have = me.scanner ? L.T("보유") : "", more = !me.scanner, desc = me.Is("shroom") ? L.T("버섯족은 원래 유성이 보여요") : L.T("떨어진 유성 위치가 보여요 (한 번 사면 끝)"), buy = () => { if (me.coins < me.ScannerCost || me.scanner) return false; me.coins -= me.ScannerCost; me.scanner = true; return true; } },

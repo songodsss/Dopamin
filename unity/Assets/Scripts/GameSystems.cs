@@ -315,8 +315,9 @@ namespace Dopamin
             if (Alive(p).Count > 0 && gameT >= BotCfg.Grace[lv] * 0.6f && !(tutOn && gameT < BotCfg.TutorialHold))
                 for (int n = 0; n < 2 && p.MissileStock < 2; n++)
                 {
-                    // 보통·큰 미사일은 가게에서 안 팜 → 전투 슬롯 (WarSlot.cs). 가게에선 지정 미사일만
-                    if (lv > 0 && p.coins >= p.TMissileCost + 300 && U.Chance(BotCfg.Aimed[lv])) BuyMissile(p, 2); // 지정 미사일: 1등 견제·마무리 (Bots.cs BotTarget)
+                    // 보통 미사일은 가게에서 안 팜 → 전투 슬롯 (WarSlot.cs). 가게에선 큰·지정 미사일
+                    if (p.coins >= p.BigMissileCost + (lv == 2 ? 1500 : 300) && U.Chance(lv == 0 ? 0.3f : 0.6f)) BuyMissile(p, 1);
+                    else if (lv > 0 && p.coins >= p.TMissileCost + 300 && U.Chance(BotCfg.Aimed[lv])) BuyMissile(p, 2); // 지정 미사일: 1등 견제·마무리 (Bots.cs BotTarget)
                     else break;
                     BotSay(p, L.T("미사일을 샀어요"));
                 }
@@ -416,7 +417,7 @@ namespace Dopamin
             // 미사일은 발사 관제실 전투 슬롯에서 나옴 (WarSlot.cs) → 거기서 바로 쏨. 지정 미사일만 상인 가게에서 삼(보통·어려움)
             bool coolOk = gameT - p.lastMissile > Cfg.MissileCool - 6f && Alive(p).Count > 0;
             if ((p.MissileStock > 0 || p.warCh >= WarCfg.MaxCharges) && coolOk && BotMayFire(p)) return BotRoomTask("launch", 3);
-            bool canBuy = lv > 0 && p.MissileStock == 0 && p.coins >= p.TMissileCost + 300 && Alive(p).Count > 0;
+            bool canBuy = p.MissileStock == 0 && Alive(p).Count > 0 && (p.coins >= p.BigMissileCost + 300 || (lv > 0 && p.coins >= p.TMissileCost + 300));
             if (canBuy && BotMayFire(p)) return BotRoomTask("buy", 1);
             bool canFire = p.MissileStock > 0 || canBuy;
             if (BotCfg.Scanner[lv] && !p.scanner && !p.SeesMeteor && p.coins >= p.ScannerCost + 500) return BotRoomTask("buy", 1); // 상인에서 스캐너 삼

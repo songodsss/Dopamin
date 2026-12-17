@@ -94,7 +94,7 @@ namespace Dopamin
             {
                 case "shovel": return L.T("탐사 삽을 들고 탐사할 때 더 빨리 파고, 보너스 광석이 2개 나올 때가 있어요");
                 case "drill": return L.T("R 꾹 직접 캐기가 빨라지고, 광산 슬롯 드릴 충전도 빨라져요");
-                case "slot": return L.T("광산 슬롯에서 구리·은·금 잭팟이 더 잘 터지고, 보석 잭팟도 조금 더 잘 터져요");
+                case "slot": return L.T("광산 슬롯에서 구리·은·금 잭팟이 더 잘 터지고, 보석 잭팟도 조금 더 잘 터져요. 전투 슬롯 당첨도 단계마다 ×1.08");
                 case "res": return L.T("내 연구원 전부 레벨이 오른 것처럼 효과가 세져요");
                 case "armor": return L.T("내 기지가 미사일에 덜 깎여요 (수리가 없으니 조금만)");
                 case "veh": return L.T("탈것 배터리로 더 멀리 갈 수 있어요");

@@ -267,7 +267,7 @@ namespace Dopamin
             SlotSideBox(r);
             GUI.Label(new Rect(r.x, r.y + 10, r.width, 28), L.T("3개 맞으면"), St(sTitle, size: 22, align: TextAnchor.MiddleCenter, col: DB.Hex(0xff8a7a)));
             float y = r.y + 50;
-            float[] pc = { WarCfg.PMissile, WarCfg.PTarget, WarCfg.PBig, WarCfg.PShield };
+            float mu = WarCfg.Mul(me); float[] pc = { WarCfg.PMissile * mu, WarCfg.PTarget * mu, WarCfg.PBig * mu, WarCfg.PShield * mu };
             for (int i = 0; i < 4; i++)
             {
                 string k = WarCfg.Syms[i];
@@ -278,7 +278,7 @@ namespace Dopamin
                 GUI.Label(new Rect(r.x + 98, y + 14, r.width - 108, 18), WarPct(pc[i]), St(sSmall, size: 13, align: TextAnchor.MiddleRight));
                 y += 52f;
             }
-            GUI.Label(new Rect(r.x + 12, r.yMax - 64, r.width - 24, 58), L.T("나머지는 불발. 충전은 ") + Mathf.RoundToInt(me.WarChargeTime) + L.T("초마다 1칸, 광산 드릴 충전과 따로예요"), St(sSmall, size: 13, align: TextAnchor.MiddleCenter, wrap: true, col: DB.Hex(0xc8c8e8)));
+            GUI.Label(new Rect(r.x + 12, r.yMax - 64, r.width - 24, 58), L.T("꽝 ") + WarCfg.PityAt + L.T("번 연속이면 다음은 무조건 당첨 (지금 ") + me.warDry + L.T("번). 슬롯 행운 강화도 먹혀요"), St(sSmall, size: 13, align: TextAnchor.MiddleCenter, wrap: true, col: DB.Hex(0xc8c8e8)));
         }
     }
 }
