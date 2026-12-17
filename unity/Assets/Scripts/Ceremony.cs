@@ -587,7 +587,7 @@ namespace Dopamin
             cerStS = new GUIStyle(sCenter) { fontSize = 26, richText = true };
             cerStName = new GUIStyle(sCenter) { fontSize = 20, richText = true, wordWrap = false };
             cerStLose = new GUIStyle(sCenter) { fontSize = 16, richText = true, wordWrap = false };
-            cerStHint = new GUIStyle(sSmall) { alignment = TextAnchor.MiddleCenter, richText = true };
+            cerStHint = new GUIStyle(sSmall) { alignment = TextAnchor.MiddleCenter, richText = true, wordWrap = false, clipping = TextClipping.Overflow };
             cerStBtn = new GUIStyle(sBtnPri) { fontSize = 22 };
             cerStDark = new GUIStyle(sHuge) { richText = false };
         }
@@ -661,10 +661,15 @@ namespace Dopamin
                 float a = Mathf.Clamp01((cerT - CerBtnAt) / 0.4f);
                 GUI.color = new Color(1f, 1f, 1f, a);
                 // 오른쪽 아래 구석 (가운데는 누운 캐릭터들 자리)
-                Rect br = new Rect(VW - 300, VH - 104, 270, 58);
+                // 유저(2026-12-17): 아래 "Space / Enter" 글자가 잘림 → 화면 끝에서 더 올리고, 글자 크기에 맞춰 띠·칸 높이를 잼
+                Rect br = new Rect(VW - 300, VH - 132, 270, 58);
                 if (GUI.Button(br, L.T("결과 보기  ▶"), cerStBtn)) EndCeremony();
-                Fill(new Rect(br.x + 55, br.yMax + 8, 160, 24), new Color(0.07f, 0.04f, 0.14f, 0.72f), 12f);
-                GUI.Label(new Rect(br.x, br.yMax + 9, br.width, 22), "<color=#e6e0ff>Space / Enter</color>", cerStHint);
+                string hint = "<color=#e6e0ff>Space / Enter</color>";
+                Vector2 hs = cerStHint.CalcSize(Tmp(hint));
+                float hh = Mathf.Max(26f, hs.y + 8f), hw = Mathf.Max(170f, hs.x + 28f);
+                Rect hr = new Rect(br.center.x - hw / 2f, br.yMax + 8f, hw, hh);
+                Fill(hr, new Color(0.07f, 0.04f, 0.14f, 0.72f), hh / 2f);
+                GUI.Label(hr, hint, cerStHint);
                 GUI.color = old;
             }
         }

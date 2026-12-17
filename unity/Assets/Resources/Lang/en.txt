@@ -1826,3 +1826,9 @@ WASD 이동 · 마우스 시점 · Space/Ctrl 위아래 · Shift 빠르게 · �
 3개 맞으면	Match 3
 나머지는 불발. 충전은 	Everything else is a dud. 1 charge every 
 초마다 1칸, 광산 드릴 충전과 따로예요	s, separate from mine drill charges
+)에 들어가요 · 보통 미사일은 <b>발사 관제실 전투 슬롯</b>에서 나와요	) · Normal missiles come from the <b>Battle Slot in Launch Control</b>
+</b>.  미사일은 아래 <b>전투 슬롯</b>에서 나와요 (지정·큰 미사일은 상인 가게에서도 팔아요).	</b>.  Missiles come from the <b>Battle Slot</b> below (Targeted and Big Missiles are also sold at the shop).
+꽝 	After 
+번 연속이면 다음은 무조건 당첨 (지금 	 duds in a row the next spin always wins (now 
+번). 슬롯 행운 강화도 먹혀요	). Slot Luck upgrades help too
+광산 슬롯에서 구리·은·금 잭팟이 더 잘 터지고, 보석 잭팟도 조금 더 잘 터져요. 전투 슬롯 당첨도 단계마다 ×1.08	Copper/silver/gold jackpots hit more often in the mine slot, gem jackpots a bit more too. Battle Slot win chance ×1.08 per level
