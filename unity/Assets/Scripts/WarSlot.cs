@@ -15,10 +15,14 @@ namespace Dopamin
         public static readonly string[] Syms = { "missile", "tmissile", "bigmissile", "shield", "dud" };
         public const float ChargeTime = 15f;  // 전투 충전 1칸 차는 시간(초)
         public const int MaxCharges = 3;
-        public const float PMissile = 0.10f;  // 보통 미사일
-        public const float PTarget = 0.03f;   // 지정 미사일
-        public const float PBig = 0.008f;     // 큰 미사일
-        public const float PShield = 0.015f;  // 방어막. 이미 켜져 있으면 보통 미사일로 바꿔 줌
+        // 유저(2026-12-17): "확률이 너무 구려서 큰 미사일은 절대 못 봄" → 올림 + 꽝 연속 보정 + 슬롯 행운 강화가 여기도 먹힘
+        public const float PMissile = 0.13f;  // 보통 미사일
+        public const float PTarget = 0.04f;   // 지정 미사일
+        public const float PBig = 0.025f;     // 큰 미사일 (쉬지 않고 돌리면 10분에 한 번쯤)
+        public const float PShield = 0.02f;   // 방어막. 이미 켜져 있으면 보통 미사일로 바꿔 줌
+        public const int PityAt = 8;          // 꽝이 8번 연속이면 다음은 무조건 미사일 이상
+        public const float LuckPerLv = 0.08f; // 연구소 '슬롯 행운' 강화 1단계마다 당첨 확률 ×1.08 (+5면 ×1.4)
+        public static float Mul(Miner p) { return 1f + LuckPerLv * p.E("slot"); }
         public const float PNear = 0.22f;     // 꽝 중에서 앞 두 칸이 같은 '아깝다' 모양 비율 (그림만)
         public static readonly float[] Stop = { 1.0f, 1.45f, 1.9f }; // 릴마다 서는 시간
         public const float ReachExtra = 1.2f; // 두 개 맞으면 마지막 릴이 이만큼 더 돎
@@ -28,6 +32,7 @@ namespace Dopamin
     public partial class Miner
     {
         public int warCh;     // 전투 충전 (판 시작 0칸)
+        public int warDry;    // 전투 슬롯 꽝 연속 횟수 (WarCfg.PityAt)
         public float warAcc;
         public void TickWar(float dt)
         {
@@ -42,12 +47,17 @@ namespace Dopamin
         // 결과 굴리기 (사람·봇 공용). 반환: 받을 물건 id, 꽝이면 null. res 에 릴 3칸 그림
         public static string RollWar(Miner p, string[] res)
         {
-            float r = Random.value;
+            float m = WarCfg.Mul(p);
+            float pm = WarCfg.PMissile * m, pt = WarCfg.PTarget * m, pb = WarCfg.PBig * m, ps = WarCfg.PShield * m;
+            bool pity = p.warDry >= WarCfg.PityAt;
+            float r = Random.value * (pity ? pm + pt + pb + ps : 1f); // 보정이면 당첨 칸 안에서만 굴림
             string win = null;
-            if (r < WarCfg.PMissile) win = "missile";
-            else if ((r -= WarCfg.PMissile) < WarCfg.PTarget) win = "tmissile";
-            else if ((r -= WarCfg.PTarget) < WarCfg.PBig) win = "bigmissile";
-            else if ((r -= WarCfg.PBig) < WarCfg.PShield) win = "shield";
+            if (r < pm) win = "missile";
+            else if ((r -= pm) < pt) win = "tmissile";
+            else if ((r -= pt) < pb) win = "bigmissile";
+            else if ((r -= pb) < ps) win = "shield";
+            else if (pity) win = "missile";
+            p.warDry = win == null ? p.warDry + 1 : 0;
             if (win != null) { res[0] = res[1] = res[2] = win; return win; }
             // 꽝: 셋이 다 같지 않게. 가끔 앞 두 칸이 같게 (아깝다)
             res[0] = U.Pick(WarCfg.Syms);
@@ -221,7 +231,7 @@ namespace Dopamin
             GUILayout.Label(warMsg, sSmall);
             GUILayout.EndVertical();
             GUILayout.EndHorizontal();
-            GUILayout.Label(L.T("같은 그림 3개면 받아요: 미사일 ") + WarPct(WarCfg.PMissile) + L.T(" · 지정 미사일 ") + WarPct(WarCfg.PTarget) + L.T(" · 큰 미사일 ") + WarPct(WarCfg.PBig) + L.T(" · 방어막 ") + WarPct(WarCfg.PShield) + L.T(". 충전은 ") + Mathf.RoundToInt(me.WarChargeTime) + L.T("초마다 1칸 (광산 드릴 충전과 따로)"), sSmall);
+            GUILayout.Label(L.T("같은 그림 3개면 받아요: 미사일 ") + WarPct(WarCfg.PMissile * WarCfg.Mul(me)) + L.T(" · 지정 미사일 ") + WarPct(WarCfg.PTarget * WarCfg.Mul(me)) + L.T(" · 큰 미사일 ") + WarPct(WarCfg.PBig * WarCfg.Mul(me)) + L.T(" · 방어막 ") + WarPct(WarCfg.PShield * WarCfg.Mul(me)) + L.T(". 충전은 ") + Mathf.RoundToInt(me.WarChargeTime) + L.T("초마다 1칸 (광산 드릴 충전과 따로)"), sSmall);
         }
         static string WarPct(float p) { return (p * 100f).ToString(p < 0.01f ? "0.0" : "0.#") + "%"; }
     }
