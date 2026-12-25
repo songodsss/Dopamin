@@ -44,6 +44,7 @@ namespace Dopamin
 
         void OnDestroy()
         {
+            Keys.Typing = false;
             if (photoOn) { Keys.Block = false; if (phFrozen) Time.timeScale = 1f; } // 사진 모드 중에 판이 끝나도 키/시간 되돌림
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;

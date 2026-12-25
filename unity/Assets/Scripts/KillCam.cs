@@ -390,7 +390,7 @@ namespace Dopamin
             else
             {
                 title = who + L.T(" 파괴!");
-                if (p == me) sub = L.T("탈락… 모선으로 돌아가 관전하며 우승자 베팅을 할 수 있어요");
+                if (p == me) sub = L.T("탈락… 이제 다른 사람들을 관전할 수 있어요");
                 else if (byName == null) sub = L.T("탈락");
                 else sub = (kcBy == me ? L.T("<color=#ffd166>내가</color>") : "<color=" + Hx(kcBy.race.col) + ">" + kcBy.name + L.T("</color>이(가)")) + L.T(" 탈락시켰어요");
                 int left = Alive().Count;

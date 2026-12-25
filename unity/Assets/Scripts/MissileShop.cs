@@ -97,6 +97,7 @@ namespace Dopamin
         }
 
         // 발사 관제실에서 쏘기 (사람·봇 공용). kind 0 보통, 1 큰, 2 지정
+        int lastShotKind = -1; // 내가 마지막으로 쏜 종류 (방장이 거절하면 돌려받음: GameNet.cs MissileRefund)
         bool FireOwnedMissile(Miner p, Miner target, int kind)
         {
             if (target == null || target.dead || target == p) return false;
@@ -105,6 +106,7 @@ namespace Dopamin
             if (have <= 0 || gameT - p.lastMissile < Cfg.MissileCool) return false;
             if (kind == 1) p.bigMissiles--; else if (kind == 2) p.tMissiles--; else p.missiles--;
             p.lastMissile = gameT;
+            if (p == me) lastShotKind = kind;
             LaunchMissile(p, target, kind == 1);
             return true;
         }

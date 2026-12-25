@@ -138,7 +138,7 @@ namespace Dopamin
         readonly string[][] htReels = new string[HtMax][];
         readonly int[] htRoundPts = new int[HtMax];
         // 유성 받기
-        class HtDrop { public int id; public string k; public Vector3 p; public float t; public Transform tr, shadow; public bool rock, landed, req; }
+        class HtDrop { public int id; public string k; public Vector3 p; public float t; public Transform tr, shadow; public bool rock, landed; public float reqAt = -9f; }
         readonly List<HtDrop> htDrops = new List<HtDrop>();
         int htDropSeq; float htDropAt;
         readonly float[] htBotThink = new float[HtMax];
@@ -626,9 +626,9 @@ namespace Dopamin
                 // 줍기: 내가 움직이는 사람만 판단
                 foreach (var p in players)
                 {
-                    if (p.remote || p.dead || !HtIn(p) || p.stun > 0f || d.req) continue;
+                    if (p.remote || p.dead || !HtIn(p) || p.stun > 0f || (Net.IsClientOnly && T < d.reqAt + 0.4f)) continue; // 방장이 안 받아 줬으면 다시 요청
                     if (U.DistXZ(p.pos, d.p) > HtCfg.PickR) continue;
-                    if (Net.IsClientOnly) { d.req = true; Net.I.SendLuckReq("ht|pick|" + d.id); }
+                    if (Net.IsClientOnly) { d.reqAt = T; Net.I.SendLuckReq("ht|pick|" + d.id); }
                     else { int s = Slot(p); HtGot(d.id, s); LuckSend("ht|got|" + d.id + "|" + s); }
                     break;
                 }

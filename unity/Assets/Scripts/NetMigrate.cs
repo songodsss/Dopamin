@@ -284,7 +284,8 @@ namespace Dopamin
             r.ReadValueSafe(out slot); r.ReadValueSafe(out seed); r.ReadValueSafe(out n, false);
             var g = Game.I;
             bool ok = inGame && g != null && g.started && seed == startSeed && slot >= 0 && slot < roster.Count
-                      && !roster[slot].bot && slot != mySlot && slot != oldHostSlot && roster[slot].owner == ulong.MaxValue;
+                      && !roster[slot].bot && slot != mySlot && slot != oldHostSlot && roster[slot].owner != sender
+                      && (roster[slot].owner == ulong.MaxValue || roster[slot].name == n); // 방장이 끊긴 걸 아직 모를 때 먼저 돌아온 경우도 받아 줌
             if (!ok)
             {
                 var w = W();
@@ -292,7 +293,9 @@ namespace Dopamin
                 finally { w.Dispose(); }
                 return;
             }
+            ulong oldId = roster[slot].owner;
             roster[slot].owner = sender;
+            if (oldId != ulong.MaxValue) members.RemoveAll(m => m.id == oldId); // 옛 연결은 곧 끊김 처리됨 (그땐 이 자리 주인이 아니라 AI로 안 바뀜)
             awaiting.Remove(slot);
             members.RemoveAll(m => m.id == sender);
             members.Add(new NetMember { id = sender, name = roster[slot].name });

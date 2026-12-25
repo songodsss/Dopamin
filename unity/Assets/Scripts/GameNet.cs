@@ -50,11 +50,22 @@ namespace Dopamin
 
         public void NetMissileRequest(int fromSlot, int targetSlot, bool big = false)
         {
-            if (gameOver || htPhase > 0 || targetSlot < 0 || targetSlot >= players.Count || targetSlot == fromSlot) return;
+            if (gameOver || targetSlot < 0 || targetSlot >= players.Count || targetSlot == fromSlot) return;
             var from = players[fromSlot]; var target = players[targetSlot];
-            if (from.dead || target.dead) return;
+            if (from.dead) return;
+            if (htPhase > 0 || target.dead) { LuckSend("mrf|" + fromSlot); return; } // 그 사이 미니게임 시작/상대 탈락 → 쏜 사람에게 미사일 돌려줌
             spawnBig = big; SpawnMissile(from, target); spawnBig = false;
             Net.I.SendMissile(fromSlot, targetSlot, missiles[missiles.Count - 1].guard, big, missiles[missiles.Count - 1].crit);
+        }
+
+        // 참가자: 방장이 발사를 못 받아 줌 → 방금 쓴 미사일을 돌려받음
+        void MissileRefund(int slot)
+        {
+            if (me == null || me.dead || slot != Slot(me) || lastShotKind < 0) return;
+            if (lastShotKind == 1) me.bigMissiles++; else if (lastShotKind == 2) me.tMissiles++; else me.missiles++;
+            lastShotKind = -1;
+            me.lastMissile = -99f;
+            Toast(L.T("발사가 취소돼서 미사일을 돌려받았어요"), 1);
         }
 
         public void NetMissile(int fromSlot, int targetSlot, bool guard, bool big = false, bool crit = false)
@@ -282,6 +293,7 @@ namespace Dopamin
             foreach (var p in players) if (p.isBot) { p.remote = false; p.ai = null; }
             meteorAt = gameT + U.R(30f, 60f);
             foreach (var ck in chunks) chunkSeq = Mathf.Max(chunkSeq, ck.id);
+            foreach (var lo in loose) looseSeq = Mathf.Max(looseSeq, lo.id); // 버린 광석 번호가 겹치면 새로 버린 게 사라짐
             foreach (var n in nodes) if (!n.alive && n.respawn <= 0f) n.respawn = U.R(10f, 60f);
             foreach (var g in gems) if (!g.alive && g.respawn <= 0f) g.respawn = U.R(10f, 50f);
             LuckBecameHost(); // 시세 폭등 / 정체불명 원석 이어받기

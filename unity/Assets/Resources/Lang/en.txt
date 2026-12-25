@@ -363,7 +363,7 @@ UFO 기지	UFO Base
 황무지에서 광석을 남보다 빨리 찾고 두 배로 캠	Finds wasteland ores faster than others and mines double
 유령족	Ghost
 유령 걸음	Ghost Step
-항상 20% 빠름. 대신 가방 18칸(-25%)	Always 20% faster. But only 18 bag slots (-25%)
+항상 20% 빠름. 대신 가방 24칸(-25%)	Always 20% faster. But only 24 bag slots (-25%)
 이동	Movement
 유성·탐사지점에 제일 먼저 도착. 자주 팔러 가야 함	First to reach meteors and exploration spots. Has to go sell often
 주황 불티 + 돌 조각 + 먼지	Orange sparks + rock chips + dust
@@ -1086,7 +1086,7 @@ m, 달리면 절반)	m, half when running)
 </color>의	</color>'s
 마지막 한 방!	The final blow!
  파괴!	 destroyed!
-탈락… 모선으로 돌아가 관전하며 우승자 베팅을 할 수 있어요	Eliminated… Return to the mothership to watch and place a winner bet
+탈락… 이제 다른 사람들을 관전할 수 있어요	Eliminated… You can now watch the others
 탈락	Eliminated
 </color>이(가)	</color>
   ·  남은 기지 	  ·  Bases left 
@@ -1492,7 +1492,7 @@ note|거래 신청에 답이 없어요	note|No answer to the trade request
 배\n	 damage\n
 · <b>상인 가게</b>(모선 보급관): 지정 미사일(상대 고르기)·큰 미사일·방어막·산소팩·탈것도 팔아요\n	· <b>Merchant</b> (mothership quartermaster): also sells targeted missiles (pick a rival), big missiles, shields, oxygen packs and vehicles\n
 · <b>연구소</b>(모선 과학팀): 연구원 뽑기 (채굴 연구원은 기지에서 자동 채굴) · 운빨 강화\n	· <b>Lab</b> (mothership science team): researcher pulls (mining researchers auto-mine at your base) · lucky upgrades\n
-· <b>베팅 라운지</b>: 대기 이주민들의 내기판. 룰렛·주사위·우승자 베팅\n	· <b>Betting Lounge</b>: the waiting migrants' betting table. Roulette, dice, winner bets\n
+· <b>베팅 라운지</b>: 대기 이주민들의 내기판. 룰렛·주사위\n	· <b>Betting Lounge</b>: the waiting migrants' betting table. Roulette and dice\n
 · 친구와 할 땐 <b>말로 협상</b>하는 게 핵심! 슬롯은 운, 승부는 말빨	· With friends, <b>negotiating with words</b> is the key! Slots are luck, winning is talk
 광산 입구	Mine entrance
 상인에게	To the merchant
@@ -2002,3 +2002,7 @@ UFO 호버	UFO Hover
 은하 스킨	Galaxy Skin
 짙은 보라 몸에 별이 반짝반짝	Twinkling stars on a deep purple body
  결과: 	 result: 
+<b>클릭해서 뒤집기</b>	<b>Click to flip</b>
+<b>내 선택 ✓</b>	<b>My pick ✓</b>
+미니게임 동안은 비콘을 못 써요	You can't use the beacon during a minigame
+발사가 취소돼서 미사일을 돌려받았어요	Launch canceled. You got your missile back

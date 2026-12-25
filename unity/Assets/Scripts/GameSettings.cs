@@ -196,7 +196,7 @@ namespace Dopamin
             {
                 case 0: keys = new[] { "opt_master", "opt_music", "opt_sfx", "opt_voice" }; break;
                 case 1: keys = new[] { "opt_quality", "opt_fps", "opt_vsync", "opt_ui", "opt_showfps" }; break;
-                case 2: keys = new[] { "opt_mouse", "opt_invy", "opt_padsens", "opt_padinv" }; break;
+                case 2: keys = new[] { "opt_mouse", "opt_invy", "opt_padsens", "opt_padinv", "opt_mlook", "opt_seethru" }; break;
                 case 4: return; // 언어는 기본값 없음
                 default: keys = new[] { "gfx_cm", "gfx_uts", "sfx_kenney", "sfx_steps", "gfx_props" }; break;
             }

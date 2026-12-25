@@ -94,8 +94,8 @@ namespace Dopamin
         }
 
         // 사진 모드 동안 게임 키 막기 (PhotoMode.cs). Raw = true 인 동안만 사진 모드 자기 키를 읽음
-        public static bool Block, Raw, NetHold; // NetHold: 온라인에서 다시 연결하는 동안 (Net.cs)
-        static bool Blocked { get { return (Block || NetHold) && !Raw; } }
+        public static bool Block, Raw, NetHold, Typing; // NetHold: 온라인에서 다시 연결하는 동안 (Net.cs)
+        static bool Blocked { get { return (Block || NetHold || Typing) && !Raw; } }
 
         public static bool Held(string id) { var b = Get(id); return b != null && !Blocked && (On(b.key[0], 0) || On(b.key[1], 0) || (!Capturing && Pad.Held(b.pad))); }
         public static bool Down(string id) { var b = Get(id); return b != null && !Blocked && (On(b.key[0], 1) || On(b.key[1], 1) || (!Capturing && Pad.Down(b.pad))); }

@@ -436,6 +436,7 @@ namespace Dopamin
                 case "jp": JpFromHost(f); break; // 누적 잭팟 (SlotPot.cs)
                 case "ht": HtFromHost(f); break; // 하프타임 (Halftime.cs)
                 case "shd": ShieldFromHost(f); break; // 방어막 (MissileShop.cs)
+                case "mrf": if (f.Length >= 2) MissileRefund(PI(f[1])); break; // 못 쏜 미사일 돌려받기 (GameNet.cs)
                 case "gold": if (f.Length >= 2) GoldWon(PI(f[1])); break;
                 case "odds": if (f.Length >= 4 && odds.Find(x => x.id == PI(f[1])) == null) SpawnOdd(PI(f[1]), PF(f[2]), PF(f[3])); break;
                 case "oddx": if (f.Length >= 6) OddOpened(PI(f[1]), PI(f[2]), f[3], PI(f[4]), f[5]); break;

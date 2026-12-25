@@ -296,7 +296,7 @@ namespace Dopamin
             if (tex != null) GUI.DrawTexture(rr, tex, ScaleMode.StretchToFill, true);
             else Fill(rr, CPanel, cw * 0.07f);
             if (front) DrawCardFace(rr, r, i, isMine);
-            else if (hover) GUI.Label(new Rect(rr.x, rr.yMax - ch * 0.16f, cw, 30), "<b>클릭해서 뒤집기</b>", St(sLabel, Mathf.RoundToInt(cw / 384f * 17f), TextAnchor.MiddleCenter, false, true, col: CGold));
+            else if (hover) GUI.Label(new Rect(rr.x, rr.yMax - ch * 0.16f, cw, 30), L.T("<b>클릭해서 뒤집기</b>"), St(sLabel, Mathf.RoundToInt(cw / 384f * 17f), TextAnchor.MiddleCenter, false, true, col: CGold));
             if (landed && GUI.Button(rr, GUIContent.none, GUIStyle.none))
             {
                 if (!front) cardFlipWant[i] = true;
@@ -337,7 +337,7 @@ namespace Dopamin
             {
                 Rect pill = new Rect(rr.x + W * 0.08f, rr.y + H * 0.035f, W * 0.34f, H * 0.05f);
                 Fill(pill, CGold, pill.height / 2f);
-                GUI.Label(pill, "<b>내 선택 ✓</b>", St(sLabel, Mathf.RoundToInt(14f * k), TextAnchor.MiddleCenter, false, true, col: DB.Hex(0x3a2200)));
+                GUI.Label(pill, L.T("<b>내 선택 ✓</b>"), St(sLabel, Mathf.RoundToInt(14f * k), TextAnchor.MiddleCenter, false, true, col: DB.Hex(0x3a2200)));
             }
         }
 
