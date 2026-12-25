@@ -530,7 +530,7 @@ namespace Dopamin
             {
                 bool ok = total >= 2 && readyN >= need;
                 string label = total < 2 ? L.T("2명 이상이어야 출발 (봇 추가 가능)") : readyN < need ? L.T("모두 준비하면 출발 (") + readyN + "/" + need + ")" : L.T("출발!");
-                if (Btn(label, ok, true, GUILayout.Width(300), GUILayout.Height(50))) net.StartMatch();
+                if (Btn(FitText(label, sBtnPri, 300f), ok, true, GUILayout.Width(300), GUILayout.Height(50))) net.StartMatch();
             }
             else
             {

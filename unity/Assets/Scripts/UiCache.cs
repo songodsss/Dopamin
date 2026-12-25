@@ -57,6 +57,14 @@ namespace Dopamin
             return s;
         }
 
+        // 버튼 글씨가 칸보다 길면 (주로 영어) 칸에 맞게 글자 크기를 줄임
+        static string FitText(string text, GUIStyle st, float width)
+        {
+            float room = width - st.padding.horizontal, w = st.CalcSize(Tmp(text)).x - st.padding.horizontal;
+            if (w <= room || w <= 0f) return text;
+            return "<size=" + Mathf.Max(9, Mathf.FloorToInt(st.fontSize * room / w)) + ">" + text + "</size>";
+        }
+
         // CalcSize 용 GUIContent 도 매번 만들지 않음
         static readonly GUIContent tmpContent = new GUIContent();
         static GUIContent Tmp(string text) { tmpContent.text = text; return tmpContent; }

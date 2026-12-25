@@ -208,7 +208,9 @@ namespace Dopamin
             {
                 if (!wide && col > 0 && col % 2 == 0) { GUILayout.EndHorizontal(); GUILayout.BeginHorizontal(); }
                 col++;
-                if (Btn(q.name + L.T(" (체력 ") + q.baseHP + ")" + (q.shield ? L.T(" · 방어막") : ""), me.tMissiles > 0 && ready))
+                string qt = q.name + L.T(" (체력 ") + q.baseHP + ")" + (q.shield ? L.T(" · 방어막") : "");
+                // 좁은 판(전투 슬롯 화면)은 두 칸씩: 폭을 정하고 긴 글씨는 줄임 (방어막 표시까지 붙으면 판 밖으로 잘렸음)
+                if (wide ? Btn(qt, me.tMissiles > 0 && ready) : Btn(FitText(qt, sBtn, 158f), me.tMissiles > 0 && ready, false, GUILayout.Width(158f)))
                 {
                     FireOwnedMissile(me, q, 2); ClosePanel(); GUILayout.EndHorizontal(); return;
                 }

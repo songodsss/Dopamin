@@ -41,9 +41,27 @@ namespace Dopamin
         public void ClosePanel(bool force = false)
         {
             if (!force && (slotSpinning || enhSpin || loungeBusy || resSpin)) return;
-            if (force) { if (slotSpinning) SlotAbort(); slotSpinning = false; enhSpin = false; loungeBusy = false; resSpin = false; }
+            if (force) { SettleSpins(); slotSpinning = false; enhSpin = false; loungeBusy = false; resSpin = false; }
             if (!force && panel == PanelType.RoundEnd) return;
             panel = PanelType.None;
+        }
+
+        // 도는 중에 창이 강제로 닫힘 (산소 바닥 / 미니게임 시작 / 거래 창 등): 이미 쓴 충전·건 코인이 날아가지 않게 결과를 바로 줌.
+        // 내가 탈락했거나 판이 끝났으면 결과 없이 정리만. (연구원 뽑기·강화는 누를 때 이미 결과를 줬음)
+        void SettleSpins()
+        {
+            bool give = me != null && !me.dead && !gameOver;
+            if (slotSpinning)
+            {
+                SlotAbort();
+                if (give) { FinishSpin(); Toast(L.T("광산 슬롯") + L.T(" 결과: ") + slotMsg); }
+            }
+            if (loungeBusy && give)
+            {
+                string game = loungeTab == 0 ? L.T("룰렛") : L.T("주사위");
+                if (loungeTab == 0) FinishRoulette(); else FinishDice();
+                Toast(game + L.T(" 결과: ") + loungeMsg);
+            }
         }
 
         void UpdatePanels(float dt)
