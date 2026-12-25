@@ -145,7 +145,7 @@ namespace Dopamin
                 if (pop >= 1f) GUI.Label(r, "<color=#2a1a3a>" + text + "</color>", st);
             }
             // 왼쪽 대화 목록 (내 정보 상자 아래)
-            float fy = 232f;
+            float fy = LeftY(3);
             foreach (var m in qcFeed)
             {
                 float age = now - m.t;

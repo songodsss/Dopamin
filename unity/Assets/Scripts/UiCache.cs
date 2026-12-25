@@ -57,6 +57,43 @@ namespace Dopamin
             return s;
         }
 
+        // 버튼 글씨가 칸보다 길면 (주로 영어) 칸에 맞게 글자 크기를 줄임
+        static string FitText(string text, GUIStyle st, float width)
+        {
+            float room = width - st.padding.horizontal, w = st.CalcSize(Tmp(text)).x - st.padding.horizontal;
+            if (w <= room || w <= 0f) return text;
+            return "<size=" + Mathf.Max(9, Mathf.FloorToInt(st.fontSize * room / w)) + ">" + text + "</size>";
+        }
+
+        // 줄바꿈되는 글이 칸 높이를 넘으면 넘지 않을 때까지 글씨를 줄인 스타일
+        static GUIStyle FitH(string text, GUIStyle st, float width, float height)
+        {
+            var s = st;
+            for (int size = st.fontSize; size > 9 && s.CalcHeight(Tmp(text), width) > height; size--) s = St(st, size: size - 1, wrap: true);
+            return s;
+        }
+
+        // 위 가운데 알림이 겹치지 않게 차례로 쌓음. 0 = 공지, 1 = 시세 폭등 띠, 2 = 미사일 경보, 3 = 거래 신청
+        float TopY(int row)
+        {
+            float y = panelOpen || bigMap ? 90f : htPhase == 3 ? 172f : htPhase > 0 ? 90f : 134f; // 시간 상자·상금통(미니게임 중엔 제목 띠) 아래부터
+            if (row > 0) y += toasts.Count * 38f;
+            if (row > 1 && spikeOre != null) y += 42f;
+            if (row > 2 && incomingToMe > 0) y += 46f;
+            return y;
+        }
+
+        // 왼쪽 위에서 아래로 쌓는 상자들. 0 = 연구원, 1 = 시세 예보(기계족), 2 = 다음 폭등 예측(기계족), 3 = 빠른 채팅 목록
+        float LeftY(int row)
+        {
+            float y = 224f;
+            bool robot = me.Is("robot") && !me.dead;
+            if (row > 0 && me.res.Count > 0) y += 28f + me.res.Count * 20f + 6f;
+            if (row > 1 && robot) y += 110f + 6f;
+            if (row > 2 && robot && spikeOre == null && spikeNext != null) y += 30f + 6f;
+            return y;
+        }
+
         // CalcSize 용 GUIContent 도 매번 만들지 않음
         static readonly GUIContent tmpContent = new GUIContent();
         static GUIContent Tmp(string text) { tmpContent.text = text; return tmpContent; }

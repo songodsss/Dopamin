@@ -56,7 +56,7 @@ namespace Dopamin
         string htPaintBuf = ""; float htPaintSendT;
         // 얼음! 땡
         Vector3 rlStart, rlDir, rlRight; Transform rlRobot; Renderer rlEye; int rlState; float rlAt, rlNext;
-        readonly Vector3[] rlHold = new Vector3[HtMax]; readonly bool[] rlHeld = new bool[HtMax], rlFinReq = new bool[HtMax];
+        readonly Vector3[] rlHold = new Vector3[HtMax]; readonly bool[] rlHeld = new bool[HtMax], rlFinReq = new bool[HtMax]; float rlFinAt; // rlFinAt: 참가자가 도착을 다시 알릴 시각
         readonly float[] htBotDelay = new float[HtMax];
 
         static bool HtIsMore(string g) { return g == "crown" || g == "potato" || g == "paint" || g == "redlight"; }
@@ -579,10 +579,11 @@ namespace Dopamin
                         if (p == me) { Sfx.Bad(); shake = Mathf.Max(shake, 0.4f); snapCam = true; Toast(L.T("움직였다! 출발선으로 돌아가요"), 1); }
                     }
                 }
-                if (HtRlProg(p) >= HtCfg2.RlLen - 0.3f && !rlFinReq[s])
+                // 참가자: 방장이 보는 내 위치는 조금 늦어서 도착을 못 받아 줄 수 있음 → 인정될 때까지 다시 알림
+                if (HtRlProg(p) >= HtCfg2.RlLen - 0.3f && (!rlFinReq[s] || (Net.IsClientOnly && T >= rlFinAt)))
                 {
                     rlFinReq[s] = true;
-                    if (Net.IsClientOnly) Net.I.SendLuckReq("ht|rf");
+                    if (Net.IsClientOnly) { rlFinAt = T + 0.4f; Net.I.SendLuckReq("ht|rf"); }
                     else { HtRlFin(s); LuckSend("ht|rf|" + s); }
                 }
             }
@@ -808,7 +809,7 @@ namespace Dopamin
                     break;
             }
             if (t == null) return;
-            UiFonts.ShadowLabel(new Rect(0, 112, VW, size + 16), "<color=" + Hx(col) + ">" + t + "</color>", St(sCenter, size: size, rich: true));
+            UiFonts.ShadowLabel(new Rect(0, 128, VW, size + 16), "<color=" + Hx(col) + ">" + t + "</color>", St(sCenter, size: size, rich: true));
         }
 
         string HtMoreResultStat(int s)

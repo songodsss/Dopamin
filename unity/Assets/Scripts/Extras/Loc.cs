@@ -29,6 +29,7 @@ namespace Dopamin
         public static int Cur { get { Init(); return cur; } }
         public static string Code { get { return Codes[Cur]; } }
         public static bool Korean { get { return Cur == 0; } }
+        public static bool En { get { return Cur == 1; } } // 영어는 글이 길어서 버튼 폭을 더 줄 때
 
         // 번역표 파일이 있는 언어만 고를 수 있음 (한국어는 항상)
         public static bool Available(int i)

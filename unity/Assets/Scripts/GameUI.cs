@@ -41,15 +41,34 @@ namespace Dopamin
         public void ClosePanel(bool force = false)
         {
             if (!force && (slotSpinning || enhSpin || loungeBusy || resSpin)) return;
-            if (force) { if (slotSpinning) SlotAbort(); slotSpinning = false; enhSpin = false; loungeBusy = false; resSpin = false; }
+            if (force) { SettleSpins(); slotSpinning = false; enhSpin = false; loungeBusy = false; resSpin = false; }
             if (!force && panel == PanelType.RoundEnd) return;
             panel = PanelType.None;
+        }
+
+        // 도는 중에 창이 강제로 닫힘 (산소 바닥 / 미니게임 시작 / 거래 창 등): 이미 쓴 충전·건 코인이 날아가지 않게 결과를 바로 줌.
+        // 내가 탈락했거나 판이 끝났으면 결과 없이 정리만. (연구원 뽑기·강화는 누를 때 이미 결과를 줬음)
+        void SettleSpins()
+        {
+            bool give = me != null && !me.dead && !gameOver;
+            if (slotSpinning)
+            {
+                SlotAbort();
+                if (give) { FinishSpin(); Toast(L.T("광산 슬롯") + L.T(" 결과: ") + slotMsg); }
+            }
+            if (loungeBusy && give)
+            {
+                string game = loungeTab == 0 ? L.T("룰렛") : L.T("주사위");
+                if (loungeTab == 0) FinishRoulette(); else FinishDice();
+                Toast(game + L.T(" 결과: ") + loungeMsg);
+            }
         }
 
         void UpdatePanels(float dt)
         {
             if (fadeT > 0f) fadeT -= dt;
-            for (int i = toasts.Count - 1; i >= 0; i--) { toasts[i].t -= dt; if (toasts[i].t <= 0f) toasts.RemoveAt(i); }
+            // 출발 장면·탈락 연출 중엔 알림이 안 그려지니 시간도 멈춤 (판 시작 안내가 못 본 채 사라졌음)
+            if (!LaunchOn && !KillCamOn) for (int i = toasts.Count - 1; i >= 0; i--) { toasts[i].t -= dt; if (toasts[i].t <= 0f) toasts.RemoveAt(i); }
             if (!started) return;
 
             if (panelOpen && Time.frameCount != panelOpenedFrame)
@@ -239,7 +258,7 @@ namespace Dopamin
             InitStyles();
             uiScale = Mathf.Clamp(Screen.height / 900f, 0.7f, 2.2f) * Opt.UiSize; // 설정: UI 크기
             GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(uiScale, uiScale, 1f));
-            if (!started) { if (rulesOpen) { DrawRules(); return; } if (OnlinePicking) DrawOnlinePick(); else if (atHome) { if (!settingsOpen || cosOpen) DrawHome(); } else DrawSoloPick(); if (keyMenuOpen) DrawKeySettings(); else if (settingsOpen) DrawSettings(); return; }
+            if (!started) { if (rulesOpen) { DrawRules(); return; } if (OnlinePicking) DrawOnlinePick(); else if (atHome) { if (!settingsOpen || cosOpen) DrawHome(); } else DrawSoloPick(); if (keyMenuOpen) DrawKeySettings(); else if (settingsOpen) DrawSettings(); DrawToasts(); return; } // 대기실에서도 알림이 보이게 (방 코드 복사, 스팀 초대)
             if (bugShotFrames > 0) return; // 버그 신고: 메뉴 빼고 화면 찍는 중 (BugReport.cs)
             if (photoOn) { DrawPhoto(); return; } // 사진 모드: 글씨 전부 숨김 (PhotoMode.cs)
             if (LaunchOn) { DrawLaunchSeq(); return; } // 출발 장면 (LaunchSeq.cs)
@@ -285,7 +304,7 @@ namespace Dopamin
         void DrawHUD()
         {
             // 내 정보
-            Rect r = new Rect(14, 14, 250, 200);
+            Rect r = new Rect(14, 14, 250, 206);
             Box(r);
             float y = r.y + 10;
             GUI.Label(new Rect(r.x + 14, y, 200, 30), me.coins + L.T(" 코인"), sBig);
@@ -299,7 +318,8 @@ namespace Dopamin
             GUI.Label(new Rect(r.x + 100, y, 136, 20), me.BagCount() + "/" + me.cap, St(sSmall, align: TextAnchor.UpperRight)); y += 18;
             var parts = new List<string>();
             foreach (var o in DB.Ores) if (me.Get(o.id) > 0) parts.Add("<color=" + Hx(o.col) + ">◆</color>" + o.name + " " + me.Get(o.id));
-            GUI.Label(new Rect(r.x + 14, y, 222, 44), parts.Count > 0 ? string.Join(" · ", parts) : L.T("비어 있음"), St(sSmall, rich: true)); y += 44;
+            string oreT = parts.Count > 0 ? string.Join(" · ", parts) : L.T("비어 있음");
+            GUI.Label(new Rect(r.x + 14, y, 222, 44), oreT, FitH(oreT, St(sSmall, rich: true), 222, 44)); y += 44;
             GUI.Label(new Rect(r.x + 14, y, 100, 20), L.T("드릴 충전"), sSmall);
             GUI.Label(new Rect(r.x + 100, y, 136, 20), me.charges + "/" + me.maxCh + (me.charges < me.maxCh ? " (" + Mathf.CeilToInt(me.ChargeTime - me.chAcc) + L.T("초)") : ""), St(sSmall, align: TextAnchor.UpperRight)); y += 18;
             var items = new List<string>();
@@ -309,17 +329,21 @@ namespace Dopamin
             if (me.o2packs > 0) items.Add(L.T("산소팩 ×") + me.o2packs);
             if (me.missiles > 0) items.Add(L.T("미사일 ×") + me.missiles);
             if (me.bigMissiles > 0) items.Add(L.T("큰 미사일 ×") + me.bigMissiles);
-            GUI.Label(new Rect(r.x + 14, y, 222, 20), "<color=" + Hx(CAccent) + ">" + string.Join(" · ", items) + "</color>", sSmall);
+            string itemT = "<color=" + Hx(CAccent) + ">" + string.Join(" · ", items) + "</color>";
+            GUI.Label(new Rect(r.x + 14, y, 222, 28), itemT, FitH(itemT, sSmall, 222, 28));
 
             // 남은 기지 + 지난 시간 (시간제한 없음)
             Rect rr = new Rect(VW / 2 - 90, 14, 180, 64);
             Box(rr);
             GUI.Label(new Rect(rr.x, rr.y + 6, rr.width, 20), L.T("남은 기지 ") + Alive().Count + "/" + players.Count, St(sLabel, align: TextAnchor.UpperCenter));
             GUI.Label(new Rect(rr.x, rr.y + 26, rr.width, 34), Mathf.FloorToInt(gameT / 60) + ":" + Mathf.FloorToInt(gameT % 60).ToString("00"), St(sBig, align: TextAnchor.UpperCenter, size: 26));
+            if (htPhase == 0) // 미니게임 중엔 이 자리에 미니게임 제목이 나옴
+            {
             int mul = Cfg.Dmg(gameT) / Cfg.MissileDmg;
             string heat = mul > 1 ? "<color=" + Hx(CBad) + L.T("><b>미사일 피해 ×") + mul + "</b></color>" + (mul == 2 ? L.T(" · 25분부터 ×3") : "") : L.T("15분부터 미사일 피해 ×2");
             GUI.Label(new Rect(VW / 2 - 200, rr.yMax + 4, 400, 20), heat, St(sSmall, align: TextAnchor.UpperCenter, rich: true));
             DrawJpHud(rr.yMax + 26); // 누적 잭팟 상금통 (SlotPot.cs)
+            }
 
             // 기지 체력판
             var list = new List<Miner>(players);
@@ -332,7 +356,11 @@ namespace Dopamin
             foreach (var p in list)
             {
                 Fill(new Rect(br.x + 14, by + 4, 12, 12), p.race.col, 6f);
-                GUI.Label(new Rect(br.x + 34, by, 170, 22), p.name + (p.netAi ? " <size=12>(AI)</size>" : p.isBot ? "" : " ★") + " <size=12><color=" + Hx(CDim) + ">" + p.race.abil + "</color></size>", sLabel);
+                string nm = p.name + (p.netAi ? " <size=12>(AI)</size>" : p.isBot ? "" : " ★");
+                string nmA = nm + " <size=12><color=" + Hx(CDim) + ">" + p.race.abil + "</color></size>";
+                var ns = St(sLabel, wrap: false);
+                // 능력 이름까지 한 줄에 안 들어가면 이름만
+                GUI.Label(new Rect(br.x + 34, by, 188, 22), ns.CalcSize(Tmp(nmA)).x <= 186f ? nmA : FitText(nm, ns, 186f), ns);
                 GUI.Label(new Rect(br.x + 150, by, 106, 22), p.dead ? "<color=" + Hx(CBad) + L.T(">탈락</color>") : "<b>" + p.baseHP + "</b>", St(sLabel, align: TextAnchor.UpperRight));
                 Bar(new Rect(br.x + 34, by + 25, 222, 4), p.baseHP / (float)Cfg.BaseHP, p.baseHP < Cfg.BaseHP * 0.4f ? CBad : CGood);
                 if (intel && p != me && !p.dead)
@@ -354,7 +382,8 @@ namespace Dopamin
                 GUI.Label(pr, prompt, sCenter);
             }
 
-            GUI.Label(new Rect(14, VH - 30, 900, 22), Controls, sSmall);
+            var cs = St(sSmall, wrap: false);
+            GUI.Label(new Rect(14, VH - 30, VW - 222, 22), FitText(Controls, cs, VW - 226), cs);
         }
 
         // ---------- 토스트 (전체 공지: 유성 낙하 등) ----------
@@ -362,7 +391,7 @@ namespace Dopamin
         // → HUD 안이 아니라 창(DrawPanel)보다 나중에 그려서 어떤 창 위에서도 보이게
         void DrawToasts()
         {
-            float ty = 90;
+            float ty = TopY(0);
             foreach (var t in toasts)
             {
                 var st = St(sCenter, size: 17);

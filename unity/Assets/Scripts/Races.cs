@@ -296,7 +296,7 @@ namespace Dopamin
             if (tex != null) GUI.DrawTexture(rr, tex, ScaleMode.StretchToFill, true);
             else Fill(rr, CPanel, cw * 0.07f);
             if (front) DrawCardFace(rr, r, i, isMine);
-            else if (hover) GUI.Label(new Rect(rr.x, rr.yMax - ch * 0.16f, cw, 30), "<b>클릭해서 뒤집기</b>", St(sLabel, Mathf.RoundToInt(cw / 384f * 17f), TextAnchor.MiddleCenter, false, true, col: CGold));
+            else if (hover) GUI.Label(new Rect(rr.x, rr.yMax - ch * 0.16f, cw, 30), L.T("<b>클릭해서 뒤집기</b>"), St(sLabel, Mathf.RoundToInt(cw / 384f * 17f), TextAnchor.MiddleCenter, false, true, col: CGold));
             if (landed && GUI.Button(rr, GUIContent.none, GUIStyle.none))
             {
                 if (!front) cardFlipWant[i] = true;
@@ -337,7 +337,7 @@ namespace Dopamin
             {
                 Rect pill = new Rect(rr.x + W * 0.08f, rr.y + H * 0.035f, W * 0.34f, H * 0.05f);
                 Fill(pill, CGold, pill.height / 2f);
-                GUI.Label(pill, "<b>내 선택 ✓</b>", St(sLabel, Mathf.RoundToInt(14f * k), TextAnchor.MiddleCenter, false, true, col: DB.Hex(0x3a2200)));
+                GUI.Label(pill, L.T("<b>내 선택 ✓</b>"), St(sLabel, Mathf.RoundToInt(14f * k), TextAnchor.MiddleCenter, false, true, col: DB.Hex(0x3a2200)));
             }
         }
 
@@ -346,7 +346,7 @@ namespace Dopamin
         void DrawRaceHUD()
         {
             if (me == null || !me.Is("robot") || me.dead) return;
-            float top = 222f + (me.res.Count > 0 ? 28 + me.res.Count * 20 + 8 : 0);
+            float top = LeftY(1);
             var ids = new[] { "cu", "ag", "au", "sap", "eme", "dia", "rare", "met" };
             Rect r = new Rect(14, top, 250, 30 + 4 * 20);
             Box(r);
@@ -356,7 +356,8 @@ namespace Dopamin
                 var o = DB.Ore(ids[i]);
                 float v = market.Predict(o.id);
                 string arrow = Mathf.Abs(v) < 0.4f ? "–" : (v > 0 ? "<color=" + Hx(CGood) + ">▲</color>" : "<color=" + Hx(CBad) + ">▼</color>");
-                GUI.Label(new Rect(r.x + 14 + (i % 2) * 116, r.y + 26 + (i / 2) * 20, 116, 20), "<color=" + Hx(o.col) + ">◆</color>" + o.name + " " + market.Price(o.id) + " " + arrow, new GUIStyle(sSmall) { wordWrap = false });
+                var fs = St(sSmall, wrap: false);
+                GUI.Label(new Rect(r.x + 14 + (i % 2) * 116, r.y + 26 + (i / 2) * 20, 116, 20), FitText("<color=" + Hx(o.col) + ">◆</color>" + o.name + " " + market.Price(o.id) + " " + arrow, fs, 112), fs);
             }
         }
 

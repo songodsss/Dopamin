@@ -906,7 +906,6 @@ namespace Dopamin
                     {
                         int e1 = (e + 1) % 4;
                         t.AddRange(new[] { a0 + e, b0 + e, a0 + e1, a0 + e1, b0 + e, b0 + e1 });
-                        t.AddRange(new[] { a0 + e, a0 + e1, b0 + e, a0 + e1, b0 + e1, b0 + e }); // 양면
                     }
                 }
             }

@@ -76,7 +76,7 @@ namespace Dopamin
         }
 
         // 창이 강제로 닫힘 (판 끝 등): 릴 상태만 정리
-        void SlotAbort() { slReach = false; for (int i = 0; i < 3; i++) { slPh[i] = 0; slVel[i] = 0f; slPos[i] = Mathf.Round(slPos[i]); } }
+        void SlotAbort() { slReach = false; for (int i = 0; i < 3; i++) { slPh[i] = 0; slVel[i] = 0f; slPos[i] = Mathf.Round(slPos[i]); if (slotRes != null) SlSet(i, Mathf.RoundToInt(slPos[i]), slotRes[i]); } }
 
         // 도는 중에 한 번 더 누르면 빨리 멈춤
         void SlotHurry() { if (!slHurry && !slReach) { slHurry = true; slHurryT = slotT; } }

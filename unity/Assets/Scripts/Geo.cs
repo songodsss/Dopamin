@@ -28,7 +28,7 @@ namespace Dopamin
         }
 
         // 옆모습 prof (x=반지름, y=높이) 를 돌림. 이음매 없이 감아서 외곽선이 안 끊김
-        public static Mesh Lathe(string key, Vector2[] prof, int seg = 32, LatheFn fn = null, bool caps = true)
+        public static Mesh Lathe(string key, Vector2[] prof, int seg = 32, LatheFn fn = null, bool caps = true, bool inner = false)
         {
             Mesh m;
             if (Get(key, out m)) return m;
@@ -41,6 +41,9 @@ namespace Dopamin
                     float r = prof[j].x, y = prof[j].y;
                     v.Add(fn != null ? fn(a, r, y) : new Vector3(Mathf.Cos(a) * r, y, Mathf.Sin(a) * r));
                 }
+            // 옆모습을 위에서 아래로 적어도 겉면이 바깥을 보게 (예전엔 안팎이 뒤집혀서 검게 보였음: 수박/해적/로봇 드릴, 오리 탈것 등)
+            float vol = 0f;
+            for (int j = 0; j < n - 1; j++) vol += (prof[j].x * prof[j].x + prof[j].x * prof[j + 1].x + prof[j + 1].x * prof[j + 1].x) * (prof[j + 1].y - prof[j].y);
             for (int j = 0; j < n - 1; j++)
                 for (int i = 0; i < seg; i++)
                 {
@@ -50,8 +53,12 @@ namespace Dopamin
             // 끝이 열려 있으면 뚜껑
             if (caps && prof[0].x > 0.0001f) Cap(v, t, 0, seg, false);
             if (caps && prof[n - 1].x > 0.0001f) Cap(v, t, (n - 1) * seg, seg, true);
+            if (inner ? vol > 0f : vol < -1e-6f) FlipTris(t); // inner: 왕관 안쪽 벽처럼 안을 보는 면
             return Make(key, v, t);
         }
+
+        // 면이 보는 방향 뒤집기
+        public static void FlipTris(List<int> t) { for (int i = 0; i + 2 < t.Count; i += 3) { int k = t[i + 1]; t[i + 1] = t[i + 2]; t[i + 2] = k; } }
 
         static void Cap(List<Vector3> v, List<int> t, int start, int seg, bool top)
         {

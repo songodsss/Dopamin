@@ -491,7 +491,7 @@ namespace Dopamin
         {
             if (me.res.Count == 0) return;
             float h = 28 + me.res.Count * 20;
-            Rect r = new Rect(14, 222, 250, h);
+            Rect r = new Rect(14, LeftY(0), 250, h);
             Box(r);
             GUI.Label(new Rect(r.x + 14, r.y + 6, 220, 20), L.T("연구원"), sSmall);
             float y = r.y + 24;

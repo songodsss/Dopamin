@@ -177,7 +177,7 @@ namespace Dopamin
                            L.T("· <b>대박 미사일</b>: 쏠 때 가끔 피해 ") + Luck.CritMul + L.T("배\n") +
                            L.T("· <b>상인 가게</b>(모선 보급관): 지정 미사일(상대 고르기)·큰 미사일·방어막·산소팩·탈것도 팔아요\n") +
                            L.T("· <b>연구소</b>(모선 과학팀): 연구원 뽑기 (채굴 연구원은 기지에서 자동 채굴) · 운빨 강화\n") +
-                           L.T("· <b>베팅 라운지</b>: 대기 이주민들의 내기판. 룰렛·주사위·우승자 베팅\n") +
+                           L.T("· <b>베팅 라운지</b>: 대기 이주민들의 내기판. 룰렛·주사위\n") +
                            L.T("· 친구와 할 땐 <b>말로 협상</b>하는 게 핵심! 슬롯은 운, 승부는 말빨");
                     return;
             }
@@ -245,11 +245,11 @@ namespace Dopamin
             GUILayout.BeginHorizontal();
             GUILayout.FlexibleSpace();
             if (tutStep == 0) { if (Btn(L.T("시작하기 [Enter]"), true, true, GUILayout.Width(150), GUILayout.Height(28))) TutGo(1); }
-            else if (tutStep == 7) { if (Btn(L.T("다음 [Enter]"), true, true, GUILayout.Width(120), GUILayout.Height(28))) TutGo(8); }
-            else if (tutStep == 8) { if (Btn(L.T("나중에 쏠게요 [Enter]"), true, false, GUILayout.Width(170), GUILayout.Height(28))) TutGo(9); }
-            else if (tutStep >= TutLast) { if (Btn(L.T("끝내기 [Enter]"), true, true, GUILayout.Width(130), GUILayout.Height(28))) TutGo(TutLast + 1); }
-            else if (tutT > 40f) { if (Btn(L.T("이 단계 넘기기"), true, false, GUILayout.Width(120), GUILayout.Height(28))) TutGo(tutStep + 1); } // 오래 막히면 넘길 수 있게
-            if (tutStep < TutLast && Btn(L.T("튜토리얼 끄기"), true, false, GUILayout.Width(110), GUILayout.Height(28))) { TutFinish(); Toast(L.T("튜토리얼을 껐어요. 홈의 '튜토리얼'에서 다시 볼 수 있어요")); }
+            else if (tutStep == 7) { if (Btn(L.T("다음 [Enter]"), true, true, GUILayout.Width(138), GUILayout.Height(28))) TutGo(8); }
+            else if (tutStep == 8) { if (Btn(L.T("나중에 쏠게요 [Enter]"), true, false, GUILayout.Width(190), GUILayout.Height(28))) TutGo(9); }
+            else if (tutStep >= TutLast) { if (Btn(L.T("끝내기 [Enter]"), true, true, GUILayout.Width(146), GUILayout.Height(28))) TutGo(TutLast + 1); }
+            else if (tutT > 40f) { if (Btn(L.T("이 단계 넘기기"), true, false, GUILayout.Width(136), GUILayout.Height(28))) TutGo(tutStep + 1); } // 오래 막히면 넘길 수 있게
+            if (tutStep < TutLast && Btn(L.T("튜토리얼 끄기"), true, false, GUILayout.Width(L.En ? 166 : 124), GUILayout.Height(28))) { TutFinish(); Toast(L.T("튜토리얼을 껐어요. 홈의 '튜토리얼'에서 다시 볼 수 있어요")); }
             GUILayout.EndHorizontal();
             GUILayout.EndArea();
         }

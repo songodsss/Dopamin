@@ -329,6 +329,7 @@ namespace Dopamin
         {
             var b = p.V("beacon");
             if (b == null || p.room != null) { if (p == me && p.room != null) Toast(L.T("건물 밖에서 써요"), 1); return; }
+            if (htPhase > 0) { if (p == me) Toast(L.T("미니게임 동안은 비콘을 못 써요"), 1); return; }
             if (p.riding) Dismount(p);
             p.beaconCd = Miner.BeaconCd(b.grade, b.lv);
             Vector3 from = p.pos;

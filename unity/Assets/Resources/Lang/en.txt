@@ -363,7 +363,7 @@ UFO 기지	UFO Base
 황무지에서 광석을 남보다 빨리 찾고 두 배로 캠	Finds wasteland ores faster than others and mines double
 유령족	Ghost
 유령 걸음	Ghost Step
-항상 20% 빠름. 대신 가방 18칸(-25%)	Always 20% faster. But only 18 bag slots (-25%)
+항상 20% 빠름. 대신 가방 24칸(-25%)	Always 20% faster. But only 24 bag slots (-25%)
 이동	Movement
 유성·탐사지점에 제일 먼저 도착. 자주 팔러 가야 함	First to reach meteors and exploration spots. Has to go sell often
 주황 불티 + 돌 조각 + 먼지	Orange sparks + rock chips + dust
@@ -1086,7 +1086,7 @@ m, 달리면 절반)	m, half when running)
 </color>의	</color>'s
 마지막 한 방!	The final blow!
  파괴!	 destroyed!
-탈락… 모선으로 돌아가 관전하며 우승자 베팅을 할 수 있어요	Eliminated… Return to the mothership to watch and place a winner bet
+탈락… 이제 다른 사람들을 관전할 수 있어요	Eliminated… You can now watch the others
 탈락	Eliminated
 </color>이(가)	</color>
   ·  남은 기지 	  ·  Bases left 
@@ -1492,7 +1492,7 @@ note|거래 신청에 답이 없어요	note|No answer to the trade request
 배\n	 damage\n
 · <b>상인 가게</b>(모선 보급관): 지정 미사일(상대 고르기)·큰 미사일·방어막·산소팩·탈것도 팔아요\n	· <b>Merchant</b> (mothership quartermaster): also sells targeted missiles (pick a rival), big missiles, shields, oxygen packs and vehicles\n
 · <b>연구소</b>(모선 과학팀): 연구원 뽑기 (채굴 연구원은 기지에서 자동 채굴) · 운빨 강화\n	· <b>Lab</b> (mothership science team): researcher pulls (mining researchers auto-mine at your base) · lucky upgrades\n
-· <b>베팅 라운지</b>: 대기 이주민들의 내기판. 룰렛·주사위·우승자 베팅\n	· <b>Betting Lounge</b>: the waiting migrants' betting table. Roulette, dice, winner bets\n
+· <b>베팅 라운지</b>: 대기 이주민들의 내기판. 룰렛·주사위\n	· <b>Betting Lounge</b>: the waiting migrants' betting table. Roulette and dice\n
 · 친구와 할 땐 <b>말로 협상</b>하는 게 핵심! 슬롯은 운, 승부는 말빨	· With friends, <b>negotiating with words</b> is the key! Slots are luck, winning is talk
 광산 입구	Mine entrance
 상인에게	To the merchant
@@ -1832,3 +1832,177 @@ WASD 이동 · 마우스 시점 · Space/Ctrl 위아래 · Shift 빠르게 · �
 번 연속이면 다음은 무조건 당첨 (지금 	 duds in a row the next spin always wins (now 
 번). 슬롯 행운 강화도 먹혀요	). Slot Luck upgrades help too
 광산 슬롯에서 구리·은·금 잭팟이 더 잘 터지고, 보석 잭팟도 조금 더 잘 터져요. 전투 슬롯 당첨도 단계마다 ×1.08	Copper/silver/gold jackpots hit more often in the mine slot, gem jackpots a bit more too. Battle Slot win chance ×1.08 per level
+곧 변신해요 (다른 카드를 누르면 바꿀 수 있음)	You'll transform soon (tap the other card to switch)
+DNA 카드 2장 중 1장! <b>	Pick 1 of 2 DNA cards! <b>
+초</b> 안에 안 고르면 둘 중 하나로 자동 변신	s</b> left, or one is picked for you
+카드를 나눠 주는 중…	Dealing cards…
+✦ 운에 맡기기	✦ Leave it to luck
+DNA는 종족마다 한 개뿐이라 모두 서로 다른 카드를 받아요. 	There is only one DNA per race, so everyone gets different cards. 
+봇은 남은 DNA를 가져가요.	Bots take the leftover DNA.
+ 꾸미기와 기지 우주선은 변신해도 그대로!	 Your cosmetics and base ship stay the same!
+수박 즙과 씨가 톡톡	Watermelon juice and popping seeds
+장난감 블록 색 조각	Colorful toy block bits
+금화 + 나무 부스러기	Gold coins + wood chips
+아이스크림 가루 + 스프링클	Ice cream dust + sprinkles
+삐빅! 하늘색 전기 불티	Beep! Sky-blue electric sparks
+분홍 하트 + 반짝이	Pink hearts + sparkles
+모래 + 초록 가시 조각	Sand + green cactus spines
+금빛 별가루 소용돌이	Swirl of golden stardust
+요리사 모자	Chef Hat
+뭉게뭉게 부푼 하얀 요리사 모자	A big, puffy white chef hat
+개구리 후드	Frog Hood
+큰 눈이 달린 초록 개구리 후드	A green frog hood with big eyes
+밀짚모자	Straw Hat
+분홍 꽃이 달린 여름 밀짚모자	A summer straw hat with a pink flower
+딸기 모자	Strawberry Hat
+씨가 콕콕 박힌 새빨간 딸기	A bright red strawberry dotted with seeds
+학사모	Graduation Cap
+금색 술이 달린 졸업 모자	A graduation cap with a gold tassel
+토끼 귀	Bunny Ears
+한쪽이 살짝 접힌 토끼 귀 머리띠	A bunny ear headband with one floppy ear
+호박 모자	Pumpkin Hat
+노랗게 빛나는 잭오랜턴 호박	A glowing yellow jack-o'-lantern
+눈사람 머리	Snowman Head
+당근 코 눈사람이 머리 위에	A carrot-nosed snowman on your head
+기사 투구	Knight Helmet
+금 면갑과 빨간 깃털 장식 투구	A helmet with a gold visor and red plume
+우주 헬멧	Space Helmet
+머리를 통째로 감싸는 투명 공기방울 헬멧	A clear bubble helmet around your whole head
+먹구름	Storm Cloud
+머리 위 먹구름에서 번개가 번쩍	Lightning flashes from a cloud over your head
+금화 왕관	Coin Crown
+금화 탑을 얹은 번쩍이는 왕관	A shiny crown topped with stacks of gold coins
+빨간 코	Red Nose
+반질반질 광대 코	A shiny clown nose
+해적 안대	Pirate Eyepatch
+한쪽 눈을 가린 검은 안대	A black patch over one eye
+고양이 마스크	Cat Mask
+고양이 입이 그려진 하늘색 마스크	A sky-blue mask with a cat mouth
+뱅글이 안경	Swirly Glasses
+렌즈 속 나선이 빙글빙글	Spirals spin round and round in the lenses
+스노클 물안경	Snorkel Mask
+물안경에 노란 끝 스노클	A dive mask with a yellow-tipped snorkel
+스키 고글	Ski Goggles
+주황 거울 렌즈 고글	Goggles with orange mirrored lenses
+반창고	Bandage
+볼에 붙인 반창고, 광부의 훈장	A bandage on the cheek, a miner's badge of honor
+변장 안경	Disguise Glasses
+큰 코, 굵은 눈썹, 콧수염까지 한 번에	Big nose, bushy brows and a mustache all in one
+나비 가면	Butterfly Mask
+금테 두른 파티 가면	A party mask with gold trim
+픽셀 선글라스	Pixel Shades
+딜 윗 잇. 협상 끝	Deal with it. Negotiation over
+닌자 복면	Ninja Mask
+코 아래를 가리는 남색 천, 매듭이 살랑	Navy cloth below the nose with a fluttering knot
+황금 $ 안경	Golden $ Glasses
+눈에 돈이 보여요	Money in your eyes
+수박 드릴	Watermelon Drill
+줄무늬 수박 몸통에 씨가 박힌 빨간 날	A striped watermelon body with a seedy red bit
+장난감 블록 드릴	Toy Block Drill
+알록달록 블록을 끼워 만든 드릴	A drill built from colorful blocks
+해적 드릴	Pirate Drill
+나무통 몸통, 황동 날, 해골 장식	Barrel body, brass bit and a skull
+아이스크림 드릴	Ice Cream Drill
+와플 콘 몸통에 소프트아이스크림 날	A waffle cone body with a soft-serve bit
+로봇 드릴	Robot Drill
+화면 얼굴이 웃는 로봇, 빛나는 고리 날	A robot with a smiling screen face and a glowing ring bit
+고양이 드릴	Cat Drill
+고양이 얼굴 몸통에 분홍 소라 날	A cat-face body with a pink spiral shell bit
+선인장 드릴	Cactus Drill
+가시 돋친 선인장, 위에 분홍 꽃	A spiny cactus with a pink flower on top
+전설의 별 드릴	Legendary Star Drill
+밤하늘 몸통에 금빛 별 날이 반짝반짝	A night-sky body with a twinkling golden star bit
+나무 위 오두막	Treehouse
+큰 나무 위 통나무 집, 줄사다리와 흔들리는 등불	A log cabin in a big tree with a rope ladder and swaying lanterns
+호박 집	Pumpkin House
+골이 파인 큰 호박, 구불구불 꼭지와 덩굴	A big ridged pumpkin with a curly stem and vines
+노란 잠수함	Yellow Submarine
+잠망경과 둥근 해치, 꼬리 프로펠러가 빙글빙글	A periscope, a round hatch and a spinning tail propeller
+로봇 머리	Robot Head
+은색 로봇 머리, 파란 눈이 깜빡이고 안테나 불이 번쩍	A silver robot head with blinking blue eyes and a flashing antenna
+벌집	Beehive
+꿀이 흘러내리는 벌통, 꿀벌 두 마리가 빙빙	A hive dripping with honey, circled by two bees
+선물 상자 집	Gift Box House
+물방울무늬 상자에 리본 매듭이 통통	A polka-dot box with a bouncy ribbon bow
+천문대	Observatory
+별이 그려진 돔이 돌아보고 망원경이 하늘을 봐요	A star-painted dome turns while its telescope watches the sky
+황금 금고	Golden Vault
+리벳 박힌 황금 돔 금고, 문 앞에 금화와 보석 더미	A riveted golden dome vault with coins and gems piled at the door
+고무 닭	Rubber Chicken
+꽥꽥 날아가 깃털이 펑 흩날려요	Squawks through the air and bursts into feathers
+왕도넛	Giant Donut
+스프링클 꼬리, 터지면 분홍 크림이 철퍽	A sprinkle trail and a splat of pink cream
+종이 등불	Paper Lantern
+금빛 불티를 끌고 가 불꽃놀이처럼 팡	Trails golden sparks and pops like fireworks
+눈덩이	Snowball
+눈송이 꼬리, 퍽 하고 눈보라	A snowflake trail, then a blizzard on impact
+팝콘 로켓	Popcorn Rocket
+팝콘을 흘리며 날아가 팝팝팝 터져요	Spills popcorn as it flies, then pop-pop-pops
+돼지 저금통	Piggy Bank
+동전 꼬리, 깨지면 금화가 와르르	A coin trail and a shower of gold when it breaks
+곰인형 로켓	Teddy Rocket
+하트 꼬리, 터지면 솜뭉치가 폭신	A heart trail and a burst of soft stuffing
+전설의 황금 트로피	Legendary Golden Trophy
+금빛 별가루, 거대한 황금 별이 번쩍	Golden stardust and a huge flashing gold star
+기본 호버보드	Basic Hoverboard
+하얀 판에 종족 색 띠, 파란 빛	A white board with a race-colored stripe and blue glow
+채굴 호버 썰매	Mining Hover Sled
+전조등 달린 주황 썰매, 하늘색 분사구	An orange sled with headlights and sky-blue thrusters
+도넛 튜브	Donut Tube
+분홍 크림에 스프링클, 폭신한 도넛을 타요	Ride a soft donut with pink icing and sprinkles
+나뭇잎 보드	Leaf Board
+커다란 초록 잎을 타고 미끄러져요	Glide along on a big green leaf
+상어 보드	Shark Board
+이빨 드러낸 상어 위에 올라타요	Ride on top of a toothy shark
+마법 양탄자	Magic Carpet
+금빛 술이 달린 보라 양탄자가 펄럭여요	A fluttering purple carpet with gold tassels
+UFO 호버	UFO Hover
+빛을 뿜는 은색 접시	A silver saucer beaming light
+오리 보트	Duck Boat
+노란 고무오리 등에 타요	Ride on a yellow rubber duck
+잭팟 슬롯 수레	Jackpot Slot Cart
+777 릴과 전구가 번쩍이는 황금 수레	A golden cart with 777 reels and flashing bulbs
+콩콩 스텝	Hop Step
+좌우로 번갈아 콩콩 뛰기	Hop from side to side
+부끄부끄	Shy Wiggle
+몸을 배배 꼬며 하트 뿅	Squirm shyly and pop out hearts
+젤리 출렁	Jelly Wobble
+젤리처럼 출렁출렁 흔들려요	Wobble and jiggle like jelly
+헤드뱅잉	Headbang
+앞뒤로 격하게 끄덕끄덕	Rock your head back and forth
+발레 회전	Ballet Spin
+까치발로 쭉 늘어나며 우아하게 빙글	Stretch up on tiptoe and twirl gracefully
+데굴데굴	Roly-Poly
+동그라미를 그리며 데굴데굴 굴러요	Roll around in circles
+잭팟 댄스	Jackpot Dance
+777! 흔들 때마다 금화가 튀어요	777! Coins fly out with every shake
+회오리	Whirlwind
+점점 빨라지며 먼지 회오리를 일으켜요	Spin faster and faster to whip up a dust storm
+거래의 달인	Master Trader
+허세왕	King of Bluffs
+부자 광부	Rich Miner
+땅굴 장인	Tunnel Master
+산소 부족	Low on Oxygen
+늘 숨이 차요	Always out of breath
+우주 먼지	Space Dust
+시세 스파이	Market Spy
+새내기 이주민	New Migrant
+대박 사냥꾼	Jackpot Hunter
+철벽 기지	Iron Fortress
+유리 젤리 스킨	Glass Jelly Skin
+속이 비칠 듯 맑은 하늘빛, 안에서 은은하게 빛나요	Clear, see-through sky blue with a soft inner glow
+솜사탕 스킨	Cotton Candy Skin
+분홍과 하늘이 섞인 폭신한 솜사탕	Fluffy cotton candy in pink and sky blue
+크롬 스킨	Chrome Skin
+번쩍이는 은빛 금속	Gleaming silver metal
+네온 스킨	Neon Skin
+어두운 몸에 하늘색 네온 테두리	A dark body with sky-blue neon outlines
+대리석 스킨	Marble Skin
+하얀 대리석에 금빛 결	White marble with golden veins
+은하 스킨	Galaxy Skin
+짙은 보라 몸에 별이 반짝반짝	Twinkling stars on a deep purple body
+ 결과: 	 result: 
+<b>클릭해서 뒤집기</b>	<b>Click to flip</b>
+<b>내 선택 ✓</b>	<b>My pick ✓</b>
+미니게임 동안은 비콘을 못 써요	You can't use the beacon during a minigame
+발사가 취소돼서 미사일을 돌려받았어요	Launch canceled. You got your missile back

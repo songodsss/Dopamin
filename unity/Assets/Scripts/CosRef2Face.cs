@@ -38,6 +38,7 @@ namespace Dopamin
             System.Action<int, int> Edge = (p, q) => { tr.AddRange(new[] { p, off + p, q, q, off + p, off + q }); };
             for (int i = 0; i < nx; i++) { Edge(i + 1, i); Edge(ny * row + i, ny * row + i + 1); }
             for (int j = 0; j < ny; j++) { Edge(j * row, (j + 1) * row); Edge((j + 1) * row + nx, j * row + nx); }
+            Geo.FlipTris(tr); // 위에서 감은 순서가 안쪽을 봄 → 겉면이 앞을 보게
             return Geo.Make(key, v, tr);
         }
 

@@ -163,8 +163,12 @@ namespace Dopamin
                             for (int j = 0; j < nx; j++)
                             {
                                 int a = i * (nx + 1) + j, b = a + 1, c = a + nx + 1, e = c + 1;
-                                ctr.AddRange(new[] { a, b, c, b, e, c, a, c, b, b, c, e });
+                                ctr.AddRange(new[] { a, c, b, b, c, e });
                             }
+                        // 아랫면은 정점을 따로 둬야 노멀이 서로 지워지지 않음 (안 그러면 검게 보임)
+                        int cn = cv.Count, ctn = ctr.Count;
+                        for (int i = 0; i < cn; i++) cv.Add(cv[i] + Vector3.down * 0.02f);
+                        for (int i = 0; i < ctn; i += 3) ctr.AddRange(new[] { cn + ctr[i], cn + ctr[i + 2], cn + ctr[i + 1] });
                         O(Geo.Make("ride_carpet_m", cv, ctr), t, Vector3.zero, Vector3.zero, pu, 0.02f);
                         // 테두리·가운데 무늬 (얇은 관)
                         System.Func<float, float, Vector3> At = (x, z) => new Vector3(x, 0.245f + Mathf.Sin((z / L + 0.5f) * Mathf.PI * 2f) * 0.05f, z);

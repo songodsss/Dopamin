@@ -132,6 +132,7 @@ namespace Dopamin
             T += dt;
             foreach (var a in anim) a(T);
             RoomCulling(T); // 카메라가 있는 건물 내부만 켬 (GameRooms.cs)
+            Keys.Typing = bugOpen; // 신고 글 쓰는 동안 게임 키 막기
             bool wasCapturing = Keys.Capturing;
             Keys.CaptureUpdate(); // 키 설정에서 새 키를 기다리는 중이면 여기서 받음
             UpdatePhoto(); // 사진 모드 (PhotoMode.cs)
@@ -277,14 +278,15 @@ namespace Dopamin
             if (!bigMap) camDist = Mathf.Clamp(camDist - Input.mouseScrollDelta.y * 1.2f, 7f, 40f);
         }
 
+        int heatSaid; // 미사일 ×2/×3 안내를 어디까지 했는지 (온라인에선 gameT 를 방장이 맞춰 줘서 시간 차이로 재면 놓침)
         void Step(float dt)
         {
             if (htPhase == 0) gameT += dt; // 하프타임 동안은 시간이 멈춤 (Halftime.cs)
             UpdateHalftime(dt);
             // 유성: 1분 반~2분마다 하나씩
             if (!Net.IsClientOnly && gameT >= meteorAt) { meteorAt += U.R(85f, 125f); StartMeteor(); }
-            if (gameT - dt < Cfg.Overheat1 && gameT >= Cfg.Overheat1) { Toast(L.T("15분 경과! 이제 미사일 피해 ×2"), 1); Sfx.Bad(); }
-            if (gameT - dt < Cfg.Overheat2 && gameT >= Cfg.Overheat2) { Toast(L.T("25분 경과! 이제 미사일 피해 ×3"), 1); Sfx.Bad(); }
+            if (heatSaid < 1 && gameT >= Cfg.Overheat1) { heatSaid = 1; Toast(L.T("15분 경과! 이제 미사일 피해 ×2"), 1); Sfx.Bad(); }
+            if (heatSaid < 2 && gameT >= Cfg.Overheat2) { heatSaid = 2; Toast(L.T("25분 경과! 이제 미사일 피해 ×3"), 1); Sfx.Bad(); }
             market.Update(dt);
             foreach (var sp in spots) sp.cd = Mathf.Max(0f, sp.cd - dt);
 
@@ -484,6 +486,7 @@ namespace Dopamin
         System.Collections.IEnumerator TeleportLater(Miner p, float wait)
         {
             yield return new WaitForSeconds(wait);
+            if (htPhase > 0) { if (p.stun > 50f) p.stun = 0f; yield break; } // 그 사이 미니게임이 시작됨 → 경기장에서 끌어내지 않음
             Teleport(p);
             Toast(L.T("산소 바닥 패널티: ") + (int)Cfg.O2Penalty + L.T("초 동안 못 움직여요"), 1);
         }

@@ -436,6 +436,7 @@ namespace Dopamin
                 case "jp": JpFromHost(f); break; // 누적 잭팟 (SlotPot.cs)
                 case "ht": HtFromHost(f); break; // 하프타임 (Halftime.cs)
                 case "shd": ShieldFromHost(f); break; // 방어막 (MissileShop.cs)
+                case "mrf": if (f.Length >= 2) MissileRefund(PI(f[1])); break; // 못 쏜 미사일 돌려받기 (GameNet.cs)
                 case "gold": if (f.Length >= 2) GoldWon(PI(f[1])); break;
                 case "odds": if (f.Length >= 4 && odds.Find(x => x.id == PI(f[1])) == null) SpawnOdd(PI(f[1]), PF(f[2]), PF(f[3])); break;
                 case "oddx": if (f.Length >= 6) OddOpened(PI(f[1]), PI(f[2]), f[3], PI(f[4]), f[5]); break;
@@ -469,7 +470,7 @@ namespace Dopamin
                 var st = St(sCenter, size: 18, rich: true);
                 Vector2 sz = st.CalcSize(new GUIContent(t));
                 float pulse = 0.75f + 0.25f * Mathf.Sin(T * 6f);
-                Rect r = new Rect(VW / 2 - sz.x / 2 - 22, 108 + toasts.Count * 38, sz.x + 44, 36);
+                Rect r = new Rect(VW / 2 - sz.x / 2 - 22, TopY(1), sz.x + 44, 36);
                 Fill(r, new Color(1f, 0.82f, 0.24f, pulse), 18f);
                 Fill(new Rect(r.x + 2, r.y + 2, r.width - 4, r.height - 4), new Color(0.12f, 0.08f, 0.02f, 0.94f), 16f);
                 GUI.Label(r, t, st);
@@ -480,7 +481,7 @@ namespace Dopamin
                 var o = DB.Ore(spikeNext);
                 float left = Net.IsClientOnly ? spikeNextIn : Mathf.Max(0f, spikeAt - gameT);
                 string t = "<color=" + Hx(CAccent) + L.T(">다음 폭등 예측</color>  <color=") + Hx(o.col) + ">◆</color> <b>" + o.name + "</b> ×" + (int)Luck.SpikeMul + L.T(" · 약 ") + Mathf.CeilToInt(left / 10f) * 10 + L.T("초 뒤");
-                Rect r = new Rect(14, VH - 240, 300, 30);
+                Rect r = new Rect(14, LeftY(2), 300, 30);
                 Box(r);
                 GUI.Label(new Rect(r.x + 12, r.y + 5, r.width - 20, 22), t, St(sSmall, rich: true, wrap: false));
             }
