@@ -53,6 +53,7 @@ namespace Dopamin
 
         void DrawSlotWindow()
         {
+            SlotInit(); // 첫 돌리기 전에도 릴 그림이 있어야 함 (없으면 오류로 하얀 사각형만 남고 기계가 안 그려졌음, 테스터 제보 2026-12-25)
             float since = T - slResultT;
             bool jack = slMax == 3 && since < 4f, win2 = slMax == 2 && since < 1.6f;
             bool reachNow = slReach && slPh[2] != 0;
