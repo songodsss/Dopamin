@@ -71,10 +71,8 @@ namespace Dopamin
 
             if (homeHelp)
             {
-                float w = Mathf.Min(560f, VW - 40f);
-                Rect r = new Rect(VW / 2 - w / 2, VH * 0.24f + 60, w, 300);
-                Box(r);
-                GUI.Label(new Rect(r.x + 22, r.y + 16, r.width - 44, r.height - 30),
+                float w = Mathf.Min(700f, VW - 440f);
+                string help =
                     L.T("<b>이주 적응 테스트</b>: 고향 별을 잃은 우리는 변신 이주민! 판마다 다른 종족으로 변신해 새 행성에서 살아 봐요\n") +
                     L.T("<b>목표</b>: 정착권은 한정! 미사일로 상대 기지를 전부 부수고 끝까지 버티기. 시간제한 없음\n") +
                     L.T("기지 체력 ") + Cfg.BaseHP + L.T(", 0이 되면 탈락 (그 뒤엔 관전)\n\n") +
@@ -83,7 +81,14 @@ namespace Dopamin
                     L.T("3. <b>발사 관제실</b> 전투 슬롯에서 미사일 뽑아 쏘기, 코인으로 <b>연구소</b> 연구원 뽑기(채굴 연구원은 기지에서 자동 채굴)·운빨 강화, <b>베팅 라운지</b> 도박\n") +
                     L.T("4. 산소는 계속 닳아요. <b>내 기지</b>에서 충전\n") +
                     L.T("5. 유성이 떨어지면 드릴(") + Keys.Name("drill") + L.T(" 꾹)로 먼저 캐는 사람이 임자\n\n") +
-                    "<color=" + Hx(CDim) + ">" + Controls + "</color>", sLabel);
+                    "<color=" + Hx(CDim) + ">" + Controls + "</color>";
+                // 글이 길어도(영어) 아래 버튼과 안 겹치고 안 잘리게 높이를 글에 맞춤
+                float hMax = VH - 190f - 14f - 60f;
+                var hst = FitH(help, sLabel, w - 44, hMax - 32);
+                float hh = Mathf.Min(hMax, hst.CalcHeight(Tmp(help), w - 44) + 34);
+                Rect r = new Rect(VW / 2 - w / 2, Mathf.Min(VH * 0.24f + 60, VH - 190f - 14f - hh), w, hh);
+                Box(r);
+                GUI.Label(new Rect(r.x + 22, r.y + 16, r.width - 44, r.height - 30), help, hst);
             }
             if (!homeHelp) DrawDailyBox(); // 오늘의 미션 (Daily.cs)
             GUI.Label(new Rect(14, VH - 28, 400, 22), L.T("프로토타입"), sSmall);
@@ -242,7 +247,7 @@ namespace Dopamin
             GUILayout.Label("<color=" + Hx(CBad) + L.T("><b>탈락</b></color> · 관전: <b>") + (t == me ? "-" : t.name) + "</b>", sLabel, GUILayout.Width(200));
             if (Btn("◀", true, false, GUILayout.Width(44))) specIdx--;
             if (Btn("▶", true, false, GUILayout.Width(44))) specIdx++;
-            if (!Net.Online && Btn(Time.timeScale > 1f ? L.T("보통 속도") : L.T("빨리 감기 ×3"), true, false, GUILayout.Width(130))) Time.timeScale = Time.timeScale > 1f ? 1f : 3f;
+            if (!Net.Online && Btn(Time.timeScale > 1f ? L.T("보통 속도") : L.T("빨리 감기 ×3"), true, false, GUILayout.Width(164))) Time.timeScale = Time.timeScale > 1f ? 1f : 3f;
             if (Btn(L.T("홈으로"), true, false, GUILayout.Width(90))) Restart();
             GUILayout.EndHorizontal();
             GUILayout.EndArea();

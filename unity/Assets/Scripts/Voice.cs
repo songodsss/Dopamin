@@ -466,7 +466,7 @@ namespace Dopamin
 
             // 왼쪽 아래 음성 상태
             float w = 270f, h = 118f;
-            Rect r = new Rect(14, VH - h - 14, w, h);
+            Rect r = new Rect(14, VH - h - 12f - 30f * Opt.UiSize, w, h);
             Pill(r, "");
             float y0 = r.y + 8;
             if (st == St.Starting) { GUI.Label(new Rect(r.x + 12, y0, w - 24, 22), L.T("음성 연결 중…"), sL); return; }

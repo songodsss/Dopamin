@@ -346,7 +346,7 @@ namespace Dopamin
         void DrawRaceHUD()
         {
             if (me == null || !me.Is("robot") || me.dead) return;
-            float top = 222f + (me.res.Count > 0 ? 28 + me.res.Count * 20 + 8 : 0);
+            float top = LeftY(1);
             var ids = new[] { "cu", "ag", "au", "sap", "eme", "dia", "rare", "met" };
             Rect r = new Rect(14, top, 250, 30 + 4 * 20);
             Box(r);
@@ -356,7 +356,8 @@ namespace Dopamin
                 var o = DB.Ore(ids[i]);
                 float v = market.Predict(o.id);
                 string arrow = Mathf.Abs(v) < 0.4f ? "–" : (v > 0 ? "<color=" + Hx(CGood) + ">▲</color>" : "<color=" + Hx(CBad) + ">▼</color>");
-                GUI.Label(new Rect(r.x + 14 + (i % 2) * 116, r.y + 26 + (i / 2) * 20, 116, 20), "<color=" + Hx(o.col) + ">◆</color>" + o.name + " " + market.Price(o.id) + " " + arrow, new GUIStyle(sSmall) { wordWrap = false });
+                var fs = St(sSmall, wrap: false);
+                GUI.Label(new Rect(r.x + 14 + (i % 2) * 116, r.y + 26 + (i / 2) * 20, 116, 20), FitText("<color=" + Hx(o.col) + ">◆</color>" + o.name + " " + market.Price(o.id) + " " + arrow, fs, 112), fs);
             }
         }
 

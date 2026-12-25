@@ -441,7 +441,7 @@ namespace Dopamin
             {
                 line = "<b>" + players[tAskFrom].name + L.T("</b>님이 거래를 원해요  <color=") + Hx(CAccent) + "><b>[" + Keys.Name("trade") + L.T("]</b></color> 수락 · ") + Mathf.CeilToInt(tAskT) + L.T("초");
                 Vector2 sz = sCenter.CalcSize(new GUIContent(line));
-                Rect r = new Rect(VW / 2 - sz.x / 2 - 24, 104, sz.x + 48 + 70, 46);
+                Rect r = new Rect(VW / 2 - sz.x / 2 - 24, TopY(3), sz.x + 48 + 70, 46);
                 Box(r);
                 GUI.Label(new Rect(r.x, r.y, r.width - 70, r.height), line, sCenter);
                 if (GUI.Button(new Rect(r.xMax - 66, r.y + 8, 56, 30), L.T("거절"), UiBtn)) { Sfx.Tick(); TradeAct("no|" + tAskFrom); tAskFrom = -1; }
@@ -547,7 +547,7 @@ namespace Dopamin
                 if (edit && have != null)
                 {
                     if (rs == null) { if (Btn(L.T("올리기"), true, false, GUILayout.Width(70))) { res = copy(); res.res[d.id] = hs; } }
-                    else if (Btn(L.T("빼기"), true, false, GUILayout.Width(70))) { res = copy(); res.res.Remove(d.id); }
+                    else if (Btn(L.T("빼기"), true, false, GUILayout.Width(L.En ? 88 : 70))) { res = copy(); res.res.Remove(d.id); }
                 }
                 GUILayout.EndHorizontal();
             }

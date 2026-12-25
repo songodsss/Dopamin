@@ -364,7 +364,7 @@ namespace Dopamin
                 string w = L.T("⚠ 내 기지로 미사일 접근!") + (incomingToMe > 1 ? " ×" + incomingToMe : "") + (me.GuardChance > 0f ? L.T("  (방어 연구원 요격 ") + Mathf.RoundToInt(me.GuardChance * 100) + "%)" : "");
                 var st = St(sCenter, size: 22);
                 Vector2 sz = st.CalcSize(Tmp(w));
-                Rect r = new Rect(VW / 2 - sz.x / 2 - 18, 128, sz.x + 36, 40);
+                Rect r = new Rect(VW / 2 - sz.x / 2 - 18, TopY(2), sz.x + 36, 40);
                 Fill(r, new Color(0.6f, 0.05f, 0.1f, 0.85f), 20f);
                 GUI.Label(r, w, st);
             }

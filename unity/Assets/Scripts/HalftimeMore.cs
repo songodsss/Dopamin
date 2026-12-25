@@ -809,7 +809,7 @@ namespace Dopamin
                     break;
             }
             if (t == null) return;
-            UiFonts.ShadowLabel(new Rect(0, 112, VW, size + 16), "<color=" + Hx(col) + ">" + t + "</color>", St(sCenter, size: size, rich: true));
+            UiFonts.ShadowLabel(new Rect(0, 128, VW, size + 16), "<color=" + Hx(col) + ">" + t + "</color>", St(sCenter, size: size, rich: true));
         }
 
         string HtMoreResultStat(int s)

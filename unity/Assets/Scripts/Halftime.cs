@@ -1522,7 +1522,7 @@ namespace Dopamin
             else head += "  ·  " + Mathf.CeilToInt(left) + L.T("초");
             var hs = St(sCenter, size: 19, rich: true);
             Vector2 hz = hs.CalcSize(new GUIContent(head));
-            Rect hr = new Rect(VW / 2 - hz.x / 2 - 24, 64, hz.x + 48, 38);
+            Rect hr = new Rect(VW / 2 - hz.x / 2 - 24, 84, hz.x + 48, 38);
             Fill(hr, new Color(0.43f, 0.84f, 1f, 0.9f), 19f);
             Fill(new Rect(hr.x + 2, hr.y + 2, hr.width - 4, hr.height - 4), new Color(0.05f, 0.1f, 0.2f, 0.94f), 17f);
             GUI.Label(hr, head, hs);
@@ -1536,7 +1536,7 @@ namespace Dopamin
                 // 다음 장소 이름 크게 (어디 있는지 알면 빨리 감)
                 string nx = c == raceCps.Length - 1 ? L.T("결승! 광장으로") : L.T("다음: ") + raceNames[c] + "  (" + (c + 1) + " / " + (raceCps.Length - 1) + ")";
                 if (c + 1 < raceCps.Length - 1) nx += L.T("   그다음: ") + raceNames[c + 1];
-                UiFonts.ShadowLabel(new Rect(0, 108, VW, 36), nx, St(sCenter, size: 24));
+                UiFonts.ShadowLabel(new Rect(0, 128, VW, 36), nx, St(sCenter, size: 24));
                 string bt = me.htBoostT > 0f ? L.T("부스트 중! ") + me.htBoostT.ToString("0.0") + L.T("초") : me.htBoostCd > 0f ? L.T("부스트 충전 ") + me.htBoostCd.ToString("0.0") + L.T("초") : Keys.Name("run") + L.T(" 부스트 준비!");
                 UiFonts.ShadowLabel(new Rect(0, VH - 150, VW, 30), bt, St(sCenter, size: 18));
             }
@@ -1571,7 +1571,8 @@ namespace Dopamin
             else if (HtIsMore(htGame)) HtMoreSortBoard(list);
             else list.Sort((a, b) => htOut[a].CompareTo(htOut[b]));
             float w = 230f, h = 34f + list.Count * 26f;
-            Rect r = new Rect(VW - w - 14, 230, w, h);
+            // 기지 체력판이 길면(5~6명, 정보 연구원) 그 아래로
+            Rect r = new Rect(VW - w - 14, Mathf.Max(230f, 14f + 30f + players.Count * (me.HasIntel ? 52f : 40f) + 12f), w, h);
             Box(r);
             GUI.Label(new Rect(r.x + 12, r.y + 6, w - 20, 22), L.T("미니게임 순위"), sSmall);
             for (int i = 0; i < list.Count; i++)
@@ -1589,7 +1590,7 @@ namespace Dopamin
             var list = new List<int>();
             for (int i = 0; i < players.Count; i++) if (HtIn(i)) list.Add(i);
             float rowH = 54f, w = 560f, h = 70f + list.Count * rowH + 40f;
-            Rect r = new Rect(VW / 2 - w / 2, VH / 2 - h / 2 + 30, w, h);
+            Rect r = new Rect(VW / 2 - w / 2, Mathf.Max(130f, VH / 2 - h / 2 + 30), w, h);
             Box(r);
             bool reveal = htRevealAt >= 0f;
             string top = reveal ? L.T("결과!") : (HtIn(me) && !htPulled ? Keys.Name("interact") + L.T(" 키로 레버 당기기!  (") + Mathf.CeilToInt(Mathf.Max(0f, HtCfg.SlotPull - htRoundT)) + L.T("초)") : L.T("다른 사람 기다리는 중… ") + Mathf.CeilToInt(Mathf.Max(0f, HtCfg.SlotPull - htRoundT)) + L.T("초"));
@@ -1691,8 +1692,8 @@ namespace Dopamin
                 if (p == me) Fill(new Rect(r.x + 10, y - 3, w - 20, 30), new Color(1f, 0.7f, 0.3f, 0.18f), 8f);
                 string medal = i == 0 ? L.T("<color=#ffd23c>1등</color>") : i == 1 ? L.T("<color=#d8e0ea>2등</color>") : i == 2 ? L.T("<color=#e09a5a>3등</color>") : (i + 1) + L.T("등");
                 GUI.Label(new Rect(r.x + 22, y, 260, 26), medal + "  <color=" + Hx(p.race.col) + ">●</color> " + p.name, St(sLabel, size: 16, wrap: false));
-                GUI.Label(new Rect(r.x + 200, y, 110, 26), HtResultStat(s), St(sLabel, size: 15, align: TextAnchor.UpperCenter, wrap: false));
-                GUI.Label(new Rect(r.x + 300, y, w - 322, 26), "+" + HtPrize(i) + (i == 0 ? L.T(" + 미사일") : ""), St(sLabel, size: 15, align: TextAnchor.UpperRight, wrap: false));
+                GUI.Label(new Rect(r.x + 236, y, 110, 26), HtResultStat(s), St(sLabel, size: 15, align: TextAnchor.UpperCenter, wrap: false));
+                GUI.Label(new Rect(r.x + 346, y, w - 368, 26), "+" + HtPrize(i) + (i == 0 ? L.T(" + 미사일") : ""), St(sLabel, size: 15, align: TextAnchor.UpperRight, wrap: false));
             }
             GUI.Label(new Rect(r.x, r.y + h - 36, w, 24), Mathf.CeilToInt(Mathf.Max(0f, HtCfg.ResultT - htT)) + L.T("초 뒤 원래 자리로 돌아가요"), St(sSmall, align: TextAnchor.MiddleCenter));
         }

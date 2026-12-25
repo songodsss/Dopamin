@@ -524,7 +524,7 @@ namespace Dopamin
             GUILayout.Label("<size=12><color=" + Hx(CDim) + L.T(">대기실 모습</color></size>\n<b><color=") + Hx(Color.Lerp(rd.col, Color.white, 0.35f)) + ">" + rd.name + "</color></b>", new GUIStyle(sLabel) { alignment = TextAnchor.MiddleCenter, wordWrap = false }, GUILayout.Width(110), GUILayout.Height(46));
             if (Btn("▶", true, false, GUILayout.Width(44), GUILayout.Height(46))) StepLobbyRace(1);
             GUILayout.Space(12);
-            if (Btn(L.T("꾸미기 (거울)"), true, false, GUILayout.Width(150), GUILayout.Height(46))) OpenLobbyCos();
+            if (Btn(L.T("꾸미기 (거울)"), true, false, GUILayout.Width(L.En ? 178 : 150), GUILayout.Height(46))) OpenLobbyCos();
             GUILayout.FlexibleSpace();
             if (host)
             {
@@ -558,7 +558,7 @@ namespace Dopamin
             GUILayout.EndArea();
 
             // 방 나가기 (왼쪽 아래)
-            if (GUI.Button(new Rect(20, VH - 62, 140, 44), L.T("방 나가기"), sBtn)) { Sfx.Tick(); net.Leave(); net.error = ""; lobbyReady = false; }
+            if (GUI.Button(new Rect(20, br.x < 170f ? br.y - 52 : VH - 62, 140, 44), L.T("방 나가기"), sBtn)) { Sfx.Tick(); net.Leave(); net.error = ""; lobbyReady = false; }
             float sy = br.y - 26;
             if (net.status.Length > 0) { GUI.Label(new Rect(br.x, sy, br.width, 22), "<color=" + Hx(CDim) + ">" + net.status + "</color>", new GUIStyle(sLabel) { alignment = TextAnchor.MiddleCenter }); sy -= 22; }
             if (net.error.Length > 0) GUI.Label(new Rect(br.x, sy, br.width, 22), "<color=" + Hx(CBad) + ">" + net.error + "</color>", new GUIStyle(sLabel) { alignment = TextAnchor.MiddleCenter });
@@ -656,7 +656,7 @@ namespace Dopamin
             GUILayout.Label("<size=12><color=" + Hx(CDim) + L.T(">대기실 모습</color></size>\n<b><color=") + Hx(Color.Lerp(rd.col, Color.white, 0.35f)) + ">" + rd.name + "</color></b>", new GUIStyle(sLabel) { alignment = TextAnchor.MiddleCenter, wordWrap = false }, GUILayout.Width(110), GUILayout.Height(46));
             if (Btn("▶", true, false, GUILayout.Width(44), GUILayout.Height(46))) StepLobbyRace(1);
             GUILayout.Space(12);
-            if (Btn(L.T("꾸미기 (거울)"), true, false, GUILayout.Width(150), GUILayout.Height(46))) OpenLobbyCos();
+            if (Btn(L.T("꾸미기 (거울)"), true, false, GUILayout.Width(L.En ? 178 : 150), GUILayout.Height(46))) OpenLobbyCos();
             GUILayout.FlexibleSpace();
             if (Btn(L.T("출발!"), true, true, GUILayout.Width(260), GUILayout.Height(50))) { Sfx.Tick(); tutForce = false; OpenSoloPick(); }
             GUILayout.EndHorizontal();
@@ -673,7 +673,7 @@ namespace Dopamin
             GUILayout.Label("<color=" + Hx(CDim) + L.T(">나 + 컴퓨터 ") + botCount + L.T("명 · ") + BotCfg.Descs[BotLv] + L.T(" · 출발하면 이번 판 변신 DNA를 골라요 (") + (int)Abil.PickTime + L.T("초)</color>"), new GUIStyle(sSmall) { wordWrap = false });
             GUILayout.EndArea();
 
-            if (GUI.Button(new Rect(20, VH - 62, 140, 44), L.T("← 홈으로"), sBtn)) { Sfx.Tick(); soloLobby = false; }
+            if (GUI.Button(new Rect(20, br.x < 170f ? br.y - 52 : VH - 62, 140, 44), L.T("← 홈으로"), sBtn)) { Sfx.Tick(); soloLobby = false; }
         }
 
         // 방에 들어가기 전: 이름 + 방 만들기 / 코드로 참가 (오른쪽 판)

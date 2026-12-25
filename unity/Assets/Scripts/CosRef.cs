@@ -216,7 +216,7 @@ namespace Dopamin
                         };
                         Geo.LatheFn outer = (ang, r, y) => new Vector3(Mathf.Cos(ang) * r, y * Hgt(ang), Mathf.Sin(ang) * r);
                         O(Geo.Lathe("crown_out", new[] { new Vector2(0.28f, 0f), new Vector2(0.3f, 1f) }, 80, outer, false), c, Vector3.zero, Vector3.zero, a);
-                        O(Geo.Lathe("crown_in", new[] { new Vector2(0.285f, 1f), new Vector2(0.265f, 0f) }, 80, outer, false), c, Vector3.zero, Vector3.zero, a * 0.8f, 0f);
+                        O(Geo.Lathe("crown_in", new[] { new Vector2(0.285f, 1f), new Vector2(0.265f, 0f) }, 80, outer, false, true), c, Vector3.zero, Vector3.zero, a * 0.8f, 0f);
                         O(Geo.Lathe("crown_rim", new[] { new Vector2(0.285f, 0f), new Vector2(0.31f, 0.0f), new Vector2(0.312f, 0.04f), new Vector2(0.29f, 0.045f) }, 48, null, false), c, Vector3.zero, Vector3.zero, a * 0.9f, 0.008f);
                         for (int i = 0; i < 5; i++)
                         {

@@ -245,11 +245,11 @@ namespace Dopamin
             GUILayout.BeginHorizontal();
             GUILayout.FlexibleSpace();
             if (tutStep == 0) { if (Btn(L.T("시작하기 [Enter]"), true, true, GUILayout.Width(150), GUILayout.Height(28))) TutGo(1); }
-            else if (tutStep == 7) { if (Btn(L.T("다음 [Enter]"), true, true, GUILayout.Width(120), GUILayout.Height(28))) TutGo(8); }
-            else if (tutStep == 8) { if (Btn(L.T("나중에 쏠게요 [Enter]"), true, false, GUILayout.Width(170), GUILayout.Height(28))) TutGo(9); }
-            else if (tutStep >= TutLast) { if (Btn(L.T("끝내기 [Enter]"), true, true, GUILayout.Width(130), GUILayout.Height(28))) TutGo(TutLast + 1); }
-            else if (tutT > 40f) { if (Btn(L.T("이 단계 넘기기"), true, false, GUILayout.Width(120), GUILayout.Height(28))) TutGo(tutStep + 1); } // 오래 막히면 넘길 수 있게
-            if (tutStep < TutLast && Btn(L.T("튜토리얼 끄기"), true, false, GUILayout.Width(110), GUILayout.Height(28))) { TutFinish(); Toast(L.T("튜토리얼을 껐어요. 홈의 '튜토리얼'에서 다시 볼 수 있어요")); }
+            else if (tutStep == 7) { if (Btn(L.T("다음 [Enter]"), true, true, GUILayout.Width(138), GUILayout.Height(28))) TutGo(8); }
+            else if (tutStep == 8) { if (Btn(L.T("나중에 쏠게요 [Enter]"), true, false, GUILayout.Width(190), GUILayout.Height(28))) TutGo(9); }
+            else if (tutStep >= TutLast) { if (Btn(L.T("끝내기 [Enter]"), true, true, GUILayout.Width(146), GUILayout.Height(28))) TutGo(TutLast + 1); }
+            else if (tutT > 40f) { if (Btn(L.T("이 단계 넘기기"), true, false, GUILayout.Width(136), GUILayout.Height(28))) TutGo(tutStep + 1); } // 오래 막히면 넘길 수 있게
+            if (tutStep < TutLast && Btn(L.T("튜토리얼 끄기"), true, false, GUILayout.Width(L.En ? 166 : 124), GUILayout.Height(28))) { TutFinish(); Toast(L.T("튜토리얼을 껐어요. 홈의 '튜토리얼'에서 다시 볼 수 있어요")); }
             GUILayout.EndHorizontal();
             GUILayout.EndArea();
         }

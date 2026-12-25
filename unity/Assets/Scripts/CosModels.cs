@@ -609,7 +609,7 @@ namespace Dopamin
                             bool tip = i == 0 || i == 10;
                             Sp(bn, p, Vector3.one * r * (tip ? 0.6f : 1f) * 1.25f, tip ? b : a, null, 0.04f);
                         }
-                        Rot(Cy(bn, new Vector3(-0.15f, 1.75f, 0), new Vector3(0.14f, 0.18f, 0.14f), H(0x8a6a2a)), 0, 0, 25);
+                        Rot(Cy(bn, new Vector3(0.36f, 1.49f, 0), new Vector3(0.14f, 0.18f, 0.14f), H(0x8a6a2a)), 0, 0, -50); // 꼭지: 위 끝에 붙임
                         for (int i = 0; i < 3; i++) Sp(bn, new Vector3(0.05f + i * 0.06f, -0.6f + i * 0.55f, 0.32f), new Vector3(0.12f, 0.05f, 0.04f), H(0xc8a030), null, 0f);
                         MEyes(bn, new Vector3(-0.05f, 0.25f, 0.42f), 0.75f);
                         Sp(bn, new Vector3(-0.05f, 0.02f, 0.47f), new Vector3(0.14f, 0.08f, 0.04f), H(0x6e1a22), null, 0f);
